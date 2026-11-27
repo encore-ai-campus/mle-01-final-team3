@@ -222,7 +222,14 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+# Codex execution ledgers
+.superpowers/
 # raw 데이터 github 업로드 안함
-docs\superpowers
+docs/superpowers
 tmp
-tests
+
+data/data_chunking
+output
+.vercel/
+.env.local
+output
