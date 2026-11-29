@@ -1,0 +1,11 @@
+# Lightweight dependencies used by the API and its PostgreSQL-backed test suite.
+# Keep this separate from the root ML environment: CI does not need model weights.
+fastapi>=0.163.2
+httpx>=0.28
+psycopg2-binary>=2.9.12
+pydantic-settings>=2.14
+python-multipart>=0.0.20
+python-dotenv>=1.0
+pytest>=9.1
+reportlab>=4.2
+sqlalchemy>=2.1.9
