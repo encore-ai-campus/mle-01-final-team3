@@ -1,6 +1,6 @@
 import { ContractApiClient } from "./client";
 import { createApiError, toApiError, type ApiError } from "./errors";
-import { mapReviewDetailToDomain, mapReviewListResponseToTasks } from "./reviewFlowMappers";
+import { mapBackendDashboardToDomain, mapReviewDetailToDomain, mapReviewListResponseToTasks } from "./reviewFlowMappers";
 import type { RestClient } from "./restClient";
 import type { ApiProviderOptions, DataProvider, ReviewQuery } from "../types/api";
 import type {
@@ -39,6 +39,9 @@ export class ApiProvider implements DataProvider {
   }
 
   public getDashboard(): Promise<DataState<DashboardSummary>> {
+    if (this.reviewFlow) {
+      return this.run("getDashboard", () => this.reviewFlow?.getDashboard(), mapBackendDashboardToDomain, true);
+    }
     return this.run("getDashboard", () => this.client?.getDashboard(), parseDashboard);
   }
 
@@ -163,12 +166,26 @@ function parseDashboard(payload: unknown): DashboardSummary {
     throw createApiError("invalid-payload", "대시보드 응답 형식이 올바르지 않습니다.", payload);
   }
 
+  const tasks = parseReviewArray(payload.tasks);
+  const recentReports = parseReviewArray(payload.recentReports);
   return {
-    pendingCount: payload.pendingCount,
-    inProgressCount: payload.inProgressCount,
-    completedTodayCount: payload.completedTodayCount,
-    tasks: parseReviewArray(payload.tasks),
-    recentReports: parseReviewArray(payload.recentReports),
+    role: "ADMIN",
+    asOf: new Date().toISOString(),
+    metrics: [
+      { id: "pending-count", label: "검토 대기", value: payload.pendingCount },
+      { id: "in-progress-count", label: "검토 중", value: payload.inProgressCount },
+      { id: "completed-today-count", label: "오늘 처리 완료", value: payload.completedTodayCount },
+    ],
+    tasks: tasks.map((task) => ({ id: task.id, label: task.title, count: 1, path: `/reviews/${encodeURIComponent(task.id)}` })),
+    recentReports: recentReports.map((report) => ({
+      id: report.id,
+      title: report.title,
+      author: report.author,
+      status: report.status,
+      judgment: report.judgment,
+      processedAt: report.processedAt,
+      detailPath: `/reviews/${encodeURIComponent(report.id)}`,
+    })),
   };
 }
 

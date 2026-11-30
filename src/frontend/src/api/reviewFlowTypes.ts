@@ -129,9 +129,9 @@ export interface LegalSubmissionListItem {
   submissionId: string;
   reviewId: string;
   title: string | null;
-  reportRunId: string;
-  stage: "AI_SCREENING" | "RA_RECHECK";
-  decision: ReportDecision;
+  reportRunId: string | null;
+  stage: "AI_SCREENING" | "RA_RECHECK" | null;
+  decision: ReportDecision | null;
   legalStatus: Exclude<LegalStatus, "NOT_SENT">;
   reviewer: ReviewAuthor | null;
   sentAt: string;
@@ -147,6 +147,23 @@ export interface ReviewListResponse {
 export interface LegalSubmissionListResponse {
   items: LegalSubmissionListItem[];
   nextCursor: string | null;
+}
+
+export type BackendDashboardRole = "ADMIN" | "MARKETING" | "LEGAL";
+export type BackendDashboardSummary =
+  | { completedReviews: number; raReviews: number; legalSentReviews: number }
+  | { receivedThisMonth: number; opinionSentThisMonth: number };
+export type BackendDashboardTasks =
+  | { unsuitableToAct: number; opinionToCheck: number; suggestionToCheck: number }
+  | { pending: number; inReview: number; completedToday: number };
+export type BackendDashboardRow = ReviewListItem | LegalSubmissionListItem;
+
+export interface BackendDashboard {
+  role: BackendDashboardRole;
+  asOf: string;
+  summary: BackendDashboardSummary;
+  tasks: BackendDashboardTasks;
+  recentReports: BackendDashboardRow[];
 }
 
 export interface LegalSubmissionDetail {
@@ -264,6 +281,54 @@ export function parseLegalSubmissionListResponse(payload: unknown): LegalSubmiss
   return { items: readArray(record.items, "items", payload).map((item) => parseLegalSubmissionListItem(item, payload)), nextCursor: readNullableString(record.nextCursor, "nextCursor", payload) };
 }
 
+export function parseBackendDashboard(payload: unknown): BackendDashboard {
+  const record = requireRecord(payload, "대시보드 응답");
+  const role = readEnum(record.role, ["ADMIN", "MARKETING", "LEGAL"], "role", payload);
+  const summary = parseDashboardSummary(record.summary, payload, role);
+  const tasks = parseDashboardTasks(record.tasks, payload, role);
+  return {
+    role,
+    asOf: readString(record.asOf, "asOf", payload),
+    summary,
+    tasks,
+    recentReports: readArray(record.recentReports, "recentReports", payload).map((item) => {
+      if (isRecord(item) && "productCategory" in item) return parseReviewListItem(item, payload);
+      return parseLegalSubmissionListItem(item, payload);
+    }),
+  };
+}
+
+function parseDashboardSummary(value: unknown, parent: unknown, role: BackendDashboardRole): BackendDashboardSummary {
+  const record = requireRecord(value, "summary");
+  if (role === "MARKETING") {
+    return {
+      completedReviews: readNumber(record.completedReviews, "summary.completedReviews", parent),
+      raReviews: readNumber(record.raReviews, "summary.raReviews", parent),
+      legalSentReviews: readNumber(record.legalSentReviews, "summary.legalSentReviews", parent),
+    };
+  }
+  return {
+    receivedThisMonth: readNumber(record.receivedThisMonth, "summary.receivedThisMonth", parent),
+    opinionSentThisMonth: readNumber(record.opinionSentThisMonth, "summary.opinionSentThisMonth", parent),
+  };
+}
+
+function parseDashboardTasks(value: unknown, parent: unknown, role: BackendDashboardRole): BackendDashboardTasks {
+  const record = requireRecord(value, "tasks");
+  if (role === "MARKETING") {
+    return {
+      unsuitableToAct: readNumber(record.unsuitableToAct, "tasks.unsuitableToAct", parent),
+      opinionToCheck: readNumber(record.opinionToCheck, "tasks.opinionToCheck", parent),
+      suggestionToCheck: readNumber(record.suggestionToCheck, "tasks.suggestionToCheck", parent),
+    };
+  }
+  return {
+    pending: readNumber(record.pending, "tasks.pending", parent),
+    inReview: readNumber(record.inReview, "tasks.inReview", parent),
+    completedToday: readNumber(record.completedToday, "tasks.completedToday", parent),
+  };
+}
+
 export function parseLegalSubmissionDetail(payload: unknown): LegalSubmissionDetail {
   const record = requireRecord(payload, "법무 상세 응답");
   return {
@@ -344,9 +409,9 @@ function parseLegalSubmissionListItem(value: unknown, parent: unknown): LegalSub
     submissionId: readString(record.submissionId, "submissionId", parent),
     reviewId: readString(record.reviewId, "reviewId", parent),
     title: record.title === null ? null : readString(record.title, "title", parent),
-    reportRunId: readString(record.reportRunId, "reportRunId", parent),
-    stage: readEnum(record.stage, ["AI_SCREENING", "RA_RECHECK"], "stage", parent),
-    decision: readEnum(record.decision, ["SUITABLE", "UNSUITABLE"], "decision", parent),
+    reportRunId: readNullableString(record.reportRunId, "reportRunId", parent),
+    stage: readNullableEnum(record.stage, ["AI_SCREENING", "RA_RECHECK"], "stage", parent),
+    decision: readNullableEnum(record.decision, ["SUITABLE", "UNSUITABLE"], "decision", parent),
     legalStatus: readEnum(record.legalStatus, ["PENDING", "IN_REVIEW", "OPINION_SENT"], "legalStatus", parent),
     reviewer: record.reviewer === null ? null : parseAuthor(record.reviewer, parent),
     sentAt: readString(record.sentAt, "sentAt", parent),
@@ -488,6 +553,11 @@ function readStringArray(value: unknown, field: string, parent: unknown): string
 
 function readArray(value: unknown, field: string, parent: unknown): unknown[] {
   if (!Array.isArray(value)) throw createApiError("invalid-payload", `${field} 응답 형식이 올바르지 않습니다.`, parent);
+  return value;
+}
+
+function readNumber(value: unknown, field: string, parent: unknown): number {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) throw createApiError("invalid-payload", `${field} 응답 형식이 올바르지 않습니다.`, parent);
   return value;
 }
 

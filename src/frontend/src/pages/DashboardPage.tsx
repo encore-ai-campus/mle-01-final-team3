@@ -18,9 +18,7 @@ export function DashboardPage({ provider }: { provider: DataProvider }) {
       {state.status !== "ready" ? <StateView state={state} onRetry={load} /> : (
         <>
           <div className="summary-grid">
-            <SummaryCard label="검토 대기" value={state.data.pendingCount} tone="warning" />
-            <SummaryCard label="검토 중" value={state.data.inProgressCount} tone="info" />
-            <SummaryCard label="오늘 처리 완료" value={state.data.completedTodayCount} tone="success" />
+            {state.data.metrics.map((metric, index) => <SummaryCard key={metric.id} label={metric.label} value={metric.value} tone={index === 0 ? "warning" : index === 1 ? "info" : "success"} />)}
           </div>
           <div className="dashboard-grid">
             <TaskList tasks={state.data.tasks} />

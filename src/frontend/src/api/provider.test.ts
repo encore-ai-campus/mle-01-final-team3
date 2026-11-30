@@ -87,7 +87,7 @@ describe("data providers", () => {
     const waitingReviews = await new FixtureProvider("LG-5").listReviews({});
     const inProgressReviews = await new FixtureProvider("LG-6").listReviews({});
 
-    expect(dashboard).toMatchObject({ status: "ready", data: { pendingCount: 14, inProgressCount: 9, completedTodayCount: 3 } });
+    expect(dashboard).toMatchObject({ status: "ready", data: { role: "LEGAL", metrics: [{ value: 14 }, { value: 3 }], tasks: [{ id: "pending", count: 9 }] } });
     expect(waitingReviews.status).toBe("ready");
     expect(inProgressReviews.status).toBe("ready");
     if (waitingReviews.status === "ready" && inProgressReviews.status === "ready") {
