@@ -3,7 +3,6 @@
 from sqlalchemy import select
 
 from app.core.db import SessionLocal
-from app.core.ids import new_id
 from app.core.security import utcnow
 from app.models import ActivityLog, LegalSubmission, Notification, Report
 from tests.helpers import API, SUGGESTION, complete, detail, finish, new_review, report, run_of, suggest
@@ -83,10 +82,13 @@ def test_unsuitable_report_v1(mkt, agent_http):
     assert d["allowedActions"] == ["RUN_RA", "CANCEL"]
 
 
-def test_suitable_report_actions(mkt, agent_http):
+def test_suitable_report_goes_to_legal_review(mkt, agent_http):
+    """적합이면 법무 검토로 자동 전환: 마케팅이 고를 버튼 없이 바로 법무 검토 대기."""
     rev, run = new_review(mkt)
     finish(agent_http, run, rev, "SUITABLE")
-    assert detail(mkt, rev)["allowedActions"] == ["SEND_TO_LEGAL", "END"]
+    d = detail(mkt, rev)
+    assert d["legal"]["legalStatus"] == "PENDING" and d["legal"]["submissionId"]
+    assert d["allowedActions"] == []
 
 
 def test_report_view_logs_activity_every_time(mkt, agent_http):
@@ -149,7 +151,7 @@ def test_ra_suggest_then_recheck_bumps_version(mkt, agent, agent_http):
     assert d["report"]["version"] == 2 and d["report"]["stage"] == "RA_RECHECK"
     assert d["report"]["reviewedText"] == SUGGESTION["text"]
     assert d["previousReport"] == {"version": 1, "decision": "UNSUITABLE", "reviewedText": d["text"]}
-    assert d["allowedActions"] == ["SEND_TO_LEGAL", "END"]
+    assert d["legal"]["legalStatus"] == "PENDING" and d["allowedActions"] == []  # 재심의 적합도 법무 검토로 자동 전환
 
     with SessionLocal() as db:
         types = db.scalars(select(Notification.type).where(Notification.user_id == mkt.user_id)).all()
@@ -221,12 +223,12 @@ def test_ra_run_not_allowed_while_running(mkt):
 
 
 def _send_to_legal_with_opinion(review_id: str, report_run_id: str, author_id: str, reason: str) -> None:
-    """법무 흐름은 다른 담당 범위라 DB에 직접 넣는다."""
+    """법무 흐름은 다른 담당 범위라 DB를 직접 바꾼다. 적합 보고서로 자동 생긴 법무 요청에 검토 의견을 채운다."""
     with SessionLocal() as db:
         now = utcnow()
-        db.add(LegalSubmission(id=new_id(db, "sub"), review_id=review_id, report_run_id=report_run_id,
-                               sender_id=author_id, status="OPINION_SENT", reason=reason, sent_at=now,
-                               decided_at=now))  # fmt: skip
+        sub = db.scalars(select(LegalSubmission).where(LegalSubmission.report_run_id == report_run_id)).one()
+        assert sub.review_id == review_id and sub.sender_id == author_id
+        sub.status, sub.reason, sub.decided_at = "OPINION_SENT", reason, now
         db.commit()
 
 

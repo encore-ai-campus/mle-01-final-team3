@@ -24,7 +24,7 @@ from app.main import app
 from app.models import LegalSubmission, Review, ReviewRun
 from app.reviews import codes as C
 from app.reviews.runs import expire_overdue_runs
-from tests.helpers import API, complete, fail, finish, new_review, report, run_of, suggest
+from tests.helpers import API, detail, complete, fail, finish, new_review, report, run_of, suggest
 
 
 def _client_like(c: TestClient) -> TestClient:
@@ -203,12 +203,10 @@ def _submission_lock_is_free(submission_id: str) -> bool:
 
 
 def _sent_to_legal(mkt, agent_http) -> tuple[str, str]:
-    """적합 보고서로 법무 검토를 요청한 검토 건. (reviewId, submissionId)"""
+    """적합 보고서로 법무 검토가 자동 요청된 검토 건. (reviewId, submissionId)"""
     rev, run = new_review(mkt)
     finish(agent_http, run, rev, "SUITABLE")
-    r = mkt.post(f"{API}/reviews/{rev}/legal-submissions", json={"reportRunId": run})
-    assert r.status_code == 201, r.text
-    return rev, r.json()["submissionId"]
+    return rev, detail(mkt, rev)["legal"]["submissionId"]
 
 
 def test_legal_start_locks_review_before_submission(mkt, legal, agent_http):

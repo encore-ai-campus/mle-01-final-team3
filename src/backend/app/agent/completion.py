@@ -7,7 +7,8 @@
 4. 180초가 지났으면 RUN_TIMEOUT으로 먼저 확정
 5. 이미 확정된 실행: 같은 runStatus면 200(다시 처리하지 않음), 다르면 409 STATE_CONFLICT
 6. 내용 검사 (성공·실패 짝, 전체 판정, 부적합 문장 출처, 위반 유형 코드, schemaVersion) → 422
-7. 저장 후 200 (실행 상태 응답과 같은 모양)
+7. 저장. 보고서가 적합이면 같은 트랜잭션에서 법무 검토 요청을 자동으로 만들고 법무팀에 알린다 (legal_handoff.py)
+8. 200 (실행 상태 응답과 같은 모양)
 """
 
 from fastapi import APIRouter, Depends
@@ -19,6 +20,7 @@ from app.core.security import utcnow
 from app.models import Report, Review, ReviewRun
 from app.notifications.service import notify
 from app.reviews import codes as C
+from app.reviews.legal_handoff import submit_to_legal
 from app.reviews.runs import expire_if_timed_out, fail_run, lock_review_then_run, run_input_text
 from app.reviews.schemas import ReportBody, RunCompletion
 from app.reviews.state import current_report, run_view
@@ -139,6 +141,10 @@ def complete_run(runId: str, body: RunCompletion, db: DbSession = Depends(get_db
                 f"{review.title} · 재심의 결과 {C.DECISION_LABEL[report.decision]}입니다.",
                 review_id=review.id, menu="INBOX",
             )  # fmt: skip
+        if report.decision == C.SUITABLE:
+            # 적합이면 법무 검토로 자동 전환 (AI 심의·재심의 모두). 보고서를 먼저 저장해야 법무 요청이 그 보고서를 가리킬 수 있다
+            db.flush()
+            submit_to_legal(db, review, run.id, now)
 
     db.commit()
     return run_view(run)

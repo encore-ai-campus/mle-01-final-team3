@@ -41,9 +41,11 @@ POST /reviews · ra-runs · recheck · retry
 
 | 단계 (stage) | 성공하면 저장되는 것 | 보고서 버전 |
 |---|---|---|
-| AI_SCREENING (AI 심의) | 보고서 | v1 |
+| AI_SCREENING (AI 심의) | 보고서. 적합이면 법무 검토 요청(검토 대기)도 자동 생성 | v1 |
 | RA_SUGGEST (추천 문구 생성) | `review_runs.suggestion` {text, rationale, status=PENDING}. 판정 없음 | 그대로 |
-| RA_RECHECK (재심의) | 보고서. 심의한 문구 = 확인한 추천 문구 | +1 |
+| RA_RECHECK (재심의) | 보고서. 심의한 문구 = 확인한 추천 문구. 적합이면 법무 검토 요청도 자동 생성 | +1 |
+
+**적합이면 법무 검토로 자동 전환**: AI 심의·재심의 보고서가 적합이면, 완료 통지를 저장하는 같은 트랜잭션에서 그 보고서로 법무 검토 요청(검토 대기, 보낸 사람 = 작성자)을 만들고 활성 법무 담당자 전원에게 `SUBMISSION_RECEIVED` 알림을 보낸다 (`app/reviews/legal_handoff.py`). 마케팅 담당자가 [법무 검토 요청]·[요청 안 함]을 고르던 단계는 없다. 자동 요청의 활동 로그(`LEGAL_SENT`)·마케팅 알림, 수동 요청 API와 [요청 안 함] 종료를 없앨지는 팀 협의 중이다.
 
 ### 버튼 (allowedActions)
 
@@ -55,9 +57,8 @@ POST /reviews · ra-runs · recheck · retry
 | 실패, 재시도 가능 (`retryable=true`이고 재시도 한도 전) | `RETRY_RUN` (+ 보고서가 있으면 `CANCEL`) |
 | 실패, 재시도 불가 (`retryable=false`) 또는 재시도 한도(최초 실행별 2회)를 다 씀 | `CANCEL` |
 | 확인 대기 추천 문구 있음 | `RECHECK_SUGGESTION`, `DISMISS_SUGGESTION` |
-| 최신 보고서로 법무 요청 후 검토 대기·검토 중 | `[]` |
+| 최신 보고서로 법무 검토 대기·검토 중 (적합이면 자동 요청) | `[]` |
 | 최신 보고서로 검토 의견 받음 | `PUBLISH`, `RUN_RA`, `CANCEL` |
-| 적합 | `SEND_TO_LEGAL`, `END` |
 | 부적합 | `RUN_RA`, `CANCEL` |
 
 ## 3. 백엔드 → Agent 작업 요청 예시
@@ -329,6 +330,7 @@ POST /reviews · ra-runs · recheck · retry
 |---|---|---|
 | 정상 완료 | 202 + Location, 작업 요청 본문(channel·mainIngredients 포함), QUEUED → RUNNING → SUCCEEDED, 보고서 v1, 버튼, REPORT_VIEWED 로그 | test_review_flow.py |
 | AI 추천·재심의 | 추천 문구 저장·팝업 버튼, [재심의] 시 추천 문구로 작업 요청, v2·reviewedText·previousReport, 알림 RA_SUGGESTED·RA_COMPLETED, [닫기] 후 버튼 복귀, 검토 의견이 legalOpinion으로 전달, 재심의 뒤 AI 추천에 initialReport(v1) 전달 | test_review_flow.py |
+| 법무 자동 전환 | AI 심의·재심의가 적합이면 법무 검토 요청이 한 번 자동 생성(보낸 사람 = 작성자, 법무팀 알림), 부적합이면 없음, 같은 완료 통지가 다시 와도 하나, 마케팅 버튼 없음, 재심의 적합은 새 보고서로 새 요청, [요청 안 함] 종료·수동 요청은 409 | test_legal_flow.py, test_review_flow.py |
 | 실패 | retryable=true(SEARCH_FAILED·ATTACHMENT_DOWNLOAD_FAILED) → RETRY_RUN, false(INVALID_INPUT) → CANCEL만, AI 추천 실패 시 보고서 유지 | test_run_failures.py |
 | Agent 응답 | 작업 요청에 202·200 → 접수(다시 보내지 않음, RUNNING), 400·401·409·500·503 → 실패로 보고 재전송 | test_agent_integration.py |
 | 토큰 교체 | AGENT_TOKEN_EXTRA가 있으면 두 토큰 모두 200, 모르는 토큰 401, 토큰이 없으면 모두 401, 보내는 토큰을 바꿔도 이전 토큰으로 서명한 첨부 URL은 유효(EXTRA를 비우면 401) | test_agent_integration.py |
