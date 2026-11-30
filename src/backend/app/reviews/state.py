@@ -113,7 +113,9 @@ def base_actions(review: Review, run: ReviewRun | None, report: Report | None, l
     if review.closed_type or run is None or run.status in C.ACTIVE:
         return []
     if run.status == C.FAILED:
-        if not run.error_retryable:  # 입력 문제: 다시 해도 같은 결과 → 심의 취소만
+        # 입력 문제(다시 해도 같은 결과)이거나 재시도 한도(최초 실행별 2회)를 다 썼으면 심의 취소만.
+        # 한도를 다 쓴 실행에 [다시 검토]를 보이면 눌러도 409라 막다른 상태가 된다 (설계서 3장·7장)
+        if not run.error_retryable or (run.attempt or 1) >= C.MAX_ATTEMPT:
             return [C.CANCEL]
         return [C.RETRY_RUN, C.CANCEL] if report else [C.RETRY_RUN]
     if pending_suggestion(run):

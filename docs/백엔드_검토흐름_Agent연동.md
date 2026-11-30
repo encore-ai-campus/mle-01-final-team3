@@ -3,7 +3,7 @@
 - 담당: 검토 흐름·AI 연동 담당
 - 기준: API 설계서 v5.3 (3장 실행 상태, 6장 검토 흐름·연동 방향·결과 보고서 조회, 7장 실행 상태와 공통 오류) + Agent 담당과 정한 것(9장)
 - 코드: `src/backend/app/reviews/`, `src/backend/app/agent/`
-- 테스트: `src/backend/tests/` (가짜 Agent 기준, 인증·관리자 테스트 포함 189개 통과)
+- 테스트: `src/backend/tests/` (가짜 Agent 기준, 인증·관리자 테스트 포함 191개 통과)
 
 ## 1. API 목록
 
@@ -52,8 +52,8 @@ POST /reviews · ra-runs · recheck · retry
 | 상태 | allowedActions |
 |---|---|
 | 끝남, 실행 중, 작성자가 아님 | `[]` |
-| 실패, 재시도 가능 | `RETRY_RUN` (+ 보고서가 있으면 `CANCEL`) |
-| 실패, 재시도 불가 (`error.retryable=false`) | `CANCEL` |
+| 실패, 재시도 가능 (`retryable=true`이고 재시도 한도 전) | `RETRY_RUN` (+ 보고서가 있으면 `CANCEL`) |
+| 실패, 재시도 불가 (`retryable=false`) 또는 재시도 한도(최초 실행별 2회)를 다 씀 | `CANCEL` |
 | 확인 대기 추천 문구 있음 | `RECHECK_SUGGESTION`, `DISMISS_SUGGESTION` |
 | 최신 보고서로 법무 요청 후 검토 대기·검토 중 | `[]` |
 | 최신 보고서로 검토 의견 받음 | `PUBLISH`, `RUN_RA`, `CANCEL` |
@@ -197,15 +197,30 @@ POST /reviews · ra-runs · recheck · retry
  "error": {"code": "SEARCH_FAILED", "message": "검색 서버 응답이 없습니다.", "retryable": true}}
 ```
 
-- `retryable=true`: 일시적 문제. 화면에 [다시 검토]가 나온다.
+`SEARCH_FAILED`는 형식을 보여 주는 **예시 코드**다. Agent 담당과 정한 값이 아니다 (아래 '실패 코드' 참고).
+
+- `retryable=true`: 일시적 문제. 화면에 [다시 검토]가 나온다 (재시도 한도 전까지).
 - `retryable=false`: 입력 문제라 다시 해도 같은 결과. [심의 취소]만 나오고 retry는 409다.
 
-실패 코드는 Agent가 정한다 (설계서 7장: 백엔드가 정하는 코드는 `RUN_TIMEOUT`·`AGENT_UNAVAILABLE`뿐). 첨부 관련 코드는 Agent 담당과 이렇게 정했다.
+#### 실패 처리 규칙
 
-| error.code | 언제 | retryable |
-|---|---|---|
-| `ATTACHMENT_DOWNLOAD_FAILED` | 내려받기의 일시적 실패: 서명 URL 만료, 네트워크 오류, 파일 서버 5xx | `true` (다시 검토하면 새 실행·새 URL) |
-| `INVALID_INPUT` | 파일 자체의 문제: 손상, 지원하지 않는 형식, 내용을 읽을 수 없음 | `false` |
+- 백엔드는 `error.code`를 해석하지 않는다. 받은 값을 저장해 실행 상태·보고서 조회 응답에 그대로 보여 주고, 버튼은 `retryable`과 재시도 횟수로만 정한다.
+- [다시 검토]는 새 runId를 만들고 attempt가 1 늘어난다. 재심의(RA_RECHECK)를 재시도하면 같은 추천 문구로 다시 심의한다.
+- 재시도는 최초 실행별 2회(attempt 3)까지다. 한도를 다 쓴 실패는 `retryable=true`여도 [심의 취소]만 보이고, retry를 보내면 409 `RETRY_LIMIT_REACHED`다.
+- AI 추천 요청은 재시도가 아니라 새 실행이라 횟수 제한이 없다 (attempt 1부터).
+- AI 추천(RA_SUGGEST)이나 재심의가 실패해도 기존 보고서는 그대로 남는다.
+
+#### 실패 코드
+
+설계서 7장: 백엔드가 정하는 코드는 `RUN_TIMEOUT`·`AGENT_UNAVAILABLE`뿐이고, 나머지는 Agent가 정한다.
+
+| error.code | 정한 쪽 | 언제 | retryable |
+|---|---|---|---|
+| `RUN_TIMEOUT` | 백엔드 | 실행을 만든 뒤 180초 안에 완료 통지 없음 (조회할 때 확정) | `true` |
+| `AGENT_UNAVAILABLE` | 백엔드 | 작업 요청 3번 실패 (연결 오류·응답 없음·202·200이 아님) | `true` |
+| `ATTACHMENT_DOWNLOAD_FAILED` | Agent (합의) | 내려받기의 일시적 실패: 서명 URL 만료, 네트워크 오류, 파일 서버 5xx | `true` (다시 검토하면 새 실행·새 URL) |
+| `INVALID_INPUT` | Agent (합의) | 파일 자체의 문제: 손상, 지원하지 않는 형식, 내용을 읽을 수 없음 | `false` |
+| `SEARCH_FAILED` 등 그 밖의 코드 | Agent (미정) | 테스트·예시에서만 쓰는 값. Agent가 실제로 보낼 코드 목록은 아직 정하지 않음 | Agent가 보낸 값 |
 
 ### 응답 (200)
 
@@ -276,7 +291,7 @@ POST /reviews · ra-runs · recheck · retry
 | 202보다 완료 통지가 먼저 옴 | 정상 처리 (QUEUED → SUCCEEDED, startedAt도 기록) |
 | 재시도: 최신 실패 실행이 아님 / 실행 중 | 409 STATE_CONFLICT |
 | 재시도: retryable=false | 409 STATE_CONFLICT |
-| 재시도: 최초 실행별 2회를 다 씀 (attempt 3) | 409 RETRY_LIMIT_REACHED |
+| 재시도: 최초 실행별 2회를 다 씀 (attempt 3) | 409 RETRY_LIMIT_REACHED. 이 실패에는 [다시 검토]를 보이지 않고 [심의 취소]만 보인다 |
 | 실행을 만들 때 실행 중인 실행이 이미 있음 | 409 STATE_CONFLICT. 검토 건 행을 잠근 뒤 확인한다. 이 확인을 빠뜨린 경로가 있어도 DB 인덱스 `uq_review_runs_one_active`가 막고, 그때도 500이 아니라 409로 답한다 |
 
 - Agent가 완료 통지를 보냈는데 응답을 못 받았으면 같은 내용으로 다시 보내면 된다 (중복은 200).
@@ -306,7 +321,7 @@ POST /reviews · ra-runs · recheck · retry
 
 ## 8. 확인 결과
 
-### 가짜 Agent 테스트 (`uv run pytest tests`, 인증·관리자 테스트 포함 189개 통과)
+### 가짜 Agent 테스트 (`uv run pytest tests`, 인증·관리자 테스트 포함 191개 통과)
 
 진짜 Agent 대신 작업 요청을 기록만 하는 가짜 Agent를 끼우고, 완료 통지는 테스트가 Agent 대신 보낸다.
 
@@ -318,7 +333,7 @@ POST /reviews · ra-runs · recheck · retry
 | Agent 응답 | 작업 요청에 202·200 → 접수(다시 보내지 않음, RUNNING), 400·401·409·500·503 → 실패로 보고 재전송 | test_agent_integration.py |
 | 토큰 교체 | AGENT_TOKEN_EXTRA가 있으면 두 토큰 모두 200, 모르는 토큰 401, 토큰이 없으면 모두 401, 보내는 토큰을 바꿔도 이전 토큰으로 서명한 첨부 URL은 유효(EXTRA를 비우면 401) | test_agent_integration.py |
 | 로그 | 접속 로그의 `sig=` 값 → `***`, 다른 주소는 그대로, uvicorn.access 로거에 필터가 붙어 있음 | test_agent_integration.py |
-| 재시도 | 새 runId·attempt+1, 최초 실행별 2회 한도(409 RETRY_LIMIT_REACHED), 최신 실패 실행만, 재심의 재시도는 같은 추천 문구 | test_run_failures.py |
+| 재시도 | 새 runId·attempt+1, 최초 실행별 2회 한도(409 RETRY_LIMIT_REACHED), 최신 실패 실행만, 재심의 재시도는 같은 추천 문구, 한도를 다 쓰면 버튼은 [심의 취소]만(보고서 없는 첫 심의 실패·AI 추천 실패 모두) | test_run_failures.py |
 | Agent 연결 불가 | 같은 runId로 3번 보낸 뒤 AGENT_UNAVAILABLE, 재시도하면 정상 | test_run_failures.py |
 | 시간 초과 | 179초 RUNNING, 181초 RUN_TIMEOUT (실행 조회·보고서 조회 둘 다), 목록용 `expire_overdue_runs` | test_run_failures.py |
 | 지연 완료 통지 | 시간 초과 뒤 SUCCEEDED → 409, 보고서 저장 안 됨 / FAILED → 200 무시 | test_run_failures.py |
