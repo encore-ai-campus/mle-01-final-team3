@@ -1,0 +1,239 @@
+{
+  "sample_id": "AD-EVAL-fc1959b68d6d1e90-PG012-S0039",
+  "selection_basis": "final structured_chunks + extraction_result",
+  "advertisement_id": "미확인",
+  "advertisement_text": "사례집\n식품\n건강기능식품\n화장품\n윤음喜\n[광고사례]\n건망증\n치매예방'\n등으로\n건강기능식품을\n광고\n그\n로회공\n연질캡슐\n율성UP!\n90정부모님\n포\n건망증영양제\n공시생\n청소년\n50대\n60대\n건망증'\n등으로\n광고\n위한혜택\n고객을\n4원\n비교뉴\n기본적될\n금컴\nT버니는\n러끼러\n포스파티딜세린기\n포스타딜세린\n'치매\n예방'\n등으로\n광고\n제수험생선물\n30%\n1u-UJ원\n10",
+  "source": {
+    "document_id": "fc1959b68d6d1e90",
+    "source_chunk_id": "fc1959b68d6d1e90:PG012:S0039",
+    "chunk_type": "case",
+    "source_page": 12,
+    "source_span": "page 12, lines 3-45",
+    "source_path": "data/data_parsing/해설서, 사례/20220406_온라인_식품·건강기능식품·의약외품·화장품_분야_부당광고_사례집-웹게시용(표지수정).json"
+  },
+  "evaluation": {
+    "violation_type_code": "미확인",
+    "violation_type_name": "미확인",
+    "legal_provision": "미확인",
+    "claims": [
+      {
+        "expression": "치매예방",
+        "quote": "치매예방",
+        "quote_matches_source": true,
+        "verification_status": "UNVERIFIED"
+      },
+      {
+        "expression": "건망증",
+        "quote": "건망증",
+        "quote_matches_source": true,
+        "verification_status": "UNVERIFIED"
+      }
+    ],
+    "overall_verification": "UNVERIFIED",
+    "reason": "OCR 캡션 경로는 광고 표현만 후보로 추출하며, 광고 ID·위반 코드·근거 조항은 생성하지 않아 미확인으로 보존"
+  },
+  "claims": [
+    {
+      "claim_id": "AD-EVAL-fc1959b68d6d1e90-PG012-S0039:CLAIM:01",
+      "expression": "치매예방",
+      "quote": "치매예방",
+      "quote_matches_source": true,
+      "extraction_status": "uncertain",
+      "verification_status": "UNVERIFIED",
+      "evidence_id": "EV-AD-EVAL-fc1959b68d6d1e90-PG012-S0039:01"
+    },
+    {
+      "claim_id": "AD-EVAL-fc1959b68d6d1e90-PG012-S0039:CLAIM:02",
+      "expression": "건망증",
+      "quote": "건망증",
+      "quote_matches_source": true,
+      "extraction_status": "uncertain",
+      "verification_status": "UNVERIFIED",
+      "evidence_id": "EV-AD-EVAL-fc1959b68d6d1e90-PG012-S0039:02"
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV-AD-EVAL-fc1959b68d6d1e90-PG012-S0039:01",
+      "predicate": "AdvertisementClaim source trace",
+      "source_chunk_id": "fc1959b68d6d1e90:PG012:S0039",
+      "quote": "치매예방",
+      "verification_status": "UNVERIFIED"
+    },
+    {
+      "evidence_id": "EV-AD-EVAL-fc1959b68d6d1e90-PG012-S0039:02",
+      "predicate": "AdvertisementClaim source trace",
+      "source_chunk_id": "fc1959b68d6d1e90:PG012:S0039",
+      "quote": "건망증",
+      "verification_status": "UNVERIFIED"
+    }
+  ],
+  "neo4j_load_policy": {
+    "create_confirmed_risk_edge": false,
+    "create_confirmed_legal_edge": false
+  },
+  "extraction": {
+    "result_record": {
+      "schema_version": "0.1.0",
+      "extraction_id": "ex-pattern-fc1959b68d6d1e90:PG012:S0039",
+      "source": {
+        "document_id": "fc1959b68d6d1e90",
+        "chunk_id": "fc1959b68d6d1e90:PG012:S0039",
+        "chunk_type": "case",
+        "source_path": "data/data_parsing/해설서, 사례/20220406_온라인_식품·건강기능식품·의약외품·화장품_분야_부당광고_사례집-웹게시용(표지수정).json",
+        "source_page": 12,
+        "source_span": "page 12, lines 3-45"
+      },
+      "relationship_result": "found",
+      "entities": [
+        {
+          "entity_id": "case:fc1959b68d6d1e90:PG012:S0039",
+          "entity_type": "Case",
+          "mention": "사례집 캡션 청크 fc1959b68d6d1e90:PG012:S0039",
+          "normalized_value": null,
+          "official_id": null,
+          "attributes": {
+            "case_identity_basis": "source_chunk",
+            "caption_tier": "frame_caption"
+          },
+          "extraction_status": "source_confirmed",
+          "review_status": "not_reviewed",
+          "evidence": [
+            {
+              "source": {
+                "document_id": "fc1959b68d6d1e90",
+                "chunk_id": "fc1959b68d6d1e90:PG012:S0039",
+                "chunk_type": "case",
+                "source_path": "data/data_parsing/해설서, 사례/20220406_온라인_식품·건강기능식품·의약외품·화장품_분야_부당광고_사례집-웹게시용(표지수정).json",
+                "source_page": 12,
+                "source_span": "page 12, lines 3-45"
+              },
+              "quote": "사례집\n식품\n건강기능식품\n화장품\n윤음喜\n[광고사례]\n건망증\n치매예방'\n등으로\n건강기능식품을\n광고\n그\n로회공\n연질캡슐\n율성UP!\n90정부모님\n포\n건망증영양제\n공시생\n청소년\n50대\n60대\n건망증'\n등으로\n광고\n위한혜택\n고객을\n4원\n비교뉴\n기본적될\n금컴\nT버니는\n러끼러\n포스파티딜세린기\n포스타딜세린\n'치매\n예방'\n등으로\n광고\n제수험생선물\n30%\n1u-UJ원\n10",
+              "evidence_type": "direct_text",
+              "supports": "entity_mention"
+            }
+          ]
+        },
+        {
+          "entity_id": "claim:fc1959b68d6d1e90:PG012:S0039:01",
+          "entity_type": "AdvertisementClaim",
+          "mention": "치매예방",
+          "normalized_value": "치매예방",
+          "official_id": null,
+          "attributes": {
+            "quote_kind": "half",
+            "ocr_quality": "manual_review_required",
+            "llm_verdict": "keep",
+            "llm_reason": "mock: plausible expression"
+          },
+          "extraction_status": "uncertain",
+          "review_status": "pending",
+          "evidence": [
+            {
+              "source": {
+                "document_id": "fc1959b68d6d1e90",
+                "chunk_id": "fc1959b68d6d1e90:PG012:S0039",
+                "chunk_type": "case",
+                "source_path": "data/data_parsing/해설서, 사례/20220406_온라인_식품·건강기능식품·의약외품·화장품_분야_부당광고_사례집-웹게시용(표지수정).json",
+                "source_page": 12,
+                "source_span": "page 12, lines 3-45"
+              },
+              "quote": "치매예방",
+              "evidence_type": "direct_text",
+              "supports": "entity_mention"
+            }
+          ]
+        },
+        {
+          "entity_id": "claim:fc1959b68d6d1e90:PG012:S0039:02",
+          "entity_type": "AdvertisementClaim",
+          "mention": "건망증",
+          "normalized_value": "건망증",
+          "official_id": null,
+          "attributes": {
+            "quote_kind": "half",
+            "ocr_quality": "manual_review_required",
+            "llm_verdict": "keep",
+            "llm_reason": "mock: plausible expression"
+          },
+          "extraction_status": "uncertain",
+          "review_status": "pending",
+          "evidence": [
+            {
+              "source": {
+                "document_id": "fc1959b68d6d1e90",
+                "chunk_id": "fc1959b68d6d1e90:PG012:S0039",
+                "chunk_type": "case",
+                "source_path": "data/data_parsing/해설서, 사례/20220406_온라인_식품·건강기능식품·의약외품·화장품_분야_부당광고_사례집-웹게시용(표지수정).json",
+                "source_page": 12,
+                "source_span": "page 12, lines 3-45"
+              },
+              "quote": "건망증",
+              "evidence_type": "direct_text",
+              "supports": "entity_mention"
+            }
+          ]
+        }
+      ],
+      "relationships": [
+        {
+          "relationship_id": "rel:contains-expression:fc1959b68d6d1e90:PG012:S0039:01",
+          "subject_id": "case:fc1959b68d6d1e90:PG012:S0039",
+          "predicate": "CONTAINS_EXPRESSION",
+          "object_id": "claim:fc1959b68d6d1e90:PG012:S0039:01",
+          "relationship_status": "system_candidate",
+          "evidence_type": "direct_text",
+          "extraction_method": "keyword_search",
+          "review_status": "pending",
+          "confidence": 0.6,
+          "evidence": [
+            {
+              "source": {
+                "document_id": "fc1959b68d6d1e90",
+                "chunk_id": "fc1959b68d6d1e90:PG012:S0039",
+                "chunk_type": "case",
+                "source_path": "data/data_parsing/해설서, 사례/20220406_온라인_식품·건강기능식품·의약외품·화장품_분야_부당광고_사례집-웹게시용(표지수정).json",
+                "source_page": 12,
+                "source_span": "page 12, lines 3-45"
+              },
+              "quote": "치매예방",
+              "evidence_type": "direct_text",
+              "supports": "candidate_generation"
+            }
+          ]
+        },
+        {
+          "relationship_id": "rel:contains-expression:fc1959b68d6d1e90:PG012:S0039:02",
+          "subject_id": "case:fc1959b68d6d1e90:PG012:S0039",
+          "predicate": "CONTAINS_EXPRESSION",
+          "object_id": "claim:fc1959b68d6d1e90:PG012:S0039:02",
+          "relationship_status": "system_candidate",
+          "evidence_type": "direct_text",
+          "extraction_method": "keyword_search",
+          "review_status": "pending",
+          "confidence": 0.6,
+          "evidence": [
+            {
+              "source": {
+                "document_id": "fc1959b68d6d1e90",
+                "chunk_id": "fc1959b68d6d1e90:PG012:S0039",
+                "chunk_type": "case",
+                "source_path": "data/data_parsing/해설서, 사례/20220406_온라인_식품·건강기능식품·의약외품·화장품_분야_부당광고_사례집-웹게시용(표지수정).json",
+                "source_page": 12,
+                "source_span": "page 12, lines 3-45"
+              },
+              "quote": "건망증",
+              "evidence_type": "direct_text",
+              "supports": "candidate_generation"
+            }
+          ]
+        }
+      ],
+      "notes": [
+        "규칙(키워드) 기반 캡션 추출 프로토타입 결과. OCR 캡션에서 광고 표현을 후보로 추출했으며 사람 검토 전 확정 아님.",
+        "caption_tier=frame_caption",
+        "LLM 검증 패스 적용(model_inference; 사람 확정 아님, pending 유지)."
+      ]
+    }
+  }
+}
