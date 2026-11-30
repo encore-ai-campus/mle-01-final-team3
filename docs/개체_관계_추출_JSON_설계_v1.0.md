@@ -87,11 +87,13 @@ Case는 온톨로지에 별도 클래스로 고정되지 않았으므로 이 관
   - `ViolationType` = 시행령 별표1 코드(R2). 예: `violationtype:5-아`. 코드 앞 숫자가 법 제8조제1항 호이므로 `5-나`·`5-아`는 같은 `LegalProvision`(현행 식품표시광고법 제8조제1항제5호 원문 청크)에 `DEFINED_BY`로 연결한다. 별표1의 목은 법 조문의 목으로 쓰지 않는다.
   - `LegalProvision` = `provision_id` = `document_id:chunk_id`(Neo4j 스키마 설계서 v1.1). 청크 ID가 이미 `document_id:`로 시작하므로 청크 ID를 그대로 쓴다. 예: `legalprovision:7d237411cc7cb62e:A008:P001:I005`. 원문 조항 청크 하나가 노드 하나이며 문서 버전별로 따로 생긴다(`PART_OF` LegalProvision N : LegalDocument 1). 원문은 `full_text` 속성으로 둔다.
     - 인용(처분 사례의 "식품위생법 제36조", 위반유형 코드의 법 제8조제1항 N호)은 버전 무관 매칭 키 `citation_key` = `표준 법령명|조|조의|항|호|목`으로 조항 색인(`data/data_extraction/legal_provision_index.json`, `python -m src.data_extraction.provision_index`로 생성)을 찾아 원문 조항 노드에 연결한다. 후보가 여러 버전이면 현재 > 미표기 > 시행예정 > 과거, 고시 번호 최신 순으로 고른다.
-    - 원문이 코퍼스에 없는 조항(예: 식품위생법)이나 법령명을 판독할 수 없는 인용은 조항 노드·관계를 만들지 않고, 인용 주체의 속성에 `citation_key`와 해석 상태(`resolved`·`not_in_corpus`·`law_unresolved`)만 남긴다. 속성은 스칼라만 허용되므로 같은 순서의 문자열 두 개(` ; ` 구분)로 둔다: EnforcementAction `cited_provision_refs`·`cited_provision_resolutions`, ViolationType `defined_by_citation_refs`·`defined_by_citation_resolutions`.
+    - 정확한 단위(목·호·항)의 원문 청크가 없으면 목 → 호 → 항 순으로 올라가 상위 조항에 연결하고 해석 상태를 `resolved_parent`로 남긴다(원래 인용 키는 그대로 보존).
+    - 원문이 코퍼스에 없는 조항(예: 식품위생법)이나 법령명을 판독할 수 없는 인용은 조항 노드·관계를 만들지 않는다. 인용 주체의 속성에 같은 순서의 문자열 세 개(` ; ` 구분, 속성은 스칼라만 허용)로 남긴다: `*_refs`(citation_key), `*_resolutions`(`resolved`·`resolved_parent`·`not_in_corpus`·`law_unresolved`), `*_law_sources`(`explicit`·`inherited`). EnforcementAction은 `cited_provision_*`, ViolationType은 `defined_by_citation_*`.
   - `LegalDocument` = `document_id`(버전별 원문 문서).
   - `Company` = 인허가번호(`LCNS_NO`), `Product` = 품목제조보고번호(`PRDLST_REPORT_NO`), 기능성원료 `Ingredient` = 인정번호(`제2023-40호` → `2023-40`으로 표기 통일). `FunctionalClaim`은 인정번호만으로 식별하지 않으므로(위 HAS_CLAIM 규칙, Neo4j 스키마 설계서 v1.1) 출처 범위 키를 쓰고 `recognition_no`는 속성으로만 보존한다. 전체 청크 전수 확인 결과 인허가번호 31,826개는 모두 업소명 1개에, 보고번호는 문서 안에서 모두 제품명 1개에 대응한다.
 - **출처 범위 키**(`identity_scope=source_local`): 그 밖의 모든 개체. `entity_type + document_id + chunk_id + 청크 내 개체 위치`로 발급하고, 공식 ID가 있으면 `official_id`에만 보존한다. LLM이 추출한 개체는 타입과 관계없이 후보이므로 항상 출처 범위 키를 쓴다.
-- 법령명은 엄격히 판독한다. `법`·`같은 법`·`동법`처럼 앞 문맥에 기대는 지시어나 판독할 수 없는 이름은 조항으로 해석하지 않고(`law_unresolved`), 원문은 `law_name_raw`에 보존한다.
+- 법령명은 엄격히 판독한다. `법`·`같은 법`·`동법`처럼 앞 문맥에 기대는 지시어는 같은 텍스트에서 바로 앞에 확인된 법령명을 이어받는다(`law_source=inherited`). 앞 법령이 시행령·시행규칙이면 `법`은 모법으로 본다(예: 축산물 위생관리법 시행령 다음의 `법 제27조` → 축산물 위생관리법 제27조). 이어받을 법령명이 없거나 판독할 수 없는 이름은 `law_unresolved`로 두고 원문은 `law_name_raw`에 보존한다.
+- 처분(EnforcementAction)에는 식품 표시·광고 심의 관련 여부를 `ad_related`(bool)와 `ad_related_basis`로 남긴다. 인용이 표시·광고 법령(식품 등의 표시·광고에 관한 법률, 부당한 표시·광고 내용 기준 고시, 기능성 표시·광고 규정, 건강기능식품 표시기준, 표시·광고의 공정화에 관한 법률)으로 해석되면 `law:<법령명>`, 아니면 위반 내용(VILTCN)의 신호어(광고·허위·과대·기능성·질병·표시)로 `keyword:<신호어>`, 둘 다 없으면 `none`. 키워드 판정은 규칙 기반 후보이므로 사람 검토 대상이다.
 - 다른 문서에 같은 **명칭**이 나온다고 자동 병합하지 않는다. 공식 ID가 없는 개체는 `merge_candidate_key`로 후보만 남긴다.
 
 ## 예시와 검증 범위

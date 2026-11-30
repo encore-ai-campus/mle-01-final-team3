@@ -178,7 +178,8 @@ class TestCitationContext(unittest.TestCase):
 class TestLawNameResolution(unittest.TestCase):
     def test_resolves_aliases_and_middot_variants(self):
         canonical = "식품 등의 표시·광고에 관한 법률"
-        for raw in ("식품표시광고법", "식품 등의 표시ㆍ광고에 관한 법률", "식품등의표시광고에관한법률"):
+        for raw in ("식품표시광고법", "식품 등의 표시ㆍ광고에 관한 법률", "식품등의표시광고에관한법률",
+                    "식품 등의 표시\u2024광고에 관한 법률", "식품 등의 표시 및 광고에 관한 법률"):
             self.assertEqual(resolve_law_name(raw), canonical)
         self.assertEqual(resolve_law_name("건강기능식품법"), "건강기능식품에 관한 법률")
         self.assertEqual(resolve_law_name("축산물 위생관리법 시행령"), "축산물 위생관리법 시행령")
