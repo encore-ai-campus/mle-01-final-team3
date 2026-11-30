@@ -148,7 +148,7 @@ def expire_overdue_runs(db: DbSession, review_ids: list[str] | None = None) -> i
 
 
 def run_input_text(run: ReviewRun, review: Review) -> str:
-    """이 실행이 심의할 문구. AI 심의·추천 문구 생성은 처음 입력한 원문, 재심의는 [재심의]한 추천 문구(input_text)."""
+    """이 실행이 심의할 문구. AI 심의·추천 문구 생성은 처음 입력한 원문, 재심의는 [재작성]한 추천 문구(input_text)."""
     if run.stage == C.RA_RECHECK:
         return run.input_text
     return review.text

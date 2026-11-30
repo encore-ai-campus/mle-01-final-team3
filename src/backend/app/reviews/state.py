@@ -9,13 +9,13 @@
 버튼 규칙 (설계서 3장·7장):
 | 상태 | 버튼 |
 | 끝남(closed) · 실행 중 · 작성자가 아님 | [] |
-| 실패, 재시도 가능 | RETRY_RUN (+ 보고서가 있으면 CANCEL) |
-| 실패, 재시도 불가 | CANCEL |
+| 실패, 재시도 가능 (한도 전) | RETRY_RUN (+ 보고서가 있으면 CANCEL) |
+| 실패, 재시도 불가 또는 한도 다 씀 | CANCEL |
 | 확인 대기 추천 문구 | RECHECK_SUGGESTION, DISMISS_SUGGESTION |
-| 최신 보고서로 법무 요청 후 검토 대기·검토 중 | [] |
+| 최신 보고서로 법무 검토 대기·검토 중 (적합이면 자동 요청) | [] |
 | 최신 보고서로 검토 의견 받음 | PUBLISH, RUN_RA, CANCEL |
-| 적합 | SEND_TO_LEGAL, END |
 | 부적합 | RUN_RA, CANCEL |
+적합 보고서는 완료 통지 때 법무 검토 요청이 자동으로 생긴다 (legal_handoff.py). 마케팅의 [법무 검토 요청]·[요청 안 함]은 없다.
 """
 
 from dataclasses import dataclass
@@ -113,7 +113,9 @@ def base_actions(review: Review, run: ReviewRun | None, report: Report | None, l
     if review.closed_type or run is None or run.status in C.ACTIVE:
         return []
     if run.status == C.FAILED:
-        if not run.error_retryable:  # 입력 문제: 다시 해도 같은 결과 → 심의 취소만
+        # 입력 문제(다시 해도 같은 결과)이거나 재시도 한도(최초 실행별 2회)를 다 썼으면 심의 취소만.
+        # 한도를 다 쓴 실행에 [다시 검토]를 보이면 눌러도 409라 막다른 상태가 된다 (설계서 3장·7장)
+        if not run.error_retryable or (run.attempt or 1) >= C.MAX_ATTEMPT:
             return [C.CANCEL]
         return [C.RETRY_RUN, C.CANCEL] if report else [C.RETRY_RUN]
     if pending_suggestion(run):
@@ -124,7 +126,9 @@ def base_actions(review: Review, run: ReviewRun | None, report: Report | None, l
         return [C.PUBLISH, C.RUN_RA, C.CANCEL] if legal.status == C.OPINION_SENT else []
     if report.decision == C.UNSUITABLE:
         return [C.RUN_RA, C.CANCEL]
-    return [C.SEND_TO_LEGAL, C.END]
+    # 적합 보고서는 완료 통지 때 법무 검토 요청이 자동으로 생겨 위의 법무 분기에서 처리된다.
+    # 마케팅 담당자가 고르던 [법무 검토 요청]·[요청 안 함]은 없어졌다 (자동 전환 전 데이터만 여기로 온다)
+    return []
 
 
 def require_author(state: ReviewState, user: User) -> None:

@@ -5,7 +5,7 @@
 
 from datetime import timedelta
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 from app.core.db import SessionLocal
 from app.core.ids import new_id
@@ -24,17 +24,19 @@ def age_run(run_id: str, seconds: int = 181) -> None:
 
 def add_legal(review_id: str, report_run_id: str, sender_id: str, status: str = "PENDING", reviewer_id: str | None = None,
               decided_ago: timedelta | None = None) -> str:  # fmt: skip
+    """법무 검토 요청을 원하는 상태로 만든다. 적합 보고서는 자동으로 요청이 생겨 있으므로 그 행을 바꾸고, 없으면 만든다."""
     now = utcnow()
     with SessionLocal() as db:
-        sub_id = new_id(db, "sub")
-        db.add(LegalSubmission(
-            id=sub_id, review_id=review_id, report_run_id=report_run_id, sender_id=sender_id, reviewer_id=reviewer_id,
-            status=status, reason="의견" if status == "OPINION_SENT" else None, sent_at=now,
-            started_at=now if reviewer_id else None,
-            decided_at=(now - decided_ago) if decided_ago is not None else None,
-        ))  # fmt: skip
+        sub = db.scalars(select(LegalSubmission).where(LegalSubmission.report_run_id == report_run_id)).first()
+        if sub is None:
+            sub = LegalSubmission(id=new_id(db, "sub"), review_id=review_id, report_run_id=report_run_id, sent_at=now)
+            db.add(sub)
+        sub.sender_id, sub.reviewer_id, sub.status = sender_id, reviewer_id, status
+        sub.reason = "의견" if status == "OPINION_SENT" else None
+        sub.started_at = now if reviewer_id else None
+        sub.decided_at = (now - decided_ago) if decided_ago is not None else None
         db.commit()
-    return sub_id
+        return sub.id
 
 
 def items(c, path: str = "/reviews", **params) -> list[dict]:
@@ -60,11 +62,12 @@ def test_all_view_rows(mkt, mkt_b, agent_http):
     rows = items(mkt)
     assert [r["reviewId"] for r in rows] == [c, b, a]  # updatedAt 최신순
     ra, rb, rc = by_id(rows)[a], by_id(rows)[b], by_id(rows)[c]
-    assert ra["stage"] == "AI_SCREENING" and ra["decision"] == "SUITABLE" and ra["result"] == "SUITABLE"
-    assert ra["version"] == 1 and ra["reportRunId"] == run_a and ra["legalStatus"] == "NOT_SENT"
-    assert ra["allowedActions"] == ["SEND_TO_LEGAL", "END"]
+    # 적합은 법무 검토로 자동 전환되어 바로 '법무 검토 대기'
+    assert ra["stage"] == "LEGAL_REVIEW" and ra["decision"] == "SUITABLE" and ra["result"] == "SUITABLE"
+    assert ra["version"] == 1 and ra["reportRunId"] == run_a and ra["legalStatus"] == "PENDING"
+    assert ra["allowedActions"] == []
     assert ra["author"] == {"userId": mkt.user_id, "name": "마케팅A"}
-    assert ra["createdAt"].endswith("+09:00") and ra["submissionId"] is None and ra["sentAt"] is None
+    assert ra["createdAt"].endswith("+09:00") and ra["submissionId"] and ra["sentAt"].endswith("+09:00")
     assert rb["legalStatus"] is None and rb["allowedActions"] == ["RUN_RA", "CANCEL"]  # 부적합은 요청 대상 아님
     assert rc["stage"] == "AI_SCREENING" and rc["runStatus"] == "RUNNING" and rc["latestRunId"] == run_c
     assert rc["version"] is None and rc["decision"] is None and rc["result"] is None and rc["allowedActions"] == []
@@ -84,7 +87,8 @@ def test_all_view_filters(mkt, mkt_b, agent_http):
     assert [r["reviewId"] for r in items(mkt, productCategory="HEALTH_FUNCTIONAL_FOOD")] == [b]
     assert [r["reviewId"] for r in items(mkt, decision="SUITABLE")] == [a]
     assert [r["reviewId"] for r in items(mkt, result="UNSUITABLE")] == [b]
-    assert [r["reviewId"] for r in items(mkt, legalStatus="NOT_SENT")] == [a]
+    assert [r["reviewId"] for r in items(mkt, legalStatus="PENDING")] == [a]  # 적합은 자동으로 법무 검토 대기
+    assert items(mkt, legalStatus="NOT_SENT") == []  # '적합인데 요청 안 함' 상태는 더 생기지 않는다
     assert [r["reviewId"] for r in items(mkt, action="RUN_RA")] == [b]
     assert [r["reviewId"] for r in items(mkt, author=mkt.user_id, decision="UNSUITABLE")] == [b]  # AND
     assert len(items(mkt, author="ME")) == 2
@@ -178,12 +182,13 @@ def test_marketing_dashboard(mkt, mkt_b, agent_http):
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["role"] == "MARKETING" and body["asOf"].endswith("+09:00")
-    assert body["summary"] == {"completedReviews": 5, "raReviews": 1, "legalSentReviews": 1}
-    assert body["tasks"] == {"sendToLegal": 1, "unsuitableToAct": 1, "opinionToCheck": 1, "suggestionToCheck": 1}
+    # 적합 3건(a·d·e)은 모두 법무 검토로 자동 요청된다. '법무 요청 대기' 카드에 남는 건은 없다 (카드를 없앨지는 팀 협의)
+    assert body["summary"] == {"completedReviews": 5, "raReviews": 1, "legalSentReviews": 3}
+    assert body["tasks"] == {"sendToLegal": 0, "unsuitableToAct": 1, "opinionToCheck": 1, "suggestionToCheck": 1}
     assert [x["reviewId"] for x in body["recentReports"]] == [x["reviewId"] for x in items(mkt)[:3]]
 
     # 카드 건수 = 연결된 목록 건수
-    assert len(items(mkt, author="ME", decision="SUITABLE", legalStatus="NOT_SENT", action="SEND_TO_LEGAL")) == 1
+    assert len(items(mkt, author="ME", decision="SUITABLE", legalStatus="NOT_SENT", action="SEND_TO_LEGAL")) == 0
     assert len(items(mkt, author="ME", decision="UNSUITABLE", action="RUN_RA")) == 1
     assert mkt.get(f"{API}/dashboard", params={"recentLimit": 21}).status_code == 400
 
