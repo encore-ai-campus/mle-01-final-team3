@@ -31,7 +31,7 @@ export function CheckReviewWorkflow({ result, provider }: CheckReviewWorkflowPro
     sections: [
       { label: "검토 결과", value: judgment === "approved" ? "적합" : "부적합" },
       { label: "광고 문구", value: result.copy },
-      { label: "검토 안내", value: judgment === "approved" ? "법무팀 검토 요청 또는 검토함 저장을 선택하세요." : "추천 광고 문구를 확인하거나 심의를 취소할 수 있습니다." },
+      { label: "검토 안내", value: judgment === "approved" ? "법무팀 검토를 자동으로 요청합니다." : "추천 광고 문구를 확인하거나 심의를 취소할 수 있습니다." },
       ...(judgment === "rejected" && recommendedCopy ? [{ label: "추천 광고 문구", value: recommendedCopy }] : []),
     ],
     references: [],

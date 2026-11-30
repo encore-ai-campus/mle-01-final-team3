@@ -38,6 +38,7 @@ describe("CheckReviewWorkflow", () => {
     render(<MemoryRouter initialEntries={["/checks/fixture-check-approved"]}><Routes><Route path="/checks/:checkId" element={<CheckReviewWorkflow result={approvedResult} provider={provider} />} /><Route path="/reviews" element={<h1>검토함</h1>} /></Routes></MemoryRouter>);
 
     expect(screen.getByRole("heading", { name: "[마케팅]광고 문구 검토 보고서", level: 2 })).toBeInTheDocument();
+    expect(screen.getByText("법무팀 검토를 자동으로 요청합니다.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "법무팀 검토 요청" })).not.toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "검토함" })).toBeInTheDocument();
     expect(performMarketingAction).toHaveBeenCalledWith({ checkId: approvedResult.id, reviewId: approvedResult.reviewId, action: "request-legal-review" });
