@@ -1,8 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ApiProvider } from "../api/apiProvider";
+import type { ReviewFlowApi } from "../api/reviewFlowApi";
 import { FixtureProvider } from "../api/fixtureProvider";
 import { ReviewsPage } from "./ReviewsPage";
 
@@ -47,5 +48,19 @@ describe("ReviewsPage", () => {
     expect(screen.getByRole("option", { name: "[법무]검토 완료(보완 필요)" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "[법무]검토 완료(진행 가능)" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "[마케팅]심의 취소" })).toBeInTheDocument();
+  });
+
+  it("moves to the next backend cursor page", async () => {
+    const user = userEvent.setup();
+    const listReviews = vi.fn()
+      .mockResolvedValueOnce({ items: [{ reviewId: "rev-1", title: "첫 페이지", version: 1, productCategory: "GENERAL_FOOD", author: null, stage: "AI_SCREENING", decision: "SUITABLE", result: "SUITABLE", runStatus: "SUCCEEDED", latestRunId: null, reportRunId: "run-1", legalStatus: "NOT_SENT", submissionId: null, closeType: null, createdAt: "2026-11-30", updatedAt: "2026-11-30", sentAt: null, decidedAt: null, closedAt: null, allowedActions: [] }], nextCursor: "cursor-2" })
+      .mockResolvedValueOnce({ items: [], nextCursor: null });
+    const reviewFlow = { listReviews } as unknown as ReviewFlowApi;
+    render(<MemoryRouter><ReviewsPage provider={new ApiProvider({ reviewFlow })} /></MemoryRouter>);
+
+    expect(await screen.findByText("첫 페이지")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "다음 페이지" }));
+    expect(await screen.findByText("검토함")).toBeInTheDocument();
+    expect(listReviews).toHaveBeenNthCalledWith(2, expect.objectContaining({ cursor: "cursor-2" }));
   });
 });

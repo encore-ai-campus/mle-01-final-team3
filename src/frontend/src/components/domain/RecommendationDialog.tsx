@@ -22,7 +22,7 @@ export function RecommendationDialog({ open, recommendation, pending = false, on
         <p>{recommendation}</p>
       </div>
       <div className="workflow-actions">
-        <Button onClick={onRequestCheck} disabled={pending}>광고 문구 검사 요청</Button>
+        <Button onClick={onRequestCheck} disabled={pending}>추천 문구로 재검사</Button>
         <Button variant="secondary" onClick={onClose} disabled={pending}>닫기</Button>
       </div>
     </Dialog>

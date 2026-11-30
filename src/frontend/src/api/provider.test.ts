@@ -1,12 +1,43 @@
 import { describe, expect, it } from "vitest";
 import { ApiProvider } from "./apiProvider";
 import { FixtureProvider } from "./fixtureProvider";
+import type { ReviewFlowApi } from "./reviewFlowApi";
 
 describe("data providers", () => {
   it("returns not-configured when no verified API contract is supplied", async () => {
     const result = await new ApiProvider().getDashboard();
 
     expect(result.status).toBe("not-configured");
+  });
+
+  it("maps v5.3 review-flow list and detail responses through the provider", async () => {
+    const detail = {
+      reviewId: "revw_001", title: "홍삼 광고", productCategory: "GENERAL_FOOD", channel: "DETAIL_PAGE", mainIngredients: ["홍삼"], text: "광고 문구",
+      author: { userId: "usr_001", name: "마케팅 담당자" }, createdAt: "2026-11-30T10:12:03+09:00", runStatus: "SUCCEEDED", latestRunId: "run_001",
+      report: { runId: "run_001", stage: "AI_SCREENING", version: 3, reviewedText: "광고 문구", decision: "UNSUITABLE", summary: "검토 요약", improvementNote: null, findings: [{ sentenceId: "s1", text: "광고 문구", decision: "UNSUITABLE", rationale: "근거", violationCode: "3", sources: [{ title: "법령", reference: "제8조", url: null, lawText: null, noticeNo: null, effectiveDate: null }], referenceCases: [], alternativeText: null }] },
+      previousReport: null, suggestion: null, legal: null, closeType: null, closedAt: null, allowedActions: ["RUN_RA"],
+    };
+    const reviewFlow = {
+      listReviews: async () => ({ items: [{ reviewId: "revw_001", title: "홍삼 광고", version: 3, productCategory: "GENERAL_FOOD", author: { userId: "usr_001", name: "마케팅 담당자" }, stage: "RA_RECHECK", decision: "UNSUITABLE", result: "UNSUITABLE", runStatus: "SUCCEEDED", latestRunId: "run_001", reportRunId: "run_001", legalStatus: null, submissionId: null, closeType: null, createdAt: "2026-11-30T10:00:00+09:00", updatedAt: "2026-11-30T10:12:03+09:00", sentAt: null, decidedAt: null, closedAt: null, allowedActions: ["RUN_RA"] }], nextCursor: "cursor-2" }),
+      getReview: async () => detail,
+    } as unknown as ReviewFlowApi;
+    const provider = new ApiProvider({ reviewFlow });
+
+    const list = await provider.listReviews({});
+    const mappedDetail = await provider.getReviewDetail("revw_001");
+
+    expect(list).toMatchObject({ status: "ready", data: [{ id: "revw_001", title: "홍삼 광고", judgment: "rejected", version: 3, stage: "RA_RECHECK", allowedActions: ["RUN_RA"] }] });
+    expect(mappedDetail).toMatchObject({ status: "ready", data: { id: "revw_001", copy: "광고 문구", status: "marketing-completed-rejected", report: { version: 3 }, allowedActions: ["RUN_RA"] } });
+  });
+
+  it("maps legacy list filters to valid v5.3 query values", async () => {
+    let received: unknown;
+    const reviewFlow = { listReviews: async (query: unknown) => { received = query; return { items: [], nextCursor: null }; } } as unknown as ReviewFlowApi;
+    const provider = new ApiProvider({ reviewFlow });
+
+    await provider.listReviews({ search: "광고", processingStatus: "legal-in-progress", cursor: "cursor-2", productCategory: "GENERAL_FOOD", stage: "LEGAL_REVIEW", action: "SEND_OPINION" });
+
+    expect(received).toEqual({ q: "광고", decision: undefined, legalStatus: "IN_REVIEW", author: undefined, cursor: "cursor-2", productCategory: "GENERAL_FOOD", stage: "LEGAL_REVIEW", result: undefined, action: "SEND_OPINION" });
   });
 
   it("maps malformed API payloads to a typed error", async () => {

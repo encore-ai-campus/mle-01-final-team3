@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import type { ComponentProps } from "react";
 import { ReviewWorkflowActions } from "./ReviewWorkflowActions";
 
 describe("ReviewWorkflowActions", () => {
@@ -28,6 +29,23 @@ describe("ReviewWorkflowActions", () => {
     expect(screen.queryByRole("button", { name: "승인" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "반려" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "닫기" })).toBeInTheDocument();
+  });
+
+  it("renders only the backend-allowed marketing action", () => {
+    const props = {
+      reviewId: "revw_001",
+      status: "first-review-completed",
+      judgment: "approved",
+      role: "marketing",
+      allowedActions: ["RUN_RA"],
+      onAction: vi.fn(),
+      onClose: vi.fn(),
+    } satisfies ComponentProps<typeof ReviewWorkflowActions>;
+
+    render(<ReviewWorkflowActions {...props} />);
+
+    expect(screen.getByRole("button", { name: "AI 추천 요청" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "법무팀 검토 요청" })).not.toBeInTheDocument();
   });
 
   it("requires a legal opinion before a legal reviewer can complete the review", async () => {

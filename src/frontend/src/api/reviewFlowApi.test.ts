@@ -108,7 +108,15 @@ describe("backend review flow contract", () => {
   });
 
   it("calls recommendation, recheck, and dismiss with the documented paths", async () => {
-    const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () => new Response(JSON.stringify(accepted), { status: 202, headers: { "Content-Type": "application/json" } }));
+    const detail = {
+      reviewId: "revw_001", title: "광고 문구", productCategory: "GENERAL_FOOD", channel: "DETAIL_PAGE", mainIngredients: [], text: "광고 문구",
+      author: { userId: "usr_001", name: "작성자" }, createdAt: "2026-11-30T10:12:03+09:00", runStatus: "SUCCEEDED", latestRunId: "run_001",
+      report: null, previousReport: null, suggestion: null, legal: null, closeType: null, closedAt: null, allowedActions: [],
+    };
+    const fetchImpl = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(JSON.stringify(accepted), { status: 202, headers: { "Content-Type": "application/json" } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(accepted), { status: 202, headers: { "Content-Type": "application/json" } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(detail), { status: 200, headers: { "Content-Type": "application/json" } }));
     const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl }));
 
     await api.requestRecommendation("revw_001", "idem-ra");
@@ -121,5 +129,67 @@ describe("backend review flow contract", () => {
     expect(fetchImpl.mock.calls[0][1]).toMatchObject({ headers: expect.objectContaining({ "Idempotency-Key": "idem-ra" }) });
     expect(fetchImpl.mock.calls[1][1]).toMatchObject({ headers: expect.objectContaining({ "Idempotency-Key": "idem-recheck" }) });
     expect(fetchImpl.mock.calls[2][1]).not.toMatchObject({ headers: expect.objectContaining({ "Idempotency-Key": expect.anything() }) });
+  });
+
+  it("rejects a v5.3 review detail with an unsupported allowed action", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({
+        reviewId: "revw_001",
+        title: "면역력 홍삼 스틱",
+        productCategory: "GENERAL_FOOD",
+        channel: "DETAIL_PAGE",
+        mainIngredients: ["홍삼"],
+        text: "광고 문구",
+        author: { userId: "usr_002", name: "마케팅 담당자" },
+        createdAt: "2026-11-30T10:12:03+09:00",
+        runStatus: "SUCCEEDED",
+        latestRunId: "run_002",
+        report: null,
+        previousReport: null,
+        suggestion: null,
+        legal: null,
+        closeType: null,
+        closedAt: null,
+        allowedActions: ["UNKNOWN_ACTION"],
+      }), { status: 200, headers: { "Content-Type": "application/json" } }),
+    );
+    const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl }));
+
+    await expect(api.getReview("revw_001")).rejects.toMatchObject({ kind: "invalid-payload" });
+  });
+
+  it("exposes the v5.3 list and legal workflow endpoints", () => {
+    const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl: vi.fn<typeof fetch>() }));
+
+    expect(api).toEqual(expect.objectContaining({
+      listReviews: expect.any(Function),
+      listLegalSubmissions: expect.any(Function),
+      getLegalSubmission: expect.any(Function),
+      startLegalReview: expect.any(Function),
+      sendLegalOpinion: expect.any(Function),
+      closeReview: expect.any(Function),
+    }));
+  });
+
+  it("closes a review with the backend close contract", async () => {
+    const request = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ reviewId: "rev_001", closeType: "PUBLISHED", closedAt: "2026-11-30T10:00:00Z" }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://backend.test", fetchImpl: request }));
+
+    await expect(api.closeReview("rev_001", "PUBLISHED", "idem-close")).resolves.toEqual({ reviewId: "rev_001", closeType: "PUBLISHED", closedAt: "2026-11-30T10:00:00Z" });
+    expect(request).toHaveBeenCalledWith("http://backend.test/reviews/rev_001/close", expect.objectContaining({ method: "POST", body: JSON.stringify({ closeType: "PUBLISHED" }) }));
+  });
+
+  it("encodes v5.3 list filters and sends a legal opinion body", async () => {
+    const list = { items: [], nextCursor: "cursor-2" };
+    const opinion = { submissionId: "sub_001", legalStatus: "OPINION_SENT", reviewer: { userId: "legal_1", name: "법무 담당자" }, decidedAt: "2026-11-30T12:00:00+09:00", reason: "검토 의견", allowedActions: [] };
+    const fetchImpl = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(JSON.stringify(list), { status: 200, headers: { "Content-Type": "application/json" } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(opinion), { status: 200, headers: { "Content-Type": "application/json" } }));
+    const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl }));
+
+    await expect(api.listReviews({ q: "홍삼", action: "RUN_RA", cursor: "cursor-1", limit: 20 })).resolves.toEqual(list);
+    await expect(api.sendLegalOpinion("sub_001", "검토 의견", "idem-opinion")).resolves.toEqual(opinion);
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe("http://localhost:8000/api/v1/reviews?q=%ED%99%8D%EC%82%BC&action=RUN_RA&cursor=cursor-1&limit=20");
+    expect(fetchImpl).toHaveBeenNthCalledWith(2, "http://localhost:8000/api/v1/legal-submissions/sub_001/opinion", expect.objectContaining({ method: "POST", body: JSON.stringify({ reason: "검토 의견" }), headers: expect.objectContaining({ "Idempotency-Key": "idem-opinion" }) }));
   });
 });

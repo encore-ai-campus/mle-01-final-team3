@@ -20,8 +20,66 @@ describe("AppShell", () => {
     expect(screen.getByRole("link", { name: "광고 문구 검사" })).toHaveAttribute("href", "/checks/new");
     expect(screen.queryByRole("link", { name: "진행 상황" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "마이페이지" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "담당자 개인 정보 보기" })).toHaveAttribute("href", "/account");
+    expect(screen.getByRole("button", { name: "담당자 계정 메뉴" })).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("main")).toHaveTextContent("본문");
+  });
+
+  it("opens the account menu above the user area and keeps its actions accessible", async () => {
+    const user = userEvent.setup();
+    const onLogout = vi.fn();
+    render(
+      <AppShell
+        currentPath="/"
+        currentSearch="?demo=true"
+        user={{ name: "담당자", department: "legal", role: "reviewer" }}
+        onNavigate={vi.fn()}
+        onLogout={onLogout}
+      >
+        <p>본문</p>
+      </AppShell>,
+    );
+
+    expect(screen.queryByRole("menu", { name: "계정 메뉴" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "담당자 계정 메뉴" }));
+
+    expect(screen.getByRole("menu", { name: "계정 메뉴" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "내 정보" })).toHaveAttribute("href", "/account?demo=true");
+    expect(screen.getByRole("menuitem", { name: "개인정보보호방침" })).toHaveAttribute("href", "/privacy-policy?demo=true");
+
+    await user.click(screen.getByRole("menuitem", { name: "로그아웃" }));
+    expect(onLogout).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("menu", { name: "계정 메뉴" })).not.toBeInTheDocument();
+  });
+
+  it("supports keyboard navigation and returns focus to the account button on escape", async () => {
+    const user = userEvent.setup();
+    render(
+      <AppShell
+        currentPath="/"
+        user={{ name: "담당자", department: "legal", role: "reviewer" }}
+        onNavigate={vi.fn()}
+        onLogout={vi.fn()}
+      >
+        <p>본문</p>
+      </AppShell>,
+    );
+
+    const accountButton = screen.getByRole("button", { name: "담당자 계정 메뉴" });
+    await user.click(accountButton);
+    const accountItem = screen.getByRole("menuitem", { name: "내 정보" });
+    const privacyItem = screen.getByRole("menuitem", { name: "개인정보보호방침" });
+    const logoutItem = screen.getByRole("menuitem", { name: "로그아웃" });
+
+    expect(accountItem).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(privacyItem).toHaveFocus();
+    await user.keyboard("{End}");
+    expect(logoutItem).toHaveFocus();
+    await user.keyboard("{Home}");
+    expect(accountItem).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu", { name: "계정 메뉴" })).not.toBeInTheDocument();
+    expect(accountButton).toHaveFocus();
   });
 
   it("shows employee management only for an admin", () => {

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { UserRole } from "../../types/domain";
 import { withRouteContext } from "../../utils/routeContext";
 
@@ -28,6 +28,7 @@ const navItems: NavigationItem[] = [
   { path: "/", label: "대시보드", icon: "⌂" },
   { path: "/checks/new", label: "광고 문구 검사", icon: "✎" },
   { path: "/reviews", label: "검토함", icon: "▤" },
+  { path: "/legal-submissions", label: "법무 검토", icon: "⚖" },
 ];
 
 const employeeItems: NavigationItem[] = [
@@ -55,7 +56,41 @@ function SidebarLink({ item, active, currentSearch, onNavigate, onClose, classNa
 }
 
 export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, onClose, onLogout }: SidebarProps) {
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountButtonRef = useRef<HTMLButtonElement>(null);
+  const accountMenuItemRefs = useRef<Array<HTMLAnchorElement | HTMLButtonElement | null>>([]);
   const isCurrent = (path: string) => path === "/" ? currentPath === path : currentPath === path || currentPath.startsWith(`${path}/`);
+  const closeAccountMenu = () => setAccountMenuOpen(false);
+  const openAccountMenu = () => setAccountMenuOpen(true);
+  const navigateFromAccountMenu = (path: string) => {
+    onNavigate(withRouteContext(path, currentSearch));
+    closeAccountMenu();
+    onClose();
+  };
+  const handleAccountMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const items = accountMenuItemRefs.current.filter((item): item is HTMLAnchorElement | HTMLButtonElement => item !== null);
+    const currentIndex = items.indexOf(document.activeElement as HTMLAnchorElement | HTMLButtonElement);
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeAccountMenu();
+      accountButtonRef.current?.focus();
+      return;
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      const nextIndex = event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? items.length - 1
+          : (currentIndex + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      items[nextIndex]?.focus();
+    }
+  };
+
+  useEffect(() => {
+    if (accountMenuOpen) accountMenuItemRefs.current[0]?.focus();
+  }, [accountMenuOpen]);
+
   return (
     <aside className={`sidebar ${open ? "sidebar--open" : ""}`} aria-label="사이드바">
       <div className="sidebar__brand">
@@ -63,7 +98,7 @@ export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, on
         <span>Food Guard</span>
       </div>
       <nav className="sidebar__nav" aria-label="주요 메뉴">
-        {navItems.map((item) => <SidebarLink key={item.path} item={item} currentSearch={currentSearch} active={isCurrent(item.path)} onNavigate={onNavigate} onClose={onClose} />)}
+        {navItems.filter((item) => item.path !== "/legal-submissions" || user.role === "admin" || user.department === "법무팀").map((item) => <SidebarLink key={item.path} item={item} currentSearch={currentSearch} active={isCurrent(item.path)} onNavigate={onNavigate} onClose={onClose} />)}
         {user.role === "admin" ? <>
           <div className="sidebar__group" role="group" aria-label="직원 관리">
             <SidebarLink item={{ path: "/employees", label: "직원 관리", icon: "♙" }} currentSearch={currentSearch} active={isCurrent("/employees")} onNavigate={onNavigate} onClose={onClose} />
@@ -73,14 +108,36 @@ export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, on
           </div>
         </> : null}
       </nav>
-      <a className={`sidebar__user ${currentPath === "/account" ? "sidebar__user--active" : ""}`} href={withRouteContext("/account", currentSearch)} onClick={(event) => { event.preventDefault(); onNavigate(withRouteContext("/account", currentSearch)); onClose(); }} aria-label={`${user.name} 개인 정보 보기`}>
-        <span className="avatar" aria-hidden="true">{user.name.slice(0, 1)}</span>
-        <span>
-          <strong>{user.name}</strong>
-          <small>{user.department}</small>
-        </span>
-      </a>
-      {onLogout ? <button type="button" className="sidebar__logout" onClick={onLogout}>로그아웃</button> : null}
+      <div className="sidebar__account">
+        <button
+          type="button"
+          className={`sidebar__user ${currentPath === "/account" ? "sidebar__user--active" : ""}`}
+          aria-label={`${user.name} 계정 메뉴`}
+          aria-expanded={accountMenuOpen}
+          aria-haspopup="menu"
+          onClick={() => setAccountMenuOpen((value) => !value)}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown") {
+              event.preventDefault();
+              openAccountMenu();
+            }
+          }}
+          ref={accountButtonRef}
+        >
+          <span className="avatar" aria-hidden="true">{user.name.slice(0, 1)}</span>
+          <span>
+            <strong>{user.name}</strong>
+            <small>{user.department}</small>
+          </span>
+        </button>
+        {accountMenuOpen ? (
+          <div className="sidebar__account-menu" role="menu" aria-label="계정 메뉴" onKeyDown={handleAccountMenuKeyDown}>
+            <a ref={(element) => { accountMenuItemRefs.current[0] = element; }} className="sidebar__account-menu-item" href={withRouteContext("/account", currentSearch)} role="menuitem" onClick={(event) => { event.preventDefault(); navigateFromAccountMenu("/account"); }}>내 정보</a>
+            <a ref={(element) => { accountMenuItemRefs.current[1] = element; }} className="sidebar__account-menu-item" href={withRouteContext("/privacy-policy", currentSearch)} role="menuitem" onClick={(event) => { event.preventDefault(); navigateFromAccountMenu("/privacy-policy"); }}>개인정보보호방침</a>
+            {onLogout ? <button ref={(element) => { accountMenuItemRefs.current[2] = element; }} type="button" className="sidebar__account-menu-item sidebar__account-menu-item--danger" role="menuitem" onClick={() => { closeAccountMenu(); onLogout(); }}>로그아웃</button> : null}
+          </div>
+        ) : null}
+      </div>
     </aside>
   );
 }

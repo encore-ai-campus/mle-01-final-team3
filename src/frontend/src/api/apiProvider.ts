@@ -1,5 +1,6 @@
 import { ContractApiClient } from "./client";
 import { createApiError, toApiError, type ApiError } from "./errors";
+import { mapReviewDetailToDomain, mapReviewListResponseToTasks } from "./reviewFlowMappers";
 import type { RestClient } from "./restClient";
 import type { ApiProviderOptions, DataProvider, ReviewQuery } from "../types/api";
 import type {
@@ -42,10 +43,16 @@ export class ApiProvider implements DataProvider {
   }
 
   public listReviews(query: ReviewQuery): Promise<DataState<ReviewTask[]>> {
+    if (this.reviewFlow) {
+      return this.run("listReviews", () => this.reviewFlow?.listReviews(toReviewFlowQuery(query)), mapReviewListResponseToTasks, true);
+    }
     return this.run("listReviews", () => this.client?.listReviews(query), parseReviewList);
   }
 
   public getReviewDetail(reviewId: string): Promise<DataState<ReviewDetail>> {
+    if (this.reviewFlow) {
+      return this.run("getReviewDetail", () => this.reviewFlow?.getReview(reviewId), mapReviewDetailToDomain, true);
+    }
     return this.run(
       "getReviewDetail",
       () => this.client?.getReviewDetail(reviewId),
@@ -109,10 +116,10 @@ export class ApiProvider implements DataProvider {
   public updateReview(reviewId: string, input: ReviewUpdateInput): Promise<DataState<ReviewTask>> { return this.run("updateReview", () => this.client?.updateReview(reviewId, input), parseReviewTask); }
   public performReviewAction(input: ReviewWorkflowActionInput): Promise<DataState<ReviewDetail>> { return this.run("performReviewAction", () => this.client?.performReviewAction(input), parseReviewDetail); }
 
-  private async run<T>(
+  private async run<T, P = unknown>(
     operation: string,
-    request: () => Promise<unknown> | undefined,
-    parse: (payload: unknown) => T,
+    request: () => Promise<P> | undefined,
+    parse: (payload: P) => T,
     configured = this.client !== null,
   ): Promise<DataState<T>> {
     if (!configured) {
@@ -121,7 +128,8 @@ export class ApiProvider implements DataProvider {
 
     try {
       const payload = await request();
-      return { status: "ready", data: parse(payload) };
+      if (payload === undefined) return { status: "not-configured", message: `${operation}: ${notConfiguredMessage}` };
+      return { status: "ready", data: parse(payload as P) };
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("검증된 API 작업")) {
         return { status: "not-configured", message: error.message };
@@ -131,6 +139,23 @@ export class ApiProvider implements DataProvider {
       return { status: "error", error: apiError };
     }
   }
+}
+
+function toReviewFlowQuery(query: ReviewQuery): import("./reviewFlowTypes").ReviewListQuery {
+  const processingStatus = query.processingStatus;
+  const mappedLegalStatus = processingStatus === "legal-pending" ? "PENDING" : processingStatus === "legal-in-progress" ? "IN_REVIEW" : processingStatus?.startsWith("legal-completed") ? "OPINION_SENT" : undefined;
+  const mappedResult = query.result ?? (processingStatus === "marketing-completed-approved" ? "SUITABLE" : processingStatus === "marketing-completed-rejected" ? "UNSUITABLE" : processingStatus === "marketing-cancelled" ? "CANCELED" : undefined);
+  return {
+    q: query.search,
+    decision: query.aiJudgment === "approved" ? "SUITABLE" : query.aiJudgment === "rejected" ? "UNSUITABLE" : undefined,
+    legalStatus: mappedLegalStatus,
+    author: query.assignee,
+    cursor: query.cursor,
+    productCategory: query.productCategory,
+    stage: query.stage,
+    result: mappedResult,
+    action: query.action,
+  };
 }
 
 function parseDashboard(payload: unknown): DashboardSummary {

@@ -25,6 +25,7 @@ import type {
 import type { RestClient } from "../api/restClient";
 import type { ReviewFlowApi } from "../api/reviewFlowApi";
 import type { AuthApi } from "../auth/authApi";
+import type { AllowedAction, ProductCategory, ReviewListItem, ReviewStage } from "../api/reviewFlowTypes";
 
 export interface ReviewQuery {
   search?: string;
@@ -32,6 +33,11 @@ export interface ReviewQuery {
   processingStatus?: string;
   assignee?: string;
   processingDate?: string;
+  cursor?: string;
+  productCategory?: ProductCategory;
+  stage?: ReviewStage;
+  result?: ReviewListItem["result"];
+  action?: AllowedAction;
 }
 
 export interface ApiContract {
@@ -88,6 +94,6 @@ export interface CheckDataProvider {
   startCheck(input: CheckInput): Promise<import("./domain").DataState<CheckStartResult>>;
   getProgress(checkId: string): Promise<import("./domain").DataState<CheckProgress>>;
   requestRecommendation(checkId: string): Promise<import("./domain").DataState<CheckRecommendationResult>>;
-  requestAdCheck(input: CheckInput): Promise<import("./domain").DataState<CheckStartResult>>;
+  requestAdCheck(input: CheckInput, checkId?: string): Promise<import("./domain").DataState<CheckStartResult>>;
   performMarketingAction(input: MarketingWorkflowActionInput): Promise<import("./domain").DataState<CheckResult>>;
 }

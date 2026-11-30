@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ApiCheckProvider, FixtureCheckProvider } from "./checkProvider";
 import { FixtureProvider } from "./fixtureProvider";
 import { createFixtureWorkflowStore } from "./fixtureWorkflowStore";
@@ -21,6 +21,26 @@ describe("CheckDataProvider", () => {
     await expect(provider.getProgress("check-1")).resolves.toMatchObject({ status: "not-configured" });
     await expect(provider.requestRecommendation("check-1")).resolves.toMatchObject({ status: "not-configured" });
     await expect(provider.requestAdCheck(input)).resolves.toMatchObject({ status: "not-configured" });
+  });
+
+  it("uploads selected files before creating the backend review", async () => {
+    const uploadAttachment = vi.fn().mockResolvedValue({ attachmentId: "att-1", filename: "evidence.pdf", size: 10 });
+    const createReview = vi.fn().mockResolvedValue({ reviewId: "review-1", runId: "run-1", stage: "AI_SCREENING", runStatus: "QUEUED", location: null });
+    const provider = new ApiCheckProvider(null, { uploadAttachment, createReview } as never);
+    const file = new File(["evidence"], "evidence.pdf", { type: "application/pdf" });
+
+    await expect(provider.startCheck({ title: "광고", productType: "general-food", ingredient: "원료", channel: "SNS", copy: "문구", attachments: [], attachmentFiles: [file] })).resolves.toMatchObject({ status: "ready", data: { checkId: "review-1" } });
+    expect(uploadAttachment).toHaveBeenCalledWith(file);
+    expect(createReview).toHaveBeenCalledWith(expect.objectContaining({ channel: "SNS", attachmentIds: ["att-1"] }));
+  });
+
+  it("does not start legal review again when backend auto-transitions a suitable result", async () => {
+    const startLegalReview = vi.fn();
+    const getReview = vi.fn().mockResolvedValue({ reviewId: "review-1", title: "광고", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "문구", author: null, createdAt: "2026-11-30", runStatus: "SUCCEEDED", latestRunId: null, report: null, previousReport: null, suggestion: null, legal: null, closeType: null, closedAt: null, allowedActions: [] });
+    const provider = new ApiCheckProvider(null, { getReview, startLegalReview } as never);
+
+    await expect(provider.performMarketingAction({ checkId: "review-1", reviewId: "review-1", action: "request-legal-review" })).resolves.toMatchObject({ status: "ready" });
+    expect(startLegalReview).not.toHaveBeenCalled();
   });
 
   it("provides an isolated fixture result and progress flow", async () => {

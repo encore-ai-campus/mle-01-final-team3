@@ -1,0 +1,519 @@
+import { createApiError } from "./errors";
+
+export type ProductCategory = "HEALTH_FUNCTIONAL_FOOD" | "GENERAL_FOOD" | "CHILDREN_PREFERRED_FOOD";
+export type ReviewChannel = "DETAIL_PAGE" | "SNS" | "BANNER";
+export type ReviewStage = "AI_SCREENING" | "RA_SUGGEST" | "RA_RECHECK" | "LEGAL_REVIEW";
+export type RunStatus = "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED";
+export type ReportDecision = "SUITABLE" | "UNSUITABLE";
+export type LegalStatus = "NOT_SENT" | "PENDING" | "IN_REVIEW" | "OPINION_SENT";
+export type AllowedAction =
+  | "RUN_RA"
+  | "RETRY_RUN"
+  | "RECHECK_SUGGESTION"
+  | "DISMISS_SUGGESTION"
+  | "PUBLISH"
+  | "CANCEL"
+  | "START_LEGAL_REVIEW"
+  | "SEND_OPINION";
+
+export interface ReviewAuthor {
+  userId: string;
+  name: string;
+}
+
+export interface ReviewSource {
+  title: string;
+  reference: string;
+  url: string | null;
+  lawText: string | null;
+  noticeNo: string | null;
+  effectiveDate: string | null;
+}
+
+export interface ReferenceCase {
+  title: string;
+  summary: string;
+  caseRef: string | null;
+  caseDate: string | null;
+  url: string | null;
+}
+
+export interface ReviewFinding {
+  sentenceId: string;
+  text: string;
+  decision: ReportDecision;
+  rationale: string;
+  violationCode: string | null;
+  sources: ReviewSource[];
+  referenceCases: ReferenceCase[];
+  alternativeText: string | null;
+}
+
+export interface ReviewReport {
+  runId: string;
+  stage: "AI_SCREENING" | "RA_RECHECK";
+  version: number;
+  reviewedText: string;
+  decision: ReportDecision;
+  summary: string;
+  improvementNote: string | null;
+  findings: ReviewFinding[];
+}
+
+export interface PreviousReport {
+  version: number;
+  decision: ReportDecision;
+  reviewedText: string;
+}
+
+export interface Suggestion {
+  runId: string;
+  text: string;
+  rationale: string;
+  createdAt: string;
+}
+
+export interface LegalInfo {
+  submissionId: string;
+  legalStatus: Exclude<LegalStatus, "NOT_SENT">;
+  reviewer: ReviewAuthor | null;
+  sentAt: string;
+  decidedAt: string | null;
+  reason: string | null;
+}
+
+export interface BackendReviewDetail {
+  reviewId: string;
+  title: string;
+  productCategory: ProductCategory;
+  channel: ReviewChannel;
+  mainIngredients: string[];
+  text: string;
+  author: ReviewAuthor | null;
+  createdAt: string;
+  runStatus: RunStatus | null;
+  latestRunId: string | null;
+  report: ReviewReport | null;
+  previousReport: PreviousReport | null;
+  suggestion: Suggestion | null;
+  legal: LegalInfo | null;
+  closeType: "ENDED" | "PUBLISHED" | "CANCELED" | null;
+  closedAt: string | null;
+  allowedActions: AllowedAction[];
+}
+
+export interface ReviewListItem {
+  reviewId: string;
+  title: string;
+  version: number | null;
+  productCategory: ProductCategory;
+  author: ReviewAuthor | null;
+  stage: ReviewStage | null;
+  decision: ReportDecision | null;
+  result: ReportDecision | "LEGAL_OPINION_SENT" | "ENDED" | "PUBLISHED" | "CANCELED" | null;
+  runStatus: RunStatus | null;
+  latestRunId: string | null;
+  reportRunId: string | null;
+  legalStatus: LegalStatus | null;
+  submissionId: string | null;
+  closeType: "ENDED" | "PUBLISHED" | "CANCELED" | null;
+  createdAt: string;
+  updatedAt: string;
+  sentAt: string | null;
+  decidedAt: string | null;
+  closedAt: string | null;
+  allowedActions: AllowedAction[];
+}
+
+export interface LegalSubmissionListItem {
+  submissionId: string;
+  reviewId: string;
+  title: string | null;
+  reportRunId: string;
+  stage: "AI_SCREENING" | "RA_RECHECK";
+  decision: ReportDecision;
+  legalStatus: Exclude<LegalStatus, "NOT_SENT">;
+  reviewer: ReviewAuthor | null;
+  sentAt: string;
+  decidedAt: string | null;
+  allowedActions: Extract<AllowedAction, "START_LEGAL_REVIEW" | "SEND_OPINION">[];
+}
+
+export interface ReviewListResponse {
+  items: ReviewListItem[];
+  nextCursor: string | null;
+}
+
+export interface LegalSubmissionListResponse {
+  items: LegalSubmissionListItem[];
+  nextCursor: string | null;
+}
+
+export interface LegalSubmissionDetail {
+  submissionId: string;
+  reviewId: string;
+  title: string;
+  productCategory: ProductCategory;
+  channel: ReviewChannel;
+  mainIngredients: string[];
+  text: string;
+  sender: ReviewAuthor | null;
+  sentAt: string;
+  reportRunId: string;
+  stage: "AI_SCREENING" | "RA_RECHECK";
+  decision: ReportDecision;
+  report: ReviewReport;
+  legalStatus: Exclude<LegalStatus, "NOT_SENT">;
+  reviewer: ReviewAuthor | null;
+  startedAt: string | null;
+  decidedAt: string | null;
+  reason: string | null;
+  allowedActions: Extract<AllowedAction, "START_LEGAL_REVIEW" | "SEND_OPINION">[];
+}
+
+export interface LegalActionResult {
+  submissionId: string;
+  legalStatus: Exclude<LegalStatus, "NOT_SENT">;
+  reviewer: ReviewAuthor | null;
+  startedAt: string | null;
+  allowedActions: Extract<AllowedAction, "SEND_OPINION">[];
+}
+
+export interface LegalOpinionResult {
+  submissionId: string;
+  legalStatus: "OPINION_SENT";
+  reviewer: ReviewAuthor | null;
+  decidedAt: string;
+  reason: string;
+  allowedActions: [];
+}
+
+export interface ReviewRun {
+  reviewId: string;
+  runId: string;
+  stage: Exclude<ReviewStage, "LEGAL_REVIEW">;
+  runStatus: RunStatus;
+  attempt: number;
+  updatedAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  error: { code: string; message: string; retryable: boolean } | null;
+}
+
+export interface ReviewAccepted {
+  reviewId: string;
+  runId: string;
+  stage: Exclude<ReviewStage, "LEGAL_REVIEW">;
+  runStatus: RunStatus;
+  location: string | null;
+}
+
+export type ReviewCloseType = "ENDED" | "PUBLISHED" | "CANCELED";
+
+export interface ReviewClosed {
+  reviewId: string;
+  closeType: ReviewCloseType;
+  closedAt: string;
+}
+
+export interface CreateReviewInput {
+  title: string;
+  productCategory: ProductCategory;
+  text: string;
+  channel: ReviewChannel;
+  mainIngredients?: string[];
+  attachmentIds?: string[];
+}
+
+export interface AttachmentUploadResult {
+  attachmentId: string;
+  filename: string;
+  size: number;
+}
+
+export interface ReviewListQuery {
+  view?: "ALL" | "SENT";
+  q?: string;
+  productCategory?: ProductCategory;
+  stage?: ReviewStage;
+  result?: ReviewListItem["result"];
+  decision?: ReportDecision;
+  legalStatus?: LegalStatus;
+  author?: string;
+  action?: AllowedAction;
+  cursor?: string;
+  limit?: number;
+}
+
+export interface LegalSubmissionListQuery {
+  q?: string;
+  status?: Exclude<LegalStatus, "NOT_SENT">;
+  reviewer?: string;
+  decidedPeriod?: "TODAY" | "LAST_7_DAYS";
+  cursor?: string;
+  limit?: number;
+}
+
+export function parseReviewListResponse(payload: unknown): ReviewListResponse {
+  const record = requireRecord(payload, "검토 목록 응답");
+  return { items: readArray(record.items, "items", payload).map((item) => parseReviewListItem(item, payload)), nextCursor: readNullableString(record.nextCursor, "nextCursor", payload) };
+}
+
+export function parseLegalSubmissionListResponse(payload: unknown): LegalSubmissionListResponse {
+  const record = requireRecord(payload, "법무 목록 응답");
+  return { items: readArray(record.items, "items", payload).map((item) => parseLegalSubmissionListItem(item, payload)), nextCursor: readNullableString(record.nextCursor, "nextCursor", payload) };
+}
+
+export function parseLegalSubmissionDetail(payload: unknown): LegalSubmissionDetail {
+  const record = requireRecord(payload, "법무 상세 응답");
+  return {
+    submissionId: readString(record.submissionId, "submissionId", payload),
+    reviewId: readString(record.reviewId, "reviewId", payload),
+    title: readString(record.title, "title", payload),
+    productCategory: readEnum(record.productCategory, ["HEALTH_FUNCTIONAL_FOOD", "GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD"], "productCategory", payload),
+    channel: readEnum(record.channel, ["DETAIL_PAGE", "SNS", "BANNER"], "channel", payload),
+    mainIngredients: readStringArray(record.mainIngredients, "mainIngredients", payload),
+    text: readString(record.text, "text", payload),
+    sender: record.sender === null ? null : parseAuthor(record.sender, payload),
+    sentAt: readString(record.sentAt, "sentAt", payload),
+    reportRunId: readString(record.reportRunId, "reportRunId", payload),
+    stage: readEnum(record.stage, ["AI_SCREENING", "RA_RECHECK"], "stage", payload),
+    decision: readEnum(record.decision, ["SUITABLE", "UNSUITABLE"], "decision", payload),
+    report: parseReport(record.report, payload),
+    legalStatus: readEnum(record.legalStatus, ["PENDING", "IN_REVIEW", "OPINION_SENT"], "legalStatus", payload),
+    reviewer: record.reviewer === null ? null : parseAuthor(record.reviewer, payload),
+    startedAt: readNullableString(record.startedAt, "startedAt", payload),
+    decidedAt: readNullableString(record.decidedAt, "decidedAt", payload),
+    reason: readNullableString(record.reason, "reason", payload),
+    allowedActions: readEnumArray(record.allowedActions, ["START_LEGAL_REVIEW", "SEND_OPINION"], "allowedActions", payload),
+  };
+}
+
+export function parseLegalActionResult(payload: unknown): LegalActionResult {
+  const record = requireRecord(payload, "법무 검토 시작 응답");
+  return {
+    submissionId: readString(record.submissionId, "submissionId", payload),
+    legalStatus: readEnum(record.legalStatus, ["PENDING", "IN_REVIEW", "OPINION_SENT"], "legalStatus", payload),
+    reviewer: record.reviewer === null ? null : parseAuthor(record.reviewer, payload),
+    startedAt: readNullableString(record.startedAt, "startedAt", payload),
+    allowedActions: readEnumArray(record.allowedActions, ["SEND_OPINION"], "allowedActions", payload),
+  };
+}
+
+export function parseLegalOpinionResult(payload: unknown): LegalOpinionResult {
+  const record = requireRecord(payload, "법무 의견 응답");
+  return {
+    submissionId: readString(record.submissionId, "submissionId", payload),
+    legalStatus: readEnum(record.legalStatus, ["OPINION_SENT"], "legalStatus", payload),
+    reviewer: record.reviewer === null ? null : parseAuthor(record.reviewer, payload),
+    decidedAt: readString(record.decidedAt, "decidedAt", payload),
+    reason: readString(record.reason, "reason", payload),
+    allowedActions: [],
+  };
+}
+
+function parseReviewListItem(value: unknown, parent: unknown): ReviewListItem {
+  const record = requireRecord(value, "검토 목록 항목");
+  return {
+    reviewId: readString(record.reviewId, "reviewId", parent),
+    title: readString(record.title, "title", parent),
+    version: readNullableNumber(record.version, "version", parent),
+    productCategory: readEnum(record.productCategory, ["HEALTH_FUNCTIONAL_FOOD", "GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD"], "productCategory", parent),
+    author: record.author === null ? null : parseAuthor(record.author, parent),
+    stage: readNullableEnum(record.stage, ["AI_SCREENING", "RA_SUGGEST", "RA_RECHECK", "LEGAL_REVIEW"], "stage", parent),
+    decision: readNullableEnum(record.decision, ["SUITABLE", "UNSUITABLE"], "decision", parent),
+    result: readNullableEnum(record.result, ["SUITABLE", "UNSUITABLE", "LEGAL_OPINION_SENT", "ENDED", "PUBLISHED", "CANCELED"], "result", parent),
+    runStatus: readNullableEnum(record.runStatus, ["QUEUED", "RUNNING", "SUCCEEDED", "FAILED"], "runStatus", parent),
+    latestRunId: readNullableString(record.latestRunId, "latestRunId", parent),
+    reportRunId: readNullableString(record.reportRunId, "reportRunId", parent),
+    legalStatus: readNullableEnum(record.legalStatus, ["NOT_SENT", "PENDING", "IN_REVIEW", "OPINION_SENT"], "legalStatus", parent),
+    submissionId: readNullableString(record.submissionId, "submissionId", parent),
+    closeType: readNullableEnum(record.closeType, ["ENDED", "PUBLISHED", "CANCELED"], "closeType", parent),
+    createdAt: readString(record.createdAt, "createdAt", parent),
+    updatedAt: readString(record.updatedAt, "updatedAt", parent),
+    sentAt: readNullableString(record.sentAt, "sentAt", parent),
+    decidedAt: readNullableString(record.decidedAt, "decidedAt", parent),
+    closedAt: readNullableString(record.closedAt, "closedAt", parent),
+    allowedActions: readEnumArray(record.allowedActions, ["RUN_RA", "RETRY_RUN", "RECHECK_SUGGESTION", "DISMISS_SUGGESTION", "PUBLISH", "CANCEL", "START_LEGAL_REVIEW", "SEND_OPINION"], "allowedActions", parent),
+  };
+}
+
+function parseLegalSubmissionListItem(value: unknown, parent: unknown): LegalSubmissionListItem {
+  const record = requireRecord(value, "법무 목록 항목");
+  return {
+    submissionId: readString(record.submissionId, "submissionId", parent),
+    reviewId: readString(record.reviewId, "reviewId", parent),
+    title: record.title === null ? null : readString(record.title, "title", parent),
+    reportRunId: readString(record.reportRunId, "reportRunId", parent),
+    stage: readEnum(record.stage, ["AI_SCREENING", "RA_RECHECK"], "stage", parent),
+    decision: readEnum(record.decision, ["SUITABLE", "UNSUITABLE"], "decision", parent),
+    legalStatus: readEnum(record.legalStatus, ["PENDING", "IN_REVIEW", "OPINION_SENT"], "legalStatus", parent),
+    reviewer: record.reviewer === null ? null : parseAuthor(record.reviewer, parent),
+    sentAt: readString(record.sentAt, "sentAt", parent),
+    decidedAt: readNullableString(record.decidedAt, "decidedAt", parent),
+    allowedActions: readEnumArray(record.allowedActions, ["START_LEGAL_REVIEW", "SEND_OPINION"], "allowedActions", parent),
+  };
+}
+
+export function parseBackendReviewDetail(payload: unknown): BackendReviewDetail {
+  const record = requireRecord(payload, "검토 상세 응답");
+  return {
+    reviewId: readString(record.reviewId, "reviewId", payload),
+    title: readString(record.title, "title", payload),
+    productCategory: readEnum(record.productCategory, ["HEALTH_FUNCTIONAL_FOOD", "GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD"], "productCategory", payload),
+    channel: readEnum(record.channel, ["DETAIL_PAGE", "SNS", "BANNER"], "channel", payload),
+    mainIngredients: readStringArray(record.mainIngredients, "mainIngredients", payload),
+    text: readString(record.text, "text", payload),
+    author: record.author === null ? null : parseAuthor(record.author, payload),
+    createdAt: readString(record.createdAt, "createdAt", payload),
+    runStatus: readNullableEnum(record.runStatus, ["QUEUED", "RUNNING", "SUCCEEDED", "FAILED"], "runStatus", payload),
+    latestRunId: readNullableString(record.latestRunId, "latestRunId", payload),
+    report: record.report === null ? null : parseReport(record.report, payload),
+    previousReport: record.previousReport === null ? null : parsePreviousReport(record.previousReport, payload),
+    suggestion: record.suggestion === null ? null : parseSuggestion(record.suggestion, payload),
+    legal: record.legal === null ? null : parseLegalInfo(record.legal, payload),
+    closeType: readNullableEnum(record.closeType, ["ENDED", "PUBLISHED", "CANCELED"], "closeType", payload),
+    closedAt: readNullableString(record.closedAt, "closedAt", payload),
+    allowedActions: readEnumArray(record.allowedActions, ["RUN_RA", "RETRY_RUN", "RECHECK_SUGGESTION", "DISMISS_SUGGESTION", "PUBLISH", "CANCEL", "START_LEGAL_REVIEW", "SEND_OPINION"], "allowedActions", payload),
+  };
+}
+
+function parseReport(value: unknown, parent: unknown): ReviewReport {
+  const record = requireRecord(value, "report");
+  return {
+    runId: readString(record.runId, "report.runId", parent),
+    stage: readEnum(record.stage, ["AI_SCREENING", "RA_RECHECK"], "report.stage", parent),
+    version: readPositiveInteger(record.version, "report.version", parent),
+    reviewedText: readString(record.reviewedText, "report.reviewedText", parent),
+    decision: readEnum(record.decision, ["SUITABLE", "UNSUITABLE"], "report.decision", parent),
+    summary: readString(record.summary, "report.summary", parent),
+    improvementNote: readNullableString(record.improvementNote, "report.improvementNote", parent),
+    findings: readArray(record.findings, "report.findings", parent).map((finding) => parseFinding(finding, parent)),
+  };
+}
+
+function parseFinding(value: unknown, parent: unknown): ReviewFinding {
+  const record = requireRecord(value, "report.findings[]");
+  return {
+    sentenceId: readString(record.sentenceId, "sentenceId", parent),
+    text: readString(record.text, "text", parent),
+    decision: readEnum(record.decision, ["SUITABLE", "UNSUITABLE"], "decision", parent),
+    rationale: readString(record.rationale, "rationale", parent),
+    violationCode: readNullableString(record.violationCode, "violationCode", parent),
+    sources: readArray(record.sources, "sources", parent).map((source) => parseSource(source, parent)),
+    referenceCases: readArray(record.referenceCases, "referenceCases", parent).map((item) => parseReferenceCase(item, parent)),
+    alternativeText: readNullableString(record.alternativeText, "alternativeText", parent),
+  };
+}
+
+function parseSource(value: unknown, parent: unknown): ReviewSource {
+  const record = requireRecord(value, "sources[]");
+  return {
+    title: readString(record.title, "sources[].title", parent),
+    reference: readString(record.reference, "sources[].reference", parent),
+    url: readNullableString(record.url, "sources[].url", parent),
+    lawText: readNullableString(record.lawText, "sources[].lawText", parent),
+    noticeNo: readNullableString(record.noticeNo, "sources[].noticeNo", parent),
+    effectiveDate: readNullableString(record.effectiveDate, "sources[].effectiveDate", parent),
+  };
+}
+
+function parseReferenceCase(value: unknown, parent: unknown): ReferenceCase {
+  const record = requireRecord(value, "referenceCases[]");
+  return {
+    title: readString(record.title, "referenceCases[].title", parent),
+    summary: readString(record.summary, "referenceCases[].summary", parent),
+    caseRef: readNullableString(record.caseRef, "referenceCases[].caseRef", parent),
+    caseDate: readNullableString(record.caseDate, "referenceCases[].caseDate", parent),
+    url: readNullableString(record.url, "referenceCases[].url", parent),
+  };
+}
+
+function parseAuthor(value: unknown, parent: unknown): ReviewAuthor {
+  const record = requireRecord(value, "author");
+  return { userId: readString(record.userId, "author.userId", parent), name: readString(record.name, "author.name", parent) };
+}
+
+function parsePreviousReport(value: unknown, parent: unknown): PreviousReport {
+  const record = requireRecord(value, "previousReport");
+  return {
+    version: readPositiveInteger(record.version, "previousReport.version", parent),
+    decision: readEnum(record.decision, ["SUITABLE", "UNSUITABLE"], "previousReport.decision", parent),
+    reviewedText: readString(record.reviewedText, "previousReport.reviewedText", parent),
+  };
+}
+
+function parseSuggestion(value: unknown, parent: unknown): Suggestion {
+  const record = requireRecord(value, "suggestion");
+  return {
+    runId: readString(record.runId, "suggestion.runId", parent),
+    text: readString(record.text, "suggestion.text", parent),
+    rationale: readString(record.rationale, "suggestion.rationale", parent),
+    createdAt: readString(record.createdAt, "suggestion.createdAt", parent),
+  };
+}
+
+function parseLegalInfo(value: unknown, parent: unknown): LegalInfo {
+  const record = requireRecord(value, "legal");
+  return {
+    submissionId: readString(record.submissionId, "legal.submissionId", parent),
+    legalStatus: readEnum(record.legalStatus, ["PENDING", "IN_REVIEW", "OPINION_SENT"], "legal.legalStatus", parent),
+    reviewer: record.reviewer === null ? null : parseAuthor(record.reviewer, parent),
+    sentAt: readString(record.sentAt, "legal.sentAt", parent),
+    decidedAt: readNullableString(record.decidedAt, "legal.decidedAt", parent),
+    reason: readNullableString(record.reason, "legal.reason", parent),
+  };
+}
+
+function requireRecord(value: unknown, field: string): Record<string, unknown> {
+  if (!isRecord(value)) throw createApiError("invalid-payload", `${field}은 객체여야 합니다.`, value);
+  return value;
+}
+
+function readString(value: unknown, field: string, parent: unknown): string {
+  if (typeof value !== "string" || value.length === 0) throw createApiError("invalid-payload", `${field} 응답 형식이 올바르지 않습니다.`, parent);
+  return value;
+}
+
+function readNullableString(value: unknown, field: string, parent: unknown): string | null {
+  if (value !== null && typeof value !== "string") throw createApiError("invalid-payload", `${field} 응답 형식이 올바르지 않습니다.`, parent);
+  return value;
+}
+
+function readStringArray(value: unknown, field: string, parent: unknown): string[] {
+  const array = readArray(value, field, parent);
+  if (!array.every((item) => typeof item === "string")) throw createApiError("invalid-payload", `${field} 응답 형식이 올바르지 않습니다.`, parent);
+  return array as string[];
+}
+
+function readArray(value: unknown, field: string, parent: unknown): unknown[] {
+  if (!Array.isArray(value)) throw createApiError("invalid-payload", `${field} 응답 형식이 올바르지 않습니다.`, parent);
+  return value;
+}
+
+function readPositiveInteger(value: unknown, field: string, parent: unknown): number {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 1) throw createApiError("invalid-payload", `${field} 응답 형식이 올바르지 않습니다.`, parent);
+  return value;
+}
+
+function readNullableNumber(value: unknown, field: string, parent: unknown): number | null {
+  if (value !== null && (typeof value !== "number" || !Number.isInteger(value) || value < 1)) throw createApiError("invalid-payload", `${field} 응답 형식이 올바르지 않습니다.`, parent);
+  return value;
+}
+
+function readEnum<T extends string>(value: unknown, values: readonly T[], field: string, parent: unknown): T {
+  if (typeof value !== "string" || !values.includes(value as T)) throw createApiError("invalid-payload", `${field} 응답 형식이 올바르지 않습니다.`, parent);
+  return value as T;
+}
+
+function readNullableEnum<T extends string>(value: unknown, values: readonly T[], field: string, parent: unknown): T | null {
+  return value === null ? null : readEnum(value, values, field, parent);
+}
+
+function readEnumArray<T extends string>(value: unknown, values: readonly T[], field: string, parent: unknown): T[] {
+  return readArray(value, field, parent).map((item) => readEnum(item, values, field, parent));
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
