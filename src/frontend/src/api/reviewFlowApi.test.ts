@@ -37,14 +37,47 @@ describe("backend review flow contract", () => {
       title: "광고 문구",
       productCategory: "GENERAL_FOOD",
       text: "검토할 문구",
+      channel: "DETAIL_PAGE",
       attachmentIds: ["att_001"],
     }, "idem-create")).resolves.toMatchObject({ ...accepted, location: "/api/v1/review-runs/run_001" });
     expect(fetchImpl).toHaveBeenCalledWith(
       "http://localhost:8000/api/v1/reviews",
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ title: "광고 문구", productCategory: "GENERAL_FOOD", text: "검토할 문구", attachmentIds: ["att_001"] }),
+        body: JSON.stringify({ title: "광고 문구", productCategory: "GENERAL_FOOD", text: "검토할 문구", channel: "DETAIL_PAGE", mainIngredients: [], attachmentIds: ["att_001"] }),
         headers: expect.objectContaining({ "Idempotency-Key": "idem-create" }),
+      }),
+    );
+  });
+
+  it("serializes main ingredients as a string array when provided", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify(accepted), {
+        status: 202,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl }));
+
+    await api.createReview({
+      title: "원료 광고",
+      productCategory: "HEALTH_FUNCTIONAL_FOOD",
+      text: "주요 원료 문구",
+      channel: "SNS",
+      mainIngredients: ["홍삼", "비타민C"],
+    }, "idem-ingredients");
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      "http://localhost:8000/api/v1/reviews",
+      expect.objectContaining({
+        body: JSON.stringify({
+          title: "원료 광고",
+          productCategory: "HEALTH_FUNCTIONAL_FOOD",
+          text: "주요 원료 문구",
+          channel: "SNS",
+          mainIngredients: ["홍삼", "비타민C"],
+          attachmentIds: [],
+        }),
       }),
     );
   });
