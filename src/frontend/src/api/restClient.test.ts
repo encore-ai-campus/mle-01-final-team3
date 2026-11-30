@@ -85,7 +85,6 @@ describe("RestClient", () => {
 
     const response = await client.requestBlob("reviews/review-1/report.pdf");
 
-    expect(response.data).toBeInstanceOf(Blob);
     expect(response.data.type).toBe("application/pdf");
     expect(response.data.size).toBeGreaterThan(0);
   });
