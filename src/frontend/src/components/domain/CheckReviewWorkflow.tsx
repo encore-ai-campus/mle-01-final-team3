@@ -60,7 +60,7 @@ export function CheckReviewWorkflow({ result, provider }: CheckReviewWorkflowPro
     if (!recommendation) return;
     const input: CheckInput = { title: result.title, productType: result.productType, ingredient: result.ingredient, channel: result.channel, copy: recommendation, attachments: result.attachments };
     setRecheckState({ status: "loading" });
-    const next = await provider.requestAdCheck(input);
+    const next = await provider.requestAdCheck(input, result.id);
     if (next.status === "ready") {
       navigate(withRouteContext(`/checks/${next.data.checkId}`, search));
     } else {

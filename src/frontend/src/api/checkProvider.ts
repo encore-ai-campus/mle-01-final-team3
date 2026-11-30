@@ -60,12 +60,13 @@ export class ApiCheckProvider implements CheckDataProvider {
     }).catch((error) => ({ status: "error", error: toProviderError(error) }));
   }
 
-  public requestAdCheck(input: CheckInput): Promise<DataState<CheckStartResult>> {
+  public requestAdCheck(input: CheckInput, checkId?: string): Promise<DataState<CheckStartResult>> {
     void input;
-    if (!this.reviewFlow || !this.lastReviewId) return Promise.resolve(this.notConfigured("requestAdCheck"));
-    return this.reviewFlow.getReview(this.lastReviewId).then(async (detail) => {
+    const reviewId = checkId ?? this.lastReviewId;
+    if (!this.reviewFlow || !reviewId) return Promise.resolve(this.notConfigured("requestAdCheck"));
+    return this.reviewFlow.getReview(reviewId).then(async (detail) => {
       if (!detail.suggestion?.runId) throw new Error("재검사할 추천 문구가 없습니다.");
-      const accepted = await this.reviewFlow!.recheckSuggestion(this.lastReviewId!, detail.suggestion.runId);
+      const accepted = await this.reviewFlow!.recheckSuggestion(reviewId, detail.suggestion.runId);
       return { status: "ready" as const, data: { checkId: accepted.reviewId, progressId: accepted.runId, reviewId: accepted.reviewId } };
     }).catch((error) => ({ status: "error", error: toProviderError(error) }));
   }
@@ -83,7 +84,15 @@ export class ApiCheckProvider implements CheckDataProvider {
   }
 
   private async loadResult(reviewId: string): Promise<DataState<CheckResult>> {
-    try { return { status: "ready", data: mapDetailToCheckResult(await this.reviewFlow!.getReview(reviewId)) }; }
+    try {
+      let detail = await this.reviewFlow!.getReview(reviewId);
+      if (detail.latestRunId && (detail.runStatus === "QUEUED" || detail.runStatus === "RUNNING")) {
+        const run = await pollReviewRun(this.reviewFlow!.getRun.bind(this.reviewFlow), detail.latestRunId);
+        if (run.runStatus === "FAILED") throw new Error(run.error?.message ?? "검토 실행에 실패했습니다.");
+        detail = await this.reviewFlow!.getReview(reviewId);
+      }
+      return { status: "ready", data: mapDetailToCheckResult(detail) };
+    }
     catch (error) { return { status: "error", error: toProviderError(error) }; }
   }
 }

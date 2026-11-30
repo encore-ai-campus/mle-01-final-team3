@@ -89,6 +89,6 @@ export interface CheckDataProvider {
   startCheck(input: CheckInput): Promise<import("./domain").DataState<CheckStartResult>>;
   getProgress(checkId: string): Promise<import("./domain").DataState<CheckProgress>>;
   requestRecommendation(checkId: string): Promise<import("./domain").DataState<CheckRecommendationResult>>;
-  requestAdCheck(input: CheckInput): Promise<import("./domain").DataState<CheckStartResult>>;
+  requestAdCheck(input: CheckInput, checkId?: string): Promise<import("./domain").DataState<CheckStartResult>>;
   performMarketingAction(input: MarketingWorkflowActionInput): Promise<import("./domain").DataState<CheckResult>>;
 }
