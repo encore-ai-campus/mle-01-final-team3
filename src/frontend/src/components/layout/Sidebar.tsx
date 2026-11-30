@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { UserRole } from "../../types/domain";
 import { withRouteContext } from "../../utils/routeContext";
 
@@ -55,7 +55,15 @@ function SidebarLink({ item, active, currentSearch, onNavigate, onClose, classNa
 }
 
 export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, onClose, onLogout }: SidebarProps) {
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const isCurrent = (path: string) => path === "/" ? currentPath === path : currentPath === path || currentPath.startsWith(`${path}/`);
+  const closeAccountMenu = () => setAccountMenuOpen(false);
+  const navigateFromAccountMenu = (path: string) => {
+    onNavigate(withRouteContext(path, currentSearch));
+    closeAccountMenu();
+    onClose();
+  };
+
   return (
     <aside className={`sidebar ${open ? "sidebar--open" : ""}`} aria-label="사이드바">
       <div className="sidebar__brand">
@@ -73,14 +81,29 @@ export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, on
           </div>
         </> : null}
       </nav>
-      <a className={`sidebar__user ${currentPath === "/account" ? "sidebar__user--active" : ""}`} href={withRouteContext("/account", currentSearch)} onClick={(event) => { event.preventDefault(); onNavigate(withRouteContext("/account", currentSearch)); onClose(); }} aria-label={`${user.name} 개인 정보 보기`}>
-        <span className="avatar" aria-hidden="true">{user.name.slice(0, 1)}</span>
-        <span>
-          <strong>{user.name}</strong>
-          <small>{user.department}</small>
-        </span>
-      </a>
-      {onLogout ? <button type="button" className="sidebar__logout" onClick={onLogout}>로그아웃</button> : null}
+      <div className="sidebar__account">
+        <button
+          type="button"
+          className={`sidebar__user ${currentPath === "/account" ? "sidebar__user--active" : ""}`}
+          aria-label={`${user.name} 계정 메뉴`}
+          aria-expanded={accountMenuOpen}
+          aria-haspopup="menu"
+          onClick={() => setAccountMenuOpen((value) => !value)}
+        >
+          <span className="avatar" aria-hidden="true">{user.name.slice(0, 1)}</span>
+          <span>
+            <strong>{user.name}</strong>
+            <small>{user.department}</small>
+          </span>
+        </button>
+        {accountMenuOpen ? (
+          <div className="sidebar__account-menu" role="menu" aria-label="계정 메뉴">
+            <a className="sidebar__account-menu-item" href={withRouteContext("/account", currentSearch)} role="menuitem" onClick={(event) => { event.preventDefault(); navigateFromAccountMenu("/account"); }}>내 정보</a>
+            <a className="sidebar__account-menu-item" href={withRouteContext("/privacy-policy", currentSearch)} role="menuitem" onClick={(event) => { event.preventDefault(); navigateFromAccountMenu("/privacy-policy"); }}>개인정보보호방침</a>
+            {onLogout ? <button type="button" className="sidebar__account-menu-item sidebar__account-menu-item--danger" role="menuitem" onClick={() => { closeAccountMenu(); onLogout(); }}>로그아웃</button> : null}
+          </div>
+        ) : null}
+      </div>
     </aside>
   );
 }
