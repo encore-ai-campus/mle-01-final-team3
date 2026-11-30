@@ -196,10 +196,10 @@ POST /reviews · ra-runs · recheck · retry
 
 ```json
 {"schemaVersion": "1.0", "reviewId": "revw_001", "runStatus": "FAILED",
- "error": {"code": "SEARCH_FAILED", "message": "검색 서버 응답이 없습니다.", "retryable": true}}
+ "error": {"code": "SEARCH_FAILED", "message": "근거 자료를 검색하지 못했습니다. 잠시 후 다시 검토해 주세요.", "retryable": true}}
 ```
 
-`SEARCH_FAILED`는 형식을 보여 주는 **예시 코드**다. Agent 담당과 정한 값이 아니다 (아래 '실패 코드' 참고).
+Agent가 보내는 코드와 `message`는 아래 '실패 코드' 표에 정해져 있다. `message`는 화면에 그대로 보이므로 한국어 문장으로 쓰고, 서버 주소·토큰·스택 같은 내부 정보는 넣지 않는다.
 
 - `retryable=true`: 일시적 문제. 화면에 [다시 검토]가 나온다 (재시도 한도 전까지).
 - `retryable=false`: 입력 문제라 다시 해도 같은 결과. [심의 취소]만 나오고 retry는 409다.
@@ -214,15 +214,22 @@ POST /reviews · ra-runs · recheck · retry
 
 #### 실패 코드
 
-설계서 7장: 백엔드가 정하는 코드는 `RUN_TIMEOUT`·`AGENT_UNAVAILABLE`뿐이고, 나머지는 Agent가 정한다.
+설계서 7장. 백엔드가 붙이는 코드는 `RUN_TIMEOUT`·`AGENT_UNAVAILABLE` 두 개이고, Agent는 아래 6개 코드 중 하나로 실패를 통지한다.
 
-| error.code | 정한 쪽 | 언제 | retryable |
-|---|---|---|---|
-| `RUN_TIMEOUT` | 백엔드 | 실행을 만든 뒤 180초 안에 완료 통지 없음 (조회할 때 확정) | `true` |
-| `AGENT_UNAVAILABLE` | 백엔드 | 작업 요청 3번 실패 (연결 오류·응답 없음·202·200이 아님) | `true` |
-| `ATTACHMENT_DOWNLOAD_FAILED` | Agent (합의) | 내려받기의 일시적 실패: 서명 URL 만료, 네트워크 오류, 파일 서버 5xx | `true` (다시 검토하면 새 실행·새 URL) |
-| `INVALID_INPUT` | Agent (합의) | 파일 자체의 문제: 손상, 지원하지 않는 형식, 내용을 읽을 수 없음 | `false` |
-| `SEARCH_FAILED` 등 그 밖의 코드 | Agent (미정) | 테스트·예시에서만 쓰는 값. Agent가 실제로 보낼 코드 목록은 아직 정하지 않음 | Agent가 보낸 값 |
+| error.code | 보내는 쪽 | 언제 | message | retryable |
+|---|---|---|---|---|
+| `RUN_TIMEOUT` | 백엔드 | 실행을 만든 뒤 180초 안에 완료 통지 없음 (조회할 때 확정) | 검토 시간이 초과되었습니다. 다시 검토해 주세요. | `true` |
+| `AGENT_UNAVAILABLE` | 백엔드 | 작업 요청 3번 실패 (연결 오류·응답 없음·202·200이 아님) | AI 검토 서버에 연결하지 못했습니다. 다시 검토해 주세요. | `true` |
+| `ATTACHMENT_DOWNLOAD_FAILED` | Agent | 첨부 내려받기의 일시적 실패: 서명 URL 만료, 네트워크 오류, 파일 서버 5xx | 첨부 파일을 내려받지 못했습니다. 다시 검토해 주세요. | `true` (다시 검토하면 새 실행·새 URL) |
+| `SEARCH_FAILED` | Agent | 법령·사례 검색(벡터 검색·GraphRAG) 서버 오류·시간 초과 | 근거 자료를 검색하지 못했습니다. 잠시 후 다시 검토해 주세요. | `true` |
+| `MODEL_FAILED` | Agent | 판정 모델·추천 문구 생성 모델 호출 오류·시간 초과·호출 한도 초과 | AI 판정 중 오류가 발생했습니다. 잠시 후 다시 검토해 주세요. | `true` |
+| `INVALID_MODEL_OUTPUT` | Agent | Agent 안에서 다시 시도해도 모델 결과가 보고서 규칙에 맞지 않음 (필수 항목 누락, 부적합인데 출처 없음, 목록에 없는 위반 유형 코드 등) | AI 검토 결과를 정리하지 못했습니다. 다시 검토해 주세요. | `true` |
+| `INTERNAL_ERROR` | Agent | 위에 해당하지 않는 Agent 내부 오류 | 검토 중 오류가 발생했습니다. 다시 검토해 주세요. | `true` |
+| `INVALID_INPUT` | Agent | 첨부 파일 자체의 문제: 손상, 지원하지 않는 형식, 내용을 읽을 수 없음 | 첨부 파일을 읽을 수 없습니다. 심의를 취소하고 파일을 확인해 새로 요청해 주세요. | `false` |
+
+- `code`는 영문 대문자와 `_`, 50자 이내. 목록에 없는 코드가 필요하면 먼저 공유한 뒤 설계서와 이 표에 추가한다. 백엔드는 코드를 검사하지 않으므로 모르는 코드도 저장·표시된다.
+- `message`는 500자 이내 (넘으면 잘림). 자세한 원인은 Agent 로그에 `runId`와 함께 남긴다.
+- 완료 통지가 422를 받으면 실패 코드가 아니라 `fieldErrors`대로 고쳐서 다시 보낸다. 그래도 고칠 수 없으면 `INVALID_MODEL_OUTPUT`으로 실패를 통지한다.
 
 ### 응답 (200)
 
