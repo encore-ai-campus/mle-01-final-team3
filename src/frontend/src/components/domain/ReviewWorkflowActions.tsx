@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { AllowedAction } from "../../api/reviewFlowTypes";
 import type { ReviewJudgment, ReviewStatus, ReviewWorkflowAction, ReviewWorkflowRole } from "../../types/domain";
 import { Button } from "../ui/Button";
 
@@ -10,13 +11,36 @@ interface ReviewWorkflowActionsProps {
   onAction: (action: ReviewWorkflowAction, legalOpinion?: string) => void;
   onClose: () => void;
   pending?: boolean;
+  allowedActions?: AllowedAction[];
+  onAllowedAction?: (action: AllowedAction, legalOpinion?: string) => void;
 }
 
-export function ReviewWorkflowActions({ status, judgment, role, onAction, onClose, pending = false }: ReviewWorkflowActionsProps) {
+export function ReviewWorkflowActions({ status, judgment, role, onAction, onClose, pending = false, allowedActions, onAllowedAction }: ReviewWorkflowActionsProps) {
   const [message, setMessage] = useState<string | null>(null);
   const [legalOpinion, setLegalOpinion] = useState("");
   const action = (next: ReviewWorkflowAction, label: string) => { setMessage(`${label} 처리를 진행했습니다.`); if (legalOpinion.trim()) onAction(next, legalOpinion); else onAction(next); };
+  const allowedAction = (next: AllowedAction, label: string, opinion?: string) => { setMessage(`${label} 처리를 진행했습니다.`); if (onAllowedAction) onAllowedAction(next, opinion); else onAction(next as unknown as ReviewWorkflowAction, opinion); };
   const resultPendingNotice = judgment === "pending" ? <p className="field__hint" role="status">검토 결과를 불러오는 중입니다.</p> : null;
+
+  if (allowedActions) {
+    const has = (next: AllowedAction) => allowedActions.includes(next);
+    const submitOpinion = () => {
+      if (!legalOpinion.trim()) { setMessage("의견을 입력해 주세요."); return; }
+      allowedAction("SEND_OPINION", "검토 의견 전송", legalOpinion.trim());
+    };
+    return <div className="workflow-actions">
+      {has("RUN_RA") ? <Button onClick={() => allowedAction("RUN_RA", "AI 추천 요청")}>AI 추천 요청</Button> : null}
+      {has("RECHECK_SUGGESTION") ? <Button onClick={() => allowedAction("RECHECK_SUGGESTION", "재작성")}>재작성</Button> : null}
+      {has("DISMISS_SUGGESTION") ? <Button variant="secondary" onClick={() => allowedAction("DISMISS_SUGGESTION", "닫기")}>닫기</Button> : null}
+      {has("RETRY_RUN") ? <Button onClick={() => allowedAction("RETRY_RUN", "다시 검토")} disabled={pending}>다시 검토</Button> : null}
+      {has("CANCEL") ? <Button variant="danger" onClick={() => allowedAction("CANCEL", "심의 취소")} disabled={pending}>심의 취소</Button> : null}
+      {has("PUBLISH") ? <Button onClick={() => allowedAction("PUBLISH", "게시 및 완료")} disabled={pending}>게시 및 완료</Button> : null}
+      {has("START_LEGAL_REVIEW") ? <Button onClick={() => allowedAction("START_LEGAL_REVIEW", "검토 시작")} disabled={pending}>검토 시작</Button> : null}
+      {has("SEND_OPINION") ? <><label className="field"><span>의견 <span aria-hidden="true">*</span></span><textarea aria-label="의견" value={legalOpinion} onChange={(event) => setLegalOpinion(event.target.value)} required disabled={pending} /></label><Button onClick={submitOpinion} disabled={pending}>검토 의견 전송</Button></> : null}
+      {allowedActions.length === 0 ? <p className="field__hint" role="status">현재 처리할 수 있는 작업이 없습니다.</p> : null}
+      {message ? <p role="status">{message}</p> : null}
+    </div>;
+  }
 
   const legalReview = status === "legal-pending" || status === "legal-in-progress";
   if (legalReview && role === "legal") {

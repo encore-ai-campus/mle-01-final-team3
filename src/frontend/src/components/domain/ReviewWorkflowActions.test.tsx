@@ -30,6 +30,23 @@ describe("ReviewWorkflowActions", () => {
     expect(screen.getByRole("button", { name: "닫기" })).toBeInTheDocument();
   });
 
+  it("renders only the backend-allowed marketing action", () => {
+    const props = {
+      reviewId: "revw_001",
+      status: "first-review-completed",
+      judgment: "approved",
+      role: "marketing",
+      allowedActions: ["RUN_RA"],
+      onAction: vi.fn(),
+      onClose: vi.fn(),
+    } as any;
+
+    render(<ReviewWorkflowActions {...props} />);
+
+    expect(screen.getByRole("button", { name: "AI 추천 요청" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "법무팀 검토 요청" })).not.toBeInTheDocument();
+  });
+
   it("requires a legal opinion before a legal reviewer can complete the review", async () => {
     const user = userEvent.setup();
     const onAction = vi.fn();
