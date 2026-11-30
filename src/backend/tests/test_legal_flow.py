@@ -99,8 +99,8 @@ def test_full_legal_flow(mkt, legal, legal_b, agent_http, db):
     # 목록에 반영
     row = mkt.get(f"{API}/reviews").json()["items"][0]
     assert row["stage"] == "LEGAL_REVIEW" and row["result"] == "PUBLISHED" and row["legalStatus"] == "OPINION_SENT"
-    # 자동 요청의 활동 로그(LEGAL_SENT)는 팀 협의 뒤 정한다 (지금은 남기지 않음)
-    assert [op for op in operations(db, mkt.user_id) if op in ("LEGAL_SENT", "REVIEW_CLOSED")] == ["REVIEW_CLOSED"]
+    # 자동 요청의 활동 로그(LEGAL_SENT)는 작성자 이름으로 남긴다
+    assert [op for op in operations(db, mkt.user_id) if op in ("LEGAL_SENT", "REVIEW_CLOSED")] == ["LEGAL_SENT", "REVIEW_CLOSED"]
     assert "LEGAL_OPINION_SENT" in operations(db, legal.user_id)
 
 

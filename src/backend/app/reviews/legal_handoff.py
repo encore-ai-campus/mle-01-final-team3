@@ -7,7 +7,7 @@ AI 심의·재심의 결과가 적합이면, 완료 통지를 저장하는 같�
 - 같은 보고서로는 한 번만 요청된다 (legal_submissions.report_run_id UNIQUE). 재심의로 새 적합 보고서가 나오면 새 요청이 생긴다.
 - 잠금 순서: 호출한 쪽(완료 통지)이 검토 건 → 실행 순서로 잠근 뒤 부른다. 새 행만 만들므로 다른 법무 요청 행은 잠그지 않는다.
 - 알림은 법무팀 전원에게만 보낸다 (SUBMISSION_RECEIVED). 작성자 알림은 보내지 않는다 (팀 결정).
-- 활동 로그(LEGAL_SENT)는 팀 협의 뒤 정한다 (지금은 남기지 않음).
+- 활동 로그(LEGAL_SENT)는 보낸 사람과 같은 작성자 이름으로 남긴다 (팀 결정).
 """
 
 from datetime import datetime
@@ -15,6 +15,7 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
+from app.core.activity import log_activity
 from app.core.ids import new_id
 from app.models import LegalSubmission, Review, User
 from app.notifications.service import notify
@@ -39,4 +40,5 @@ def submit_to_legal(db: DbSession, review: Review, report_run_id: str, now: date
             db, legal_id, "SUBMISSION_RECEIVED", f"{review.title} · 새 검토 요청이 접수되었습니다.",
             review_id=review.id, submission_id=sub.id, menu="INBOX",
         )  # fmt: skip
+    log_activity(db, review.author_id, "LEGAL_SENT", review.title)
     return sub
