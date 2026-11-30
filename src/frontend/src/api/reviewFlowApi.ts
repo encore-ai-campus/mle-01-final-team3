@@ -1,64 +1,55 @@
 import { createApiError } from "./errors";
 import type { RestClient } from "./restClient";
+import {
+  parseBackendReviewDetail,
+  parseLegalActionResult,
+  parseLegalOpinionResult,
+  parseLegalSubmissionDetail,
+  parseLegalSubmissionListResponse,
+  parseReviewListResponse,
+  type AttachmentUploadResult,
+  type BackendReviewDetail,
+  type CreateReviewInput,
+  type LegalActionResult,
+  type LegalOpinionResult,
+  type LegalSubmissionDetail,
+  type LegalSubmissionListQuery,
+  type LegalSubmissionListResponse,
+  type ReviewAccepted,
+  type ReviewListQuery,
+  type ReviewListResponse,
+  type ReviewRun,
+} from "./reviewFlowTypes";
 
-export type ProductCategory = "HEALTH_FUNCTIONAL_FOOD" | "GENERAL_FOOD" | "CHILDREN_PREFERRED_FOOD";
-export type ReviewChannel = "DETAIL_PAGE" | "SNS" | "BANNER";
-export type ReviewStage = "AI_SCREENING" | "RA_SUGGEST" | "RA_RECHECK";
-export type RunStatus = "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED";
-
-export interface AttachmentUploadResult {
-  attachmentId: string;
-  filename: string;
-  size: number;
-}
-
-export interface CreateReviewInput {
-  title: string;
-  productCategory: ProductCategory;
-  text: string;
-  channel: ReviewChannel;
-  mainIngredients?: string[];
-  attachmentIds?: string[];
-}
-
-export interface ReviewAccepted {
-  reviewId: string;
-  runId: string;
-  stage: ReviewStage;
-  runStatus: RunStatus;
-  location: string | null;
-}
-
-export interface ReviewRunError {
-  code: string;
-  message: string;
-  retryable: boolean;
-}
-
-export interface ReviewRun {
-  reviewId: string;
-  runId: string;
-  stage: ReviewStage;
-  runStatus: RunStatus;
-  attempt: number;
-  updatedAt: string;
-  startedAt: string | null;
-  finishedAt: string | null;
-  error: ReviewRunError | null;
-}
-
-/** Raw detail is kept intact because report and finding fields are still evolving with the Agent contract. */
-export type BackendReviewDetail = Record<string, unknown>;
+export type {
+  AttachmentUploadResult,
+  BackendReviewDetail,
+  CreateReviewInput,
+  LegalActionResult,
+  LegalOpinionResult,
+  LegalSubmissionDetail,
+  LegalSubmissionListQuery,
+  LegalSubmissionListResponse,
+  ReviewAccepted,
+  ReviewListQuery,
+  ReviewListResponse,
+  ReviewRun,
+} from "./reviewFlowTypes";
 
 export interface ReviewFlowApi {
   uploadAttachment(file: File, purpose?: string): Promise<AttachmentUploadResult>;
   createReview(input: CreateReviewInput, idempotencyKey?: string): Promise<ReviewAccepted>;
+  listReviews(query?: ReviewListQuery): Promise<ReviewListResponse>;
+  listLegalSubmissions(query?: LegalSubmissionListQuery): Promise<LegalSubmissionListResponse>;
   getReview(reviewId: string): Promise<BackendReviewDetail>;
+  getLegalSubmission(submissionId: string): Promise<LegalSubmissionDetail>;
   getRun(runId: string): Promise<ReviewRun>;
   retryRun(runId: string, idempotencyKey?: string): Promise<ReviewAccepted>;
   requestRecommendation(reviewId: string, idempotencyKey?: string): Promise<ReviewAccepted>;
   recheckSuggestion(reviewId: string, runId: string, idempotencyKey?: string): Promise<ReviewAccepted>;
   dismissSuggestion(reviewId: string, runId: string): Promise<BackendReviewDetail>;
+  startLegalReview(submissionId: string): Promise<LegalActionResult>;
+  sendLegalOpinion(submissionId: string, reason: string, idempotencyKey?: string): Promise<LegalOpinionResult>;
 }
 
 export class RestReviewFlowApi implements ReviewFlowApi {
@@ -92,8 +83,20 @@ export class RestReviewFlowApi implements ReviewFlowApi {
     return parseAccepted(response.data, response.location);
   }
 
+  public async listReviews(query: ReviewListQuery = {}): Promise<ReviewListResponse> {
+    return parseReviewListResponse((await this.client.request<unknown>(`reviews${toQuery(query)}`)).data);
+  }
+
+  public async listLegalSubmissions(query: LegalSubmissionListQuery = {}): Promise<LegalSubmissionListResponse> {
+    return parseLegalSubmissionListResponse((await this.client.request<unknown>(`legal-submissions${toQuery(query)}`)).data);
+  }
+
   public async getReview(reviewId: string): Promise<BackendReviewDetail> {
-    return requireRecord((await this.client.request<unknown>(`reviews/${encodeURIComponent(reviewId)}`)).data);
+    return parseBackendReviewDetail((await this.client.request<unknown>(`reviews/${encodeURIComponent(reviewId)}`)).data);
+  }
+
+  public async getLegalSubmission(submissionId: string): Promise<LegalSubmissionDetail> {
+    return parseLegalSubmissionDetail((await this.client.request<unknown>(`legal-submissions/${encodeURIComponent(submissionId)}`)).data);
   }
 
   public async getRun(runId: string): Promise<ReviewRun> {
@@ -117,7 +120,20 @@ export class RestReviewFlowApi implements ReviewFlowApi {
   }
 
   public async dismissSuggestion(reviewId: string, runId: string): Promise<BackendReviewDetail> {
-    return requireRecord((await this.client.request<unknown>(`reviews/${encodeURIComponent(reviewId)}/ra-runs/${encodeURIComponent(runId)}/dismiss`, { method: "POST" })).data);
+    return parseBackendReviewDetail((await this.client.request<unknown>(`reviews/${encodeURIComponent(reviewId)}/ra-runs/${encodeURIComponent(runId)}/dismiss`, { method: "POST" })).data);
+  }
+
+  public async startLegalReview(submissionId: string): Promise<LegalActionResult> {
+    return parseLegalActionResult((await this.client.request<unknown>(`legal-submissions/${encodeURIComponent(submissionId)}/start`, { method: "POST" })).data);
+  }
+
+  public async sendLegalOpinion(submissionId: string, reason: string, idempotencyKey = createIdempotencyKey()): Promise<LegalOpinionResult> {
+    const response = await this.client.request<unknown>(`legal-submissions/${encodeURIComponent(submissionId)}/opinion`, {
+      method: "POST",
+      body: { reason },
+      headers: { "Idempotency-Key": idempotencyKey },
+    });
+    return parseLegalOpinionResult(response.data);
   }
 
   private async postAccepted(path: string, idempotencyKey: string): Promise<ReviewAccepted> {
@@ -146,6 +162,15 @@ function invalidPayload(payload: unknown) {
   return createApiError("invalid-payload", "검토 API 응답 형식이 올바르지 않습니다.", payload);
 }
 
+function toQuery(query: Record<string, unknown>): string {
+  const params = new URLSearchParams();
+  Object.entries(query).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") params.set(key, String(value));
+  });
+  const serialized = params.toString();
+  return serialized ? `?${serialized}` : "";
+}
+
 function createIdempotencyKey(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
   return `frontend-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -155,8 +180,8 @@ function isRecord(value: unknown): value is Record<string, unknown> { return typ
 function isString(value: unknown): value is string { return typeof value === "string"; }
 function isNumber(value: unknown): value is number { return typeof value === "number" && Number.isFinite(value); }
 function isStringOrNull(value: unknown): value is string | null { return value === null || isString(value); }
-function isReviewStage(value: unknown): value is ReviewStage { return value === "AI_SCREENING" || value === "RA_SUGGEST" || value === "RA_RECHECK"; }
-function isRunStatus(value: unknown): value is RunStatus { return value === "QUEUED" || value === "RUNNING" || value === "SUCCEEDED" || value === "FAILED"; }
-function isRunError(value: unknown): value is ReviewRunError | null {
+function isReviewStage(value: unknown): boolean { return value === "AI_SCREENING" || value === "RA_SUGGEST" || value === "RA_RECHECK"; }
+function isRunStatus(value: unknown): boolean { return value === "QUEUED" || value === "RUNNING" || value === "SUCCEEDED" || value === "FAILED"; }
+function isRunError(value: unknown): boolean {
   return value === null || (isRecord(value) && isString(value.code) && isString(value.message) && typeof value.retryable === "boolean");
 }
