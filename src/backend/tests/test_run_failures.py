@@ -93,6 +93,33 @@ def test_retry_limit_is_two(mkt, agent_http):
     assert r.status_code == 409 and r.json()["error"]["code"] == "RETRY_LIMIT_REACHED"
 
 
+def test_retry_limit_reached_shows_only_cancel(mkt, agent_http):
+    """한도를 다 쓴 실패에는 [다시 검토]를 보이지 않는다. 첫 심의가 3번 실패해 보고서가 없어도 [심의 취소]로 끝낼 수 있다."""
+    rev, run = new_review(mkt)
+    for _ in range(2):
+        fail(agent_http, run, rev)
+        assert detail(mkt, rev)["allowedActions"] == ["RETRY_RUN"]  # 한도 전: 보고서가 없으면 다시 검토만
+        run = mkt.post(f"{API}/review-runs/{run}/retry").json()["runId"]
+    fail(agent_http, run, rev)  # attempt 3 실패
+    d = detail(mkt, rev)
+    assert d["report"] is None and d["allowedActions"] == ["CANCEL"]
+    assert mkt.post(f"{API}/reviews/{rev}/close", json={"closeType": "CANCELED"}).status_code == 200
+
+
+def test_retry_limit_reached_with_report_shows_only_cancel(mkt, agent_http):
+    """보고서가 있는 건(AI 추천 실패)도 한도를 다 쓰면 [심의 취소]만. 보고서는 그대로 남는다."""
+    rev, run = new_review(mkt)
+    finish(agent_http, run, rev, "UNSUITABLE")
+    ra = mkt.post(f"{API}/reviews/{rev}/ra-runs").json()["runId"]
+    for _ in range(2):
+        fail(agent_http, ra, rev)
+        assert detail(mkt, rev)["allowedActions"] == ["RETRY_RUN", "CANCEL"]
+        ra = mkt.post(f"{API}/review-runs/{ra}/retry").json()["runId"]
+    fail(agent_http, ra, rev)
+    d = detail(mkt, rev)
+    assert d["allowedActions"] == ["CANCEL"] and d["report"]["version"] == 1
+
+
 def test_retry_only_latest_failed_run(mkt, agent_http):
     rev, run = new_review(mkt)
     assert mkt.post(f"{API}/review-runs/{run}/retry").status_code == 409  # 실행 중

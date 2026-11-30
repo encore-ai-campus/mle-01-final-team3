@@ -3,7 +3,7 @@
 POST /reviews                                   신규 [검토] → AI 심의 실행 (202)
 GET  /reviews/{reviewId}                        AI 검토 보고서
 POST /reviews/{reviewId}/ra-runs                [AI 추천 요청] → 추천 문구 생성 실행 (202)
-POST /reviews/{reviewId}/ra-runs/{runId}/recheck  '추천 문구 확인' [재심의] → 재심의 실행 (202)
+POST /reviews/{reviewId}/ra-runs/{runId}/recheck  '추천 문구 확인' [재작성] → 재심의 실행 (202)
 POST /reviews/{reviewId}/ra-runs/{runId}/dismiss  '추천 문구 확인' [닫기] (200)
 GET  /review-runs/{runId}                       실행 상태 (폴링)
 POST /review-runs/{runId}/retry                 실패한 실행 [다시 검토] (202)
@@ -176,9 +176,9 @@ def _pending_suggestion_run(db: DbSession, reviewId: str, runId: str, user, acti
     "/reviews/{reviewId}/ra-runs/{runId}/recheck",
     status_code=202,
     responses=_ACCEPTED,
-    summary="'추천 문구 확인' [재심의]",
+    summary="'추천 문구 확인' [재작성]",
     description="runId는 suggestion.runId. 추천 문구를 AI 심의와 같은 흐름으로 재심의(stage=RA_RECHECK). "
-    "성공하면 보고서 버전 +1. 작성자만, 확인 대기일 때만. 이미 [재심의]·[닫기]한 문구는 409",
+    "성공하면 보고서 버전 +1. 작성자만, 확인 대기일 때만. 이미 [재작성]·[닫기]한 문구는 409",
 )
 def recheck_suggestion(
     reviewId: str,

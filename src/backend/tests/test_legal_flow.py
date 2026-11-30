@@ -1,4 +1,7 @@
-"""법무 검토 요청 → 검토 시작 → 의견 전송 → 끝 처리, 그리고 알림. 설계서 3장·5장·6장."""
+"""법무 검토 요청 → 검토 시작 → 의견 전송 → 끝 처리, 그리고 알림. 설계서 3장·5장·6장.
+
+적합 보고서는 완료 통지 때 법무 검토 요청이 자동으로 생긴다 (업무 흐름 변경: 적합 시 법무 검토 자동 전환).
+"""
 
 from sqlalchemy import select
 
@@ -14,10 +17,13 @@ def suitable_review(mkt, agent_http, title="저당 에너지바 광고") -> tupl
     return rid, run_id
 
 
-def send_to_legal(mkt, rid: str, report_run_id: str, **headers) -> dict:
-    r = mkt.post(f"{API}/reviews/{rid}/legal-submissions", json={"reportRunId": report_run_id}, headers=headers)
-    assert r.status_code == 201, r.text
-    return r.json()
+def auto_submission(rid: str, report_run_id: str) -> str:
+    """적합 보고서로 자동으로 생긴 법무 검토 요청의 ID."""
+    with SessionLocal() as s:
+        stmt = select(LegalSubmission.id).where(
+            LegalSubmission.review_id == rid, LegalSubmission.report_run_id == report_run_id
+        )
+        return s.scalars(stmt).one()
 
 
 def notifications(db, user_id: str) -> list[Notification]:
@@ -34,10 +40,12 @@ def operations(db, user_id: str) -> list[str]:
 def test_full_legal_flow(mkt, legal, legal_b, agent_http, db):
     rid, run_id = suitable_review(mkt, agent_http)
 
-    sub = send_to_legal(mkt, rid, run_id)
-    assert sub["legalStatus"] == "PENDING" and sub["reportRunId"] == run_id and sub["sentAt"].endswith("+09:00")
-    sid = sub["submissionId"]
-    assert detail(mkt, rid)["allowedActions"] == []  # 검토 대기 중에는 버튼 없음
+    # 적합이면 마케팅이 요청하지 않아도 법무 검토 대기로 넘어간다
+    sid = auto_submission(rid, run_id)
+    d = detail(mkt, rid)
+    assert d["legal"]["submissionId"] == sid and d["legal"]["legalStatus"] == "PENDING"
+    assert d["legal"]["sentAt"].endswith("+09:00")
+    assert d["allowedActions"] == []  # 검토 대기 중에는 버튼 없음
     # 법무팀 전체에 알림 (검토함 파란 불)
     for c in (legal, legal_b):
         n = notifications(db, c.user_id)
@@ -91,40 +99,38 @@ def test_full_legal_flow(mkt, legal, legal_b, agent_http, db):
     # 목록에 반영
     row = mkt.get(f"{API}/reviews").json()["items"][0]
     assert row["stage"] == "LEGAL_REVIEW" and row["result"] == "PUBLISHED" and row["legalStatus"] == "OPINION_SENT"
-    assert [op for op in operations(db, mkt.user_id) if op in ("LEGAL_SENT", "REVIEW_CLOSED")] == ["LEGAL_SENT", "REVIEW_CLOSED"]
+    # 자동 요청의 활동 로그(LEGAL_SENT)는 팀 협의 뒤 정한다 (지금은 남기지 않음)
+    assert [op for op in operations(db, mkt.user_id) if op in ("LEGAL_SENT", "REVIEW_CLOSED")] == ["REVIEW_CLOSED"]
     assert "LEGAL_OPINION_SENT" in operations(db, legal.user_id)
 
 
 # ---------- 법무 검토 요청 규칙 ----------
 
 
-def test_legal_request_rules(mkt, mkt_b, agent_http, db):
+def test_suitable_report_goes_to_legal_automatically(mkt, legal, agent_http, db):
+    """적합이면 그 보고서로 법무 검토 요청이 한 번 자동으로 생기고, 부적합이면 생기지 않는다."""
     bad, bad_run = new_review(mkt, title="부적합 광고")
     finish(agent_http, bad_run, bad, "UNSUITABLE")
-    r = mkt.post(f"{API}/reviews/{bad}/legal-submissions", json={"reportRunId": bad_run})
-    assert r.status_code == 409 and r.json()["error"]["code"] == "STATE_CONFLICT"  # 부적합은 요청 대상 아님
+    assert db.scalars(select(LegalSubmission).where(LegalSubmission.review_id == bad)).all() == []
+    assert detail(mkt, bad)["legal"] is None
 
     rid, run_id = suitable_review(mkt, agent_http)
-    r = mkt.post(f"{API}/reviews/{rid}/legal-submissions", json={"reportRunId": bad_run})  # 다른 건의 보고서
-    assert r.status_code == 422 and r.json()["error"]["fieldErrors"] == [{"field": "reportRunId", "code": "INVALID"}]
-    r = mkt.post(f"{API}/reviews/{rid}/legal-submissions", json={})
-    assert r.status_code == 422 and r.json()["error"]["fieldErrors"][0]["field"] == "reportRunId"
-    assert mkt_b.post(f"{API}/reviews/{rid}/legal-submissions", json={"reportRunId": run_id}).status_code == 403
+    sub = db.get(LegalSubmission, auto_submission(rid, run_id))
+    assert sub.status == "PENDING" and sub.sender_id == mkt.user_id and sub.reviewer_id is None
+    assert [(n.type, n.menu, n.review_id) for n in notifications(db, legal.user_id)] == [("SUBMISSION_RECEIVED", "INBOX", rid)]
 
-    # 같은 키로 두 번 → 한 번만 요청, 같은 응답
-    a = send_to_legal(mkt, rid, run_id, **{"Idempotency-Key": "send-1"})
-    b = send_to_legal(mkt, rid, run_id, **{"Idempotency-Key": "send-1"})
-    assert a == b
-    # 키 없이 같은 보고서로 또 요청 → 409
-    r = mkt.post(f"{API}/reviews/{rid}/legal-submissions", json={"reportRunId": run_id})
-    assert r.status_code == 409
+    # 같은 완료 통지가 다시 와도 요청은 하나
+    assert complete(agent_http, run_id, rid, report=report("SUITABLE")).status_code == 200
     assert len(db.scalars(select(LegalSubmission).where(LegalSubmission.review_id == rid)).all()) == 1
+    # 마케팅이 직접 요청하던 API는 쓸 수 없다 (이미 자동 요청됨). API를 없앨지는 팀 협의 뒤 정한다
+    r = mkt.post(f"{API}/reviews/{rid}/legal-submissions", json={"reportRunId": run_id})
+    assert r.status_code == 409 and r.json()["error"]["code"] == "STATE_CONFLICT"
 
 
-def test_resend_after_recheck_uses_new_report(mkt, legal, agent_http):
-    """검토 의견 → AI 추천 → 재심의 적합 → 새 보고서로 다시 요청. 예전 요청 보고서로는 409."""
+def test_recheck_suitable_goes_to_legal_with_new_report(mkt, legal, agent_http):
+    """검토 의견 → AI 추천 → 재심의 적합이면 새 보고서로 법무 검토 요청이 또 자동으로 생긴다."""
     rid, run_id = suitable_review(mkt, agent_http)
-    sid = send_to_legal(mkt, rid, run_id)["submissionId"]
+    sid = auto_submission(rid, run_id)
     legal.post(f"{API}/legal-submissions/{sid}/start")
     legal.post(f"{API}/legal-submissions/{sid}/opinion", json={"reason": "수정 필요"})
 
@@ -133,10 +139,9 @@ def test_resend_after_recheck_uses_new_report(mkt, legal, agent_http):
     re_run = r.json()["runId"]
     assert complete(agent_http, re_run, rid, report=report("SUITABLE")).status_code == 200
 
-    r = mkt.post(f"{API}/reviews/{rid}/legal-submissions", json={"reportRunId": run_id})
-    assert r.status_code == 409  # 최신 보고서가 아님
-    sub2 = send_to_legal(mkt, rid, re_run)
-    d = legal.get(f"{API}/legal-submissions/{sub2['submissionId']}").json()
+    sid2 = auto_submission(rid, re_run)
+    assert sid2 != sid and detail(mkt, rid)["legal"]["legalStatus"] == "PENDING"
+    d = legal.get(f"{API}/legal-submissions/{sid2}").json()
     assert d["stage"] == "RA_RECHECK" and d["report"]["version"] == 2 and d["text"] == SUGGESTION["text"]
     # 예전 요청은 요청 시점 그대로
     old = legal.get(f"{API}/legal-submissions/{sid}").json()
@@ -151,10 +156,10 @@ def test_close_rules(mkt, mkt_b, agent_http):
     assert mkt_b.post(f"{API}/reviews/{ok}/close", json={"closeType": "ENDED"}).status_code == 403  # 작성자만
     r = mkt.post(f"{API}/reviews/{ok}/close", json={"closeType": "PUBLISHED"})  # 검토 의견 전에는 게시 불가
     assert r.status_code == 409 and r.json()["error"]["code"] == "STATE_CONFLICT"
-    assert mkt.post(f"{API}/reviews/{ok}/close", json={"closeType": "CANCELED"}).status_code == 409  # 적합은 취소 대신 종료
+    assert mkt.post(f"{API}/reviews/{ok}/close", json={"closeType": "CANCELED"}).status_code == 409  # 법무 검토 대기 중
     assert mkt.post(f"{API}/reviews/{ok}/close", json={"closeType": "DONE"}).status_code == 422
-    r = mkt.post(f"{API}/reviews/{ok}/close", json={"closeType": "ENDED"})
-    assert r.status_code == 200 and r.json()["closeType"] == "ENDED"
+    # 적합은 법무 검토로 자동 전환되어 [요청 안 함]으로 끝낼 수 없다
+    assert mkt.post(f"{API}/reviews/{ok}/close", json={"closeType": "ENDED"}).status_code == 409
 
     bad, bad_run = new_review(mkt, title="부적합 광고")
     finish(agent_http, bad_run, bad, "UNSUITABLE")
@@ -173,7 +178,7 @@ def test_close_rules(mkt, mkt_b, agent_http):
 
 def test_legal_endpoints_need_legal_role(mkt, legal, agent_http):
     rid, run_id = suitable_review(mkt, agent_http)
-    sid = send_to_legal(mkt, rid, run_id)["submissionId"]
+    sid = auto_submission(rid, run_id)
     assert mkt.get(f"{API}/legal-submissions/{sid}").status_code == 403
     assert mkt.post(f"{API}/legal-submissions/{sid}/start").status_code == 403
     assert legal.get(f"{API}/legal-submissions/sub_none").status_code == 404
@@ -182,7 +187,7 @@ def test_legal_endpoints_need_legal_role(mkt, legal, agent_http):
 
 def test_opinion_idempotency(mkt, legal, agent_http, db):
     rid, run_id = suitable_review(mkt, agent_http)
-    sid = send_to_legal(mkt, rid, run_id)["submissionId"]
+    sid = auto_submission(rid, run_id)
     legal.post(f"{API}/legal-submissions/{sid}/start")
     h = {"Idempotency-Key": "op-1"}
     a = legal.post(f"{API}/legal-submissions/{sid}/opinion", json={"reason": "의견"}, headers=h)
@@ -214,7 +219,7 @@ def test_recheck_run_keeps_input_text_and_retry_copies_it(mkt, agent_http, agent
 
 def test_notifications_summary_list_and_badges(mkt, legal, agent_http):
     rid, run_id = suitable_review(mkt, agent_http)
-    sid = send_to_legal(mkt, rid, run_id)["submissionId"]
+    sid = auto_submission(rid, run_id)
 
     s = legal.get(f"{API}/notifications/summary").json()
     assert s == {"unreadCount": 1, "menuBadges": {"inbox": True, "sentList": False}}
@@ -275,7 +280,7 @@ def test_report_pdf(mkt, mkt_b, legal, agent_http):
     assert "filename*=UTF-8''" in r.headers["content-disposition"] and "v1.pdf" in r.headers["content-disposition"]
     assert "면역 <음료> & 광고 검토 보고서" in pdf_text(r.content)  # 특수문자도 그대로
 
-    sid = send_to_legal(mkt, rid, run_id)["submissionId"]
+    sid = auto_submission(rid, run_id)
     legal.post(f"{API}/legal-submissions/{sid}/start")
     legal.post(f"{API}/legal-submissions/{sid}/opinion", json={"reason": "표현 근거를 첨부해 주세요."})
     r = legal.get(f"{API}/legal-submissions/{sid}/report.pdf")
