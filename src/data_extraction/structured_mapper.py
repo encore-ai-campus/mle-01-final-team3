@@ -10,7 +10,8 @@
 - 같은 레코드 내 필드 연결은 source_confirmed (extraction_examples 시나리오 1·3).
 - BSSH_NM 만으로 제조 역할을 확정하지 않는다 → MANUFACTURES 는 system_candidate/pending.
 - ID(normalization.py 기준): 공식 ID가 있으면 전역 키 — Company=LCNS_NO, Product=PRDLST_REPORT_NO,
-  기능성원료 Ingredient/FunctionalClaim=인정번호. 없으면 출처 범위 키 + merge_candidate_key(사람 검토용).
+  기능성원료 Ingredient=인정번호.
+  FunctionalClaim 은 인정번호 단독키 금지(스키마 v1.1) → 출처 범위 키. 없으면 출처 범위 키 + merge_candidate_key(사람 검토용).
 """
 from __future__ import annotations
 
@@ -80,6 +81,36 @@ def _ingredient_entity(name, src, idx, report, quote_field):
                     evidence_list=[C.evidence(src, quote_field, "structured_field", "entity_mention")]), ing_id
 
 
+# 식품 표시·광고 심의와 직접 관련된 법령(인용이 이 법령으로 해석되면 광고·표시 관련 처분)
+AD_LAWS = (
+    "식품 등의 표시·광고에 관한 법률",
+    "식품등의 부당한 표시 또는 광고의 내용 기준",
+    "부당한 표시 또는 광고로 보지 아니하는 식품등의 기능성 표시 또는 광고에 관한 규정",
+    "건강기능식품의 표시기준",
+    "표시·광고의 공정화에 관한 법률",
+)
+# 위반 내용(VILTCN)의 광고·표시 신호어. '표시'는 표시기준 위반(식품표시광고법 소관)도 포함한다.
+AD_KEYWORDS = ("광고", "허위", "과대", "기능성", "질병", "표시")
+
+
+def ad_relevance(fields: dict, cited: list[dict]) -> dict:
+    """처분이 식품 표시·광고 심의와 관련 있는지(규칙 판정). 근거를 함께 남긴다.
+
+    ad_related        : bool
+    ad_related_basis  : law:<법령명> (인용이 표시·광고 법령으로 해석됨) | keyword:<신호어> (위반 내용) | none
+    법령 근거를 키워드보다 우선한다. 키워드 판정은 규칙 기반 후보이므로 사람 검토 대상이다.
+    """
+    for res in cited:
+        law = res.get("law_name") or ""
+        if any(law == ad or law.startswith(ad + " ") for ad in AD_LAWS):
+            return {"ad_related": True, "ad_related_basis": f"law:{law}"}
+    text = str(fields.get("VILTCN") or "")
+    for kw in AD_KEYWORDS:
+        if kw in text:
+            return {"ad_related": True, "ad_related_basis": f"keyword:{kw}"}
+    return {"ad_related": False, "ad_related_basis": "none"}
+
+
 def _enforcement(chunk, fields, src) -> dict:
     cid = chunk["chunk_id"]
     seq = str(fields.get("DSPSDTLS_SEQ") or cid)
@@ -104,10 +135,14 @@ def _enforcement(chunk, fields, src) -> dict:
             evidence_list=[C.evidence(src, quote, "structured_field", "relationship")],
         ))
     law_text = " ".join(str(fields.get(k, "")) for k in ("LAWORD_CD_NM", "VILTCN"))
-    for cit in L.dedupe_citations(L.parse_citations(law_text))[:3]:
-        prov = L.provision_entity(cit, src, law_text[:300], from_citation=True)
+    # 지시어('법'·'같은 법')가 앞 인용의 법령명을 이어받도록 텍스트 순서대로 한꺼번에 해석한다
+    cited = L.resolve_citations(L.dedupe_citations(L.parse_citations(law_text))[:3])
+    for res in cited:
+        prov = L.provision_entity_for(res, src, law_text[:300])
+        if prov is None:
+            continue  # 원문 코퍼스에 없는 조항·판독 불가 법령명 → 노드 없이 인용만 보존
         if prov["entity_id"] in {e["entity_id"] for e in ent}:
-            continue  # 다른 표기의 인용이 같은 전역 조항으로 풀린 경우(엔티티·관계 중복 방지)
+            continue  # 다른 표기의 인용이 같은 원문 조항으로 풀린 경우(엔티티·관계 중복 방지)
         ent.append(prov)
         rels.append(C.relationship(
             f"rel:grounded-in:{ea_id}:{prov['entity_id']}", ea_id, "GROUNDED_IN", prov["entity_id"],
@@ -115,6 +150,9 @@ def _enforcement(chunk, fields, src) -> dict:
             extraction_method="rule_mapping",
             evidence_list=[C.evidence(src, law_text[:300], "structured_field", "relationship")],
         ))
+    # EnforcementAction: 근거 인용 전체와 해석 상태(원문 없는 인용도 여기 남는다)
+    ent[0]["attributes"].update(L.citation_attributes(cited, "cited_provision"))
+    ent[0]["attributes"].update(ad_relevance(fields, cited))
     return C.result(chunk, f"ex-enforcement-{cid}", ent, rels)
 
 
@@ -185,10 +223,11 @@ def _functional_ingredient(chunk, fields, src) -> dict:
     fnclty = N.clean_text(fields.get("PRIMARY_FNCLTY"))
     if recog:
         ing_id, ing_scope = N.global_id("Ingredient", f"인정:{recog}")
-        fc_id, fc_scope = N.global_id("FunctionalClaim", f"인정:{recog}")
     else:
         ing_id, ing_scope = N.canonical_id("Ingredient", source_scope_key=N.source_scope_key(src["document_id"], cid, "ingredient"))
-        fc_id, fc_scope = N.canonical_id("FunctionalClaim", source_scope_key=N.source_scope_key(src["document_id"], cid, "functional-claim"))
+    # 스키마 설계서 v1.1: FunctionalClaim 은 '인정번호 단독키 금지'. 같은 인정번호라도 문서마다 기능성 문구가
+    # 다를 수 있어 출처 범위 키로 두고 recognition_no 는 속성으로만 보존한다.
+    fc_id, fc_scope = N.canonical_id("FunctionalClaim", source_scope_key=N.source_scope_key(src["document_id"], cid, "functional-claim"))
     ing_attrs = {"identity_scope": ing_scope,
                  **{k: fields[k] for k in ("APLC_RAWMTRL_NM", "DAY_INTK_LOWLIMIT", "DAY_INTK_HIGHLIMIT") if fields.get(k)}}
     if ing_scope == "source_local":

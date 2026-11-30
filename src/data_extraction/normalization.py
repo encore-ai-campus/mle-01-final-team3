@@ -7,15 +7,18 @@
 1) 추출 키(entity_id) — 두 갈래:
    a. 전역 키(identity_scope="official", global_id): 식별 체계가 법·제도로 정해진 개체만.
       - ViolationType   = 시행령 별표1 코드 (R2)                       → violationtype:5-아
-      - LegalProvision  = 표준 법령명 + 조·조의·항·호·목 (버전 무관)    → legalprovision:<법령명>|8||1|5|
+      - LegalProvision  = provision_id = document_id:chunk_id (스키마 v1.1, 버전별 원문 조항 청크)
+                          → legalprovision:7d237411cc7cb62e:A008:P001:I005
+        인용("식품위생법 제36조", 위반코드 5-아 → 법8조1항5호)은 citation_key(표준 법령명|조|조의|항|호|목)로
+        provision_index 를 찾아 원문 조항에 연결한다. 코퍼스에 원문이 없는 법의 인용은 조항 노드를 만들지 않는다.
       - LegalDocument   = document_id (버전별 원문 문서)
       - Company         = 인허가번호 LCNS_NO (전수 확인: 번호 31,826개 모두 업소명 1개에 대응)
       - Product         = 품목제조보고번호 PRDLST_REPORT_NO (전수 확인: 문서 내 고유, 명칭 충돌 0)
-      - Ingredient/FunctionalClaim = 기능성원료 인정번호(제2023-40호 → 2023-40 로 표기 통일)
+      - Ingredient      = 기능성원료 인정번호(제2023-40호 → 2023-40 로 표기 통일)
+        (FunctionalClaim 은 스키마 v1.1 '인정번호 단독키 금지' → 출처 범위 키, recognition_no 속성만 보존)
       → 같은 키는 문서·청크가 달라도 같은 그래프 노드로 MERGE 된다.
    b. 출처 범위 키(identity_scope="source_local", canonical_id): 그 밖의 모든 개체.
       entity_type + document_id + chunk_id + 청크 내 개체 위치. 공식 ID는 official_id 로만 보존.
-   - 법령명을 모르는 법조항 인용(어느 법인지 불명)은 전역 키를 만들지 않고 출처 범위 키로 둔다.
 2) normalized_value: 공백·개행 정리, 따옴표/스마트따옴표 정규화, 앞뒤 구두점 정리.
    - 법령명은 resolve_law_name 으로 엄격히 정한다. '법'·'같은 법'·'동법' 같은 지시어나 판독 불가 이름은 None.
 3) 병합 후보: 공식 ID 없는 개체는 merge_candidate_key(정규 명칭)를 attribute 로 남겨,
@@ -128,6 +131,28 @@ KNOWN_LAWS = (
 )
 
 
+def is_law_referent(raw: str | None) -> bool:
+    """'법'·'같은 법'·'동법'처럼 앞에 나온 법령을 가리키는 지시어로 끝나는가(앞 문장 찌꺼기 허용).
+
+    마지막 한두 단어만 본다: '…할 때 같은 법' → True, '…방법' → False.
+    """
+    toks = _WS.sub(" ", _MIDDOT.sub("·", raw or "")).strip().split(" ")
+    if not toks or not toks[-1]:
+        return False
+    tails = {toks[-1], "".join(toks[-2:])}
+    return bool(tails & _LAW_REFERENTS)
+
+
+def base_law_name(law: str | None) -> str | None:
+    """'축산물 위생관리법 시행령' → '축산물 위생관리법'. 하위 법령 문맥의 '법'은 모법을 가리킨다."""
+    if not law:
+        return None
+    for suffix in _LAW_SUB_SUFFIX:
+        if law.endswith(" " + suffix):
+            return law[: -len(suffix) - 1]
+    return law
+
+
 def normalize_recognition_no(raw) -> str | None:
     """기능성원료 인정번호 표기 통일: '제2023-40호', '기능성원료인정제2023-40호', '2023-40' → '2023-40'."""
     s = str(raw or "").strip()
@@ -154,7 +179,7 @@ def canonical_id(entity_type: str, *, source_scope_key=None):
 # 전역 키를 허용하는 개체 타입. 여기 없는 타입은 global_id 를 쓸 수 없다.
 GLOBAL_ID_TYPES = frozenset({
     "ViolationType", "LegalProvision", "LegalDocument",
-    "Company", "Product", "Ingredient", "FunctionalClaim",
+    "Company", "Product", "Ingredient",
 })
 
 
@@ -171,8 +196,10 @@ def global_id(entity_type: str, official_key) -> tuple[str, str]:
     return f"{entity_type.lower()}:{_WS.sub(' ', key)}", "official"
 
 
-def provision_key(cit: dict) -> str | None:
-    """법조항 전역 키: 표준 법령명|조|조의|항|호|목. 법령명이 없으면 None(어느 법인지 불명).
+def citation_key(cit: dict) -> str | None:
+    """법조항 인용 키(버전 무관): 표준 법령명|조|조의|항|호|목. 법령명이 없으면 None(어느 법인지 불명).
+
+    노드 ID 가 아니다. 인용을 원문 조항(provision_id)으로 해석할 때 쓰는 매칭 키이며 LegalProvision 속성으로 남긴다.
 
     cit["law_name_trusted"]=True 이면(레지스트리 제목 등 출처가 확실한 법령명) 엄격 판독을 건너뛴다.
     """

@@ -2,8 +2,10 @@
 
 두 가지 용도:
 1. law 문서 청크(article/item/paragraph/subitem) → LegalProvision + LegalDocument + PART_OF
-2. 임의 텍스트의 법조항 인용 파싱(예: 식품안전나라 LAWORD_CD_NM, 사례집 캡션) →
-   LegalProvision + GROUNDED_IN/DEFINED_BY 근거
+   LegalProvision 키 = provision_id(document_id:chunk_id, 스키마 v1.1) — 문서 버전별 노드
+2. 임의 텍스트의 법조항 인용 파싱(예: 식품안전나라 LAWORD_CD_NM, 위반유형 코드) →
+   citation_key 로 provision_index 를 찾아 원문 조항 노드에 GROUNDED_IN/DEFINED_BY 연결.
+   원문 코퍼스에 없는 조항(예: 식품위생법)은 노드를 만들지 않고 인용 정보만 속성으로 남긴다.
 
 인용 예: "제8조제1항제5호", "축산물 위생관리법 제27조(허가의 취소 등) 3항1호"
 """
@@ -16,6 +18,7 @@ from pathlib import Path
 
 from . import common as C
 from . import normalization as N
+from . import provision_index as PI
 
 # 법령명: 「...」 또는 조문 앞의 '...법/시행령/시행규칙/고시' 명칭
 LAW_NAME_RE = re.compile(r"(?:「([^」]+)」|([가-힣·\s]+?(?:법|법률|시행령|시행규칙|고시|규정|기준)))(?=\s*제?\s*\d+\s*조)")
@@ -85,17 +88,6 @@ def law_name_for_document(document_id: str) -> str | None:
     return N.canonical_law_name(_registry_titles().get(document_id))
 
 
-def provision_id(cit: dict, src: dict) -> tuple[str, str]:
-    """(entity_id, identity_scope). 법령명을 알면 전역 키, 모르면 출처 범위 키."""
-    key = N.provision_key(cit)
-    if key:
-        return N.global_id("LegalProvision", key)
-    locator = ":".join(str(cit.get(k) or "") for k in
-                        ("law_name", "article", "article_sub", "paragraph", "item", "subitem"))
-    scope = N.source_scope_key(src["document_id"], src["chunk_id"], f"provision:{locator}")
-    return N.canonical_id("LegalProvision", source_scope_key=scope)
-
-
 def _provision_label(cit: dict) -> str:
     s = f"제{cit['article']}조"
     if cit.get("article_sub"):
@@ -109,47 +101,140 @@ def _provision_label(cit: dict) -> str:
     return s
 
 
-def provision_entity(cit: dict, src: dict, quote: str, *, from_citation: bool) -> dict:
-    """인용/청크에서 LegalProvision 엔티티를 만든다."""
-    etype = "direct_text" if not from_citation else "curated_mapping"
-    raw_law = cit.get("law_name")
-    law = (N.canonical_law_name(raw_law) if cit.get("law_name_trusted") else N.resolve_law_name(raw_law))
-    cit = {**cit, "law_name": law, "law_name_trusted": True}  # 이미 판독한 이름
-    prov_id, scope = provision_id(cit, src)
+def _provision(provision_id: str, document_id: str, cit: dict, src: dict, quote: str, etype: str) -> dict:
+    """LegalProvision 엔티티. 키 = provision_id(document_id:chunk_id, 스키마 v1.1) → 원문 청크 하나 = 노드 하나."""
+    prov_id, scope = N.global_id("LegalProvision", provision_id)
     attrs = {k: cit[k] for k in ("article", "article_sub", "paragraph", "item", "subitem") if cit.get(k) is not None}
-    if law:
-        attrs["law_name"] = law
-    elif raw_law:
-        attrs["law_name_raw"] = raw_law  # 판독 불가(지시어·찌꺼기) → 전역 키 없이 출처 범위 키
-    attrs["identity_scope"] = scope
+    attrs.update({"provision_id": provision_id, "document_id": document_id, "identity_scope": scope})
+    if cit.get("law_name"):
+        attrs["law_name"] = cit["law_name"]
+    key = N.citation_key(cit)
+    if key:
+        attrs["citation_key"] = key
     label = _provision_label(cit)
-    normalized = (f"{cit['law_name']} {label}" if cit.get("law_name") else label)
     return C.entity(
         prov_id, "LegalProvision", label,
-        normalized_value=normalized, official_id=N.provision_key(cit), attributes=attrs,
-        extraction_status="source_confirmed",
+        normalized_value=(f"{cit['law_name']} {label}" if cit.get("law_name") else label),
+        official_id=provision_id, attributes=attrs, extraction_status="source_confirmed",
         evidence_list=[C.evidence(src, quote, etype, "entity_mention")],
     )
 
 
+# 해석 상태. 앞의 둘만 원문 조항 노드에 연결된다.
+RESOLVED = ("resolved", "resolved_parent")
+# 정확한 조항 청크가 없을 때 올라가는 순서: 목 → 호 → 항 (조·조의는 바꾸지 않는다)
+_PARENT_STEPS = ("subitem", "item", "paragraph")
+
+
+def resolve_citation(cit: dict, *, context_law: str | None = None) -> dict:
+    """인용 → 원문 조항 해석 결과.
+
+    resolution:
+      resolved         원문 조항 청크를 정확히 찾음
+      resolved_parent  그 단위(목·호·항) 청크가 없어 원문의 상위 조항에 연결(matched_key 에 실제 키)
+      not_in_corpus    법령명은 알지만 원문 코퍼스에 그 법의 조항이 없음
+      law_unresolved   법령명 판독 불가('법'·'동법' 등인데 앞 문맥에 법령명도 없음)
+    law_source: explicit(인용에 법령명 있음) | inherited(지시어 → 같은 텍스트 앞 인용의 법령명)
+
+    context_law: 같은 텍스트에서 앞서 해석된 법령명. '법'·'같은 법'·'동법' 은 이 법령(하위 법령이면 모법)으로 본다.
+    """
+    raw_law = cit.get("law_name")
+    law = N.canonical_law_name(raw_law) if cit.get("law_name_trusted") else N.resolve_law_name(raw_law)
+    law_source = "explicit"
+    if not law and context_law and N.is_law_referent(raw_law):
+        law, law_source = N.base_law_name(context_law), "inherited"
+    norm = {**cit, "law_name": law, "law_name_trusted": True}
+    out = {"label": _provision_label(norm), "law_name": law, "citation_key": N.citation_key(norm),
+           "law_source": law_source}
+    if raw_law and (not law or law_source == "inherited"):
+        out["law_name_raw"] = raw_law
+    if not law:
+        return {**out, "resolution": "law_unresolved", "citation": norm}
+    hit = PI.resolve(out["citation_key"])
+    if hit:
+        return {**out, "resolution": "resolved", "citation": norm, **hit}
+    parent = dict(norm)
+    for field in _PARENT_STEPS:
+        if parent.get(field) is None:
+            continue
+        parent[field] = None
+        key = N.citation_key(parent)
+        hit = PI.resolve(key)
+        if hit:
+            # 노드는 상위 조항이므로 엔티티 속성도 상위 조항 기준(원래 인용은 citation_key 로 남는다)
+            return {**out, "resolution": "resolved_parent", "matched_key": key, "citation": dict(parent), **hit}
+    return {**out, "resolution": "not_in_corpus", "citation": norm}
+
+
+def resolve_citations(cits: list[dict]) -> list[dict]:
+    """같은 텍스트의 인용들을 순서대로 해석한다. 지시어('법' 등)는 바로 앞에서 법령명이 확인된 인용을 이어받는다."""
+    results, context_law = [], None
+    for cit in cits:
+        res = resolve_citation(cit, context_law=context_law)
+        if res.get("law_name"):
+            context_law = res["law_name"]
+        results.append(res)
+    return results
+
+
+def provision_entity_for(res: dict, src: dict, quote: str) -> dict | None:
+    """해석 결과 → 원문 조항 LegalProvision 엔티티. 원문에 연결되지 않았으면 None."""
+    if res["resolution"] not in RESOLVED:
+        return None
+    return _provision(res["provision_id"], res["document_id"], res["citation"], src, quote, "curated_mapping")
+
+
+def cited_provision_entity(cit: dict, src: dict, quote: str) -> tuple[dict | None, dict]:
+    """인용 한 건 → (원문 조항 LegalProvision 엔티티 | None, 해석 결과).
+
+    원문 코퍼스에서 찾은 조항만 노드로 만든다(법조항 청크에서 나온 노드와 같은 ID → 그래프에서 병합).
+    못 찾으면 None: 원문 없는 '가짜 조항 노드'를 만들지 않고, 호출한 쪽이 인용 정보만 속성으로 남긴다.
+    """
+    res = resolve_citation(cit)
+    return provision_entity_for(res, src, quote), res
+
+
+CITATION_SEP = " ; "
+
+
+def citation_ref(res: dict) -> str:
+    """인용 한 건을 문자열로: citation_key, 법령명 판독 불가면 '원문법령명 제N조…'."""
+    return res.get("citation_key") or f"{res.get('law_name_raw') or '?'} {res['label']}"
+
+
+def citation_attributes(results: list[dict], prefix: str) -> dict:
+    """인용 해석 결과를 엔티티 속성으로(스키마·Neo4j 속성은 스칼라만 → 같은 순서의 문자열 둘).
+
+    {prefix}_refs        : citation_key(또는 판독 불가 원문) 목록, ' ; ' 구분
+    {prefix}_resolutions : resolved | resolved_parent | not_in_corpus | law_unresolved 목록, 같은 순서
+    {prefix}_law_sources : explicit | inherited 목록, 같은 순서
+    """
+    if not results:
+        return {}
+    return {f"{prefix}_refs": CITATION_SEP.join(citation_ref(r) for r in results),
+            f"{prefix}_resolutions": CITATION_SEP.join(r["resolution"] for r in results),
+            f"{prefix}_law_sources": CITATION_SEP.join(r.get("law_source", "explicit") for r in results)}
+
+
 def from_law_chunk(chunk: dict) -> dict | None:
-    """law 문서의 조문 청크 → LegalProvision + LegalDocument + PART_OF."""
+    """law 문서의 조문 청크 → LegalProvision + LegalDocument + PART_OF(조항 N : 문서 버전 1)."""
     if chunk.get("article") is None:
         return None
     src = C.source_ref(chunk)
     text = chunk.get("text", "")
-    law_name = law_name_for_document(chunk["document_id"])
+    doc_key = chunk["document_id"]
+    law_name = law_name_for_document(doc_key)
     cit = {
         "law_name": law_name, "law_name_trusted": True, "article": chunk["article"], "article_sub": None,
         "paragraph": chunk.get("paragraph"), "item": chunk.get("item"),
         "subitem": chunk.get("subitem"),
     }
-    # 조문 원문은 버전마다 다를 수 있어 (버전 무관) 전역 노드 속성에 두지 않고 evidence.quote 로만 남긴다.
-    prov = provision_entity(cit, src, text, from_citation=False)
-    doc_id, doc_scope = N.global_id("LegalDocument", chunk["document_id"])
+    prov = _provision(PI.provision_id_for_chunk(doc_key, chunk["chunk_id"]), doc_key, cit, src, text, "direct_text")
+    prov["attributes"]["full_text"] = text[:300]  # 버전별 노드이므로 원문을 속성으로 둘 수 있다
+    doc_id, doc_scope = N.global_id("LegalDocument", doc_key)
     doc = C.entity(
-        doc_id, "LegalDocument", law_name or (chunk.get("source_path") or chunk["document_id"]).split("/")[-1],
-        normalized_value=law_name, official_id=chunk["document_id"],
+        doc_id, "LegalDocument", law_name or (chunk.get("source_path") or doc_key).split("/")[-1],
+        normalized_value=law_name, official_id=doc_key,
         attributes={"identity_scope": doc_scope},
         evidence_list=[C.evidence(src, text, "structured_field", "entity_mention")],
     )
@@ -179,13 +264,17 @@ def violation_with_provision(code: str, src: dict, quote: str, *, status: str = 
                              deprecated_on: str | None = None):
     """별표1 코드 → (ViolationType, LegalProvision|None, DEFINED_BY rel|None).
 
-    R2 확인①(코드 앞 숫자=법 제8조1항 호)에 따라 DEFINED_BY 를 만든다.
+    R2 확인①(코드 앞 숫자=법 제8조1항 호)에 따라 원문 조항(현행 버전)을 찾아 DEFINED_BY 를 만든다.
+    색인에 원문 조항이 없으면 DEFINED_BY 를 만들지 않고 ViolationType 속성에 인용만 남긴다.
     """
     vt = violation_entity(code, src, quote, status=status, deprecated_on=deprecated_on)
     cit = N.violation_code_to_citation(code)
     if not cit:
         return vt, None, None
-    prov = provision_entity(cit, src, quote, from_citation=True)
+    prov, res = cited_provision_entity({**cit, "law_name_trusted": True}, src, quote)
+    vt["attributes"].update(citation_attributes([res], "defined_by_citation"))
+    if prov is None:
+        return vt, None, None
     rel = C.relationship(
         f"rel:defined-by:{vt['entity_id']}:{prov['entity_id']}", vt["entity_id"], "DEFINED_BY", prov["entity_id"],
         relationship_status="source_confirmed", evidence_type="curated_mapping",

@@ -84,12 +84,14 @@ Case는 온톨로지에 별도 클래스로 고정되지 않았으므로 이 관
 `entity_id`는 두 갈래로 발급한다(`src/data_extraction/normalization.py`).
 
 - **전역 키**(`identity_scope=official`): 식별 체계가 법·제도로 정해진 개체만 쓴다. 같은 키면 문서·청크가 달라도 같은 그래프 노드로 MERGE된다.
-  - `ViolationType` = 시행령 별표1 코드(R2). 예: `violationtype:5-아`. 코드 앞 숫자가 법 제8조제1항 호이므로 `5-나`·`5-아`는 같은 `LegalProvision`(제8조제1항제5호)에 `DEFINED_BY`로 연결한다. 별표1의 목은 법 조문의 목으로 쓰지 않는다.
-  - `LegalProvision` = 표준 법령명 + 조·조의·항·호·목(버전 무관). 예: `legalprovision:식품위생법|7||4||`. 조문 원문은 버전마다 다를 수 있으므로 노드 속성이 아니라 evidence quote로 남긴다.
+  - `ViolationType` = 시행령 별표1 코드(R2). 예: `violationtype:5-아`. 코드 앞 숫자가 법 제8조제1항 호이므로 `5-나`·`5-아`는 같은 `LegalProvision`(현행 식품표시광고법 제8조제1항제5호 원문 청크)에 `DEFINED_BY`로 연결한다. 별표1의 목은 법 조문의 목으로 쓰지 않는다.
+  - `LegalProvision` = `provision_id` = `document_id:chunk_id`(Neo4j 스키마 설계서 v1.1). 청크 ID가 이미 `document_id:`로 시작하므로 청크 ID를 그대로 쓴다. 예: `legalprovision:7d237411cc7cb62e:A008:P001:I005`. 원문 조항 청크 하나가 노드 하나이며 문서 버전별로 따로 생긴다(`PART_OF` LegalProvision N : LegalDocument 1). 원문은 `full_text` 속성으로 둔다.
+    - 인용(처분 사례의 "식품위생법 제36조", 위반유형 코드의 법 제8조제1항 N호)은 버전 무관 매칭 키 `citation_key` = `표준 법령명|조|조의|항|호|목`으로 조항 색인(`data/data_extraction/legal_provision_index.json`, `python -m src.data_extraction.provision_index`로 생성)을 찾아 원문 조항 노드에 연결한다. 후보가 여러 버전이면 현재 > 미표기 > 시행예정 > 과거, 고시 번호 최신 순으로 고른다.
+    - 원문이 코퍼스에 없는 조항(예: 식품위생법)이나 법령명을 판독할 수 없는 인용은 조항 노드·관계를 만들지 않고, 인용 주체의 속성에 `citation_key`와 해석 상태(`resolved`·`not_in_corpus`·`law_unresolved`)만 남긴다. 속성은 스칼라만 허용되므로 같은 순서의 문자열 두 개(` ; ` 구분)로 둔다: EnforcementAction `cited_provision_refs`·`cited_provision_resolutions`, ViolationType `defined_by_citation_refs`·`defined_by_citation_resolutions`.
   - `LegalDocument` = `document_id`(버전별 원문 문서).
-  - `Company` = 인허가번호(`LCNS_NO`), `Product` = 품목제조보고번호(`PRDLST_REPORT_NO`), 기능성원료 `Ingredient`·`FunctionalClaim` = 인정번호(`제2023-40호` → `2023-40`으로 표기 통일). 전체 청크 전수 확인 결과 인허가번호 31,826개는 모두 업소명 1개에, 보고번호는 문서 안에서 모두 제품명 1개에 대응한다.
+  - `Company` = 인허가번호(`LCNS_NO`), `Product` = 품목제조보고번호(`PRDLST_REPORT_NO`), 기능성원료 `Ingredient` = 인정번호(`제2023-40호` → `2023-40`으로 표기 통일). `FunctionalClaim`은 인정번호만으로 식별하지 않으므로(위 HAS_CLAIM 규칙, Neo4j 스키마 설계서 v1.1) 출처 범위 키를 쓰고 `recognition_no`는 속성으로만 보존한다. 전체 청크 전수 확인 결과 인허가번호 31,826개는 모두 업소명 1개에, 보고번호는 문서 안에서 모두 제품명 1개에 대응한다.
 - **출처 범위 키**(`identity_scope=source_local`): 그 밖의 모든 개체. `entity_type + document_id + chunk_id + 청크 내 개체 위치`로 발급하고, 공식 ID가 있으면 `official_id`에만 보존한다. LLM이 추출한 개체는 타입과 관계없이 후보이므로 항상 출처 범위 키를 쓴다.
-- 법령명은 엄격히 판독한다. `법`·`같은 법`·`동법`처럼 앞 문맥에 기대는 지시어나 판독할 수 없는 이름은 전역 키를 만들지 않고 출처 범위 키로 두며, 원문은 `law_name_raw`에 보존한다.
+- 법령명은 엄격히 판독한다. `법`·`같은 법`·`동법`처럼 앞 문맥에 기대는 지시어나 판독할 수 없는 이름은 조항으로 해석하지 않고(`law_unresolved`), 원문은 `law_name_raw`에 보존한다.
 - 다른 문서에 같은 **명칭**이 나온다고 자동 병합하지 않는다. 공식 ID가 없는 개체는 `merge_candidate_key`로 후보만 남긴다.
 
 ## 예시와 검증 범위

@@ -3,6 +3,9 @@
 - 입력: 파이프라인이 낸 extraction_result (손 추출 금지)
 - 다중 AdvertisementClaim 지원(한 청크에 표현이 여러 개여도 모두 보존)
 - 적재 전 uniqueness 제약 생성, MERGE로 멱등 적재, UNVERIFIED 기본
+- Advertisement 키 = advertisement_id (Neo4j 스키마 설계서 v1.1 §2·§7).
+  백엔드 광고는 review_id(revw_NNN), 평가 샘플은 AD-EVAL-…, CQ 픽스처는 AD-TEST-… 로 접두어가 달라 충돌하지 않는다.
+  평가 샘플은 백엔드 원장에 없으므로 review_id 는 비우고 ad_source='evaluation_sample' 로 구분한다.
 """
 from __future__ import annotations
 import argparse
@@ -13,14 +16,23 @@ from dotenv import load_dotenv
 from neo4j import GraphDatabase, TrustAll
 
 ROOT = Path(__file__).resolve().parents[1]
-TARGET = "fc1959b68d6d1e90:PG012:S0039"
+DEFAULT_TARGET = "fc1959b68d6d1e90:PG012:S0039"
 UNKNOWN = "미확인"
 DEFAULT_SAMPLE = ROOT / "data" / "data_evaluation" / "발표용_실제광고_평가샘플.json"
 DEFAULT_CHUNK = ROOT / "data" / "data_chunking" / "structured_chunks.jsonl"
 DEFAULT_EXTRACTION = ROOT / "data" / "data_extraction" / "extraction_result_ad_eval_fc1959b68d6d1e90_pg012_s0039.json"
 
+# 이전 버전은 Advertisement 를 sample_id 로 MERGE 했다. 기존 노드에 advertisement_id 를 옮겨 적은 뒤
+# 옛 제약을 지우고 스키마 키(advertisement_id) 제약을 건다. 순서: MIGRATE → DROP → CONSTRAINTS.
+MIGRATE_LEGACY_AD = """
+MATCH (a:Advertisement {sample_id:$sid})
+WHERE a.advertisement_id IS NULL OR a.advertisement_id <> $adid
+SET a.advertisement_id = $adid
+"""
+DROP_LEGACY = ["DROP CONSTRAINT ad_sample_unique IF EXISTS"]
+
 CONSTRAINTS = [
-    "CREATE CONSTRAINT ad_sample_unique IF NOT EXISTS FOR (n:Advertisement) REQUIRE n.sample_id IS UNIQUE",
+    "CREATE CONSTRAINT advertisement_id_unique IF NOT EXISTS FOR (n:Advertisement) REQUIRE n.advertisement_id IS UNIQUE",
     "CREATE CONSTRAINT ad_claim_unique IF NOT EXISTS FOR (n:AdvertisementClaim) REQUIRE n.claim_id IS UNIQUE",
     "CREATE CONSTRAINT evidence_unique IF NOT EXISTS FOR (n:Evidence) REQUIRE n.evidence_id IS UNIQUE",
     "CREATE CONSTRAINT document_unique IF NOT EXISTS FOR (n:Document) REQUIRE n.document_id IS UNIQUE",
@@ -30,14 +42,15 @@ CONSTRAINTS = [
 # 재적재 잔재 방지: 적재 전 해당 sample 광고의 기존 claim/Evidence를 제거한다.
 # (claim_id 체계가 바뀌어도 옛 claim이 쌓이지 않게 함. Advertisement·Document·Chunk는 유지)
 CLEANUP = """
-MATCH (a:Advertisement {sample_id:$sid})-[:HAS_CLAIM]->(ac:AdvertisementClaim)
+MATCH (a:Advertisement {advertisement_id:$adid})-[:HAS_CLAIM]->(ac:AdvertisementClaim)
 OPTIONAL MATCH (ac)-[:ASSERTS]->(e:Evidence)
 DETACH DELETE ac, e
 """
 
 # 광고(Advertisement) 노드 1개 + 청크 1개를 먼저 MERGE, 그 다음 claim 목록을 UNWIND해 각각 적재
 LOAD = """
-MERGE (a:Advertisement {sample_id:$sid}) SET a.advertisement_id=$adid, a.text=$text
+MERGE (a:Advertisement {advertisement_id:$adid})
+SET a.sample_id=$sid, a.review_id=$review_id, a.ad_source=$ad_source, a.text=$text, a.source_chunk_id=$scid
 MERGE (d:Document {document_id:$did}) SET d.source_path=$path
 MERGE (c:Chunk {chunk_id:$scid}) SET c.document_id=$did, c.source_chunk_id=$scid, c.chunk_type=$ctype, c.text=$text, c.source_page=$page, c.source_span=$span
 MERGE (d)-[:HAS_CHUNK]->(c)
@@ -51,7 +64,7 @@ UNWIND $claims AS cl
 """
 
 VERIFY = """
-MATCH (a:Advertisement {sample_id:$sid})-[:HAS_CLAIM]->(ac:AdvertisementClaim)-[:ASSERTS]->(e:Evidence)-[:CITES]->(c:Chunk)<-[:HAS_CHUNK]-(d:Document)
+MATCH (a:Advertisement {advertisement_id:$adid})-[:HAS_CLAIM]->(ac:AdvertisementClaim)-[:ASSERTS]->(e:Evidence)-[:CITES]->(c:Chunk)<-[:HAS_CHUNK]-(d:Document)
 OPTIONAL MATCH (ac)-[r:INDICATES_RISK_OF {status:'CONFIRMED'}]->(:ViolationType)-[:DEFINED_BY]->(:LegalProvision)
 RETURN count(DISTINCT a) AS advertisements, count(DISTINCT ac) AS claims, count(DISTINCT e) AS evidence,
        count(DISTINCT c) AS chunks, count(DISTINCT d) AS documents, count(DISTINCT r) AS confirmed_risk_basis
@@ -125,10 +138,14 @@ def make_sample(chunk: dict, result: dict) -> dict:
     def mention(kind):
         return entity(entities, kind).get("mention") or UNKNOWN
 
+    sample_id = f"AD-EVAL-{sid.replace(':', '-')}"
     return {
-        "sample_id": f"AD-EVAL-{sid.replace(':', '-')}",
+        "sample_id": sample_id,
         "selection_basis": "final structured_chunks + extraction_result",
-        "advertisement_id": value("Advertisement"),
+        # 스키마 키. 백엔드 원장에 없는 평가 샘플이므로 sample_id 를 그대로 광고 ID 로 쓴다(review_id 없음).
+        "advertisement_id": sample_id,
+        "review_id": None,
+        "ad_source": "evaluation_sample",
         "advertisement_text": text,
         "source": {"document_id": chunk["document_id"], "source_chunk_id": sid, "chunk_type": chunk["chunk_type"],
                    "source_page": chunk.get("source_page"), "source_span": chunk.get("source_span"), "source_path": chunk.get("source_path")},
@@ -150,7 +167,7 @@ def make_sample(chunk: dict, result: dict) -> dict:
     }
 
 
-def extract(chunk_path: Path, extraction_path: Path, output_path: Path, target: str = TARGET) -> dict:
+def extract(chunk_path: Path, extraction_path: Path, output_path: Path, target: str = DEFAULT_TARGET) -> dict:
     with chunk_path.open(encoding="utf-8") as fh:
         for line in fh:
             if target not in line:
@@ -172,13 +189,22 @@ def main():
     parser.add_argument("--sample", type=Path, default=DEFAULT_SAMPLE)
     parser.add_argument("--chunk", type=Path, default=DEFAULT_CHUNK)
     parser.add_argument("--extraction", type=Path, default=DEFAULT_EXTRACTION)
+    parser.add_argument("--chunk-id", default=DEFAULT_TARGET, help="--extract 로 샘플을 만들 대상 청크 ID")
     args = parser.parse_args()
-    sample_path = (ROOT / args.sample).resolve() if not args.sample.is_absolute() else args.sample.resolve()
-    extraction_path = (ROOT / args.extraction).resolve() if not args.extraction.is_absolute() else args.extraction.resolve()
+
+    def from_root(path: Path) -> Path:
+        return path.resolve() if path.is_absolute() else (ROOT / path).resolve()
+
+    sample_path, extraction_path, chunk_path = from_root(args.sample), from_root(args.extraction), from_root(args.chunk)
 
     if args.extract:
-        extract(args.chunk.resolve(), extraction_path, sample_path)
+        extract(chunk_path, extraction_path, sample_path, args.chunk_id)
     sample = json.loads(sample_path.read_text(encoding="utf-8"))
+    # 이전 형식 샘플(advertisement_id='미확인')도 스키마 키로 읽는다
+    if sample.get("advertisement_id") in (None, "", UNKNOWN):
+        sample["advertisement_id"] = sample["sample_id"]
+    sample.setdefault("review_id", None)
+    sample.setdefault("ad_source", "evaluation_sample")
     if args.no_load:
         print(json.dumps({"sample": sample_path.name, "claims": [c["expression"] for c in sample.get("claims", [])]}, ensure_ascii=False, indent=2))
         return
@@ -195,6 +221,7 @@ def main():
     src = sample["source"]
     params = {
         "sid": sample["sample_id"], "adid": sample["advertisement_id"], "text": sample["advertisement_text"],
+        "review_id": sample["review_id"], "ad_source": sample["ad_source"],
         "did": src["document_id"], "path": src["source_path"], "scid": src["source_chunk_id"],
         "ctype": src.get("chunk_type"), "page": src.get("source_page"), "span": src.get("source_span"),
         "claims": sample["claims"],
@@ -202,12 +229,13 @@ def main():
     try:
         with driver.session(database=database) as session:
             if not args.verify_only:
-                for q in CONSTRAINTS:
+                session.run(MIGRATE_LEGACY_AD, sid=params["sid"], adid=params["adid"]).consume()
+                for q in DROP_LEGACY + CONSTRAINTS:
                     session.run(q).consume()
-                session.run(CLEANUP, sid=params["sid"]).consume()  # 기존 claim/Evidence 제거(잔재 방지)
+                session.run(CLEANUP, adid=params["adid"]).consume()  # 기존 claim/Evidence 제거(잔재 방지)
                 session.run(LOAD, **params).consume()
                 session.run(LOAD, **params).consume()  # 재적재(멱등 확인)
-            summary = dict(session.run(VERIFY, sid=params["sid"]).single())
+            summary = dict(session.run(VERIFY, adid=params["adid"]).single())
             orphans = [dict(r) for r in session.run(ORPHANS)]
             print(json.dumps({"summary": summary, "orphans": orphans}, ensure_ascii=False, indent=2, default=str))
     finally:
