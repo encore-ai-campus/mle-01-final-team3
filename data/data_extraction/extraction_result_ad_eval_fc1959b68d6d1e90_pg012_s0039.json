@@ -1,0 +1,86 @@
+{
+  "schema_version": "0.1.0",
+  "extraction_id": "ex-ad-eval-fc1959b68d6d1e90-pg012-s0039",
+  "source": {
+    "document_id": "fc1959b68d6d1e90",
+    "chunk_id": "fc1959b68d6d1e90:PG012:S0039",
+    "chunk_type": "case",
+    "source_path": "data/data_parsing/해설서, 사례/20220406_온라인_식품·건강기능식품·의약외품·화장품_분야_부당광고_사례집-웹게시용(표지수정).json",
+    "source_page": 12,
+    "source_span": "page 12, lines 3-45"
+  },
+  "relationship_result": "partial",
+  "entities": [
+    {
+      "entity_id": "AD-EVAL-fc1959b68d6d1e90-PG012-S0039",
+      "entity_type": "Advertisement",
+      "mention": "미확인",
+      "normalized_value": null,
+      "official_id": null,
+      "extraction_status": "unresolved",
+      "review_status": "not_reviewed",
+      "attributes": {},
+      "evidence": [{
+        "source": {
+          "document_id": "fc1959b68d6d1e90",
+          "chunk_id": "fc1959b68d6d1e90:PG012:S0039",
+          "chunk_type": "case",
+          "source_page": 12,
+          "source_span": "page 12, lines 3-45"
+        },
+        "quote": "미확인",
+        "evidence_type": "direct_text",
+        "supports": "entity_mention"
+      }]
+    },
+    {
+      "entity_id": "VT-AD-EVAL-fc1959b68d6d1e90-PG012-S0039",
+      "entity_type": "ViolationType",
+      "mention": "미확인",
+      "normalized_value": null,
+      "official_id": null,
+      "extraction_status": "unresolved",
+      "review_status": "not_reviewed",
+      "attributes": {},
+      "evidence": [{
+        "source": {
+          "document_id": "fc1959b68d6d1e90",
+          "chunk_id": "fc1959b68d6d1e90:PG012:S0039",
+          "chunk_type": "case",
+          "source_page": 12,
+          "source_span": "page 12, lines 3-45"
+        },
+        "quote": "미확인",
+        "evidence_type": "direct_text",
+        "supports": "entity_mention"
+      }]
+    },
+    {
+      "entity_id": "LP-AD-EVAL-fc1959b68d6d1e90-PG012-S0039",
+      "entity_type": "LegalProvision",
+      "mention": "미확인",
+      "normalized_value": null,
+      "official_id": null,
+      "extraction_status": "unresolved",
+      "review_status": "not_reviewed",
+      "attributes": {},
+      "evidence": [{
+        "source": {
+          "document_id": "fc1959b68d6d1e90",
+          "chunk_id": "fc1959b68d6d1e90:PG012:S0039",
+          "chunk_type": "case",
+          "source_page": 12,
+          "source_span": "page 12, lines 3-45"
+        },
+        "quote": "미확인",
+        "evidence_type": "direct_text",
+        "supports": "entity_mention"
+      }]
+    }
+  ],
+  "relationships": [],
+  "notes": [
+    "최종 청크 원문에서 광고 ID·위반 유형 코드·근거 조항을 확인할 수 없어 임의로 채우지 않음.",
+    "이 레코드는 source_chunk_id 일치와 미확인 상태를 보존하기 위한 평가 샘플 추출 결과임."
+  ]
+}
