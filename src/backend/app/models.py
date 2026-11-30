@@ -58,7 +58,7 @@ class Review(Base):
     channel: Mapped[str] = mapped_column(CODE)  # 게시 채널: DETAIL_PAGE, SNS, BANNER
     main_ingredients: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))  # 주요 원료명
     text: Mapped[str] = mapped_column(Text)  # 처음 입력한 원문
-    closed_type: Mapped[str | None] = mapped_column(CODE)  # ENDED, PUBLISHED, CANCELED
+    closed_type: Mapped[str | None] = mapped_column(CODE)  # PUBLISHED, CANCELED
     closed_at: Mapped[datetime | None] = mapped_column(TS)
     created_at: Mapped[datetime | None] = mapped_column(TS)
     updated_at: Mapped[datetime | None] = mapped_column(TS)

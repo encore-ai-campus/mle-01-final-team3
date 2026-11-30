@@ -29,18 +29,17 @@ from app.reviews.state import base_actions, user_ref
 router = APIRouter()
 
 LEGAL_REVIEW = "LEGAL_REVIEW"  # 목록 전용 단계: 최신 보고서로 법무 검토를 요청한 건
-NOT_SENT = "NOT_SENT"
 PENDING, IN_REVIEW = "PENDING", "IN_REVIEW"
 START_LEGAL_REVIEW, SEND_OPINION = "START_LEGAL_REVIEW", "SEND_OPINION"
 
 ProductCategory = Literal["HEALTH_FUNCTIONAL_FOOD", "GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD"]
 Stage = Literal["AI_SCREENING", "RA_SUGGEST", "RA_RECHECK", "LEGAL_REVIEW"]
-Result = Literal["SUITABLE", "UNSUITABLE", "LEGAL_OPINION_SENT", "ENDED", "PUBLISHED", "CANCELED"]
+Result = Literal["SUITABLE", "UNSUITABLE", "LEGAL_OPINION_SENT", "PUBLISHED", "CANCELED"]
 Decision = Literal["SUITABLE", "UNSUITABLE"]
-LegalStatus = Literal["NOT_SENT", "PENDING", "IN_REVIEW", "OPINION_SENT"]
+LegalStatus = Literal["PENDING", "IN_REVIEW", "OPINION_SENT"]
 SubmissionStatus = Literal["PENDING", "IN_REVIEW", "OPINION_SENT"]
 Action = Literal[
-    "RUN_RA", "RETRY_RUN", "SEND_TO_LEGAL", "END", "PUBLISH", "CANCEL", "RECHECK_SUGGESTION", "DISMISS_SUGGESTION"
+    "RUN_RA", "RETRY_RUN", "PUBLISH", "CANCEL", "RECHECK_SUGGESTION", "DISMISS_SUGGESTION"
 ]
 Limit = Annotated[int, Query(ge=1, le=100)]
 
@@ -97,12 +96,12 @@ class Row:
 
 
 def _legal_status(report: Report | None, legal: LegalSubmission | None) -> str | None:
-    """최신 보고서 기준 법무 상태. 그 보고서로 요청했으면 요청 상태, 적합인데 요청 안 했으면 NOT_SENT, 부적합·보고서 없음은 null."""
+    """최신 보고서 기준 법무 상태. 그 보고서로 요청이 있으면 요청 상태, 없으면 null (적합 보고서는 자동으로 요청이 생김)."""
     if report is None:
         return None
     if legal is not None and legal.report_run_id == report.run_id:
         return legal.status
-    return NOT_SENT if report.decision == C.SUITABLE else None
+    return None
 
 
 def review_rows(snap: Snapshot, user: User) -> list[Row]:
