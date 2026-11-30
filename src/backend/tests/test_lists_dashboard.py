@@ -88,7 +88,7 @@ def test_all_view_filters(mkt, mkt_b, agent_http):
     assert [r["reviewId"] for r in items(mkt, decision="SUITABLE")] == [a]
     assert [r["reviewId"] for r in items(mkt, result="UNSUITABLE")] == [b]
     assert [r["reviewId"] for r in items(mkt, legalStatus="PENDING")] == [a]  # 적합은 자동으로 법무 검토 대기
-    assert items(mkt, legalStatus="NOT_SENT") == []  # '적합인데 요청 안 함' 상태는 더 생기지 않는다
+    assert mkt.get(f"{API}/reviews", params={"legalStatus": "NOT_SENT"}).status_code == 400  # NOT_SENT 없앰
     assert [r["reviewId"] for r in items(mkt, action="RUN_RA")] == [b]
     assert [r["reviewId"] for r in items(mkt, author=mkt.user_id, decision="UNSUITABLE")] == [b]  # AND
     assert len(items(mkt, author="ME")) == 2
@@ -126,11 +126,12 @@ def test_closed_review_result_is_close_type(mkt, agent_http):
     finish(agent_http, run_a, a, "SUITABLE")
     with SessionLocal() as db:
         r = db.get(Review, a)
-        r.closed_type, r.closed_at = "ENDED", utcnow()
+        r.closed_type, r.closed_at = "PUBLISHED", utcnow()
         db.commit()
     row = items(mkt)[0]
-    assert row["result"] == "ENDED" and row["closeType"] == "ENDED" and row["closedAt"] and row["allowedActions"] == []
-    assert [x["reviewId"] for x in items(mkt, result="ENDED")] == [a]
+    assert row["result"] == "PUBLISHED" and row["closeType"] == "PUBLISHED" and row["closedAt"] and row["allowedActions"] == []
+    assert [x["reviewId"] for x in items(mkt, result="PUBLISHED")] == [a]
+    assert mkt.get(f"{API}/reviews", params={"result": "ENDED"}).status_code == 400  # ENDED 없앰
 
 
 def test_list_pagination_and_cursor(mkt):
@@ -184,11 +185,10 @@ def test_marketing_dashboard(mkt, mkt_b, agent_http):
     assert body["role"] == "MARKETING" and body["asOf"].endswith("+09:00")
     # 적합 3건(a·d·e)은 모두 법무 검토로 자동 요청된다. '법무 요청 대기' 카드에 남는 건은 없다 (카드를 없앨지는 팀 협의)
     assert body["summary"] == {"completedReviews": 5, "raReviews": 1, "legalSentReviews": 3}
-    assert body["tasks"] == {"sendToLegal": 0, "unsuitableToAct": 1, "opinionToCheck": 1, "suggestionToCheck": 1}
+    assert body["tasks"] == {"unsuitableToAct": 1, "opinionToCheck": 1, "suggestionToCheck": 1}
     assert [x["reviewId"] for x in body["recentReports"]] == [x["reviewId"] for x in items(mkt)[:3]]
 
     # 카드 건수 = 연결된 목록 건수
-    assert len(items(mkt, author="ME", decision="SUITABLE", legalStatus="NOT_SENT", action="SEND_TO_LEGAL")) == 0
     assert len(items(mkt, author="ME", decision="UNSUITABLE", action="RUN_RA")) == 1
     assert mkt.get(f"{API}/dashboard", params={"recentLimit": 21}).status_code == 400
 

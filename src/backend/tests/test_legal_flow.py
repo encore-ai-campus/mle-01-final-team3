@@ -122,9 +122,8 @@ def test_suitable_report_goes_to_legal_automatically(mkt, legal, agent_http, db)
     # 같은 완료 통지가 다시 와도 요청은 하나
     assert complete(agent_http, run_id, rid, report=report("SUITABLE")).status_code == 200
     assert len(db.scalars(select(LegalSubmission).where(LegalSubmission.review_id == rid)).all()) == 1
-    # 마케팅이 직접 요청하던 API는 쓸 수 없다 (이미 자동 요청됨). API를 없앨지는 팀 협의 뒤 정한다
-    r = mkt.post(f"{API}/reviews/{rid}/legal-submissions", json={"reportRunId": run_id})
-    assert r.status_code == 409 and r.json()["error"]["code"] == "STATE_CONFLICT"
+    # 마케팅이 직접 요청하던 API는 없앴다
+    assert mkt.post(f"{API}/reviews/{rid}/legal-submissions", json={"reportRunId": run_id}).status_code == 404
 
 
 def test_recheck_suitable_goes_to_legal_with_new_report(mkt, legal, agent_http):
@@ -153,17 +152,17 @@ def test_recheck_suitable_goes_to_legal_with_new_report(mkt, legal, agent_http):
 
 def test_close_rules(mkt, mkt_b, agent_http):
     ok, ok_run = suitable_review(mkt, agent_http, title="적합 광고")
-    assert mkt_b.post(f"{API}/reviews/{ok}/close", json={"closeType": "ENDED"}).status_code == 403  # 작성자만
+    assert mkt_b.post(f"{API}/reviews/{ok}/close", json={"closeType": "PUBLISHED"}).status_code == 403  # 작성자만
     r = mkt.post(f"{API}/reviews/{ok}/close", json={"closeType": "PUBLISHED"})  # 검토 의견 전에는 게시 불가
     assert r.status_code == 409 and r.json()["error"]["code"] == "STATE_CONFLICT"
     assert mkt.post(f"{API}/reviews/{ok}/close", json={"closeType": "CANCELED"}).status_code == 409  # 법무 검토 대기 중
     assert mkt.post(f"{API}/reviews/{ok}/close", json={"closeType": "DONE"}).status_code == 422
-    # 적합은 법무 검토로 자동 전환되어 [요청 안 함]으로 끝낼 수 없다
-    assert mkt.post(f"{API}/reviews/{ok}/close", json={"closeType": "ENDED"}).status_code == 409
+    # [요청 안 함](ENDED)은 없앴다
+    assert mkt.post(f"{API}/reviews/{ok}/close", json={"closeType": "ENDED"}).status_code == 422
 
     bad, bad_run = new_review(mkt, title="부적합 광고")
     finish(agent_http, bad_run, bad, "UNSUITABLE")
-    assert mkt.post(f"{API}/reviews/{bad}/close", json={"closeType": "ENDED"}).status_code == 409
+    assert mkt.post(f"{API}/reviews/{bad}/close", json={"closeType": "PUBLISHED"}).status_code == 409
     assert mkt.post(f"{API}/reviews/{bad}/close", json={"closeType": "CANCELED"}).status_code == 200
 
     # 재시도할 수 없는 오류로 첫 심의가 실패해 보고서가 없는 건도 취소할 수 있다
@@ -182,7 +181,7 @@ def test_legal_endpoints_need_legal_role(mkt, legal, agent_http):
     assert mkt.get(f"{API}/legal-submissions/{sid}").status_code == 403
     assert mkt.post(f"{API}/legal-submissions/{sid}/start").status_code == 403
     assert legal.get(f"{API}/legal-submissions/sub_none").status_code == 404
-    assert legal.post(f"{API}/reviews/{rid}/close", json={"closeType": "ENDED"}).status_code == 403
+    assert legal.post(f"{API}/reviews/{rid}/close", json={"closeType": "CANCELED"}).status_code == 403
 
 
 def test_opinion_idempotency(mkt, legal, agent_http, db):

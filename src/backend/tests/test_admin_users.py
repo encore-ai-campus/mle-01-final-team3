@@ -33,7 +33,7 @@ def client_for(email, login_type="STAFF") -> TestClient:
 def make_review(db, author_id, title="광고", closed=False):
     r = Review(
         id=new_id(db, "revw"), author_id=author_id, title=title, product_category="GENERAL_FOOD",
-        channel="DETAIL_PAGE", text="문구", closed_type="ENDED" if closed else None, created_at=utcnow(),
+        channel="DETAIL_PAGE", text="문구", closed_type="PUBLISHED" if closed else None, created_at=utcnow(),
     )  # fmt: skip
     db.add(r)
     db.commit()
