@@ -2,6 +2,7 @@ import { createApiError } from "./errors";
 import type { RestClient } from "./restClient";
 
 export type ProductCategory = "HEALTH_FUNCTIONAL_FOOD" | "GENERAL_FOOD" | "CHILDREN_PREFERRED_FOOD";
+export type ReviewChannel = "DETAIL_PAGE" | "SNS" | "BANNER";
 export type ReviewStage = "AI_SCREENING" | "RA_SUGGEST" | "RA_RECHECK";
 export type RunStatus = "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED";
 
@@ -15,6 +16,8 @@ export interface CreateReviewInput {
   title: string;
   productCategory: ProductCategory;
   text: string;
+  channel: ReviewChannel;
+  mainIngredients?: string[];
   attachmentIds?: string[];
 }
 
@@ -76,7 +79,14 @@ export class RestReviewFlowApi implements ReviewFlowApi {
   public async createReview(input: CreateReviewInput, idempotencyKey = createIdempotencyKey()): Promise<ReviewAccepted> {
     const response = await this.client.request<unknown>("reviews", {
       method: "POST",
-      body: { ...input, attachmentIds: input.attachmentIds ?? [] },
+      body: {
+        title: input.title,
+        productCategory: input.productCategory,
+        text: input.text,
+        channel: input.channel,
+        mainIngredients: input.mainIngredients ?? [],
+        attachmentIds: input.attachmentIds ?? [],
+      },
       headers: { "Idempotency-Key": idempotencyKey },
     });
     return parseAccepted(response.data, response.location);
