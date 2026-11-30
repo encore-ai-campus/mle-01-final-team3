@@ -95,7 +95,7 @@ describe("CheckReviewWorkflow", () => {
     const dialog = await screen.findByRole("dialog");
     expect(requestAdCheck).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole("button", { name: "추천 문구로 재검사" }));
-    expect(requestAdCheck).toHaveBeenCalledWith(expect.objectContaining({ copy: "건강한 생활에 도움을 줄 수 있어요" }));
+    expect(requestAdCheck).toHaveBeenCalledWith(expect.objectContaining({ copy: "건강한 생활에 도움을 줄 수 있어요" }), "fixture-check-rejected");
     expect(await screen.findByRole("heading", { name: "재검사 결과" })).toBeInTheDocument();
   });
 });
