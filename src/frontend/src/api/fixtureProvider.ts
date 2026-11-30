@@ -50,11 +50,24 @@ export class FixtureProvider implements DataProvider {
     return {
       status: "ready",
       data: {
-        pendingCount: this.scenarioId === "LG-3" ? 0 : 14,
-        inProgressCount: this.scenarioId === "LG-3" ? 0 : 9,
-        completedTodayCount: this.scenarioId === "LG-3" ? 0 : 3,
-        tasks,
-        recentReports: tasks,
+        role: "LEGAL",
+        asOf: "2026-11-30T12:00:00+09:00",
+        metrics: [
+          { id: "received-this-month", label: "이번 달 접수", value: this.scenarioId === "LG-3" ? 0 : 14 },
+          { id: "opinion-sent-this-month", label: "이번 달 의견 전송", value: this.scenarioId === "LG-3" ? 0 : 3 },
+        ],
+        tasks: [
+          { id: "pending", label: "검토 대기", count: this.scenarioId === "LG-3" ? 0 : 9, path: "/legal-submissions?status=PENDING" },
+        ],
+        recentReports: tasks.map((task) => ({
+          id: task.id,
+          title: task.title,
+          author: task.author,
+          status: task.status,
+          judgment: task.judgment,
+          processedAt: task.processedAt,
+          detailPath: `/reviews/${task.id}`,
+        })),
       },
     };
   }

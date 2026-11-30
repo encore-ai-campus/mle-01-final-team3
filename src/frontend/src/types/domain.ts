@@ -97,11 +97,34 @@ export interface ReviewReport {
 }
 
 export interface DashboardSummary {
-  pendingCount: number;
-  inProgressCount: number;
-  completedTodayCount: number;
-  tasks: ReviewTask[];
-  recentReports: ReviewTask[];
+  role: "ADMIN" | "MARKETING" | "LEGAL";
+  asOf: string;
+  metrics: DashboardMetric[];
+  tasks: DashboardTask[];
+  recentReports: DashboardRecentReport[];
+}
+
+export interface DashboardMetric {
+  id: string;
+  label: string;
+  value: number;
+}
+
+export interface DashboardTask {
+  id: string;
+  label: string;
+  count: number;
+  path: string;
+}
+
+export interface DashboardRecentReport {
+  id: string;
+  title: string;
+  author: string;
+  status: ReviewStatus;
+  judgment: ReviewJudgment;
+  processedAt: string | null;
+  detailPath: string;
 }
 
 export interface Notification {

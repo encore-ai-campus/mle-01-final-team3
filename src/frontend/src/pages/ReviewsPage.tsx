@@ -10,7 +10,7 @@ import { EmptyReviewState } from "../components/domain/EmptyReviewState";
 import { ReviewFilterBar } from "../components/domain/ReviewFilterBar";
 import { ReviewTaskTable } from "../components/domain/ReviewTaskTable";
 
-function paramsToQuery(params: URLSearchParams): ReviewQuery { return { search: params.get("search") ?? undefined, aiJudgment: params.get("aiJudgment") ?? undefined, processingStatus: params.get("processingStatus") ?? undefined, assignee: params.get("assignee") ?? undefined, processingDate: params.get("processingDate") ?? undefined, cursor: params.get("cursor") ?? undefined }; }
+function paramsToQuery(params: URLSearchParams): ReviewQuery { return { search: params.get("search") ?? undefined, aiJudgment: params.get("aiJudgment") ?? undefined, processingStatus: params.get("processingStatus") ?? undefined, assignee: params.get("assignee") ?? undefined, processingDate: params.get("processingDate") ?? undefined, cursor: params.get("cursor") ?? undefined, action: params.get("action") as ReviewQuery["action"] ?? undefined }; }
 export function ReviewsPage({ provider }: { provider: DataProvider }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const query = useMemo(() => paramsToQuery(searchParams), [searchParams]);
@@ -19,7 +19,7 @@ export function ReviewsPage({ provider }: { provider: DataProvider }) {
   useEffect(() => { load(); }, [load]);
   const updateQuery = (nextQuery: ReviewQuery) => {
     const nextParams = new URLSearchParams(searchParams);
-    ["search", "aiJudgment", "processingStatus", "assignee", "processingDate", "cursor"].forEach((key) => nextParams.delete(key));
+    ["search", "aiJudgment", "processingStatus", "assignee", "processingDate", "cursor", "action"].forEach((key) => nextParams.delete(key));
     Object.entries(nextQuery).forEach(([key, value]) => { if (key !== "cursor" && value) nextParams.set(key, value); });
     setSearchParams(nextParams);
   };

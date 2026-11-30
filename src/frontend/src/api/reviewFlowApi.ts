@@ -2,6 +2,7 @@ import { createApiError } from "./errors";
 import type { RestClient } from "./restClient";
 import {
   parseBackendReviewDetail,
+  parseBackendDashboard,
   parseLegalActionResult,
   parseLegalOpinionResult,
   parseLegalSubmissionDetail,
@@ -9,6 +10,7 @@ import {
   parseReviewListResponse,
   type AttachmentUploadResult,
   type BackendReviewDetail,
+  type BackendDashboard,
   type CreateReviewInput,
   type LegalActionResult,
   type LegalOpinionResult,
@@ -26,6 +28,7 @@ import {
 export type {
   AttachmentUploadResult,
   BackendReviewDetail,
+  BackendDashboard,
   CreateReviewInput,
   LegalActionResult,
   LegalOpinionResult,
@@ -45,6 +48,7 @@ export interface ReviewFlowApi {
   createReview(input: CreateReviewInput, idempotencyKey?: string): Promise<ReviewAccepted>;
   listReviews(query?: ReviewListQuery): Promise<ReviewListResponse>;
   listLegalSubmissions(query?: LegalSubmissionListQuery): Promise<LegalSubmissionListResponse>;
+  getDashboard(): Promise<BackendDashboard>;
   getReview(reviewId: string): Promise<BackendReviewDetail>;
   getLegalSubmission(submissionId: string): Promise<LegalSubmissionDetail>;
   getRun(runId: string): Promise<ReviewRun>;
@@ -94,6 +98,10 @@ export class RestReviewFlowApi implements ReviewFlowApi {
 
   public async listLegalSubmissions(query: LegalSubmissionListQuery = {}): Promise<LegalSubmissionListResponse> {
     return parseLegalSubmissionListResponse((await this.client.request<unknown>(`legal-submissions${toQuery(query)}`)).data);
+  }
+
+  public async getDashboard(): Promise<BackendDashboard> {
+    return parseBackendDashboard((await this.client.request<unknown>("dashboard")).data);
   }
 
   public async getReview(reviewId: string): Promise<BackendReviewDetail> {
