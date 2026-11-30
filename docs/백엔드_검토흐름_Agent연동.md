@@ -13,7 +13,7 @@
 | 프론트 → 백엔드 | `POST /api/v1/reviews` | 신규 검토. 검토 건과 AI 심의 실행을 만든다 | 202 |
 | 프론트 → 백엔드 | `GET /api/v1/reviews/{reviewId}` | AI 검토 보고서 | 200 |
 | 프론트 → 백엔드 | `POST /api/v1/reviews/{reviewId}/ra-runs` | AI 추천 요청 (RA_SUGGEST) | 202 |
-| 프론트 → 백엔드 | `POST /api/v1/reviews/{reviewId}/ra-runs/{runId}/recheck` | 추천 문구 [재심의] (RA_RECHECK) | 202 |
+| 프론트 → 백엔드 | `POST /api/v1/reviews/{reviewId}/ra-runs/{runId}/recheck` | 추천 문구 [재작성] (RA_RECHECK) | 202 |
 | 프론트 → 백엔드 | `POST /api/v1/reviews/{reviewId}/ra-runs/{runId}/dismiss` | 추천 문구 [닫기] | 200 |
 | 프론트 → 백엔드 | `GET /api/v1/review-runs/{runId}` | 실행 상태 (폴링) | 200 |
 | 프론트 → 백엔드 | `POST /api/v1/review-runs/{runId}/retry` | 실패한 실행 [다시 검토] | 202 |
@@ -41,23 +41,25 @@ POST /reviews · ra-runs · recheck · retry
 
 | 단계 (stage) | 성공하면 저장되는 것 | 보고서 버전 |
 |---|---|---|
-| AI_SCREENING (AI 심의) | 보고서 | v1 |
+| AI_SCREENING (AI 심의) | 보고서. 적합이면 법무 검토 요청(검토 대기)도 자동 생성 | v1 |
 | RA_SUGGEST (추천 문구 생성) | `review_runs.suggestion` {text, rationale, status=PENDING}. 판정 없음 | 그대로 |
-| RA_RECHECK (재심의) | 보고서. 심의한 문구 = 확인한 추천 문구 | +1 |
+| RA_RECHECK (재심의) | 보고서. 심의한 문구 = 확인한 추천 문구. 적합이면 법무 검토 요청도 자동 생성 | +1 |
+
+**적합이면 법무 검토로 자동 전환**: AI 심의·재심의 보고서가 적합이면, 완료 통지를 저장하는 같은 트랜잭션에서 그 보고서로 법무 검토 요청(검토 대기, 보낸 사람 = 작성자)을 만들고 활성 법무 담당자 전원에게 `SUBMISSION_RECEIVED` 알림을 보낸다 (`app/reviews/legal_handoff.py`). 마케팅 담당자가 [법무 검토 요청]·[요청 안 함]을 고르던 단계는 없다. 알림은 법무팀에만 보내고 작성자에게는 보내지 않는다(팀 결정). 자동 요청의 활동 로그(`LEGAL_SENT`), 수동 요청 API와 [요청 안 함] 종료를 없앨지는 팀 협의 중이다.
 
 ### 버튼 (allowedActions)
 
 검토 건의 상태는 따로 저장하지 않고, 최근 실행·최신 보고서·최근 법무 요청에서 계산한다.
+추천 문구로 바꿔 다시 심의받는 버튼의 화면 이름은 [재작성]이다 (예전 이름 [재심의]). 코드 값·API 경로·단계 이름(`RA_RECHECK`, 재심의)은 그대로다.
 
 | 상태 | allowedActions |
 |---|---|
 | 끝남, 실행 중, 작성자가 아님 | `[]` |
 | 실패, 재시도 가능 (`retryable=true`이고 재시도 한도 전) | `RETRY_RUN` (+ 보고서가 있으면 `CANCEL`) |
 | 실패, 재시도 불가 (`retryable=false`) 또는 재시도 한도(최초 실행별 2회)를 다 씀 | `CANCEL` |
-| 확인 대기 추천 문구 있음 | `RECHECK_SUGGESTION`, `DISMISS_SUGGESTION` |
-| 최신 보고서로 법무 요청 후 검토 대기·검토 중 | `[]` |
+| 확인 대기 추천 문구 있음 | `RECHECK_SUGGESTION`([재작성]), `DISMISS_SUGGESTION`([닫기]) |
+| 최신 보고서로 법무 검토 대기·검토 중 (적합이면 자동 요청) | `[]` |
 | 최신 보고서로 검토 의견 받음 | `PUBLISH`, `RUN_RA`, `CANCEL` |
-| 적합 | `SEND_TO_LEGAL`, `END` |
 | 부적합 | `RUN_RA`, `CANCEL` |
 
 ## 3. 백엔드 → Agent 작업 요청 예시
@@ -83,7 +85,7 @@ POST /reviews · ra-runs · recheck · retry
 | `title`, `productCategory` | 제품명, 제품 분류 (HEALTH_FUNCTIONAL_FOOD·GENERAL_FOOD·CHILDREN_PREFERRED_FOOD) |
 | `channel` | 게시 채널: DETAIL_PAGE·SNS·BANNER (필수) |
 | `mainIngredients` | 주요 원료명 배열. 없으면 `[]` |
-| `text` | 이번에 심의할 문구. AI 심의·AI 추천은 원문, 재심의는 [재심의]한 추천 문구 |
+| `text` | 이번에 심의할 문구. AI 심의·AI 추천은 원문, 재심의는 [재작성]한 추천 문구 |
 | `attachments[]` | `attachmentId`, `filename`, `url`(서명 URL, 10분) |
 | `baseReportRunId`, `baseReport` | RA_SUGGEST·RA_RECHECK: 최신 보고서 (응답의 `report`와 같은 형식). AI 심의는 null |
 | `initialReport` | RA_SUGGEST만: 최초 AI 심의 보고서(v1, `baseReport`와 같은 형식). 최신 보고서가 v1이면(재심의 전) null. 다른 단계는 null |
@@ -137,7 +139,7 @@ POST /reviews · ra-runs · recheck · retry
 
 ### RA_RECHECK
 
-`text` 자리에 마케팅 담당자가 [재심의]한 추천 문구가 들어간다 (`review_runs.input_text`에 저장). 이 실행을 재시도해도 같은 추천 문구를 보낸다.
+`text` 자리에 마케팅 담당자가 [재작성]한 추천 문구가 들어간다 (`review_runs.input_text`에 저장). 이 실행을 재시도해도 같은 추천 문구를 보낸다.
 
 ```json
 {
@@ -241,13 +243,13 @@ POST /reviews · ra-runs · recheck · retry
 | `run_id` (PK) | 완료 통지를 보낸 실행 |
 | `stage` | AI_SCREENING 또는 RA_RECHECK |
 | `version` | 같은 검토 건의 직전 버전 + 1, 처음은 1. **백엔드가 채운다** |
-| `reviewed_text` | 이 버전에서 심의한 문구. AI 심의는 원문(`reviews.text`), 재심의는 [재심의]한 추천 문구. **백엔드가 채운다** |
+| `reviewed_text` | 이 버전에서 심의한 문구. AI 심의는 원문(`reviews.text`), 재심의는 [재작성]한 추천 문구. **백엔드가 채운다** |
 | `decision`, `summary`, `improvement_note` | 완료 통지의 report 값 |
 | `findings` (JSONB) | 완료 통지의 `report.findings[]`를 camelCase 그대로 저장 |
 
 - 추천 문구 생성(RA_SUGGEST)은 보고서를 만들지 않는다. `review_runs.suggestion`에 `{text, rationale, status}`를 저장한다. status는 PENDING → RECHECKED(재심의) 또는 DISMISSED(닫기)로 바뀐다.
 - Agent가 `version`·`reviewedText`를 보내도 무시한다.
-- 재심의 문구: [재심의]할 때 추천 문구를 `review_runs.input_text`에 저장하고, 재시도하면 그대로 복사한다. 재심의 보고서의 `reviewed_text`도 이 값이다. 다른 단계는 null.
+- 재심의 문구: [재작성]할 때 추천 문구를 `review_runs.input_text`에 저장하고, 재시도하면 그대로 복사한다. 재심의 보고서의 `reviewed_text`도 이 값이다. 다른 단계는 null.
 - `attachments.content_type`: 파일 종류 `pdf`·`xlsx`·`docx`. Agent가 내려받을 때 MIME 타입(`application/pdf` 등)으로 바꿔 응답한다.
 
 ## 6. 완료 통지 검증 규칙
@@ -328,7 +330,8 @@ POST /reviews · ra-runs · recheck · retry
 | 구분 | 확인한 것 | 파일 |
 |---|---|---|
 | 정상 완료 | 202 + Location, 작업 요청 본문(channel·mainIngredients 포함), QUEUED → RUNNING → SUCCEEDED, 보고서 v1, 버튼, REPORT_VIEWED 로그 | test_review_flow.py |
-| AI 추천·재심의 | 추천 문구 저장·팝업 버튼, [재심의] 시 추천 문구로 작업 요청, v2·reviewedText·previousReport, 알림 RA_SUGGESTED·RA_COMPLETED, [닫기] 후 버튼 복귀, 검토 의견이 legalOpinion으로 전달, 재심의 뒤 AI 추천에 initialReport(v1) 전달 | test_review_flow.py |
+| AI 추천·재심의 | 추천 문구 저장·팝업 버튼, [재작성] 시 추천 문구로 작업 요청, v2·reviewedText·previousReport, 알림 RA_SUGGESTED·RA_COMPLETED, [닫기] 후 버튼 복귀, 검토 의견이 legalOpinion으로 전달, 재심의 뒤 AI 추천에 initialReport(v1) 전달 | test_review_flow.py |
+| 법무 자동 전환 | AI 심의·재심의가 적합이면 법무 검토 요청이 한 번 자동 생성(보낸 사람 = 작성자, 법무팀 알림), 부적합이면 없음, 같은 완료 통지가 다시 와도 하나, 마케팅 버튼 없음, 재심의 적합은 새 보고서로 새 요청, [요청 안 함] 종료·수동 요청은 409 | test_legal_flow.py, test_review_flow.py |
 | 실패 | retryable=true(SEARCH_FAILED·ATTACHMENT_DOWNLOAD_FAILED) → RETRY_RUN, false(INVALID_INPUT) → CANCEL만, AI 추천 실패 시 보고서 유지 | test_run_failures.py |
 | Agent 응답 | 작업 요청에 202·200 → 접수(다시 보내지 않음, RUNNING), 400·401·409·500·503 → 실패로 보고 재전송 | test_agent_integration.py |
 | 토큰 교체 | AGENT_TOKEN_EXTRA가 있으면 두 토큰 모두 200, 모르는 토큰 401, 토큰이 없으면 모두 401, 보내는 토큰을 바꿔도 이전 토큰으로 서명한 첨부 URL은 유효(EXTRA를 비우면 401) | test_agent_integration.py |

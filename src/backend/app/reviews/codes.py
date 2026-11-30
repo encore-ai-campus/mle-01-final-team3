@@ -19,7 +19,7 @@ DECISION_LABEL = {SUITABLE: "적합", UNSUITABLE: "부적합"}
 
 # 추천 문구 상태 (review_runs.suggestion.status)
 SUGGESTION_PENDING = "PENDING"  # 확인 대기
-SUGGESTION_RECHECKED = "RECHECKED"  # [재심의]
+SUGGESTION_RECHECKED = "RECHECKED"  # [재작성]
 SUGGESTION_DISMISSED = "DISMISSED"  # [닫기]
 
 # 법무 처리 상태 (legal_submissions.status). 요청 행이 없으면 목록에서 NOT_SENT로 계산

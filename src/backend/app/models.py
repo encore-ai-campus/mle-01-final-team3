@@ -112,7 +112,7 @@ class ReviewRun(Base):
     started_at: Mapped[datetime | None] = mapped_column(TS)
     finished_at: Mapped[datetime | None] = mapped_column(TS)
     suggestion: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # RA_SUGGEST만 {text, rationale, status}
-    input_text: Mapped[str | None] = mapped_column(Text)  # RA_RECHECK만: [재심의]한 추천 문구. 재시도하면 그대로 복사
+    input_text: Mapped[str | None] = mapped_column(Text)  # RA_RECHECK만: [재작성]한 추천 문구. 재시도하면 그대로 복사
 
 
 class Report(Base):
