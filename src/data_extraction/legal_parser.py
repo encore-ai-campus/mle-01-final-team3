@@ -9,7 +9,10 @@
 """
 from __future__ import annotations
 
+import csv
 import re
+from functools import lru_cache
+from pathlib import Path
 
 from . import common as C
 from . import normalization as N
@@ -65,18 +68,32 @@ def dedupe_citations(cits: list[dict]) -> list[dict]:
     return list(best.values())
 
 
-def provision_id(cit: dict) -> str:
-    law = C.slug(cit.get("law_name") or "law", 24)
-    parts = [f"A{cit['article']}"]
-    if cit.get("article_sub"):
-        parts.append(f"-{cit['article_sub']}")
-    if cit.get("paragraph"):
-        parts.append(f"P{cit['paragraph']}")
-    if cit.get("item"):
-        parts.append(f"I{cit['item']}")
-    if cit.get("subitem"):
-        parts.append(f"M{cit['subitem']}")
-    return "provision:" + law + ":" + "".join(parts)
+REGISTRY_PATH = Path(__file__).resolve().parents[2] / "data" / "document_registry.csv"
+
+
+@lru_cache(maxsize=1)
+def _registry_titles() -> dict[str, str]:
+    """document_id → 문서 제목(document_registry.csv). 파일이 없으면 빈 dict."""
+    if not REGISTRY_PATH.exists():
+        return {}
+    with REGISTRY_PATH.open(encoding="utf-8-sig", newline="") as fh:
+        return {r["document_id"]: r["title"].strip() for r in csv.DictReader(fh) if r.get("title")}
+
+
+def law_name_for_document(document_id: str) -> str | None:
+    """법령 원문 문서의 표준 법령명(레지스트리 제목 기준)."""
+    return N.canonical_law_name(_registry_titles().get(document_id))
+
+
+def provision_id(cit: dict, src: dict) -> tuple[str, str]:
+    """(entity_id, identity_scope). 법령명을 알면 전역 키, 모르면 출처 범위 키."""
+    key = N.provision_key(cit)
+    if key:
+        return N.global_id("LegalProvision", key)
+    locator = ":".join(str(cit.get(k) or "") for k in
+                        ("law_name", "article", "article_sub", "paragraph", "item", "subitem"))
+    scope = N.source_scope_key(src["document_id"], src["chunk_id"], f"provision:{locator}")
+    return N.canonical_id("LegalProvision", source_scope_key=scope)
 
 
 def _provision_label(cit: dict) -> str:
@@ -95,14 +112,21 @@ def _provision_label(cit: dict) -> str:
 def provision_entity(cit: dict, src: dict, quote: str, *, from_citation: bool) -> dict:
     """인용/청크에서 LegalProvision 엔티티를 만든다."""
     etype = "direct_text" if not from_citation else "curated_mapping"
-    attrs = {k: cit[k] for k in ("article", "paragraph", "item", "subitem") if cit.get(k) is not None}
-    if cit.get("law_name"):
-        attrs["law_name"] = cit["law_name"]
+    raw_law = cit.get("law_name")
+    law = (N.canonical_law_name(raw_law) if cit.get("law_name_trusted") else N.resolve_law_name(raw_law))
+    cit = {**cit, "law_name": law, "law_name_trusted": True}  # 이미 판독한 이름
+    prov_id, scope = provision_id(cit, src)
+    attrs = {k: cit[k] for k in ("article", "article_sub", "paragraph", "item", "subitem") if cit.get(k) is not None}
+    if law:
+        attrs["law_name"] = law
+    elif raw_law:
+        attrs["law_name_raw"] = raw_law  # 판독 불가(지시어·찌꺼기) → 전역 키 없이 출처 범위 키
+    attrs["identity_scope"] = scope
     label = _provision_label(cit)
     normalized = (f"{cit['law_name']} {label}" if cit.get("law_name") else label)
     return C.entity(
-        provision_id(cit), "LegalProvision", label,
-        normalized_value=normalized, attributes=attrs,
+        prov_id, "LegalProvision", label,
+        normalized_value=normalized, official_id=N.provision_key(cit), attributes=attrs,
         extraction_status="source_confirmed",
         evidence_list=[C.evidence(src, quote, etype, "entity_mention")],
     )
@@ -114,17 +138,19 @@ def from_law_chunk(chunk: dict) -> dict | None:
         return None
     src = C.source_ref(chunk)
     text = chunk.get("text", "")
+    law_name = law_name_for_document(chunk["document_id"])
     cit = {
-        "law_name": None, "article": chunk["article"], "article_sub": None,
+        "law_name": law_name, "law_name_trusted": True, "article": chunk["article"], "article_sub": None,
         "paragraph": chunk.get("paragraph"), "item": chunk.get("item"),
         "subitem": chunk.get("subitem"),
     }
+    # 조문 원문은 버전마다 다를 수 있어 (버전 무관) 전역 노드 속성에 두지 않고 evidence.quote 로만 남긴다.
     prov = provision_entity(cit, src, text, from_citation=False)
-    prov["attributes"]["full_text"] = text[:300]
-    doc_id = f"legaldoc:{chunk['document_id']}"
+    doc_id, doc_scope = N.global_id("LegalDocument", chunk["document_id"])
     doc = C.entity(
-        doc_id, "LegalDocument", chunk.get("source_path", chunk["document_id"]).split("/")[-1],
-        official_id=chunk["document_id"],
+        doc_id, "LegalDocument", law_name or (chunk.get("source_path") or chunk["document_id"]).split("/")[-1],
+        normalized_value=law_name, official_id=chunk["document_id"],
+        attributes={"identity_scope": doc_scope},
         evidence_list=[C.evidence(src, text, "structured_field", "entity_mention")],
     )
     rel = C.relationship(
@@ -139,8 +165,9 @@ def from_law_chunk(chunk: dict) -> dict | None:
 def violation_entity(code: str, src: dict, quote: str, *, status: str = "active",
                      deprecated_on: str | None = None) -> dict:
     """시행령 별표1 코드로 ViolationType 엔티티. 키=코드(official), 폐기는 삭제 대신 상태 속성."""
-    vt_id, _ = N.canonical_id("ViolationType", official_id=code)
-    attrs = {"source_code": code, "code_system": N.VIOLATION_CODE_SYSTEM, "status": status}
+    vt_id, scope = N.global_id("ViolationType", code)  # R2: 키 = 시행령 별표1 코드
+    attrs = {"source_code": code, "code_system": N.VIOLATION_CODE_SYSTEM, "status": status,
+             "identity_scope": scope}
     if deprecated_on:
         attrs["deprecated_on"] = deprecated_on
     return C.entity(vt_id, "ViolationType", code, normalized_value=code, official_id=code,

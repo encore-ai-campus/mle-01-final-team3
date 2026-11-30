@@ -23,6 +23,13 @@ import re
 from collections import Counter
 from pathlib import Path
 
+try:
+    from . import normalization as N
+except ImportError:  # direct script invocation
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from src.data_extraction import normalization as N
+
 # 캡션 주어 토큰(해당 청크가 "광고 사례 캡션"임을 보강하는 신호)
 SUBJECTS = ("식품등을", "건강기능식품을", "일반식품을", "제품을", "건강기능식품이", "식품을")
 FRAME_TAIL = ("등으로", "광고")  # 프레임 표지
@@ -128,8 +135,10 @@ def extract_from_chunk(chunk: dict) -> dict | None:
     src = _source_ref(chunk)
     cid = chunk["chunk_id"]
 
+    case_id = N.canonical_id("Case", source_scope_key=N.source_scope_key(
+        src["document_id"], cid, "case"))[0]
     case_entity = {
-        "entity_id": f"case:{cid}",
+        "entity_id": case_id,
         "entity_type": "Case",
         "mention": f"사례집 캡션 청크 {cid}",
         "normalized_value": None,
@@ -144,7 +153,8 @@ def extract_from_chunk(chunk: dict) -> dict | None:
     entities = [case_entity]
     relationships = []
     for idx, exp in enumerate(expressions, start=1):
-        claim_id = f"claim:{cid}:{idx:02d}"
+        claim_id = N.canonical_id("AdvertisementClaim", source_scope_key=N.source_scope_key(
+            src["document_id"], cid, f"advertisement-claim:{idx:02d}"))[0]
         entities.append({
             "entity_id": claim_id,
             "entity_type": "AdvertisementClaim",
@@ -159,7 +169,7 @@ def extract_from_chunk(chunk: dict) -> dict | None:
         })
         relationships.append({
             "relationship_id": f"rel:contains-expression:{cid}:{idx:02d}",
-            "subject_id": f"case:{cid}",
+            "subject_id": case_id,
             "predicate": "CONTAINS_EXPRESSION",
             "object_id": claim_id,
             "relationship_status": "system_candidate",
