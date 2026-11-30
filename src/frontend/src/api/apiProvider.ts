@@ -116,10 +116,10 @@ export class ApiProvider implements DataProvider {
   public updateReview(reviewId: string, input: ReviewUpdateInput): Promise<DataState<ReviewTask>> { return this.run("updateReview", () => this.client?.updateReview(reviewId, input), parseReviewTask); }
   public performReviewAction(input: ReviewWorkflowActionInput): Promise<DataState<ReviewDetail>> { return this.run("performReviewAction", () => this.client?.performReviewAction(input), parseReviewDetail); }
 
-  private async run<T>(
+  private async run<T, P = unknown>(
     operation: string,
-    request: () => Promise<unknown> | undefined,
-    parse: (payload: unknown) => T,
+    request: () => Promise<P> | undefined,
+    parse: (payload: P) => T,
     configured = this.client !== null,
   ): Promise<DataState<T>> {
     if (!configured) {
@@ -128,7 +128,8 @@ export class ApiProvider implements DataProvider {
 
     try {
       const payload = await request();
-      return { status: "ready", data: parse(payload) };
+      if (payload === undefined) return { status: "not-configured", message: `${operation}: ${notConfiguredMessage}` };
+      return { status: "ready", data: parse(payload as P) };
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("검증된 API 작업")) {
         return { status: "not-configured", message: error.message };
@@ -146,6 +147,7 @@ function toReviewFlowQuery(query: ReviewQuery): import("./reviewFlowTypes").Revi
     decision: query.aiJudgment === "approved" ? "SUITABLE" : query.aiJudgment === "rejected" ? "UNSUITABLE" : undefined,
     legalStatus: query.processingStatus as import("./reviewFlowTypes").LegalStatus | undefined,
     author: query.assignee,
+    cursor: query.cursor,
   };
 }
 

@@ -154,6 +154,7 @@ export interface CheckInput {
   channel: string;
   copy: string;
   attachments: CheckAttachment[];
+  attachmentFiles?: File[];
 }
 
 export interface CheckAttachment {

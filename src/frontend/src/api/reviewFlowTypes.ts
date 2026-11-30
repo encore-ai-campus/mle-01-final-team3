@@ -208,6 +208,14 @@ export interface ReviewAccepted {
   location: string | null;
 }
 
+export type ReviewCloseType = "ENDED" | "PUBLISHED" | "CANCELED";
+
+export interface ReviewClosed {
+  reviewId: string;
+  closeType: ReviewCloseType;
+  closedAt: string;
+}
+
 export interface CreateReviewInput {
   title: string;
   productCategory: ProductCategory;

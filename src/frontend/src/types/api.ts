@@ -32,6 +32,7 @@ export interface ReviewQuery {
   processingStatus?: string;
   assignee?: string;
   processingDate?: string;
+  cursor?: string;
 }
 
 export interface ApiContract {

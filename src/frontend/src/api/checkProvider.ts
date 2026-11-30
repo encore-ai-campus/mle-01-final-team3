@@ -2,6 +2,9 @@ import { FixtureCheckProvider } from "./checkFixtureProvider";
 import { createRestClient } from "./apiConfig";
 import type { RestClient } from "./restClient";
 import type { CheckDataProvider } from "../types/api";
+import { RestReviewFlowApi, type ReviewFlowApi } from "./reviewFlowApi";
+import { pollReviewRun } from "./runPolling";
+import type { BackendReviewDetail, ReviewChannel, ProductCategory } from "./reviewFlowTypes";
 import type {
   CheckDraftResult,
   CheckInput,
@@ -19,13 +22,16 @@ const notConfiguredMessage = "검증된 광고 검사 API 연결이 설정되지
 
 export class ApiCheckProvider implements CheckDataProvider {
   private readonly restClient: RestClient | null;
+  private readonly reviewFlow: ReviewFlowApi | null;
+  private lastReviewId: string | null = null;
 
-  public constructor(restClient: RestClient | null = null) {
+  public constructor(restClient: RestClient | null = null, reviewFlow: ReviewFlowApi | null = null) {
     this.restClient = restClient;
+    this.reviewFlow = reviewFlow;
   }
 
   public getResult(checkId: string): Promise<DataState<CheckResult>> {
-    return Promise.resolve(this.notConfigured(`getResult(${checkId})`));
+    return this.reviewFlow ? this.loadResult(checkId) : Promise.resolve(this.notConfigured(`getResult(${checkId})`));
   }
 
   public saveDraft(input: CheckInput): Promise<DataState<CheckDraftResult>> {
@@ -34,8 +40,8 @@ export class ApiCheckProvider implements CheckDataProvider {
   }
 
   public startCheck(input: CheckInput): Promise<DataState<CheckStartResult>> {
-    void input;
-    return Promise.resolve(this.notConfigured("startCheck"));
+    if (!this.reviewFlow) return Promise.resolve(this.notConfigured("startCheck"));
+    return Promise.all((input.attachmentFiles ?? []).map((file) => this.reviewFlow!.uploadAttachment(file))).then((uploads) => this.reviewFlow!.createReview(toCreateReviewInput(input, uploads.map((upload) => upload.attachmentId)))).then((accepted) => { this.lastReviewId = accepted.reviewId; return { status: "ready" as const, data: { checkId: accepted.reviewId, progressId: accepted.runId, reviewId: accepted.reviewId } }; }).catch((error) => ({ status: "error" as const, error: toProviderError(error) }));
   }
 
   public getProgress(checkId: string): Promise<DataState<CheckProgress>> {
@@ -43,28 +49,102 @@ export class ApiCheckProvider implements CheckDataProvider {
   }
 
   public requestRecommendation(checkId: string): Promise<DataState<CheckRecommendationResult>> {
-    return Promise.resolve(this.notConfigured(`requestRecommendation(${checkId})`));
+    if (!this.reviewFlow) return Promise.resolve(this.notConfigured(`requestRecommendation(${checkId})`));
+    return this.reviewFlow.requestRecommendation(checkId).then(async (accepted) => {
+      const run = await pollReviewRun(this.reviewFlow!.getRun.bind(this.reviewFlow), accepted.runId);
+      if (run.runStatus === "FAILED") throw new Error(run.error?.message ?? "AI 추천 실행에 실패했습니다.");
+      const detail = await this.reviewFlow!.getReview(checkId);
+      const suggestion = detail.suggestion?.text;
+      if (!suggestion) throw new Error("AI 추천 문구가 응답에 없습니다.");
+      return { status: "ready" as const, data: { checkId, recommendations: [suggestion], selectedRecommendation: suggestion } };
+    }).catch((error) => ({ status: "error", error: toProviderError(error) }));
   }
 
   public requestAdCheck(input: CheckInput): Promise<DataState<CheckStartResult>> {
     void input;
-    return Promise.resolve(this.notConfigured("requestAdCheck"));
+    if (!this.reviewFlow || !this.lastReviewId) return Promise.resolve(this.notConfigured("requestAdCheck"));
+    return this.reviewFlow.getReview(this.lastReviewId).then(async (detail) => {
+      if (!detail.suggestion?.runId) throw new Error("재검사할 추천 문구가 없습니다.");
+      const accepted = await this.reviewFlow!.recheckSuggestion(this.lastReviewId!, detail.suggestion.runId);
+      return { status: "ready" as const, data: { checkId: accepted.reviewId, progressId: accepted.runId, reviewId: accepted.reviewId } };
+    }).catch((error) => ({ status: "error", error: toProviderError(error) }));
   }
 
   public performMarketingAction(input: MarketingWorkflowActionInput): Promise<DataState<CheckResult>> {
-    void input;
-    return Promise.resolve(this.notConfigured("performMarketingAction"));
+    if (!this.reviewFlow) return Promise.resolve(this.notConfigured("performMarketingAction"));
+    const operation = input.action === "request-legal-review"
+      ? this.reviewFlow.getReview(input.reviewId).then((detail) => detail.legal?.submissionId ? this.reviewFlow!.startLegalReview(detail.legal.submissionId) : Promise.reject(new Error("법무 검토 제출 정보를 찾을 수 없습니다.")))
+      : this.reviewFlow.closeReview(input.reviewId, "CANCELED");
+    return operation.then(() => this.loadResult(input.checkId)).then((result) => result).catch((error) => ({ status: "error", error: toProviderError(error) }));
   }
 
   private notConfigured<T>(operation: string): DataState<T> {
     return { status: "not-configured", message: `${operation}: ${notConfiguredMessage}` };
+  }
+
+  private async loadResult(reviewId: string): Promise<DataState<CheckResult>> {
+    try { return { status: "ready", data: mapDetailToCheckResult(await this.reviewFlow!.getReview(reviewId)) }; }
+    catch (error) { return { status: "error", error: toProviderError(error) }; }
   }
 }
 
 export function createCheckProvider(scenarioId: ArtifactScenarioId = "LG-1", useFixtures = import.meta.env.VITE_USE_FIXTURES === "true", store?: FixtureWorkflowStore): CheckDataProvider {
   return useFixtures
     ? new FixtureCheckProvider(scenarioId, store)
-    : new ApiCheckProvider(createRestClient());
+    : (() => { const restClient = createRestClient(); return new ApiCheckProvider(restClient, restClient ? new RestReviewFlowApi(restClient) : null); })();
 }
 
 export { FixtureCheckProvider } from "./checkFixtureProvider";
+
+function toCreateReviewInput(input: CheckInput, attachmentIds: string[] = []) {
+  return {
+    title: input.title,
+    productCategory: input.productType === "health-functional-food" ? "HEALTH_FUNCTIONAL_FOOD" as ProductCategory : "GENERAL_FOOD" as ProductCategory,
+    text: input.copy,
+    channel: toReviewChannel(input.channel),
+    mainIngredients: input.ingredient.split(",").map((item) => item.trim()).filter(Boolean),
+    attachmentIds,
+  };
+}
+
+function toReviewChannel(channel: string): ReviewChannel {
+  if (channel === "SNS") return "SNS";
+  if (channel === "BANNER" || channel === "배너") return "BANNER";
+  return "DETAIL_PAGE";
+}
+
+function mapDetailToCheckResult(detail: BackendReviewDetail): CheckResult {
+  const productType = detail.productCategory === "HEALTH_FUNCTIONAL_FOOD" ? "health-functional-food" : "general-food";
+  const findings = detail.report?.findings.map((finding) => ({
+    id: finding.sentenceId,
+    severity: finding.decision === "UNSUITABLE" ? "violation-suspected" as const : "safe" as const,
+    phrase: finding.text,
+    reason: finding.rationale,
+    allowedCopy: finding.alternativeText,
+    alternatives: finding.alternativeText ? [finding.alternativeText] : [],
+    evidence: finding.sources.map((source) => ({ label: source.title, source: source.reference, href: source.url, lawText: source.lawText, noticeNo: source.noticeNo, effectiveDate: source.effectiveDate })),
+    referenceCases: finding.referenceCases,
+    violationCode: finding.violationCode,
+    alternativeText: finding.alternativeText,
+  })) ?? [];
+  const judgment = detail.report?.decision === "SUITABLE" ? "approved" as const : detail.report?.decision === "UNSUITABLE" ? "rejected" as const : undefined;
+  return {
+    id: detail.reviewId,
+    title: detail.title,
+    productType,
+    ingredient: detail.mainIngredients.join(", "),
+    channel: detail.channel,
+    copy: detail.text,
+    attachments: [],
+    findings,
+    reviewId: detail.reviewId,
+    nextStep: detail.suggestion?.text ?? "검토 결과를 확인해 주세요.",
+    marketingJudgment: judgment,
+    recommendations: detail.suggestion ? [detail.suggestion.text] : [],
+  };
+}
+
+function toProviderError(error: unknown): { kind: "unknown"; message: string } {
+  return { kind: "unknown", message: error instanceof Error ? error.message : "검토 요청에 실패했습니다." };
+}
+

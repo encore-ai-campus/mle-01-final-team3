@@ -82,6 +82,11 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
         await load();
         return;
       }
+      if (action === "CANCEL" || action === "PUBLISH") {
+        await provider.reviewFlow.closeReview(reviewId, action === "PUBLISH" ? "PUBLISHED" : "CANCELED");
+        navigate(`/reviews${search}`);
+        return;
+      }
       let accepted;
       if (action === "RUN_RA") accepted = await provider.reviewFlow.requestRecommendation(reviewId);
       else if (action === "RECHECK_SUGGESTION") {

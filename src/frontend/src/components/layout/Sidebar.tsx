@@ -28,6 +28,7 @@ const navItems: NavigationItem[] = [
   { path: "/", label: "대시보드", icon: "⌂" },
   { path: "/checks/new", label: "광고 문구 검사", icon: "✎" },
   { path: "/reviews", label: "검토함", icon: "▤" },
+  { path: "/legal-submissions", label: "법무 검토", icon: "⚖" },
 ];
 
 const employeeItems: NavigationItem[] = [

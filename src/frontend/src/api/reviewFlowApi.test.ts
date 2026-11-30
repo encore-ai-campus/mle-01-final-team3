@@ -167,7 +167,16 @@ describe("backend review flow contract", () => {
       getLegalSubmission: expect.any(Function),
       startLegalReview: expect.any(Function),
       sendLegalOpinion: expect.any(Function),
+      closeReview: expect.any(Function),
     }));
+  });
+
+  it("closes a review with the backend close contract", async () => {
+    const request = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ reviewId: "rev_001", closeType: "PUBLISHED", closedAt: "2026-11-30T10:00:00Z" }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://backend.test", fetchImpl: request }));
+
+    await expect(api.closeReview("rev_001", "PUBLISHED", "idem-close")).resolves.toEqual({ reviewId: "rev_001", closeType: "PUBLISHED", closedAt: "2026-11-30T10:00:00Z" });
+    expect(request).toHaveBeenCalledWith("http://backend.test/reviews/rev_001/close", expect.objectContaining({ method: "POST", body: JSON.stringify({ closeType: "PUBLISHED" }) }));
   });
 
   it("encodes v5.3 list filters and sends a legal opinion body", async () => {
