@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 
 from . import common as C
+from . import normalization as N
 
 # 법령명: 「...」 또는 조문 앞의 '...법/시행령/시행규칙/고시' 명칭
 LAW_NAME_RE = re.compile(r"(?:「([^」]+)」|([가-힣·\s]+?(?:법|법률|시행령|시행규칙|고시|규정|기준)))(?=\s*제?\s*\d+\s*조)")
@@ -27,10 +28,13 @@ def parse_citations(text: str) -> list[dict]:
     for m in ARTICLE_RE.finditer(text):
         start, end = m.span()
         window = text[end:end + 25]  # 조 뒤 짧은 구간에서 항/호를 찾는다
-        # 법령명: 조 앞쪽에서 가장 가까운 매치
+        # 법령명: 조 앞쪽에서 가장 가까운 매치(전체 텍스트에서 end<=start 중 마지막)
         law = None
-        for lm in LAW_NAME_RE.finditer(text[:start + 1]):
-            law = (lm.group(1) or lm.group(2) or "").strip()
+        for lm in LAW_NAME_RE.finditer(text):
+            if lm.end() <= start:
+                law = (lm.group(1) or lm.group(2) or "").strip()
+            else:
+                break
         article = int(m.group(1))
         sub_article = int(m.group(2)) if m.group(2) else None
         para = PARA_RE.search(window)
@@ -130,3 +134,34 @@ def from_law_chunk(chunk: dict) -> dict | None:
         evidence_list=[C.evidence(src, text, "structured_field", "relationship")],
     )
     return C.result(chunk, f"ex-law-{chunk['chunk_id']}", [prov, doc], [rel])
+
+
+def violation_entity(code: str, src: dict, quote: str, *, status: str = "active",
+                     deprecated_on: str | None = None) -> dict:
+    """시행령 별표1 코드로 ViolationType 엔티티. 키=코드(official), 폐기는 삭제 대신 상태 속성."""
+    vt_id, _ = N.canonical_id("ViolationType", official_id=code)
+    attrs = {"source_code": code, "code_system": N.VIOLATION_CODE_SYSTEM, "status": status}
+    if deprecated_on:
+        attrs["deprecated_on"] = deprecated_on
+    return C.entity(vt_id, "ViolationType", code, normalized_value=code, official_id=code,
+                    attributes=attrs,
+                    evidence_list=[C.evidence(src, quote, "curated_mapping", "entity_mention")])
+
+
+def violation_with_provision(code: str, src: dict, quote: str, *, status: str = "active",
+                             deprecated_on: str | None = None):
+    """별표1 코드 → (ViolationType, LegalProvision|None, DEFINED_BY rel|None).
+
+    R2 확인①(코드 앞 숫자=법 제8조1항 호)에 따라 DEFINED_BY 를 만든다.
+    """
+    vt = violation_entity(code, src, quote, status=status, deprecated_on=deprecated_on)
+    cit = N.violation_code_to_citation(code)
+    if not cit:
+        return vt, None, None
+    prov = provision_entity(cit, src, quote, from_citation=True)
+    rel = C.relationship(
+        f"rel:defined-by:{vt['entity_id']}:{prov['entity_id']}", vt["entity_id"], "DEFINED_BY", prov["entity_id"],
+        relationship_status="source_confirmed", evidence_type="curated_mapping",
+        extraction_method="rule_mapping",
+        evidence_list=[C.evidence(src, quote, "curated_mapping", "relationship")])
+    return vt, prov, rel
