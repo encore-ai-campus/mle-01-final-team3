@@ -1,5 +1,6 @@
 import { ContractApiClient } from "./client";
 import { createApiError, toApiError, type ApiError } from "./errors";
+import { mapReviewDetailToDomain, mapReviewListResponseToTasks } from "./reviewFlowMappers";
 import type { RestClient } from "./restClient";
 import type { ApiProviderOptions, DataProvider, ReviewQuery } from "../types/api";
 import type {
@@ -42,10 +43,16 @@ export class ApiProvider implements DataProvider {
   }
 
   public listReviews(query: ReviewQuery): Promise<DataState<ReviewTask[]>> {
+    if (this.reviewFlow) {
+      return this.run("listReviews", () => this.reviewFlow?.listReviews(toReviewFlowQuery(query)), mapReviewListResponseToTasks, true);
+    }
     return this.run("listReviews", () => this.client?.listReviews(query), parseReviewList);
   }
 
   public getReviewDetail(reviewId: string): Promise<DataState<ReviewDetail>> {
+    if (this.reviewFlow) {
+      return this.run("getReviewDetail", () => this.reviewFlow?.getReview(reviewId), mapReviewDetailToDomain, true);
+    }
     return this.run(
       "getReviewDetail",
       () => this.client?.getReviewDetail(reviewId),
@@ -131,6 +138,15 @@ export class ApiProvider implements DataProvider {
       return { status: "error", error: apiError };
     }
   }
+}
+
+function toReviewFlowQuery(query: ReviewQuery): import("./reviewFlowTypes").ReviewListQuery {
+  return {
+    q: query.search,
+    decision: query.aiJudgment === "approved" ? "SUITABLE" : query.aiJudgment === "rejected" ? "UNSUITABLE" : undefined,
+    legalStatus: query.processingStatus as import("./reviewFlowTypes").LegalStatus | undefined,
+    author: query.assignee,
+  };
 }
 
 function parseDashboard(payload: unknown): DashboardSummary {

@@ -1,3 +1,5 @@
+import type { AllowedAction, LegalInfo, ReviewReport as BackendReviewReport, Suggestion } from "../api/reviewFlowTypes";
+
 export type UserRole = "admin" | "reviewer" | "viewer";
 export type Department = "legal" | "marketing" | "quality" | "unknown";
 export type ReviewJudgment = "pending" | "approved" | "rejected" | "hold";
@@ -24,6 +26,12 @@ export interface ReviewTask {
   ownerId: string | null;
   copy?: string;
   hasSecondReview?: boolean;
+  version?: number | null;
+  stage?: string | null;
+  legalStatus?: string | null;
+  latestRunId?: string | null;
+  reportRunId?: string | null;
+  allowedActions?: AllowedAction[];
 }
 
 export interface ReviewUpdateInput {
@@ -56,6 +64,12 @@ export interface ReviewDetail extends ReviewTask {
   legalOpinion?: string | null;
   pdfUrl: string | null;
   report?: ReviewReport;
+  channel?: string;
+  mainIngredients?: string[];
+  runStatus?: string | null;
+  suggestion?: Suggestion | null;
+  legal?: LegalInfo | null;
+  backendReport?: BackendReviewReport | null;
 }
 
 export interface ReviewReferenceDocument {
@@ -75,6 +89,11 @@ export interface ReviewReport {
   summary: string;
   sections: ReviewReportSection[];
   references: ReviewReferenceDocument[];
+  version?: number;
+  decision?: "SUITABLE" | "UNSUITABLE";
+  reviewedText?: string;
+  improvementNote?: string | null;
+  findings?: CheckFinding[];
 }
 
 export interface DashboardSummary {
@@ -148,6 +167,9 @@ export interface EvidenceReference {
   label: string;
   source: string;
   href: string | null;
+  lawText?: string | null;
+  noticeNo?: string | null;
+  effectiveDate?: string | null;
 }
 
 export interface CheckFinding {
@@ -158,6 +180,9 @@ export interface CheckFinding {
   allowedCopy: string | null;
   evidence: EvidenceReference[];
   alternatives: string[];
+  violationCode?: string | null;
+  referenceCases?: Array<{ title: string; summary: string; caseRef: string | null; caseDate: string | null; url: string | null }>;
+  alternativeText?: string | null;
 }
 
 export interface CheckResult extends CheckInput {
