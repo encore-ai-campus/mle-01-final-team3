@@ -1,4 +1,4 @@
-"""DB 테이블 정의. 기준: docs/ERD_v0.4.dbml
+"""DB 테이블 정의. 기준: ERD v0.5 (API 설계서 v5.3 부록 A)
 
 - 테이블을 바꾸려면 이 파일을 고친 뒤 새 마이그레이션을 만든다 (README 참고).
 - 시각은 모두 timezone 포함(timestamptz)으로 저장한다.
@@ -12,6 +12,7 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     PrimaryKeyConstraint,
     String,
@@ -30,7 +31,7 @@ TS = DateTime(timezone=True)
 
 
 class User(Base):
-    """사용자. 삭제 2가지: 기록 없으면 행 삭제, 기록 있으면 개인정보만 덮어씀(status=DELETED)."""
+    """사용자. 삭제하면 행은 남기고 개인정보만 덮어씀(status=DELETED, '삭제된 사용자')."""
 
     __tablename__ = "users"
 
@@ -54,6 +55,8 @@ class Review(Base):
     author_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     title: Mapped[str] = mapped_column(String(200))
     product_category: Mapped[str] = mapped_column(CODE)  # HEALTH_FUNCTIONAL_FOOD, GENERAL_FOOD, CHILDREN_PREFERRED_FOOD
+    channel: Mapped[str] = mapped_column(CODE)  # 게시 채널: DETAIL_PAGE, SNS, BANNER
+    main_ingredients: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))  # 주요 원료명
     text: Mapped[str] = mapped_column(Text)  # 처음 입력한 원문
     closed_type: Mapped[str | None] = mapped_column(CODE)  # ENDED, PUBLISHED, CANCELED
     closed_at: Mapped[datetime | None] = mapped_column(TS)
@@ -85,6 +88,15 @@ class ReviewRun(Base):
     """실행 1번. 재시도는 최초 실행별 최대 2회."""
 
     __tablename__ = "review_runs"
+    __table_args__ = (
+        # 광고 건 하나에 실행 중(QUEUED·RUNNING)인 실행은 최대 1개 (설계서 3장)
+        Index(
+            "uq_review_runs_one_active",
+            "review_id",
+            unique=True,
+            postgresql_where=text("status IN ('QUEUED', 'RUNNING')"),
+        ),
+    )
 
     id: Mapped[str] = mapped_column(ID, primary_key=True)  # 예: run_001
     review_id: Mapped[str | None] = mapped_column(ForeignKey("reviews.id"))
@@ -100,6 +112,7 @@ class ReviewRun(Base):
     started_at: Mapped[datetime | None] = mapped_column(TS)
     finished_at: Mapped[datetime | None] = mapped_column(TS)
     suggestion: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # RA_SUGGEST만 {text, rationale, status}
+    input_text: Mapped[str | None] = mapped_column(Text)  # RA_RECHECK만: [재심의]한 추천 문구. 재시도하면 그대로 복사
 
 
 class Report(Base):
@@ -171,7 +184,7 @@ class ActivityLog(Base):
 
 
 class Session(Base):
-    """로그인 세션. 로그인 1번 = 행 1개. 만료는 로그인 시점 + 10시간 고정."""
+    """로그인 세션. 로그인 1번 = 행 1개. 만료는 로그인 시점 + 8시간 고정."""
 
     __tablename__ = "sessions"
 

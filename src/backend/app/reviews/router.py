@@ -18,7 +18,7 @@ from fastapi.responses import Response
 from sqlalchemy.orm import Session as DbSession
 
 from app.core.activity import log_activity
-from app.core.deps import Marketer, Staff, get_db
+from app.core.deps import Marketer, Staff, get_db, lock_actor
 from app.core.errors import ApiError
 from app.core.idempotency import IdemKey, run_idempotent
 from app.core.ids import new_id
@@ -79,6 +79,7 @@ def create_review(
     idempotency_key: IdemKey = None,
 ):
     def work():
+        lock_actor(db, user, "MARKETING")  # 지금도 ACTIVE 마케팅 담당자인지 (users 행 공유 잠금)
         attachment_ids = check_review_attachments(db, user, body.attachment_ids)
         now = utcnow()
         review = Review(
@@ -86,6 +87,8 @@ def create_review(
             author_id=user.id,
             title=body.title,
             product_category=body.product_category,
+            channel=body.channel,
+            main_ingredients=body.main_ingredients,
             text=body.text,
             created_at=now,
             updated_at=now,
@@ -142,7 +145,9 @@ def request_suggestion(
     idempotency_key: IdemKey = None,
 ):
     def work():
-        review = get_review_or_404(db, reviewId)
+        lock_actor(db, user, "MARKETING")  # 지금도 ACTIVE 마케팅 담당자인지 (users 행 공유 잠금)
+        # 검토 건 행 잠금: 동시에 두 번 요청해도 뒤 요청은 앞 요청이 끝난 뒤 상태를 보고 409가 된다 (실행 중인 건은 하나)
+        review = get_review_or_404(db, reviewId, lock=True)
         state = load_state(db, review)
         expire_if_timed_out(db, state.run)
         require_action(state, user, C.RUN_RA)
@@ -155,7 +160,7 @@ def request_suggestion(
 
 
 def _pending_suggestion_run(db: DbSession, reviewId: str, runId: str, user, action: str):
-    review = get_review_or_404(db, reviewId)
+    review = get_review_or_404(db, reviewId, lock=True)  # 검토 건 → 실행 순서로 잠근다
     run = db.get(ReviewRun, runId, with_for_update=True)
     if run is None or run.review_id != reviewId or run.stage != C.RA_SUGGEST or not run.suggestion:
         raise ApiError(404, "NOT_FOUND", "추천 문구를 찾을 수 없습니다.")
@@ -184,10 +189,11 @@ def recheck_suggestion(
     idempotency_key: IdemKey = None,
 ):
     def work():
+        lock_actor(db, user, "MARKETING")  # 지금도 ACTIVE 마케팅 담당자인지 (users 행 공유 잠금)
         review, sug_run = _pending_suggestion_run(db, reviewId, runId, user, C.RECHECK_SUGGESTION)
         sug_run.suggestion = {**sug_run.suggestion, "status": C.SUGGESTION_RECHECKED}
         sug_run.updated_at = utcnow()
-        run = create_run(db, review, C.RA_RECHECK, background)
+        run = create_run(db, review, C.RA_RECHECK, background, input_text=sug_run.suggestion["text"])
         log_activity(db, user.id, "SUGGESTION_RECHECKED", review.title)
         db.flush()
         return 202, accepted_view(run)
@@ -247,8 +253,10 @@ def retry_run(
     idempotency_key: IdemKey = None,
 ):
     def work():
+        lock_actor(db, user, "MARKETING")  # 지금도 ACTIVE 마케팅 담당자인지 (users 행 공유 잠금)
         run = get_run_or_404(db, runId)
-        review = get_review_or_404(db, run.review_id)
+        # 검토 건 행 잠금: 같은 실패 실행을 동시에 두 번 재시도해도 새 실행은 하나만 생긴다 (뒤 요청은 409)
+        review = get_review_or_404(db, run.review_id, lock=True)
         state = load_state(db, review)
         expire_if_timed_out(db, state.run)
         require_author(state, user)

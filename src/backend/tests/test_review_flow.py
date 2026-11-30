@@ -10,7 +10,8 @@ from tests.helpers import API, SUGGESTION, complete, detail, finish, new_review,
 
 
 def test_create_review_returns_202_and_dispatches_job(mkt, agent):
-    r = mkt.post(f"{API}/reviews", json={"title": "면역력 음료", "productCategory": "GENERAL_FOOD", "text": "면역력 쑥쑥"})
+    r = mkt.post(f"{API}/reviews", json={"title": "면역력 음료", "productCategory": "GENERAL_FOOD", "channel": "SNS",
+                                          "mainIngredients": ["홍삼", "비타민C"], "text": "면역력 쑥쑥"})  # fmt: skip
     assert r.status_code == 202
     body = r.json()
     assert body["stage"] == "AI_SCREENING" and body["runStatus"] == "QUEUED"
@@ -20,8 +21,9 @@ def test_create_review_returns_202_and_dispatches_job(mkt, agent):
     job = agent.last()
     assert job == {
         "schemaVersion": "1.0", "runId": body["runId"], "reviewId": body["reviewId"], "stage": "AI_SCREENING",
-        "title": "면역력 음료", "productCategory": "GENERAL_FOOD", "text": "면역력 쑥쑥", "attachments": [],
-        "baseReportRunId": None, "baseReport": None, "legalOpinion": None,
+        "title": "면역력 음료", "productCategory": "GENERAL_FOOD", "channel": "SNS", "mainIngredients": ["홍삼", "비타민C"],
+        "text": "면역력 쑥쑥", "attachments": [],
+        "baseReportRunId": None, "baseReport": None, "initialReport": None, "legalOpinion": None,
     }  # fmt: skip
     run = run_of(mkt, body["runId"])
     assert run["runStatus"] == "RUNNING" and run["attempt"] == 1
@@ -37,11 +39,23 @@ def test_blank_fields_are_422(mkt):
     r = mkt.post(f"{API}/reviews", json={"title": " ", "productCategory": "GENERAL_FOOD"})
     assert r.status_code == 422
     fields = {(e["field"], e["code"]) for e in r.json()["error"]["fieldErrors"]}
-    assert fields == {("title", "REQUIRED"), ("text", "REQUIRED")}
+    assert fields == {("title", "REQUIRED"), ("text", "REQUIRED"), ("channel", "REQUIRED")}
+
+
+def test_channel_and_ingredients_rules(mkt):
+    body = {"title": "t", "productCategory": "GENERAL_FOOD", "text": "x"}
+    r = mkt.post(f"{API}/reviews", json={**body, "channel": "TV"})  # DETAIL_PAGE·SNS·BANNER만
+    assert r.status_code == 422 and r.json()["error"]["fieldErrors"][0]["field"] == "channel"
+    r = mkt.post(f"{API}/reviews", json={**body, "channel": "SNS", "mainIngredients": ["홍삼", " "]})
+    assert r.status_code == 422 and r.json()["error"]["fieldErrors"][0]["field"] == "mainIngredients[1]"
+    # 주요 원료는 생략하면 빈 배열
+    rid = mkt.post(f"{API}/reviews", json={**body, "channel": "SNS"}).json()["reviewId"]
+    d = detail(mkt, rid)
+    assert d["channel"] == "SNS" and d["mainIngredients"] == []
 
 
 def test_title_over_200_is_422(mkt):
-    body = {"productCategory": "GENERAL_FOOD", "text": "문구"}
+    body = {"productCategory": "GENERAL_FOOD", "channel": "DETAIL_PAGE", "text": "문구"}
     r = mkt.post(f"{API}/reviews", json={**body, "title": "가" * 201})
     assert r.status_code == 422
     assert [(e["field"], e["code"]) for e in r.json()["error"]["fieldErrors"]] == [("title", "INVALID")]
@@ -109,6 +123,7 @@ def test_ra_suggest_then_recheck_bumps_version(mkt, agent, agent_http):
     job = agent.last()
     assert job["stage"] == "RA_SUGGEST" and job["baseReportRunId"] == run
     assert job["baseReport"]["version"] == 1 and job["legalOpinion"] is None
+    assert job["initialReport"] is None  # 최신이 v1이면 보내지 않는다
     assert detail(mkt, rev)["allowedActions"] == []  # 실행 중
 
     # 추천 문구 도착 → 보고서는 그대로(v1), 확인 팝업 버튼만
@@ -139,6 +154,25 @@ def test_ra_suggest_then_recheck_bumps_version(mkt, agent, agent_http):
     with SessionLocal() as db:
         types = db.scalars(select(Notification.type).where(Notification.user_id == mkt.user_id)).all()
     assert sorted(types) == ["RA_COMPLETED", "RA_SUGGESTED"]
+
+
+def test_suggest_after_recheck_sends_initial_report(mkt, agent, agent_http):
+    """재심의 뒤(v2 이상) 다시 AI 추천을 요청하면 최초 AI 심의 보고서(v1)를 initialReport로 함께 보낸다."""
+    rev, run = new_review(mkt)
+    finish(agent_http, run, rev, "UNSUITABLE")  # v1
+    sug_run = suggest(mkt, agent_http, rev)
+    recheck_run = mkt.post(f"{API}/reviews/{rev}/ra-runs/{sug_run}/recheck").json()["runId"]
+    assert agent.last()["initialReport"] is None  # 재심의 작업 요청에는 보내지 않는다
+    finish(agent_http, recheck_run, rev, "UNSUITABLE")  # v2도 부적합
+
+    assert mkt.post(f"{API}/reviews/{rev}/ra-runs").status_code == 202
+    job = agent.last()
+    assert job["stage"] == "RA_SUGGEST" and job["baseReportRunId"] == recheck_run
+    assert job["baseReport"]["version"] == 2 and job["baseReport"]["reviewedText"] == SUGGESTION["text"]
+    initial = job["initialReport"]
+    assert initial["version"] == 1 and initial["runId"] == run and initial["stage"] == "AI_SCREENING"
+    assert initial["reviewedText"] == detail(mkt, rev)["text"] and initial["decision"] == "UNSUITABLE"
+    assert set(initial) == set(job["baseReport"])  # baseReport와 같은 형식
 
 
 def test_recheck_twice_is_409(mkt, agent_http):
@@ -209,7 +243,7 @@ def test_legal_opinion_actions_and_suggest_payload(mkt, agent, agent_http):
 
 
 def test_idempotency_key_returns_same_run(mkt, agent):
-    body = {"title": "중복 클릭 광고", "productCategory": "GENERAL_FOOD", "text": "문구"}
+    body = {"title": "중복 클릭 광고", "productCategory": "GENERAL_FOOD", "channel": "BANNER", "text": "문구"}
     h = {"Idempotency-Key": "k-1"}
     a = mkt.post(f"{API}/reviews", json=body, headers=h)
     b = mkt.post(f"{API}/reviews", json=body, headers=h)

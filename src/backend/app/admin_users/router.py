@@ -10,10 +10,8 @@ from datetime import datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Response
-from fastapi.encoders import jsonable_encoder
-from fastapi.responses import JSONResponse
-from sqlalchemy import delete, func, or_, select, update
-from sqlalchemy.exc import IntegrityError
+from pydantic import StringConstraints
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.orm import Session as DbSession
 
 from app.admin_users.service import create_user
@@ -28,7 +26,6 @@ from app.core.times import assume_kst, to_kst
 from app.core.security import UNUSABLE_PASSWORD, is_valid_password
 from app.models import (
     ActivityLog,
-    Attachment,
     IdempotencyKey,
     LegalSubmission,
     MenuSeen,
@@ -46,16 +43,22 @@ DELETED_NAME = "삭제된 사용자"
 OPERATIONS = {
     "LOGIN", "LOGOUT", "REVIEW_REQUESTED", "RA_RECHECK_REQUESTED", "SUGGESTION_RECHECKED",
     "SUGGESTION_DISMISSED", "RUN_RETRIED", "LEGAL_SENT", "REPORT_VIEWED", "LEGAL_OPINION_SENT",
-    "REVIEW_CLOSED", "USER_CREATED", "USER_UPDATED", "WORK_HANDED_OVER", "USER_DELETED", "USER_ANONYMIZED",
+    "REVIEW_CLOSED", "USER_CREATED", "USER_UPDATED", "WORK_HANDED_OVER", "USER_DELETED",
 }  # fmt: skip
 
 
 # ---------- 요청 모델 ----------
 
 
+# 길이 상한은 DB 칸 크기와 같다 (name 100자, email 255자). 넘으면 500 대신 422.
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+# 이메일은 회사 메일 주소를 그대로 받는다 (형식 검사·소문자 변환 없음, 팀 결정)
+Email = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+
+
 class UserCreate(CamelModel):
-    name: Text
-    email: Text
+    name: Name
+    email: Email
     temporary_password: Text
     role: Role
 
@@ -131,27 +134,8 @@ def check_handover(db: DbSession, u: User) -> None:
         )
 
 
-def record_counts(db: DbSession, user_id: str) -> dict:
-    """기록: 보고서 작성·첨부·법무 요청·법무 검토. 활동 로그와 알림은 기록이 아니다."""
-
-    def count(stmt) -> int:
-        return db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
-
-    return {
-        "reviews": count(select(Review.id).where(Review.author_id == user_id)),
-        "attachments": count(select(Attachment.id).where(Attachment.uploaded_by == user_id)),
-        "legalSubmissions": count(
-            select(LegalSubmission.id).where(
-                or_(LegalSubmission.sender_id == user_id, LegalSubmission.reviewer_id == user_id)
-            )
-        ),
-    }
-
-
-def delete_personal_data(db: DbSession, user_id: str, *, with_activity_logs: bool) -> None:
-    """본인만 쓰던 데이터 삭제 (자식 테이블 먼저)."""
-    if with_activity_logs:
-        db.execute(delete(ActivityLog).where(ActivityLog.user_id == user_id))
+def delete_personal_data(db: DbSession, user_id: str) -> None:
+    """본인만 쓰던 데이터 삭제. 보고서·법무 기록·활동 로그는 감사 기록이라 남긴다."""
     db.execute(delete(Notification).where(Notification.user_id == user_id))
     db.execute(delete(MenuSeen).where(MenuSeen.user_id == user_id))
     db.execute(delete(IdempotencyKey).where(IdempotencyKey.user_id == user_id))
@@ -213,9 +197,14 @@ def update_user(userId: str, body: UserUpdate, admin: Admin, db: DbSession = Dep
             "계정 삭제는 [삭제]로 처리해 주세요.",
             field_errors=[{"field": "status", "code": "INVALID"}],
         )
+    if body.role is None and body.status is None:
+        raise ApiError(422, "VALIDATION_ERROR", "변경할 항목을 입력해 주세요.")
     u = lock_user(db, userId)
     deactivate = body.status == "INACTIVE" and u.status != "INACTIVE"
     role_change = body.role is not None and body.role != u.role
+    status_change = body.status is not None and body.status != u.status
+    if not (role_change or status_change):
+        return admin_row(u)  # 지금과 같은 값: 바꿀 게 없으니 저장·로그 없이 현재 상태만 돌려준다
     if deactivate or role_change:
         protect(db, admin, u)
         check_handover(db, u)
@@ -288,48 +277,25 @@ def handover(
 
 
 @router.delete("/{userId}", status_code=204, summary="계정 삭제 [삭제]")
-def delete_user(
-    userId: str,
-    admin: Admin,
-    db: DbSession = Depends(get_db),
-    mode: Literal["anonymize"] | None = None,
-):
+def delete_user(userId: str, admin: Admin, db: DbSession = Depends(get_db)) -> Response:
+    """퇴사 등으로 계정을 지운다 (팀 합의: 기록이 있든 없든 삭제, 비활성화 유도 없음).
+
+    users 행은 지우지 않고 개인정보만 덮어써 '삭제된 사용자'로 바꾼다. userId만 남으므로
+    보고서 작성자 등은 '삭제된 사용자'로 보인다. 204. 되돌릴 수 없으므로 확인창은 프론트에서 띄운다.
+    """
     u = lock_user(db, userId)
     protect(db, admin, u)
     check_handover(db, u)
-    records = record_counts(db, u.id)
 
-    if not any(records.values()):
-        # 기록 없음: 딸린 데이터와 계정 행 삭제
-        delete_personal_data(db, u.id, with_activity_logs=True)
-        db.delete(u)
-        log_activity(db, admin.id, "USER_DELETED", userId)
-        try:
-            db.commit()
-        except IntegrityError:
-            # 검사 뒤 기록이 생겨 외래키 오류가 나도 USER_HAS_RECORDS로 돌려준다
-            db.rollback()
-            raise ApiError(409, "USER_HAS_RECORDS", _HAS_RECORDS_MSG, details=record_counts(db, userId))
-        return Response(status_code=204)
-
-    if mode != "anonymize":
-        raise ApiError(409, "USER_HAS_RECORDS", _HAS_RECORDS_MSG, details=records)
-
-    # '삭제된 사용자'로 변경: 개인정보만 지우고 userId만 남긴다. 보고서·법무 기록·활동 로그는 남긴다.
     u.name = DELETED_NAME
-    u.email = f"deleted+{u.id}@invalid"
+    u.email = f"deleted+{u.id}@invalid"  # 같은 이메일로 다시 등록할 수 있게
     u.password_hash = UNUSABLE_PASSWORD + secrets.token_hex(16)  # 로그인할 수 없는 값 (NOT NULL)
     u.last_login_at = None
     u.status = "DELETED"
-    delete_personal_data(db, u.id, with_activity_logs=False)
-    log_activity(db, admin.id, "USER_ANONYMIZED", u.id)
+    delete_personal_data(db, u.id)
+    log_activity(db, admin.id, "USER_DELETED", u.id)
     db.commit()
-    return JSONResponse(jsonable_encoder(admin_row(u)), status_code=200)
-
-
-_HAS_RECORDS_MSG = (
-    "보고서 생성 기록이 있어 비활성화로 변경 부탁드립니다. 그래도 삭제하시겠습니까? 개인정보가 지워지며 되돌릴 수 없습니다."
-)
+    return Response(status_code=204)
 
 
 @router.get("/{userId}/activity", summary="사용자 활동 로그 (AD-10~AD-17)")
