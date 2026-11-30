@@ -21,8 +21,9 @@ export function CheckReviewWorkflow({ result, provider }: CheckReviewWorkflowPro
   const [recommendationState, setRecommendationState] = useState<DataState<CheckRecommendationResult> | null>(null);
   const [recheckState, setRecheckState] = useState<DataState<CheckStartResult> | null>(null);
   const [recommendationOpen, setRecommendationOpen] = useState(false);
-  const legalRequestStarted = useRef(false);
+  const legalRequestStarted = useRef<string | null>(null);
   const judgment = result.marketingJudgment ?? (result.findings.some((finding) => finding.severity === "violation-suspected") ? "rejected" : "approved");
+  const recommendedCopy = recommendationState?.status === "ready" ? recommendationState.data.selectedRecommendation : null;
   const report = useMemo<ReviewReport>(() => ({
     stage: "marketing",
     title: "[마케팅]광고 문구 검토 보고서",
@@ -31,10 +32,10 @@ export function CheckReviewWorkflow({ result, provider }: CheckReviewWorkflowPro
       { label: "검토 결과", value: judgment === "approved" ? "적합" : "부적합" },
       { label: "광고 문구", value: result.copy },
       { label: "검토 안내", value: judgment === "approved" ? "법무팀 검토 요청 또는 검토함 저장을 선택하세요." : "추천 광고 문구를 확인하거나 심의를 취소할 수 있습니다." },
-      ...(judgment === "rejected" && result.recommendations?.[0] ? [{ label: "추천 광고 문구", value: result.recommendations[0] }] : []),
+      ...(judgment === "rejected" && recommendedCopy ? [{ label: "추천 광고 문구", value: recommendedCopy }] : []),
     ],
     references: [],
-  }), [judgment, result.copy]);
+  }), [judgment, recommendedCopy, result.copy]);
 
   const close = useCallback(() => navigate(withRouteContext("/reviews", search)), [navigate, search]);
   const runMarketingAction = useCallback(async (action: "request-legal-review" | "cancel-review") => {
@@ -44,10 +45,10 @@ export function CheckReviewWorkflow({ result, provider }: CheckReviewWorkflowPro
     if (next.status === "ready") close();
   }, [close, provider, result.id, result.reviewId]);
   useEffect(() => {
-    if (judgment !== "approved" || legalRequestStarted.current) return;
-    legalRequestStarted.current = true;
+    if (judgment !== "approved" || legalRequestStarted.current === result.id) return;
+    legalRequestStarted.current = result.id;
     void runMarketingAction("request-legal-review");
-  }, [judgment, runMarketingAction]);
+  }, [judgment, result.id, runMarketingAction]);
   const requestRecommendation = async () => {
     setRecommendationState({ status: "loading" });
     const next = await provider.requestRecommendation(result.id);

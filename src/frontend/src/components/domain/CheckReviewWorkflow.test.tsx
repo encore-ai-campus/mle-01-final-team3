@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -49,13 +49,25 @@ describe("CheckReviewWorkflow", () => {
 
     render(<MemoryRouter initialEntries={["/checks/fixture-check-rejected"]}><Routes><Route path="/checks/:checkId" element={<CheckReviewWorkflow result={rejectedResult} provider={provider} />} /><Route path="/reviews" element={<h1>검토함</h1>} /></Routes></MemoryRouter>);
 
-    expect(screen.getByText("도움을 줄 수 있어요")).toBeInTheDocument();
+    expect(screen.queryByText("도움을 줄 수 있어요")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "심의 취소" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "AI 추천 요청" }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     expect(within(await screen.findByRole("dialog")).getByText("추천 광고 문구")).toBeInTheDocument();
     expect(within(await screen.findByRole("dialog")).getByText("건강한 생활에 도움을 줄 수 있어요")).toBeInTheDocument();
     expect(within(await screen.findByRole("dialog")).getByRole("button", { name: "추천 문구로 재검사" })).toBeInTheDocument();
+  });
+
+  it("requests legal review again when a different approved result is rendered", async () => {
+    const provider = new FixtureCheckProvider();
+    const performMarketingAction = vi.spyOn(provider, "performMarketingAction").mockResolvedValue({ status: "loading" });
+    const changedResult = { ...approvedResult, id: "fixture-check-approved-2", reviewId: "fixture-review-approved-2" };
+    const view = render(<MemoryRouter initialEntries={["/checks/fixture-check-approved"]}><Routes><Route path="/checks/:checkId" element={<CheckReviewWorkflow result={approvedResult} provider={provider} />} /></Routes></MemoryRouter>);
+
+    await waitFor(() => expect(performMarketingAction).toHaveBeenCalledTimes(1));
+    view.rerender(<MemoryRouter initialEntries={["/checks/fixture-check-approved-2"]}><Routes><Route path="/checks/:checkId" element={<CheckReviewWorkflow result={changedResult} provider={provider} />} /></Routes></MemoryRouter>);
+    await waitFor(() => expect(performMarketingAction).toHaveBeenCalledTimes(2));
+    expect(performMarketingAction).toHaveBeenLastCalledWith({ checkId: changedResult.id, reviewId: changedResult.reviewId, action: "request-legal-review" });
   });
 
   it("keeps the result screen when the user closes the recommendation without rechecking", async () => {
