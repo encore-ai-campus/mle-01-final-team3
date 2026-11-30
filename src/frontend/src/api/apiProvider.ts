@@ -142,12 +142,19 @@ export class ApiProvider implements DataProvider {
 }
 
 function toReviewFlowQuery(query: ReviewQuery): import("./reviewFlowTypes").ReviewListQuery {
+  const processingStatus = query.processingStatus;
+  const mappedLegalStatus = processingStatus === "legal-pending" ? "PENDING" : processingStatus === "legal-in-progress" ? "IN_REVIEW" : processingStatus?.startsWith("legal-completed") ? "OPINION_SENT" : undefined;
+  const mappedResult = query.result ?? (processingStatus === "marketing-completed-approved" ? "SUITABLE" : processingStatus === "marketing-completed-rejected" ? "UNSUITABLE" : processingStatus === "marketing-cancelled" ? "CANCELED" : undefined);
   return {
     q: query.search,
     decision: query.aiJudgment === "approved" ? "SUITABLE" : query.aiJudgment === "rejected" ? "UNSUITABLE" : undefined,
-    legalStatus: query.processingStatus as import("./reviewFlowTypes").LegalStatus | undefined,
+    legalStatus: mappedLegalStatus,
     author: query.assignee,
     cursor: query.cursor,
+    productCategory: query.productCategory,
+    stage: query.stage,
+    result: mappedResult,
+    action: query.action,
   };
 }
 

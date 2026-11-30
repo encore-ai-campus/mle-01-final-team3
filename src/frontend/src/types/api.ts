@@ -25,6 +25,7 @@ import type {
 import type { RestClient } from "../api/restClient";
 import type { ReviewFlowApi } from "../api/reviewFlowApi";
 import type { AuthApi } from "../auth/authApi";
+import type { AllowedAction, ProductCategory, ReviewListItem, ReviewStage } from "../api/reviewFlowTypes";
 
 export interface ReviewQuery {
   search?: string;
@@ -33,6 +34,10 @@ export interface ReviewQuery {
   assignee?: string;
   processingDate?: string;
   cursor?: string;
+  productCategory?: ProductCategory;
+  stage?: ReviewStage;
+  result?: ReviewListItem["result"];
+  action?: AllowedAction;
 }
 
 export interface ApiContract {

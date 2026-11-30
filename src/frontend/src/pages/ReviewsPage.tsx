@@ -20,7 +20,7 @@ export function ReviewsPage({ provider }: { provider: DataProvider }) {
   const updateQuery = (nextQuery: ReviewQuery) => {
     const nextParams = new URLSearchParams(searchParams);
     ["search", "aiJudgment", "processingStatus", "assignee", "processingDate", "cursor"].forEach((key) => nextParams.delete(key));
-    Object.entries(nextQuery).forEach(([key, value]) => { if (value) nextParams.set(key, value); });
+    Object.entries(nextQuery).forEach(([key, value]) => { if (key !== "cursor" && value) nextParams.set(key, value); });
     setSearchParams(nextParams);
   };
   const nextCursor = state.status === "ready" ? (state.data as ReviewTask[] & { nextCursor?: string | null }).nextCursor : null;

@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import type { ComponentProps } from "react";
 import { ReviewWorkflowActions } from "./ReviewWorkflowActions";
 
 describe("ReviewWorkflowActions", () => {
@@ -39,7 +40,7 @@ describe("ReviewWorkflowActions", () => {
       allowedActions: ["RUN_RA"],
       onAction: vi.fn(),
       onClose: vi.fn(),
-    } as any;
+    } satisfies ComponentProps<typeof ReviewWorkflowActions>;
 
     render(<ReviewWorkflowActions {...props} />);
 

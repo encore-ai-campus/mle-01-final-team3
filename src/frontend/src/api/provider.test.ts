@@ -30,6 +30,16 @@ describe("data providers", () => {
     expect(mappedDetail).toMatchObject({ status: "ready", data: { id: "revw_001", copy: "광고 문구", status: "marketing-completed-rejected", report: { version: 3 }, allowedActions: ["RUN_RA"] } });
   });
 
+  it("maps legacy list filters to valid v5.3 query values", async () => {
+    let received: unknown;
+    const reviewFlow = { listReviews: async (query: unknown) => { received = query; return { items: [], nextCursor: null }; } } as unknown as ReviewFlowApi;
+    const provider = new ApiProvider({ reviewFlow });
+
+    await provider.listReviews({ search: "광고", processingStatus: "legal-in-progress", cursor: "cursor-2", productCategory: "GENERAL_FOOD", stage: "LEGAL_REVIEW", action: "SEND_OPINION" });
+
+    expect(received).toEqual({ q: "광고", decision: undefined, legalStatus: "IN_REVIEW", author: undefined, cursor: "cursor-2", productCategory: "GENERAL_FOOD", stage: "LEGAL_REVIEW", result: undefined, action: "SEND_OPINION" });
+  });
+
   it("maps malformed API payloads to a typed error", async () => {
     const provider = new ApiProvider({
       contract: {

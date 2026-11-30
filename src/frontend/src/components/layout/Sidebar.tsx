@@ -98,7 +98,7 @@ export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, on
         <span>Food Guard</span>
       </div>
       <nav className="sidebar__nav" aria-label="주요 메뉴">
-        {navItems.map((item) => <SidebarLink key={item.path} item={item} currentSearch={currentSearch} active={isCurrent(item.path)} onNavigate={onNavigate} onClose={onClose} />)}
+        {navItems.filter((item) => item.path !== "/legal-submissions" || user.role === "admin" || user.department === "법무팀").map((item) => <SidebarLink key={item.path} item={item} currentSearch={currentSearch} active={isCurrent(item.path)} onNavigate={onNavigate} onClose={onClose} />)}
         {user.role === "admin" ? <>
           <div className="sidebar__group" role="group" aria-label="직원 관리">
             <SidebarLink item={{ path: "/employees", label: "직원 관리", icon: "♙" }} currentSearch={currentSearch} active={isCurrent("/employees")} onNavigate={onNavigate} onClose={onClose} />

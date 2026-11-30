@@ -34,6 +34,15 @@ describe("CheckDataProvider", () => {
     expect(createReview).toHaveBeenCalledWith(expect.objectContaining({ channel: "SNS", attachmentIds: ["att-1"] }));
   });
 
+  it("does not start legal review again when backend auto-transitions a suitable result", async () => {
+    const startLegalReview = vi.fn();
+    const getReview = vi.fn().mockResolvedValue({ reviewId: "review-1", title: "광고", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "문구", author: null, createdAt: "2026-11-30", runStatus: "SUCCEEDED", latestRunId: null, report: null, previousReport: null, suggestion: null, legal: null, closeType: null, closedAt: null, allowedActions: [] });
+    const provider = new ApiCheckProvider(null, { getReview, startLegalReview } as never);
+
+    await expect(provider.performMarketingAction({ checkId: "review-1", reviewId: "review-1", action: "request-legal-review" })).resolves.toMatchObject({ status: "ready" });
+    expect(startLegalReview).not.toHaveBeenCalled();
+  });
+
   it("provides an isolated fixture result and progress flow", async () => {
     const provider = new FixtureCheckProvider();
     const result = await provider.getResult("fixture-check-1");

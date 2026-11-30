@@ -74,7 +74,7 @@ export class ApiCheckProvider implements CheckDataProvider {
   public performMarketingAction(input: MarketingWorkflowActionInput): Promise<DataState<CheckResult>> {
     if (!this.reviewFlow) return Promise.resolve(this.notConfigured("performMarketingAction"));
     const operation = input.action === "request-legal-review"
-      ? this.reviewFlow.getReview(input.reviewId).then((detail) => detail.legal?.submissionId ? this.reviewFlow!.startLegalReview(detail.legal.submissionId) : Promise.reject(new Error("법무 검토 제출 정보를 찾을 수 없습니다.")))
+      ? Promise.resolve()
       : this.reviewFlow.closeReview(input.reviewId, "CANCELED");
     return operation.then(() => this.loadResult(input.checkId)).then((result) => result).catch((error) => ({ status: "error", error: toProviderError(error) }));
   }
