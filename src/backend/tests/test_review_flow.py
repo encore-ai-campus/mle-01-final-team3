@@ -136,7 +136,7 @@ def test_ra_suggest_then_recheck_bumps_version(mkt, agent, agent_http):
     assert d["suggestion"]["rationale"] == SUGGESTION["rationale"] and d["suggestion"]["createdAt"]
     assert d["allowedActions"] == ["RECHECK_SUGGESTION", "DISMISS_SUGGESTION"]
 
-    # [재심의] → RA_RECHECK: 문구 자리에 추천 문구
+    # [재작성] → RA_RECHECK: 문구 자리에 추천 문구
     r = mkt.post(f"{API}/reviews/{rev}/ra-runs/{sug_run}/recheck")
     assert r.status_code == 202 and r.json()["stage"] == "RA_RECHECK"
     recheck_run = r.json()["runId"]

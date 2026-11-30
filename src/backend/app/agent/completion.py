@@ -113,7 +113,7 @@ def complete_run(runId: str, body: RunCompletion, db: DbSession = Depends(get_db
         }
         notify(
             db, review.author_id, "RA_SUGGESTED",
-            f"{review.title} · AI 추천 문구가 준비됐습니다. 확인 후 재심의를 진행해 주세요.",
+            f"{review.title} · AI 추천 문구가 준비됐습니다. 확인 후 [재작성]을 진행해 주세요.",
             review_id=review.id, menu="INBOX",
         )  # fmt: skip
     else:
