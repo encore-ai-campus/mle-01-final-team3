@@ -45,7 +45,7 @@ POST /reviews · ra-runs · recheck · retry
 | RA_SUGGEST (추천 문구 생성) | `review_runs.suggestion` {text, rationale, status=PENDING}. 판정 없음 | 그대로 |
 | RA_RECHECK (재심의) | 보고서. 심의한 문구 = 확인한 추천 문구. 적합이면 법무 검토 요청도 자동 생성 | +1 |
 
-**적합이면 법무 검토로 자동 전환**: AI 심의·재심의 보고서가 적합이면, 완료 통지를 저장하는 같은 트랜잭션에서 그 보고서로 법무 검토 요청(검토 대기, 보낸 사람 = 작성자)을 만들고 활성 법무 담당자 전원에게 `SUBMISSION_RECEIVED` 알림을 보낸다 (`app/reviews/legal_handoff.py`). 마케팅 담당자가 [법무 검토 요청]·[요청 안 함]을 고르던 단계는 없다. 자동 요청의 활동 로그(`LEGAL_SENT`)·마케팅 알림, 수동 요청 API와 [요청 안 함] 종료를 없앨지는 팀 협의 중이다.
+**적합이면 법무 검토로 자동 전환**: AI 심의·재심의 보고서가 적합이면, 완료 통지를 저장하는 같은 트랜잭션에서 그 보고서로 법무 검토 요청(검토 대기, 보낸 사람 = 작성자)을 만들고 활성 법무 담당자 전원에게 `SUBMISSION_RECEIVED` 알림을 보낸다 (`app/reviews/legal_handoff.py`). 마케팅 담당자가 [법무 검토 요청]·[요청 안 함]을 고르던 단계는 없다. 알림은 법무팀에만 보내고 작성자에게는 보내지 않는다(팀 결정). 자동 요청의 활동 로그(`LEGAL_SENT`), 수동 요청 API와 [요청 안 함] 종료를 없앨지는 팀 협의 중이다.
 
 ### 버튼 (allowedActions)
 
