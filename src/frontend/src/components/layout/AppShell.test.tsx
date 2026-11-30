@@ -51,6 +51,37 @@ describe("AppShell", () => {
     expect(screen.queryByRole("menu", { name: "계정 메뉴" })).not.toBeInTheDocument();
   });
 
+  it("supports keyboard navigation and returns focus to the account button on escape", async () => {
+    const user = userEvent.setup();
+    render(
+      <AppShell
+        currentPath="/"
+        user={{ name: "담당자", department: "legal", role: "reviewer" }}
+        onNavigate={vi.fn()}
+        onLogout={vi.fn()}
+      >
+        <p>본문</p>
+      </AppShell>,
+    );
+
+    const accountButton = screen.getByRole("button", { name: "담당자 계정 메뉴" });
+    await user.click(accountButton);
+    const accountItem = screen.getByRole("menuitem", { name: "내 정보" });
+    const privacyItem = screen.getByRole("menuitem", { name: "개인정보보호방침" });
+    const logoutItem = screen.getByRole("menuitem", { name: "로그아웃" });
+
+    expect(accountItem).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(privacyItem).toHaveFocus();
+    await user.keyboard("{End}");
+    expect(logoutItem).toHaveFocus();
+    await user.keyboard("{Home}");
+    expect(accountItem).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu", { name: "계정 메뉴" })).not.toBeInTheDocument();
+    expect(accountButton).toHaveFocus();
+  });
+
   it("shows employee management only for an admin", () => {
     render(
       <AppShell
