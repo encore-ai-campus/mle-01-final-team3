@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { CheckDataProvider } from "../../types/api";
-import type { CheckInput, CheckRecommendationResult, CheckResult, DataState, ReviewReport } from "../../types/domain";
+import type { CheckInput, CheckRecommendationResult, CheckResult, CheckStartResult, DataState, ReviewReport } from "../../types/domain";
 import { withRouteContext } from "../../utils/routeContext";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
@@ -19,7 +19,9 @@ export function CheckReviewWorkflow({ result, provider }: CheckReviewWorkflowPro
   const { search } = useLocation();
   const [mutation, setMutation] = useState<DataState<CheckResult> | null>(null);
   const [recommendationState, setRecommendationState] = useState<DataState<CheckRecommendationResult> | null>(null);
+  const [recheckState, setRecheckState] = useState<DataState<CheckStartResult> | null>(null);
   const [recommendationOpen, setRecommendationOpen] = useState(false);
+  const legalRequestStarted = useRef(false);
   const judgment = result.marketingJudgment ?? (result.findings.some((finding) => finding.severity === "violation-suspected") ? "rejected" : "approved");
   const report = useMemo<ReviewReport>(() => ({
     stage: "marketing",
@@ -34,13 +36,18 @@ export function CheckReviewWorkflow({ result, provider }: CheckReviewWorkflowPro
     references: [],
   }), [judgment, result.copy]);
 
-  const close = () => navigate(withRouteContext("/reviews", search));
-  const runMarketingAction = async (action: "request-legal-review" | "cancel-review") => {
+  const close = useCallback(() => navigate(withRouteContext("/reviews", search)), [navigate, search]);
+  const runMarketingAction = useCallback(async (action: "request-legal-review" | "cancel-review") => {
     setMutation({ status: "loading" });
     const next = await provider.performMarketingAction({ checkId: result.id, reviewId: result.reviewId ?? "", action });
     setMutation(next);
     if (next.status === "ready") close();
-  };
+  }, [close, provider, result.id, result.reviewId]);
+  useEffect(() => {
+    if (judgment !== "approved" || legalRequestStarted.current) return;
+    legalRequestStarted.current = true;
+    void runMarketingAction("request-legal-review");
+  }, [judgment, runMarketingAction]);
   const requestRecommendation = async () => {
     setRecommendationState({ status: "loading" });
     const next = await provider.requestRecommendation(result.id);
@@ -51,16 +58,15 @@ export function CheckReviewWorkflow({ result, provider }: CheckReviewWorkflowPro
     const recommendation = recommendationState?.status === "ready" ? recommendationState.data.selectedRecommendation : "";
     if (!recommendation) return;
     const input: CheckInput = { title: result.title, productType: result.productType, ingredient: result.ingredient, channel: result.channel, copy: recommendation, attachments: result.attachments };
-    setRecommendationState({ status: "loading" });
+    setRecheckState({ status: "loading" });
     const next = await provider.requestAdCheck(input);
     if (next.status === "ready") {
-      setRecommendationState({ status: "ready", data: { checkId: next.data.checkId, recommendations: [recommendation], selectedRecommendation: recommendation } });
       navigate(withRouteContext(`/checks/${next.data.checkId}`, search));
     } else {
-      setRecommendationState(next);
+      setRecheckState(next);
     }
   };
-  const error = mutation?.status === "error" ? mutation.error.message : recommendationState?.status === "error" ? recommendationState.error.message : null;
+  const error = mutation?.status === "error" ? mutation.error.message : recommendationState?.status === "error" ? recommendationState.error.message : recheckState?.status === "error" ? recheckState.error.message : null;
 
   return (
     <>
@@ -72,11 +78,11 @@ export function CheckReviewWorkflow({ result, provider }: CheckReviewWorkflowPro
         <ReviewReportPanel report={report} />
         {error ? <p className="inline-error" role="alert">{error}</p> : null}
         <div className="workflow-actions">
-          {judgment === "approved" ? <Button onClick={() => void runMarketingAction("request-legal-review")} disabled={mutation?.status === "loading"}>법무팀 검토 요청</Button> : <><Button variant="danger" onClick={() => void runMarketingAction("cancel-review")} disabled={mutation?.status === "loading"}>심의 취소</Button><Button onClick={() => void requestRecommendation()} disabled={recommendationState?.status === "loading"}>AI 추천 요청</Button></>}
+          {judgment === "approved" ? <p className="field__hint" role="status">적합 결과를 확인했습니다. 법무팀 검토를 요청하고 있습니다.</p> : <><Button variant="danger" onClick={() => void runMarketingAction("cancel-review")} disabled={mutation?.status === "loading"}>심의 취소</Button><Button onClick={() => void requestRecommendation()} disabled={recommendationState?.status === "loading"}>AI 추천 요청</Button></>}
           <Button variant="secondary" onClick={close} disabled={mutation?.status === "loading"}>닫기</Button>
         </div>
       </Card>
-      <RecommendationDialog open={recommendationOpen && recommendationState?.status === "ready"} recommendation={recommendationState?.status === "ready" ? recommendationState.data.selectedRecommendation : ""} pending={recommendationState?.status === "loading"} onRequestCheck={() => void requestAdCheck()} onClose={close} />
+      <RecommendationDialog open={recommendationOpen && recommendationState?.status === "ready"} recommendation={recommendationState?.status === "ready" ? recommendationState.data.selectedRecommendation : ""} pending={recheckState?.status === "loading"} onRequestCheck={() => void requestAdCheck()} onClose={() => setRecommendationOpen(false)} />
     </>
   );
 }
