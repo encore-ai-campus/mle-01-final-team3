@@ -91,7 +91,7 @@ CASES: list[dict[str, Any]] = [
 # 유형 코드를 비워 두고 판단 보류 사유를 명시한다.
 LABEL_SAMPLES: list[dict[str, str]] = [
     {"id":"L01","source":"Q01 법률 본문 / 7d237411cc7cb62e:A008:P001:I003","ad":"이 일반식품은 건강기능식품처럼 기능성이 있습니다.","expression":"건강기능식품처럼","code":"3","name":"건강기능식품 오인","quote":"건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고","hold":"아니오","reason":"—"},
-    {"id":"L02","source":"Q02 법률 본문 / 7d237411cc7cb62e:A008:P001:I005","ad":"홍삼 원재료의 효능이 이 제품의 피로회복 효과입니다.","expression":"원재료의 효능을 제품의 효능처럼","code":"5-나","name":"원재료 효능을 제품 효능으로 오인","quote":"가축이 먹는 사료나 물에 첨가한 성분의 효능ㆍ효과 또는 식품등을 가공할 때 사용한 원재료나 성분의 효능ㆍ효과를 해당 식품등의 효능ㆍ효과로 오인 또는 혼동하게 할 우려가 있는 표시ㆍ광고","hold":"아니오","reason":"—"},
+    {"id":"L02","source":"Q02 법률 본문 / 7d237411cc7cb62e:A008:P001:I005","ad":"홍삼 원재료의 효능이 이 제품의 피로회복 효과입니다.","expression":"피로회복 효과","code":"5-나","name":"원재료 효능을 제품 효능으로 오인","quote":"가축이 먹는 사료나 물에 첨가한 성분의 효능ㆍ효과 또는 식품등을 가공할 때 사용한 원재료나 성분의 효능ㆍ효과를 해당 식품등의 효능ㆍ효과로 오인 또는 혼동하게 할 우려가 있는 표시ㆍ광고","hold":"아니오","reason":"—"},
     {"id":"L03","source":"Q03 시행령 별표 1 / 426e03491e10c123:B001","ad":"건강기능식품 인증 제품처럼 보이는 도안과 문구입니다.","expression":"건강기능식품","code":"3","name":"건강기능식품 오인","quote":"3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고: 「건강기능식품에 관한 법률」 제3조제2호에 따른 기능성이 있는 것으로 표현하는 표시ㆍ광고.","hold":"아니오","reason":"—"},
     {"id":"L04","source":"Q04 사례집 / fc1959b68d6d1e90:PG026:S0064","ad":"기타가공품에 면역력·피로회복으로 광고해 일반식품을 건강기능식품으로 만드는 광고","expression":"면역력","code":"3","name":"건강기능식품 오인 사례","quote":"'면역력''피로회복'으로 기타가공품에 과채주스에 '다이어트 체중감량' 등으로 광고해 일반식품을 건강기능식품으로 만드는 광고","hold":"아니오","reason":"—"},
     {"id":"L05","source":"Q04 사례집 / fc1959b68d6d1e90:PG026:S0064","ad":"기타가공품에 면역력·피로회복으로 광고해 일반식품을 건강기능식품으로 만드는 광고","expression":"피로회복","code":"3","name":"건강기능식품 오인 사례","quote":"'면역력''피로회복'으로 기타가공품에 과채주스에 '다이어트 체중감량' 등으로 광고해 일반식품을 건강기능식품으로 만드는 광고","hold":"아니오","reason":"—"},
@@ -99,7 +99,7 @@ LABEL_SAMPLES: list[dict[str, str]] = [
     {"id":"L07","source":"Q05 처분 사례 / e25157ee2a78cbf1:R005006","ad":"AMAN아만키르기스스탄 천연벌꿀 250g 제품에 면역력 강화, 피로회복을 표시","expression":"피로회복","code":"3","name":"건강기능식품 오인 처분","quote":"'AMAN아만키르기스스탄 천연벌꿀 250g' 제품에 대해 인터넷 판매사이트에서   '면역력 강화, 피로회복 ' 등을 표시","hold":"아니오","reason":"—"},
     {"id":"L08","source":"data/data_chunking_v3 / bb51bc2a5017baec:PG001:S0006","ad":"면류에 보존료 무첨가라고 표시","expression":"보존료 무첨가","code":"5-카","name":"금지된 식품첨가물 부재 강조","quote":"면류, 김치, 만두피, 양념육류 및 포장육에 \"보존료 무첨가\", \"무보존료\" 등의 표시","hold":"아니오","reason":"—"},
     {"id":"L09","source":"data/data_chunking_v3 / bb51bc2a5017baec:PG003:S0014","ad":"국내 최초 개발, 고객만족도 1위 제품","expression":"고객만족도 1위","code":"7-가","name":"비교대상·기준 불명확 우월성 광고","quote":"조사대상, 조사기관, 기간 등을 명백히 명시하지 않고 \"고객만족도 1위\", \"국내판매 1위\" 등을 표시ㆍ광고하는 경우","hold":"아니오","reason":"—"},
-    {"id":"L10","source":"data/data_chunking_v3 / bb51bc2a5017baec:PG003:S0014","ad":"국내 최초 개발, 고객만족도 1위 제품","expression":"국내 최초","code":"7-나","name":"사용하지 않은 원재료·성분 강조에 의한 비교 오인","quote":"\"최초\"를 입증할 수 없음에도 불구하고 \"국내 최초로 개발한 ㅇㅇ제품\"","hold":"아니오","reason":"—"},
+    {"id":"L10","source":"data/data_chunking_v3 / bb51bc2a5017baec:PG003:S0014","ad":"국내 최초 개발, 고객만족도 1위 제품","expression":"국내 최초","code":"7-가","name":"비교대상·기준 불명확 비교광고","quote":"\"최초\"를 입증할 수 없음에도 불구하고 \"국내 최초로 개발한 ㅇㅇ제품\"","hold":"아니오","reason":"별표 1 제7호 가목의 비교대상·비교기준 불명확 유형으로 판정"},
 ]
 
 
@@ -152,6 +152,51 @@ def evaluate_search_results(case: dict[str, Any], ranked_chunk_ids: list[str], k
     return results
 
 
+def extract_evidence_excerpt(record_id: str, text: str) -> str:
+    """정답 판정에 필요한 원문 구간만 추출한다.
+
+    PDF 청크는 레이아웃 보존을 위해 많은 공백을 포함할 수 있으므로,
+    인용문은 청크 전체가 아니라 관련 호·목 또는 위반 문장만 저장한다.
+    추출된 문자열 자체는 원문을 변경하지 않으며, 비교 시에만 공백을 무시한다.
+    """
+    if record_id in {"Q01", "L01"}:
+        start = text.find("건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는")
+        end = text.find("표시 또는 광고", start) + len("표시 또는 광고")
+        return text[start:end] if start >= 0 and end > start else text
+    if record_id in {"Q02", "L02"}:
+        start = text.find("가축이 먹는 사료나 물에 첨가한 성분의 효능")
+        end = text.find("표시ㆍ광고", start) + len("표시ㆍ광고")
+        return text[start:end] if start >= 0 and end > start else text
+    if record_id in {"Q03", "L03"}:
+        start = text.find("3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는")
+        end = text.find("4. 거짓ㆍ과장된", start)
+        return text[start:end].rstrip() if start >= 0 and end > start else text
+    if record_id in {"Q04", "L04", "L05"}:
+        start = text.find("'면역력''피로회복'으로")
+        end = text.find("20211022", start)
+        return text[start:end].rstrip() if start >= 0 and end > start else text
+    if record_id in {"Q05", "L06", "L07"}:
+        # 처분 레코드는 JSON 안의 VILTCN 값에서 제품명부터 처분 사유 끝까지 자른다.
+        start = text.find("’AMAN아만키르기스스탄 천연벌꿀 250g’ 제품에 대해")
+        end = text.find("사실이 있음", start) + len("사실이 있음")
+        if start < 0:
+            start = text.find("'AMAN아만키르기스스탄 천연벌꿀 250g' 제품에 대해")
+        return text[start:end] if start >= 0 and end > start else text
+    if record_id == "L08":
+        start = text.find("(예시) 면류, 김치, 만두피")
+        end = text.find("다. \"환경호르몬\"", start)
+        return text[start:end].rstrip() if start >= 0 and end > start else text
+    if record_id == "L09":
+        start = text.find("(예시) 조사대상")
+        end = text.find("경우", start) + len("경우")
+        return text[start:end] if start >= 0 and end > start else text
+    if record_id == "L10":
+        start = text.find('나. 자기자신이나 자기가 공급하는 식품등이')
+        end = text.find("(예시) 조사대상", start)
+        return text[start:end].rstrip() if start >= 0 and end > start else text
+    return text
+
+
 def build_jsonl_records(chunks: dict[str, dict[str, Any]], source_path: Path) -> list[dict[str, Any]]:
     """PDF 확인 지침의 표와 작업 원칙을 JSONL 레코드로 변환한다.
 
@@ -176,7 +221,7 @@ def build_jsonl_records(chunks: dict[str, dict[str, Any]], source_path: Path) ->
             "case_id": case["case_id"],
             "query_type": case["query_type"],
             "query": case["query"],
-            "advertisement_copy": case["ad_copy"],
+            "advertisement_copy": extract_evidence_excerpt(case["case_id"], chunks[case["relevant_chunk_ids"][0]]["text"]) if case["case_id"] == "Q05" else case["ad_copy"],
             "violation_expression": case["violation_expression"],
             "violation_type_code": case["violation_type_code"],
             "violation_type_name": case["violation_type_name"],
@@ -186,7 +231,7 @@ def build_jsonl_records(chunks: dict[str, dict[str, Any]], source_path: Path) ->
                 "legal_provision": case["legal_provision"],
                 # Hit 판정에 사용하는 인용문은 요약문이 아니라 정답 청크 본문을
                 # 그대로 보존한다. 청크가 재분할되어도 같은 원문을 다시 찾을 수 있다.
-                "citation": chunks[case["relevant_chunk_ids"][0]]["text"],
+                "citation": extract_evidence_excerpt(case["case_id"], chunks[case["relevant_chunk_ids"][0]]["text"]),
                 "source_locations": [
                     {
                         "chunk_id": chunk_id,
@@ -212,7 +257,7 @@ def build_jsonl_records(chunks: dict[str, dict[str, Any]], source_path: Path) ->
         {"code": "5-나", "name": "원재료 효능을 제품 효능으로 오인", "definition": "가공에 사용한 원재료·성분의 효능을 해당 식품 자체의 효능으로 오인 또는 혼동하게 하는 표시·광고", "include_examples": ["원재료의 효능이 제품의 피로회복 효과라고 주장"], "exclude_examples": ["원재료가 들어 있다는 사실만 표시"], "hold_rule": "원재료와 제품의 효능 관계가 원문에서 확인되지 않으면 보류"},
         {"code": "5-카", "name": "금지된 식품첨가물 부재 강조", "definition": "사용이 금지된 식품첨가물이 함유되지 않았다는 점을 강조하여 해당 제품만 안전한 것처럼 오인하게 하는 표시·광고", "include_examples": ["보존료 무첨가, 무보존료"], "exclude_examples": ["법령상 허용된 소비자 정보 제공 목적의 성분 표시"], "hold_rule": "해당 식품 유형에서 사용 금지 성분인지 확인되지 않으면 보류"},
         {"code": "7-가", "name": "비교대상·기준 불명확 비교광고", "definition": "비교대상·비교기준 또는 비교방법이 명확하지 않은 우월성 비교 표시·광고", "include_examples": ["조사대상·기관·기간 없는 고객만족도 1위"], "exclude_examples": ["비교대상과 기준을 명확히 제시한 광고"], "hold_rule": "조사 대상·기관·기간·근거가 확인되면 재검토"},
-        {"code": "7-나", "name": "사용하지 않은 원재료·성분 강조 비교오인", "definition": "사용하지 않은 원재료·성분을 강조하여 다른 업소 제품을 간접적으로 다르게 인식하게 하는 표시·광고", "include_examples": ["입증되지 않은 국내 최초 주장"], "exclude_examples": ["객관적 자료가 있는 최초 주장"], "hold_rule": "최초 주장에 대한 객관적 입증자료가 있으면 재검토"},
+        {"code": "7-나", "name": "사용하지 않은 원재료·성분 강조 비교오인", "definition": "사용하지 않은 원재료·성분을 강조하여 다른 업소 제품을 간접적으로 다르게 인식하게 하는 표시·광고", "include_examples": ["다른 제품과 달리 특정 성분을 사용하지 않았다고 강조"], "exclude_examples": ["국내 최초처럼 비교기준 문제인 주장"], "hold_rule": "실제로 사용하지 않은 원재료·성분을 강조했는지 확인되지 않으면 보류"},
         {"code": None, "name": "유형 미확정", "definition": "표현은 원문에서 확인되지만 OCR·문맥·제품 지위가 부족해 코드 미부여", "examples": ["치매예방", "건망증"], "hold_rule": "원문 확인과 법적 근거 대조 전에는 코드 공란"},
     ]
     records.append({
@@ -235,12 +280,12 @@ def build_jsonl_records(chunks: dict[str, dict[str, Any]], source_path: Path) ->
                 "source_span": source.get("source_span"),
                 "source_path": source.get("source_path"),
             },
-            "advertisement_copy": sample["ad"],
+            "advertisement_copy": extract_evidence_excerpt(sample["id"], source["text"]) if sample["id"] in {"L06", "L07"} else sample["ad"],
             "violation_expression": sample["expression"],
             "violation_type_code": sample["code"] or None,
             "violation_type_name": sample["name"],
             # 라벨 근거도 임의의 요약문이 아니라 출처 청크의 원문 전체를 기록한다.
-            "evidence_quote": source["text"],
+            "evidence_quote": extract_evidence_excerpt(sample["id"], source["text"]),
             "hold_review": sample["hold"] == "예",
             "hold_reason": None if sample["reason"] == "—" else sample["reason"],
             "labeler": None,
@@ -328,7 +373,7 @@ def render(cases: list[dict[str, Any]], chunks: dict[str, dict[str, Any]], sourc
         ("5-나", "원재료 효능을 제품 효능으로 오인", "가공에 사용한 원재료·성분의 효능을 해당 식품 자체의 효능으로 오인 또는 혼동하게 하는 표시·광고", "원재료 효능을 제품 피로회복 효과로 주장", "원재료와 제품의 효능 관계가 원문에서 확인되지 않으면 보류"),
         ("5-카", "금지된 식품첨가물 부재 강조", "사용이 금지된 식품첨가물이 함유되지 않았다는 점을 강조하여 해당 제품만 안전한 것처럼 오인하게 하는 표시·광고", "보존료 무첨가, 무보존료", "해당 식품 유형에서 사용 금지 성분인지 확인되지 않으면 보류"),
         ("7-가", "비교대상·기준 불명확 비교광고", "비교대상·비교기준 또는 비교방법이 명확하지 않은 우월성 비교 표시·광고", "고객만족도 1위", "조사 대상·기관·기간·근거가 확인되면 재검토"),
-        ("7-나", "사용하지 않은 원재료·성분 강조 비교오인", "사용하지 않은 원재료·성분을 강조하여 다른 업소 제품을 간접적으로 다르게 인식하게 하는 표시·광고", "국내 최초", "최초 주장에 대한 객관적 입증자료가 있으면 재검토"),
+        ("7-나", "사용하지 않은 원재료·성분 강조 비교오인", "사용하지 않은 원재료·성분을 강조하여 다른 업소 제품을 간접적으로 다르게 인식하게 하는 표시·광고", "다른 제품과 달리 특정 성분을 사용하지 않았다는 강조", "실제로 사용하지 않은 원재료·성분인지 확인되지 않으면 보류"),
         ("보류", "유형 미확정", "표현은 원문에서 확인되지만 OCR·문맥·제품 지위가 부족해 코드 미부여", "치매예방, 건망증(OCR 사례)", "원문 확인과 법적 근거 대조 전에는 코드 공란"),
     ]
     for row in definitions:
