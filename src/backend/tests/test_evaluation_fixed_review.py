@@ -13,6 +13,7 @@ from src.supervisor.review_worker import run_one
 from tests.helpers import INTERNAL, detail, new_review, run_of
 
 ROOT = Path(__file__).resolve().parents[3]
+CHUNKS = Path(__file__).resolve().parent / "fixtures/evaluation_text_chunks.jsonl"
 ANNEX = "426e03491e10c123:B001"
 LAW3 = "7d237411cc7cb62e:A008:P001:I003"
 
@@ -33,7 +34,7 @@ def row_id(row):
 
 @pytest.fixture(scope="module")
 def chunks():
-    return {r["chunk_id"]: r for r in read_jsonl(ROOT / "data/data_chunking/text_chunks.jsonl")}
+    return {r["chunk_id"]: r for r in read_jsonl(CHUNKS)}
 
 
 def snapshot_for(row, chunks):
