@@ -32,12 +32,17 @@ from pydantic import BaseModel, ValidationError
 
 SYSTEM_PROMPT = (
     "너는 한국 식품 부당광고 사례집의 OCR 캡션에서 규칙이 뽑은 '광고 표현 후보'를 검증한다. "
-    "각 후보에 대해 verdict 를 정한다: "
-    "keep(유효한 광고/질병/기능성 표현), reject(OCR 깨짐 또는 광고 표현이 아님), "
+    "질문은 하나다: 이 후보가 '사례가 광고에 쓰였다고 제시한 문구'인가? "
+    "사례집에 실린 표현은 대부분 부당·위법 광고 표현이며, 우리는 바로 그 표현을 모은다. "
+    "따라서 표현이 위법인지, 질병·의약품·한약 처방명인지, 인정받지 않은 기능성인지는 판단 근거가 아니다 — "
+    "위법·부당 표현이라는 이유로 reject 하면 안 된다. "
+    "verdict: keep(사례가 광고 문구로 제시한 표현. 예: '치매예방', '면역력 강화', '삭센다', '다이어트'), "
+    "reject(광고 문구가 아닌 것만: OCR 깨진 문자열, 문장부호, 사례 설명의 틀 단어·일반명사(예: '제품명', '광고', '등으로'), "
+    "광고 대상자·분류명(예: '노약자', '일반식품'), 가격·배송·장식 문구), "
     "normalize(철자가 깨졌지만 문맥상 표준형이 명확할 때 교정). "
     "규칙: (1) 반드시 제공된 OCR 텍스트에 실제로 나타난 표현만 다룬다. "
     "(2) 없는 표현을 만들지 않는다. (3) normalize 의 normalized_value 는 OCR 텍스트에서 복원 가능한 형태여야 한다. "
-    "(4) 가격·배송·브랜드·장식 문구는 reject. "
+    "(4) candidate 는 받은 후보 문자열을 글자 그대로 돌려준다. "
     "출력은 JSON 객체 하나이며 형식은 {\"verdicts\":[{\"candidate\":str,\"verdict\":\"keep|reject|normalize\","
     "\"normalized_value\":str|null,\"reason\":str}]} 이다. 후보마다 정확히 하나의 verdict 를 준다."
 )
@@ -115,7 +120,13 @@ def apply_verdicts(record: dict, verdicts: dict[str, ClaimVerdict]) -> dict:
             continue
         mention = ent["mention"]
         v = verdicts.get(mention)
-        if v is None or v.verdict == "reject":
+        if v is None:
+            # LLM 이 이 후보의 판정을 돌려주지 않음 → 조용히 버리지 않고 규칙 결과를 미검증으로 남긴다
+            ent = {**ent, "attributes": {**ent["attributes"], "llm_verdict": "missing"}}
+            new_entities.append(ent)
+            kept_claim_ids.add(ent["entity_id"])
+            continue
+        if v.verdict == "reject":
             continue  # 후보에서 제거
         if v.verdict == "normalize" and v.normalized_value:
             # 교정값은 원문에서 복원 가능해야 한다(환각 가드). 아니면 원래 mention 유지.

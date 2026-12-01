@@ -20,18 +20,45 @@ from pydantic import BaseModel
 from . import common as C
 from . import normalization as N
 
-ENTITY_ENUM = sorted(C.ENTITY_TYPES)
-PRED_ENUM = sorted(C.PREDICATES)
+# 텍스트에서 뽑지 않는 개체: 심의 실행·판단·법무 검토·후속 업무는 백엔드 원장이 만든다.
+BACKEND_ONLY = {"ReviewRun", "ReviewDecision", "LegalReview", "FollowUpTask"}
+LLM_ENTITY_TYPES = C.ENTITY_TYPES - BACKEND_ONLY
+ENTITY_ENUM = sorted(LLM_ENTITY_TYPES)
+PRED_ENUM = sorted(p for p, (s, o) in C.RELATION_ENDPOINTS.items() if s & LLM_ENTITY_TYPES and o & LLM_ENTITY_TYPES)
+
+# 개체 유형 정의와 반례(품질 검증 2026-12-01 오류 분석 A3 반영: 섭취 주의사항→광고 표현, 원료→제품,
+# 섭취량→원료, 용어 정의→위반 유형, 일반명사→업체 로 잘못 뽑던 사례)
+ENTITY_GUIDE = """개체 유형 정의(정의에 맞지 않으면 뽑지 않는다):
+- Company: 실제 업체의 상호. 예) (주)한국인삼공사. 아님) 제조업자, 영업자, 수입자 같은 일반명사.
+- Product: 특정 상품의 제품명. 아님) 원료·성분·기능성 원료명(→ Ingredient), 식품 유형명(일반식품, 건강기능식품).
+- Ingredient: 식품 원료·성분·기능성 원료·식품첨가물의 이름. 예) 홍삼, 구아검, 구기자나무뿌리껍질추출분말.
+  아님) 섭취량·함량(800 mg/일, 1일 2회), 비료·토양개량제·농자재, 식품 유형명.
+- FunctionalClaim: 원료에 인정된 기능성 내용 문구. 예) 체지방 감소에 도움을 줄 수 있음.
+- AllowedPhrase: 규정이 사용을 허용한 표시·광고 문구.
+- Advertisement: 특정 광고물(게시물·방송·지면).
+- AdvertisementClaim: 광고에 쓰인 문구, 또는 사례가 광고 문구로 제시한 표현(보통 따옴표 안). 예) '치매예방', '면역력 강화'.
+  아님) 섭취 시 주의사항·경고문(예: 임산부는 섭취에 주의), 용어 정의문, 제도·절차 설명, 표 머리글.
+- ViolationType: 부당 표시·광고의 유형(예: 질병의 예방·치료에 효능이 있는 것으로 인식할 우려가 있는 광고).
+  아님) 일반 용어나 개념의 정의(예: 위해요소, 영양성분).
+- LegalDocument: 법령·고시·규정의 이름. 예) 식품위생법, 건강기능식품의 기준 및 규격.
+- LegalProvision: 조항 인용(제N조, 제N조제M항, 별표 N). 예) 식품위생법 제4조, 법 제23조. 아님) 조항 번호가 없는 일반 문구.
+- Case: 위반·처분 사례 자체. EnforcementAction: 행정기관의 처분(영업정지·과징금 등).
+수수료표·서식·일정 안내처럼 위 정의에 맞는 개체가 없는 텍스트는 entities 와 relationships 를 빈 배열로 둔다.
+"""
 
 SYSTEM_PROMPT = (
     "너는 한국 식품 표시·광고 규제 텍스트(고시·해설서·사례)에서 지식그래프용 개체와 관계를 추출한다.\n"
     f"개체 타입은 다음만 사용한다: {', '.join(ENTITY_ENUM)}.\n"
-    f"관계 술어는 다음만 사용한다: {', '.join(PRED_ENUM)}.\n"
-    "규칙:\n"
+    + ENTITY_GUIDE
+    + f"관계 술어는 다음만 사용한다: {', '.join(PRED_ENUM)}.\n"
+    "관계 방향은 아래 '술어: 주어 타입 → 목적어 타입'만 허용한다(주체에서 대상으로). 다른 방향·타입 조합은 만들지 않는다.\n"
+    + "".join(f"- {sig}\n" for sig in C.relation_signatures() if sig.split(":")[0] in PRED_ENUM)
+    + "규칙:\n"
     "1. 반드시 제공된 텍스트에 실제로 나타난 내용만 추출한다. 추론으로 없는 개체를 만들지 않는다.\n"
     "2. 각 개체·관계에는 원문에서 그대로 복사한 evidence_quote(짧은 구절)를 넣는다.\n"
     "3. 광고의 법 위반을 확정하지 않는다. 분류·연결은 후보로만 제시한다.\n"
     "4. 관계가 없으면 relationships 는 빈 배열로 둔다.\n"
+    "5. 유형이 애매하면 뽑지 않는다(재현율보다 정밀도 우선).\n"
     "출력은 JSON 객체 하나이며 형식:\n"
     '{"entities":[{"temp_id":"e1","entity_type":"...","mention":"...","normalized_value":"...","evidence_quote":"..."}],'
     '"relationships":[{"subject":"e1","predicate":"...","object":"e2","evidence_quote":"..."}]}'
@@ -75,15 +102,17 @@ def _to_result(chunk: dict, llm: LLMExtraction) -> dict:
     src = C.source_ref(chunk)
     cid = chunk["chunk_id"]
     temp_to_id: dict[str, str] = {}
+    temp_to_type: dict[str, str] = {}
     entities = []
     for i, e in enumerate(llm.entities, start=1):
-        if e.entity_type not in C.ENTITY_TYPES:
+        if e.entity_type not in LLM_ENTITY_TYPES:
             continue
         if e.evidence_quote and e.evidence_quote[:30] not in text:
             continue  # 근거가 원문에 없음 → 환각으로 버림
         eid = N.canonical_id(e.entity_type, source_scope_key=N.source_scope_key(
             src["document_id"], cid, f"entity:{i:02d}"))[0]
         temp_to_id[e.temp_id] = eid
+        temp_to_type[e.temp_id] = e.entity_type
         entities.append(C.entity(
             eid, e.entity_type, e.mention, normalized_value=e.normalized_value,
             extraction_status="uncertain", review_status="pending",
@@ -95,6 +124,8 @@ def _to_result(chunk: dict, llm: LLMExtraction) -> dict:
             continue
         if r.subject not in temp_to_id or r.object not in temp_to_id:
             continue
+        if not C.endpoint_ok(r.predicate, temp_to_type[r.subject], temp_to_type[r.object]):
+            continue  # 온톨로지에 없는 방향·타입 조합(예: Advertisement-ADVERTISED_AS->Product) → 버림
         if r.evidence_quote and r.evidence_quote[:30] not in text:
             continue
         relationships.append(C.relationship(

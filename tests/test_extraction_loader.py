@@ -36,13 +36,15 @@ RECORD = {
         ent("ingredient:인정:2023-40", "Ingredient", "인정:2023-40", identity_scope="official"),
         ent("reviewdecision:1", "ReviewDecision", "1"),
         ent("advertisementclaim:c1", "AdvertisementClaim"),
+        ent("product:p1", "Product", "p1"),
     ],
     "relationships": [
         rel("r1", "enforcementaction:x", "ISSUED_FOR", "company:123", etype="structured_field"),
         rel("r2", "enforcementaction:x", "GROUNDED_IN", "legalprovision:7d:A008"),
         rel("r3", "advertisementclaim:c1", "INDICATES_RISK_OF", "violationtype:3", status="unresolved"),
-        rel("r4", "company:123", "MANUFACTURES", "enforcementaction:x", status="system_candidate"),
+        rel("r4", "company:123", "MANUFACTURES", "product:p1", status="system_candidate"),
         rel("r5", "company:123", "HAS_CLAIM", "reviewdecision:1"),           # 백엔드 소유 끝점 → 건너뜀
+        rel("r6", "product:p1", "CONTAINS", "ingredient:p!c!ingredient:01", etype="structured_field"),
     ],
 }
 
@@ -82,8 +84,8 @@ def test_evidence_modes():
     def count(mode):
         nodes, _, _ = EL.record_rows(RECORD, evidence_mode=mode)
         return sum(1 for n in nodes if n["label"] == "Evidence")
-    assert count("all") == 4                 # r1~r4 (r5 는 끝점 없음)
-    assert count("text") == 3                # r1(structured_field) 제외
+    assert count("all") == 5                 # r1~r4, r6 (r5 는 끝점 없음)
+    assert count("text") == 3                # r1·r6(structured_field) 제외
     assert count("none") == 1                # UNVERIFIED 는 근거로만 남으므로 항상
 
 
@@ -133,3 +135,11 @@ def test_aura_requires_confirmation(monkeypatch):
     monkeypatch.setattr("sys.argv", ["x", "--input", "nothing.jsonl", "--target", "aura"])
     with pytest.raises(SystemExit, match="confirm-aura"):
         EL.main()
+
+
+def test_source_local_ingredient_without_product_row_is_ingredient():
+    """식품원료 목록처럼 제품 행이 아닌 출처 범위 원료는 ProductIngredient 가 아니다(고립 노드 원인)."""
+    record = {"source": SRC, "entities": [ent("ingredient:d!c!ingredient:01", "Ingredient", None, identity_scope="source_local")],
+              "relationships": []}
+    nodes, _, _ = EL.record_rows(record)
+    assert [n["label"] for n in nodes if n["label"] in ("Ingredient", "ProductIngredient")] == ["Ingredient"]

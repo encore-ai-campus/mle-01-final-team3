@@ -1,6 +1,6 @@
-MATCH (ad:Advertisement {advertisement_id:'AD-TEST-GENERAL-001'})-[:ADVERTISED_AS]->(p:Product)
+MATCH (p:Product)-[:ADVERTISED_AS]->(ad:Advertisement {advertisement_id:'AD-TEST-GENERAL-001'})
 MATCH (ad)-[:HAS_CLAIM]->(claim:AdvertisementClaim)-[risk:INDICATES_RISK_OF]->(v:ViolationType)
-MATCH (p)-[:CONTAINS]->(i:Ingredient)-[:HAS_CLAIM]->(fc:FunctionalClaim)-[:ALLOWS]->(phrase:AllowedPhrase)
+MATCH (p)-[:CONTAINS]->(:ProductIngredient)-[:REFERS_TO]->(i:Ingredient)-[:HAS_CLAIM]->(fc:FunctionalClaim)-[:ALLOWS]->(phrase:AllowedPhrase)
 MATCH (v)-[def:DEFINED_BY]->(provision:LegalProvision)
 MATCH (provision)-[:PART_OF]->(law:LegalDocument)
 MATCH (e:Evidence)-[:EVIDENCE_FROM]->(provision)

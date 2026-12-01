@@ -45,7 +45,7 @@
 | ALLOWS<br>FunctionalClaim→AllowedPhrase<br>인정 기능성에 허용된 표현 | FunctionalClaim 1..N : AllowedPhrase 0..N | 공식 자료가 기능성에 허용되는 문구와 조건을 명시해야 함. `FNCLTY_CN`만으로 허용 여부 확인 불가 | 공식 문구·조건 추출 후 인정 정보와 매핑 | 미확인 | 인정 기능성 문구를 광고 허용 문구로 자동 간주하지 않음 |
 | ADVERTISED_AS<br>Product→Advertisement<br>제품이 광고됨 | Product 1 : Advertisement 0..N; 다제품 광고면 N:M | 입력 제품명과 제품 식별자가 일치하는 검토 요청 | 제품명 검색·식별자 해소 후 런타임 연결 | 런타임 생성 | 입력 title은 이름 문자열이므로 복수 후보는 미해결/확인 필요 |
 | HAS_CLAIM<br>Advertisement→AdvertisementClaim<br>광고 안에 표현이 포함됨 | Advertisement 1 : AdvertisementClaim 1..N; 표현은 원문 구간별 식별 | 제출 광고 원문과 문자 위치 | 표현 추출 후 원문 오프셋 생성 | 런타임 생성 | 원문 인용·시작·끝 위치 보존; 정규화 표현 분리 |
-| INDICATES_RISK_OF<br>ReviewDecision→ViolationType<br>판정이 위험 유형을 제시 | ReviewDecision 1 : ViolationType 0..N | 실행 보고서 finding의 판정·위반 코드 | 검색 후보 매핑 및 판정 결과 기록 | 런타임 생성 | 위험 후보이며 확정 위반·행정처분이 아님 |
+| INDICATES_RISK_OF<br>AdvertisementClaim→ViolationType<br>광고 표현이 위험 유형을 시사 | AdvertisementClaim 1 : ViolationType 0..N | 실행 보고서 finding의 표현·위반 코드, 처분 원문의 표현·위반 조항 | 검색 후보 매핑 및 판정 결과 기록 | 런타임 생성; 처분 레코드는 구조화 매핑 | 위험 후보이며 확정 위반·행정처분이 아님. 판단이 확정한 유형은 DETERMINES |
 | DETERMINES<br>승인된 ReviewDecision→ViolationType<br>승인된 내부 판정의 분류 | ReviewDecision 1 : ViolationType 0..N | 승인 권한·상태가 명시된 내부 승인 기록 | 승인 이벤트/상태 매핑 | 미확인 | 별도 승인 상태가 확인되지 않음. AI 결과만으로 생성 금지 |
 | DEFINED_BY<br>ViolationType→LegalProvision<br>위반 유형의 법령 근거 | ViolationType 1..N : LegalProvision 0..N; 버전별 유효기간 필요 | 공식 분류표·법령 연결. `fdb75433e5ba9e14:PG061:S0127`, `7d237411cc7cb62e:A008:P001:I005`가 제8조제1항제5호 예시 | 규칙/큐레이션 매핑, 양쪽 청크 인용 | 예시에서 직접 연결 확인 | 코드·코드체계와 조항 검증. 기존 매핑 파일은 1~5호만 포함 |
 | SUPPORTED_BY<br>ReviewDecision→Evidence<br>판정 근거 | ReviewDecision 1 : Evidence 1..N | finding의 rationale/source가 실제 사용한 출처를 가리킴 | 에이전트 출처를 Evidence로 만들고 연결 | 런타임 생성 | API Source에 청크 키 없음. source_id/chunk_id/span 연동 필요 |
@@ -58,11 +58,11 @@
 | REVIEWED_AS<br>Advertisement→ReviewDecision<br>광고에 대한 판정 이력 | Advertisement 1 : ReviewDecision 0..N; Decision은 Advertisement 1개 | 백엔드 report의 review_id/run_id | 런타임 ID 매핑 | 런타임 생성 | 재심의 결과를 버전별로 누적 |
 | ANALYZES<br>ReviewDecision→AdvertisementClaim<br>판정이 분석한 표현 | ReviewDecision 1 : AdvertisementClaim 1..N | finding sentence_id/text와 원문 표현 ID·위치 | finding ID와 claim offset 매핑 | 런타임; 현재 API에 claim ID/offset 없음 | 텍스트 동일성만으로 연결 금지 |
 | PRODUCES<br>ReviewRun→ReviewDecision<br>실행이 생성한 판정 | ReviewRun 1 : ReviewDecision 1; Decision은 Run 1개 | Report.run_id 외래키 | 백엔드 외래키 매핑 | 런타임 생성 | 판정 보고서와 판정 없는 RA_SUGGEST 구분 |
-| CONTAINS_EXPRESSION<br>Case→AdvertisementClaim<br>사례 원문에 광고 표현 포함 | Case 1 : AdvertisementClaim 0..N; 표현은 여러 사례에 재사용 가능 | 사례 청크의 실제 광고 문구·위치. OCR 예: `fc1959b68d6d1e90:PG022:S0055` | 사례 청크에서 표현·위치 추출 | 표현 원문은 보이나 OCR 때문에 조건부 | OCR 표현 검토 대기; 사례별 실제 문구 보존 |
-| CLASSIFIED_AS<br>Case→ViolationType<br>사례에 기록된 위반 유형 | Case 1 : ViolationType 0..N; 유형은 여러 사례에 연결 가능 | 사례가 코드·분류를 명시한 경우. 예: `fdb75433e5ba9e14:PG061:S0127` | 분류 코드 매핑 | 일부 사례 청크에서 직접 확인 | 출처에 명시된 유형만 연결; 표현 유사도만으로 추정 금지 |
-| GROUNDED_IN<br>Case→LegalProvision<br>사례가 인용한 근거 조항 | Case 1 : LegalProvision 0..N; 조항은 여러 사례가 공유 가능 | 사례가 조항을 명시한 경우. 예: `fdb75433e5ba9e14:PG061:S0127` | 조항 인용 파싱 후 법령 청크 연결 | 일부 사례 청크에서 직접 확인 | 사례의 인용 법령 버전과 현행본 구분 |
+| CONTAINS_EXPRESSION<br>Case 또는 EnforcementAction→AdvertisementClaim<br>사례 원문에 광고 표현 포함 | Case 1 : AdvertisementClaim 0..N; 표현은 여러 사례에 재사용 가능 | 사례 청크의 실제 광고 문구·위치. OCR 예: `fc1959b68d6d1e90:PG022:S0055` | 사례 청크에서 표현·위치 추출 | 표현 원문은 보이나 OCR 때문에 조건부 | OCR 표현 검토 대기; 사례별 실제 문구 보존 |
+| CLASSIFIED_AS<br>Case 또는 EnforcementAction→ViolationType<br>사례에 기록된 위반 유형 | Case 1 : ViolationType 0..N; 유형은 여러 사례에 연결 가능 | 사례가 코드·분류를 명시한 경우. 예: `fdb75433e5ba9e14:PG061:S0127` | 분류 코드 매핑 | 일부 사례 청크에서 직접 확인 | 출처에 명시된 유형만 연결; 표현 유사도만으로 추정 금지 |
+| GROUNDED_IN<br>Case 또는 EnforcementAction→LegalProvision<br>사례가 인용한 근거 조항 | Case 1 : LegalProvision 0..N; 조항은 여러 사례가 공유 가능 | 사례가 조항을 명시한 경우. 예: `fdb75433e5ba9e14:PG061:S0127` | 조항 인용 파싱 후 법령 청크 연결 | 일부 사례 청크에서 직접 확인 | 사례의 인용 법령 버전과 현행본 구분 |
 
-Case는 온톨로지에 별도 클래스로 고정되지 않았으므로 이 관계들은 추출 계약의 후보다. 별도 Case 노드 대신 사례 문서·청크를 검색 원본으로 삼는다면 이 관계의 주체를 SourceRecord/Chunk로 조정한다.
+관계 방향의 단일 기준표는 `src/data_extraction/common.py`의 `RELATION_ENDPOINTS`이며(그래프 스키마 설계서 v1.2 §3.4), LLM 추출과 적재 로더는 이 표와 다른 방향·타입 조합을 버린다. 식품안전나라 처분 레코드는 `EnforcementAction`으로 들어가므로 사례 관계 3종의 주어로 허용한다. Case는 온톨로지에 별도 클래스로 고정되지 않았으므로 이 관계들은 추출 계약의 후보다. 별도 Case 노드 대신 사례 문서·청크를 검색 원본으로 삼는다면 이 관계의 주체를 SourceRecord/Chunk로 조정한다.
 
 ## 추출 JSON 계약
 

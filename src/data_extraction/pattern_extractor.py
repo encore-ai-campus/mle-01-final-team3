@@ -35,8 +35,13 @@ SUBJECTS = ("식품등을", "건강기능식품을", "일반식품을", "제품�
 FRAME_TAIL = ("등으로", "광고")  # 프레임 표지
 SMART_QUOTES = {"‘": "'", "’": "'", "‛": "'", "`": "'", "´": "'"}
 
-# 균형 따옴표: '표현'
-RE_BALANCED = re.compile(r"'([^'\n]{1,30})'")
+# 균형 따옴표: '표현'. 내용이 공백으로 시작·끝나면 닫는 따옴표와 다음 여는 따옴표 사이(', ' · ' 체험기 ▶ ')이므로
+# 표현이 아니다 → 내용 양끝은 공백이 아니어야 한다(그래야 다음 '표현'의 여는 따옴표를 먹지 않는다).
+RE_BALANCED = re.compile(r"'([^'\s](?:[^'\n]{0,28}[^'\s])?)'")
+# PDF 줄바꿈이 표현 중간에 낀 균형 따옴표('카리토\n포텐', '중성\n지방'). 서로 다른 따옴표 사이를 잇지 않도록
+# 양쪽 조각을 공백 없는 짧은 낱말(한글·영숫자·가운뎃점·하이픈 10자 이하)로 제한하고, 공백 한 칸으로 잇는다.
+RE_BALANCED_WRAPPED = re.compile(r"'([가-힣A-Za-z0-9·\-]{1,10}\n[가-힣A-Za-z0-9·\-]{1,10})'")
+HAS_WORD_RE = re.compile(r"[가-힣A-Za-z0-9]")
 # 반쪽 따옴표(OCR이 한쪽을 날린 경우): 표현'  또는  '표현
 RE_TRAILING = re.compile(r"(?<!')([가-힣A-Za-z0-9·\-]{2,20})'")
 RE_LEADING = re.compile(r"'([가-힣A-Za-z0-9·\-]{2,20})(?!')")
@@ -59,8 +64,8 @@ def _normalize(text: str) -> str:
 
 
 def _clean(expr: str) -> str:
-    expr = expr.strip(" '·")
-    if not expr or NOISE_RE.search(expr):
+    expr = re.sub(r"\s*\n\s*", " ", expr).strip(" '·")
+    if not expr or not HAS_WORD_RE.search(expr) or NOISE_RE.search(expr):
         return ""
     return expr
 
@@ -74,7 +79,7 @@ def extract_expressions(text: str) -> list[dict]:
         → OCR이 쪼갠 파편(총명탕→총명/명탕, 다이어트→다이어/이어트)을 제거
     """
     text = _normalize(text)
-    balanced = [e for e in (_clean(m) for m in RE_BALANCED.findall(text)) if e]
+    balanced = [e for e in (_clean(m) for m in RE_BALANCED.findall(text) + RE_BALANCED_WRAPPED.findall(text)) if e]
 
     half: list[str] = []
     if any(tok in text for tok in FRAME_TAIL):

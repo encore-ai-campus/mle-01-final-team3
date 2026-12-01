@@ -1,0 +1,392 @@
+{
+ "gold_file": "data\\data_evaluation\\extraction_candidates_v1.jsonl",
+ "gold_scored_by_status": {
+  "DRAFT": 36
+ },
+ "gold_hold_excluded": [
+  "E0031",
+  "E0036",
+  "E0037",
+  "E0038"
+ ],
+ "by_route": {
+  "legal": {
+   "chunks": 10,
+   "entity": {
+    "tp": 17,
+    "pred": 20,
+    "gold": 18,
+    "precision": 0.85,
+    "recall": 0.944,
+    "f1": 0.895
+   },
+   "relation": {
+    "tp": 8,
+    "pred": 10,
+    "gold": 9,
+    "precision": 0.8,
+    "recall": 0.889,
+    "f1": 0.842
+   },
+   "hallucination": {
+    "entity_quote_not_in_source": 0,
+    "entity_rate": 0.0,
+    "relation_quote_not_in_source": 0,
+    "relation_rate": 0.0
+   },
+   "duplicates": {
+    "entity": 0,
+    "relation": 0
+   },
+   "direction_violations": 0,
+   "traceability": {
+    "evidence_total": 30,
+    "chunk_resolved_rate": 1.0,
+    "quote_in_chunk_rate": 1.0,
+    "legal_evidence": 30,
+    "legal_with_law_name_rate": 1.0,
+    "legal_with_effective_from_rate": 0.9
+   }
+  },
+  "llm_nerre": {
+   "chunks": 10,
+   "entity": {
+    "tp": 5,
+    "pred": 12,
+    "gold": 8,
+    "precision": 0.417,
+    "recall": 0.625,
+    "f1": 0.5
+   },
+   "relation": {
+    "tp": 0,
+    "pred": 2,
+    "gold": 0,
+    "precision": 0.0,
+    "recall": null,
+    "f1": null
+   },
+   "hallucination": {
+    "entity_quote_not_in_source": 0,
+    "entity_rate": 0.0,
+    "relation_quote_not_in_source": 0,
+    "relation_rate": 0.0
+   },
+   "duplicates": {
+    "entity": 0,
+    "relation": 0
+   },
+   "direction_violations": 0,
+   "traceability": {
+    "evidence_total": 14,
+    "chunk_resolved_rate": 1.0,
+    "quote_in_chunk_rate": 1.0,
+    "legal_evidence": 9,
+    "legal_with_law_name_rate": 1.0,
+    "legal_with_effective_from_rate": 1.0
+   }
+  },
+  "ocr_caption": {
+   "chunks": 6,
+   "entity": {
+    "tp": 57,
+    "pred": 57,
+    "gold": 57,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "relation": {
+    "tp": 51,
+    "pred": 51,
+    "gold": 51,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "hallucination": {
+    "entity_quote_not_in_source": 0,
+    "entity_rate": 0.0,
+    "relation_quote_not_in_source": 0,
+    "relation_rate": 0.0
+   },
+   "duplicates": {
+    "entity": 0,
+    "relation": 0
+   },
+   "direction_violations": 0,
+   "traceability": {
+    "evidence_total": 108,
+    "chunk_resolved_rate": 1.0,
+    "quote_in_chunk_rate": 1.0,
+    "legal_evidence": 0,
+    "legal_with_law_name_rate": null,
+    "legal_with_effective_from_rate": null
+   }
+  },
+  "structured": {
+   "chunks": 10,
+   "entity": {
+    "tp": 29,
+    "pred": 29,
+    "gold": 29,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "relation": {
+    "tp": 19,
+    "pred": 19,
+    "gold": 19,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "hallucination": {
+    "entity_quote_not_in_source": 0,
+    "entity_rate": 0.0,
+    "relation_quote_not_in_source": 0,
+    "relation_rate": 0.0
+   },
+   "duplicates": {
+    "entity": 0,
+    "relation": 0
+   },
+   "direction_violations": 0,
+   "traceability": {
+    "evidence_total": 48,
+    "chunk_resolved_rate": 1.0,
+    "quote_in_chunk_rate": 1.0,
+    "legal_evidence": 0,
+    "legal_with_law_name_rate": null,
+    "legal_with_effective_from_rate": null
+   }
+  }
+ },
+ "overall": {
+  "chunks": 36,
+  "entity": {
+   "tp": 108,
+   "pred": 118,
+   "gold": 112,
+   "precision": 0.915,
+   "recall": 0.964,
+   "f1": 0.939
+  },
+  "relation": {
+   "tp": 78,
+   "pred": 82,
+   "gold": 79,
+   "precision": 0.951,
+   "recall": 0.987,
+   "f1": 0.969
+  },
+  "hallucination": {
+   "entity_quote_not_in_source": 0,
+   "entity_rate": 0.0,
+   "relation_quote_not_in_source": 0,
+   "relation_rate": 0.0
+  },
+  "duplicates": {
+   "entity": 0,
+   "relation": 0
+  },
+  "direction_violations": 0,
+  "traceability": {
+   "evidence_total": 200,
+   "chunk_resolved_rate": 1.0,
+   "quote_in_chunk_rate": 1.0,
+   "legal_evidence": 39,
+   "legal_with_law_name_rate": 1.0,
+   "legal_with_effective_from_rate": 0.923
+  }
+ },
+ "errors": [
+  {
+   "chunk_id": "4c74f0c78b46fb75:A005",
+   "route": "legal",
+   "kind": "entity_false_positive",
+   "item": [
+    "LegalProvision",
+    "제5조"
+   ]
+  },
+  {
+   "chunk_id": "4c74f0c78b46fb75:A005",
+   "route": "legal",
+   "kind": "entity_false_positive",
+   "item": [
+    "LegalDocument",
+    "방문판매 등에 관한 법률"
+   ]
+  },
+  {
+   "chunk_id": "4c74f0c78b46fb75:A005",
+   "route": "legal",
+   "kind": "relation_false_positive",
+   "item": [
+    "LegalProvision",
+    "제5조",
+    "PART_OF",
+    "LegalDocument",
+    "방문판매 등에 관한 법률"
+   ]
+  },
+  {
+   "chunk_id": "35c6eb7df4669a2b:A041:V002",
+   "route": "legal",
+   "kind": "entity_false_positive",
+   "item": [
+    "LegalProvision",
+    "제41조"
+   ]
+  },
+  {
+   "chunk_id": "35c6eb7df4669a2b:A041:V002",
+   "route": "legal",
+   "kind": "entity_missed",
+   "item": [
+    "LegalProvision",
+    "제41조의2|제41조의2"
+   ]
+  },
+  {
+   "chunk_id": "35c6eb7df4669a2b:A041:V002",
+   "route": "legal",
+   "kind": "relation_false_positive",
+   "item": [
+    "LegalProvision",
+    "제41조",
+    "PART_OF",
+    "LegalDocument",
+    "식품위생법"
+   ]
+  },
+  {
+   "chunk_id": "35c6eb7df4669a2b:A041:V002",
+   "route": "legal",
+   "kind": "relation_missed",
+   "item": [
+    "LegalProvision",
+    "제41조의2|제41조의2",
+    "PART_OF",
+    "LegalDocument",
+    "식품위생법|식품위생법"
+   ]
+  },
+  {
+   "chunk_id": "16d66499eb8bd77e:PG001:S0005",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "Ingredient",
+    "Lactobacillus plantarum C29"
+   ]
+  },
+  {
+   "chunk_id": "16d66499eb8bd77e:PG001:S0005",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "Ingredient",
+    "발효대두분말"
+   ]
+  },
+  {
+   "chunk_id": "16d66499eb8bd77e:PG001:S0005",
+   "route": "llm_nerre",
+   "kind": "entity_missed",
+   "item": [
+    "Ingredient",
+    "Lactobacillus plantarum C29 프로바이오틱스와 발효대두분말의 복합물(DW2009)|Lactobacillus plantarum C29 프로바이오틱스와 발효대두분말의 복합물(DW2009)"
+   ]
+  },
+  {
+   "chunk_id": "c7db9cc3644c38da:B005:R010",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "LegalDocument",
+    "식품위생법"
+   ]
+  },
+  {
+   "chunk_id": "c7db9cc3644c38da:B005:R010",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "LegalProvision",
+    "제4조"
+   ]
+  },
+  {
+   "chunk_id": "c7db9cc3644c38da:B005:R010",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "LegalDocument",
+    "축산물 위생관리법"
+   ]
+  },
+  {
+   "chunk_id": "c7db9cc3644c38da:B005:R010",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "LegalProvision",
+    "제33조"
+   ]
+  },
+  {
+   "chunk_id": "c7db9cc3644c38da:B005:R010",
+   "route": "llm_nerre",
+   "kind": "entity_missed",
+   "item": [
+    "LegalProvision",
+    "「식품위생법 」 제4조|식품위생법 제4조"
+   ]
+  },
+  {
+   "chunk_id": "c7db9cc3644c38da:B005:R010",
+   "route": "llm_nerre",
+   "kind": "entity_missed",
+   "item": [
+    "LegalProvision",
+    "「축산물 위생관        \n  리법」 제33조|축산물 위생관리법 제33조"
+   ]
+  },
+  {
+   "chunk_id": "c7db9cc3644c38da:B005:R010",
+   "route": "llm_nerre",
+   "kind": "relation_false_positive",
+   "item": [
+    "LegalProvision",
+    "제4조",
+    "PART_OF",
+    "LegalDocument",
+    "식품위생법"
+   ]
+  },
+  {
+   "chunk_id": "c7db9cc3644c38da:B005:R010",
+   "route": "llm_nerre",
+   "kind": "relation_false_positive",
+   "item": [
+    "LegalProvision",
+    "제33조",
+    "PART_OF",
+    "LegalDocument",
+    "축산물 위생관리법"
+   ]
+  },
+  {
+   "chunk_id": "296150b7d07cdce2:B001:R021",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "Ingredient",
+    "구아노"
+   ]
+  }
+ ]
+}

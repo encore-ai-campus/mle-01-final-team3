@@ -1,7 +1,7 @@
 """추출 결과 JSONL 전체를 Neo4j 에 적재한다(전수 적재 로더). 기본 대상은 로컬 Neo4j.
 
 입력: 추출 파이프라인(src.data_extraction.pipeline)이 낸 extraction_result JSONL 파일들.
-적재 규칙(스키마 설계서 v1.1)
+적재 규칙(스키마 설계서 v1.2)
 - 개체 → 라벨·키
   | entity_type | 라벨 | 키 |
   | LegalProvision | LegalProvision | provision_id (= document_id:chunk_id) |
@@ -9,13 +9,15 @@
   | ViolationType | ViolationType | code + rule_version |
   | Company / Product | 같음 | company_id / product_id (= 전역 entity_id, 인허가번호·보고번호는 license_no·report_no) |
   | Ingredient (공식 번호 있음) | Ingredient | ingredient_id |
-  | Ingredient (출처 단위: 제품 원재료 한 줄) | ProductIngredient | ingredient_occurrence_id |
+  | Ingredient (출처 단위 키 + 같은 레코드에서 Product-CONTAINS 의 목적어 = 제품 원재료 한 줄) | ProductIngredient | ingredient_occurrence_id |
+  | Ingredient (출처 단위 키, 제품 행 아님: 식품원료 목록 등) | Ingredient | ingredient_id |
   | FunctionalClaim / AdvertisementClaim | 같음 | claim_id |
   | AllowedPhrase | AllowedPhrase | phrase_id |
   | Advertisement | Advertisement | advertisement_id |
   | EnforcementAction / Case | 같음 | enforcement_id / case_id |
   ReviewRun·ReviewDecision·LegalReview·FollowUpTask 는 백엔드 원장 소유라 적재하지 않는다(건수만 보고).
-- 관계 → 같은 이름의 관계. 상태 매핑: source_confirmed·human_confirmed → CONFIRMED,
+- 관계 → 같은 이름의 관계. 방향·타입은 src.data_extraction.common.RELATION_ENDPOINTS(온톨로지 v1.1 §5)와
+  맞아야 하며 다르면 적재하지 않고 wrong_direction:<술어> 로 센다. 상태 매핑: source_confirmed·human_confirmed → CONFIRMED,
   system_candidate → CANDIDATE, unresolved → UNVERIFIED(도메인 관계는 만들지 않고 Evidence 에만 남긴다).
 - 근거(--evidence): 관계마다 Evidence 노드와 (주어)-[:ASSERTS]->(Evidence)-[:OBJECT]->(목적어),
   (Evidence)-[:CITES]->(Chunk). `text` 는 원문 문장 근거(direct_text 등)만, `none` 은 만들지 않음
@@ -44,6 +46,8 @@ from typing import Iterable, Iterator
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+
+from src.data_extraction.common import endpoint_ok  # noqa: E402
 
 LOAD_SOURCE = "extraction_loader"
 QUOTE_MAX = 1000
@@ -77,11 +81,20 @@ def _registry() -> dict[str, dict]:
         return {r["document_id"]: r for r in csv.DictReader(fh)}
 
 
-def node_label(entity: dict) -> str | None:
+def _source_meta(src: dict) -> dict:
+    """출처 추적 속성: 법령명·고시번호·시행일(+근거). 추출 source 에 없으면 출처 메타 표에서 채운다."""
+    from src.data_extraction import source_meta as SM
+    meta = SM.for_document(src.get("document_id") or "") if "law_name" not in src else src
+    return {k: meta.get(k) for k in ("law_name", "notice_no", "effective_from", "effective_from_basis")}
+
+
+def node_label(entity: dict, product_row: bool = False) -> str | None:
+    """product_row: 이 개체가 같은 레코드에서 Product -CONTAINS-> 의 목적어인가(제품 원재료 한 줄)."""
     etype = entity["entity_type"]
     if etype in BACKEND_OWNED:
         return None
-    if etype == "Ingredient" and (entity.get("attributes") or {}).get("identity_scope") == "source_local":
+    # 제품 원재료 행만 교차 노드. 식품원료 마스터처럼 출처 범위 키를 쓰는 원료 자체는 Ingredient 다.
+    if etype == "Ingredient" and product_row and (entity.get("attributes") or {}).get("identity_scope") == "source_local":
         return "ProductIngredient"
     return etype if etype in LABEL_KEYS else None
 
@@ -136,8 +149,10 @@ def record_rows(record: dict, evidence_mode: str = "all", include: set | None = 
     src = record.get("source") or {}
     nodes, rels = [], []
     ents: dict[str, tuple[str, dict]] = {}
+    ent_types: dict[str, str] = {}
+    product_rows = {r["object_id"] for r in record.get("relationships", []) if r["predicate"] == "CONTAINS"}
     for e in record.get("entities", []):
-        label = node_label(e)
+        label = node_label(e, e["entity_id"] in product_rows)
         if label is None:
             stats["skipped_entity:" + e["entity_type"]] += 1
             continue
@@ -149,6 +164,7 @@ def record_rows(record: dict, evidence_mode: str = "all", include: set | None = 
             stats["missing_key:" + label] += 1
             continue
         ents[e["entity_id"]] = (label, key)
+        ent_types[e["entity_id"]] = e["entity_type"]
         nodes.append({"label": label, "key": key, "props": node_props(e, label, src)})
     chunk_id, doc_id = src.get("chunk_id"), src.get("document_id")
     if chunk_id and doc_id:
@@ -160,13 +176,16 @@ def record_rows(record: dict, evidence_mode: str = "all", include: set | None = 
         nodes.append({"label": "Chunk", "key": {"chunk_id": chunk_id},
                       "props": {"document_id": doc_id, "chunk_type": src.get("chunk_type"),
                                 "source_span": src.get("source_span"), "source_page": src.get("source_page"),
-                                "load_source": LOAD_SOURCE}})
+                                **_source_meta(src), "load_source": LOAD_SOURCE}})
         rels.append({"type": "HAS_CHUNK", "from": ("Document", {"document_id": doc_id}),
                      "to": ("Chunk", {"chunk_id": chunk_id}), "props": {"load_source": LOAD_SOURCE}})
     for r in record.get("relationships", []):
         s, o = ents.get(r["subject_id"]), ents.get(r["object_id"])
         if not s or not o:
             stats["dangling_relationship"] += 1
+            continue
+        if not endpoint_ok(r["predicate"], ent_types[r["subject_id"]], ent_types[r["object_id"]]):
+            stats["wrong_direction:" + r["predicate"]] += 1  # 온톨로지 v1.1 §5 방향·타입과 다름 → 적재 안 함
             continue
         status = STATUS_MAP.get(r["relationship_status"], "UNVERIFIED")
         ev_id = f"ev:{r['relationship_id']}"
@@ -185,7 +204,9 @@ def record_rows(record: dict, evidence_mode: str = "all", include: set | None = 
                           "props": {"predicate": r["predicate"], "quote": _first_quote(evid_list),
                                     "source_chunk_id": ev_source.get("chunk_id"),
                                     "evidence_type": r.get("evidence_type"), "verification_status": status,
-                                    "extraction_method": r.get("extraction_method"), "load_source": LOAD_SOURCE}})
+                                    "extraction_method": r.get("extraction_method"),
+                                    "source_span": ev_source.get("source_span"), **_source_meta(ev_source),
+                                    "load_source": LOAD_SOURCE}})
             rels.append({"type": "ASSERTS", "from": s, "to": ("Evidence", {"evidence_id": ev_id}),
                          "props": {"evidence_id": ev_id, "predicate": r["predicate"], "load_source": LOAD_SOURCE}})
             rels.append({"type": "OBJECT", "from": ("Evidence", {"evidence_id": ev_id}), "to": o,
