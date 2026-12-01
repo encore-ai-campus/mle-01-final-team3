@@ -108,6 +108,8 @@ def parse_args() -> argparse.Namespace:
     default_root = Path(__file__).resolve().parents[1]
     parser.add_argument("--root", type=Path, default=default_root, help="저장소 루트 경로")
     parser.add_argument("--output", type=Path, default=None, help="생성할 Markdown 경로")
+    parser.add_argument("--jsonl-output", type=Path, default=None,
+                        help="생성할 검색 평가셋·라벨 JSONL 경로")
     parser.add_argument("--results", type=Path, default=None,
                         help="검색 결과 JSON 경로. {case_id: [chunk_id, ...]} 형식이면 Hit@k를 계산")
     return parser.parse_args()
@@ -148,6 +150,107 @@ def evaluate_search_results(case: dict[str, Any], ranked_chunk_ids: list[str], k
         results[f"Hit@{k}"] = float(bool(relevant & top_k))
         results[f"Recall@{k}"] = len(relevant & top_k) / len(relevant) if relevant else 0.0
     return results
+
+
+def build_jsonl_records(chunks: dict[str, dict[str, Any]], source_path: Path) -> list[dict[str, Any]]:
+    """PDF 확인 지침의 표와 작업 원칙을 JSONL 레코드로 변환한다.
+
+    한 줄에 하나의 JSON 객체를 기록한다. `record_type`으로 검색 평가셋,
+    라벨 정의, 라벨 표본, 골든셋 원칙을 구분하므로 줄 단위 스트리밍 처리와
+    다른 평가 파이프라인의 부분 적재가 가능하다. 정답은 청크 ID만이 아니라
+    문서명·조항·원문 인용문을 함께 보존한다.
+    """
+    records: list[dict[str, Any]] = [{
+        "record_type": "metadata",
+        "schema_version": "search-evaluation-v1",
+        "source_chunks": str(source_path),
+        "source_chunk_count": len(chunks),
+        "evaluation_case_count": len(CASES),
+        "label_sample_count": len(LABEL_SAMPLES),
+        "metrics": ["Hit@1", "Hit@3", "Hit@5", "Hit@10", "Recall@1", "Recall@3", "Recall@5", "Recall@10"],
+        "note": "검색 평가셋이며 골든셋이 아님. 정밀도·재현율·다건 평가는 골든셋 확정 후 수행한다.",
+    }]
+    for case in CASES:
+        records.append({
+            "record_type": "search_evaluation_case",
+            "case_id": case["case_id"],
+            "query_type": case["query_type"],
+            "query": case["query"],
+            "advertisement_copy": case["ad_copy"],
+            "violation_expression": case["violation_expression"],
+            "violation_type_code": case["violation_type_code"],
+            "violation_type_name": case["violation_type_name"],
+            "hold_review": case["hold_review"],
+            "answer": {
+                "document_title": case["document_title"],
+                "legal_provision": case["legal_provision"],
+                "citation": case["citation"],
+                "source_locations": [
+                    {
+                        "chunk_id": chunk_id,
+                        "source_page": chunks[chunk_id].get("source_page"),
+                        "source_span": chunks[chunk_id].get("source_span"),
+                        "source_path": chunks[chunk_id].get("source_path"),
+                    }
+                    for chunk_id in case["relevant_chunk_ids"]
+                ],
+                "relevant_chunk_ids": case["relevant_chunk_ids"],
+                "allowed_answer_chunk_ids": case["supporting_chunk_ids"],
+            },
+            "evidence_summary": case["evidence"],
+            "expected_search_result": case["expected"],
+            "evaluation_rule": {
+                "hit_definition": "top-k에 정답 조항 청크가 있거나 청크 본문에 정답 인용문이 있으면 1",
+                "whitespace_ignored_for_citation_match": True,
+                "metrics": ["Hit@1", "Hit@3", "Hit@5", "Hit@10", "Recall@1", "Recall@3", "Recall@5", "Recall@10"],
+            },
+        })
+    definitions = [
+        {"code": "3", "name": "건강기능식품 오인", "definition": "건강기능식품이 아닌 것을 건강기능식품으로 인식하게 하는 표현·도안", "examples": ["건강기능식품", "건강기능식품처럼"], "hold_rule": "원문 또는 제품 지위가 불충분하면 보류"},
+        {"code": "5", "name": "소비자 기만", "definition": "소비자를 기만하는 표시 또는 광고. 무보존료·무설탕은 세부 문구와 사실관계를 함께 확인", "examples": ["보존료 무첨가", "무설탕"], "hold_rule": "광고 사실·제품 유형이 확인되지 않으면 보류"},
+        {"code": "7", "name": "객관적 근거 없는 우월성", "definition": "자기 제품이 다른 제품보다 우수·유리하다고 객관적 근거 없이 주장", "examples": ["국내 최초", "고객만족도 1위"], "hold_rule": "조사 대상·기관·기간·근거가 있으면 재검토"},
+        {"code": None, "name": "유형 미확정", "definition": "표현은 원문에서 확인되지만 OCR·문맥·제품 지위가 부족해 코드 미부여", "examples": ["치매예방", "건망증"], "hold_rule": "원문 확인과 법적 근거 대조 전에는 코드 공란"},
+    ]
+    records.append({
+        "record_type": "violation_label_definitions",
+        "code_system": "식품 등의 표시·광고에 관한 법률 시행령 별표 1의 제8조제1항 호 번호",
+        "unit_rule": "한 문구에 위반 표현이 여러 개면 표현마다 한 행(레코드)으로 분리",
+        "evidence_rule": "근거 문서·조항과 원문 인용문을 함께 기록",
+        "definitions": definitions,
+    })
+    for sample in LABEL_SAMPLES:
+        sample_chunk_id = sample["source"].rsplit("/", 1)[-1].strip()
+        source = chunks[sample_chunk_id]
+        records.append({
+            "record_type": "violation_label_sample",
+            "sample_id": sample["id"],
+            "source": {
+                "description": sample["source"],
+                "chunk_id": sample_chunk_id,
+                "source_page": source.get("source_page"),
+                "source_span": source.get("source_span"),
+                "source_path": source.get("source_path"),
+            },
+            "advertisement_copy": sample["ad"],
+            "violation_expression": sample["expression"],
+            "violation_type_code": sample["code"] or None,
+            "violation_type_name": sample["name"],
+            "evidence_quote": sample["quote"],
+            "hold_review": sample["hold"] == "예",
+            "hold_reason": None if sample["reason"] == "—" else sample["reason"],
+            "labeler": None,
+        })
+    records.append({
+        "record_type": "golden_set_policy",
+        "is_part_of_golden_set": False,
+        "rules": [
+            "원문을 보고 개체·관계를 독립 라벨링한다.",
+            "추출 결과를 본 뒤 정답을 맞춰 적지 않는다.",
+            "라벨 기준과 대상 표본을 먼저 확정한다.",
+            "골든셋 확정 후 정밀도·재현율 및 다건 평가를 수행한다.",
+        ],
+    })
+    return records
 
 
 def render(cases: list[dict[str, Any]], chunks: dict[str, dict[str, Any]], source_path: Path) -> str:
@@ -231,11 +334,19 @@ def main() -> None:
     args = parse_args()
     root = args.root.resolve()
     output = (args.output or root / "docs" / "검색_평가셋_5건.md").resolve()
+    jsonl_output = (args.jsonl_output or root / "data" / "data_evaluation" / "검색_평가셋_5건.jsonl").resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
     source = root / "data" / "data_chunking_v3" / "text_chunks.jsonl"
     chunks = load_chunks(root)
     output.write_text(render(CASES, chunks, source), encoding="utf-8")
+    jsonl_output.parent.mkdir(parents=True, exist_ok=True)
+    jsonl_records = build_jsonl_records(chunks, source)
+    with jsonl_output.open("w", encoding="utf-8", newline="\n") as stream:
+        for record in jsonl_records:
+            # ensure_ascii=False로 한국어 문서명·인용문을 원문 그대로 보존한다.
+            stream.write(json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n")
     print(f"생성 완료: {output}")
+    print(f"JSONL 생성 완료: {jsonl_output}")
     print(f"평가 케이스: {len(CASES)}건 / 인덱싱 청크: {len(chunks)}건")
     if args.results:
         result_path = args.results.resolve()
