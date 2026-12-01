@@ -5,7 +5,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from src.supervisor.fixed_review import Prediction, judge_with_http
+from src.supervisor.fixed_review import FAILURES, Prediction, judge_with_http
 from src.supervisor.main import create_app
 from src.supervisor.review_jobs import ReviewJobStore
 from src.supervisor.review_worker import run_one
@@ -96,6 +96,8 @@ def test_fixed_review_failures_reach_backend_as_distinct_codes(mkt, agent, agent
     execution = run_of(mkt, run_id)
     assert execution["runStatus"] == "FAILED"
     assert execution["error"]["code"] == error_code
+    # 화면 문구와 재시도 여부는 설계서 7장 실패 코드 표 그대로
+    assert (execution["error"]["message"], execution["error"]["retryable"]) == FAILURES[error_code]
     assert detail(mkt, review_id)["report"] is None
 
 

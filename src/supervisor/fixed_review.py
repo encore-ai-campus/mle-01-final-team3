@@ -80,6 +80,20 @@ class ModelUnavailable(Exception):
 Judge = Callable[[ReviewJob, FixedSearchResult], Prediction]
 MODEL_KINDS = {"LEGAL_PROVISION": "LAW", "REFERENCE_CASE": "CASE", "PRODUCT_FACT": "FACT", "ALLOWED_PHRASE": "FACT"}
 
+# 설계서 7장 실패 코드 표. message는 화면에 그대로 보이므로 표의 문구만 쓴다. 자세한 원인은 로그에 남긴다.
+FAILURES: dict[str, tuple[str, bool]] = {
+    "SEARCH_FAILED": ("근거 자료를 검색하지 못했습니다. 잠시 후 다시 검토해 주세요.", True),
+    "MODEL_FAILED": ("AI 판정 중 오류가 발생했습니다. 잠시 후 다시 검토해 주세요.", True),
+    "INVALID_MODEL_OUTPUT": ("AI 검토 결과를 정리하지 못했습니다. 다시 검토해 주세요.", True),
+    "INVALID_INPUT": ("첨부 파일을 읽을 수 없습니다. 심의를 취소하고 파일을 확인해 새로 요청해 주세요.", False),
+    "NO_EVIDENCE": ("판정에 필요한 법령 근거를 찾지 못했습니다. 심의를 취소하고 문구를 확인해 새로 요청해 주세요.", False),
+}
+
+
+def failure(code: str) -> dict:
+    message, retryable = FAILURES[code]
+    return {"code": code, "message": message, "retryable": retryable}
+
 
 def judge_with_http(
     client: httpx.Client,
@@ -171,32 +185,32 @@ def _report(job: ReviewJob, prediction: Prediction, evidence: list[FixedEvidence
 def evaluate(job: ReviewJob, path: Path, judge: Judge) -> dict:
     identity = {"schemaVersion": job.schema_version, "reviewId": job.review_id}
 
-    def fail(code: str, message: str, retryable: bool) -> dict:
-        return {**identity, "runStatus": "FAILED", "error": {"code": code, "message": message, "retryable": retryable}}
+    def fail(code: str) -> dict:
+        return {**identity, "runStatus": "FAILED", "error": failure(code)}
 
-    if job.attachments:
-        return fail("INVALID_INPUT", "고정 근거 심의는 첨부파일이 없는 광고 문구를 받습니다.", False)
+    if job.attachments:  # 고정 근거 심의는 첨부 없는 광고 문구만 받는다
+        return fail("INVALID_INPUT")
     try:
         search = FixedSearchResult.model_validate_json(path.read_bytes())
-    except (OSError, ValidationError):
-        return fail("SEARCH_FAILED", "고정 근거 결과를 불러오지 못했습니다.", True)
+    except (OSError, ValidationError):  # 고정 근거 파일을 읽지 못함
+        return fail("SEARCH_FAILED")
     legal_status = search.target_statuses.get("LEGAL_PROVISION")
     if (job.title, job.product_category, job.text) != (search.request.title, search.request.product_category, search.request.text):
-        return fail("NO_EVIDENCE", "광고 문구에 대응하는 고정 근거가 없습니다.", False)
+        return fail("NO_EVIDENCE")  # 이 광고 문구에 맞는 고정 근거가 없음
     if search.status == "FAILED" or legal_status == "FAILED":
-        return fail("SEARCH_FAILED", "법령 검색에 실패했습니다.", True)
+        return fail("SEARCH_FAILED")
     evidence = [item for item in search.results if search.target_statuses.get(item.evidence_type) == "FOUND"]
     if search.status == "NO_MATCH" or legal_status != "FOUND" or not any(
         item.evidence_type == "LEGAL_PROVISION" and item.citation for item in evidence
     ):
-        return fail("NO_EVIDENCE", "판정에 필요한 법령 근거를 찾지 못했습니다.", False)
-    if len({item.result_id for item in evidence}) != len(evidence):
-        return fail("SEARCH_FAILED", "고정 근거 결과에 중복 ID가 있습니다.", True)
+        return fail("NO_EVIDENCE")
+    if len({item.result_id for item in evidence}) != len(evidence):  # 고정 근거에 중복 ID
+        return fail("SEARCH_FAILED")
 
     try:
         report = _report(job, judge(job, search.model_copy(update={"results": evidence})), evidence)
     except (httpx.HTTPError, httpx.InvalidURL, ModelUnavailable):
-        return fail("MODEL_FAILED", "판정 모델을 호출하지 못했습니다.", True)
-    except InvalidModelOutput:
-        return fail("INVALID_MODEL_OUTPUT", "판정 결과와 인용 근거를 확인할 수 없습니다.", True)
+        return fail("MODEL_FAILED")
+    except InvalidModelOutput:  # 판정 결과를 읽을 수 없거나 인용 근거와 맞지 않음
+        return fail("INVALID_MODEL_OUTPUT")
     return {**identity, "runStatus": "SUCCEEDED", "report": report}

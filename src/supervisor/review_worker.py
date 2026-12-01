@@ -9,7 +9,7 @@ from urllib.parse import quote
 import httpx
 from dotenv import load_dotenv
 
-from .fixed_review import Judge, ModelUnavailable, evaluate, judge_with_http
+from .fixed_review import Judge, ModelUnavailable, evaluate, failure, judge_with_http
 from .review_jobs import ReviewJobStore, job_db_path
 
 
@@ -34,14 +34,12 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path, judge: Judge,
     except httpx.HTTPStatusError as exc:
         if exc.response.status_code != 422 or completion["runStatus"] != "SUCCEEDED":
             raise
-        failure = {
+        # 백엔드 보고서 검증(422)을 통과하지 못한 결과
+        rejected = {
             "schemaVersion": completion["schemaVersion"], "reviewId": completion["reviewId"], "runStatus": "FAILED",
-            "error": {
-                "code": "INVALID_MODEL_OUTPUT", "message": "판정 결과가 백엔드 보고서 검증을 통과하지 못했습니다.",
-                "retryable": True,
-            },
+            "error": failure("INVALID_MODEL_OUTPUT"),
         }
-        store.replace_rejected_report(run_id, completion, failure)
+        store.replace_rejected_report(run_id, completion, rejected)
         pending = store.pending_completion(run_id)
         if pending is not None:
             notify(run_id, pending)
