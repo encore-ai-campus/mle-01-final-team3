@@ -13,7 +13,10 @@ describe("ReviewEvidencePanel", () => {
       allowedCopy: null,
       alternatives: [],
       violationCode: "3",
-      evidence: [{ label: "식품 법령", source: "제8조 제1항", href: null, lawText: "법령 원문", noticeNo: null, effectiveDate: null }],
+      evidence: [
+        { label: "식품 법령", source: "제8조 제1항", href: null, lawText: "법령 원문", noticeNo: null, effectiveDate: null },
+        { label: "고시", source: "별표 1", href: "https://example.invalid/law", sourcePage: 12, sourceSpan: "3~5행", documentVersion: "2026-11판" },
+      ],
       referenceCases: [{ title: "참고 사례", summary: "시정명령", caseRef: null, caseDate: null, url: null }],
     } satisfies CheckFinding;
 
@@ -21,6 +24,10 @@ describe("ReviewEvidencePanel", () => {
 
     expect(screen.getByText("위반 유형: 3")).toBeInTheDocument();
     expect(screen.getByText("법령 원문")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "고시" })).toHaveAttribute("href", "https://example.invalid/law");
+    expect(screen.getByText("페이지: 12")).toBeInTheDocument();
+    expect(screen.getByText("원문 위치: 3~5행")).toBeInTheDocument();
+    expect(screen.getByText("문서 버전: 2026-11판")).toBeInTheDocument();
     expect(screen.getAllByText("참고 사례").length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByText("고시 번호")).not.toBeInTheDocument();
   });

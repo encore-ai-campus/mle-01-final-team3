@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from app.core.db import SessionLocal
 from app.models import ActivityLog, LegalSubmission, Notification, ReviewRun
-from tests.helpers import API, SUGGESTION, complete, detail, fail, finish, new_review, report, suggest
+from tests.helpers import API, LAW, SUGGESTION, complete, detail, fail, finding, finish, new_review, report, suggest
 
 
 def suitable_review(mkt, agent_http, title="저당 에너지바 광고") -> tuple[str, str]:
@@ -285,3 +285,26 @@ def test_report_pdf(mkt, mkt_b, legal, agent_http):
     r = legal.get(f"{API}/legal-submissions/{sid}/report.pdf")
     assert r.status_code == 200 and "표현 근거를 첨부해 주세요." in pdf_text(r.content)
     assert mkt.get(f"{API}/legal-submissions/{sid}/report.pdf").status_code == 403
+
+
+def test_report_preserves_source_location_and_document_version(mkt, agent_http):
+    rid, run_id = new_review(mkt)
+    source = {
+        **LAW,
+        "documentId": "doc-example",
+        "chunkId": "chunk-example",
+        "evidenceId": "LAW:chunk-example",
+        "sourcePage": 12,
+        "sourceSpan": "3~5행",
+        "documentVersion": "2026-11판",
+    }
+    completion = complete(agent_http, run_id, rid, report=report(findings=[finding(sources=[source])]))
+    assert completion.status_code == 200
+    assert detail(mkt, rid)["report"]["findings"][0]["sources"] == [source]
+
+    response = mkt.get(f"{API}/reviews/{rid}/report.pdf")
+    assert response.status_code == 200
+    text = pdf_text(response.content)
+    assert "페이지: 12" in text
+    assert "원문 위치: 3~5행" in text
+    assert "문서 버전: 2026-11판" in text

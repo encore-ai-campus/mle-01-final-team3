@@ -78,7 +78,7 @@ export function mapReviewDetailToDomain(detail: BackendReviewDetail): ReviewDeta
     ownerId: detail.author?.userId ?? null,
     copy: detail.text,
     attachments: [],
-    findings: detail.report ? detail.report.findings.map(mapFinding) : [],
+    findings: detail.report ? detail.report.findings.map(mapReviewFindingToDomain) : [],
     evidencePath: [],
     canDecide: detail.allowedActions.length > 0,
     readOnlyReason: detail.allowedActions.length > 0 ? null : "현재 상태에서 처리할 수 있는 작업이 없습니다.",
@@ -166,11 +166,11 @@ function mapReport(report: BackendReviewReport): ReviewReport {
     decision: report.decision,
     reviewedText: report.reviewedText,
     improvementNote: report.improvementNote,
-    findings: report.findings.map(mapFinding),
+    findings: report.findings.map(mapReviewFindingToDomain),
   };
 }
 
-function mapFinding(finding: BackendReviewReport["findings"][number]): CheckFinding {
+export function mapReviewFindingToDomain(finding: BackendReviewReport["findings"][number]): CheckFinding {
   return {
     id: finding.sentenceId,
     severity: finding.decision === "UNSUITABLE" ? "violation-suspected" : "safe",
@@ -180,7 +180,12 @@ function mapFinding(finding: BackendReviewReport["findings"][number]): CheckFind
     alternatives: finding.alternativeText ? [finding.alternativeText] : [],
     violationCode: finding.violationCode,
     alternativeText: finding.alternativeText,
-    evidence: finding.sources.map((source) => ({ label: source.title, source: source.reference, href: source.url, lawText: source.lawText, noticeNo: source.noticeNo, effectiveDate: source.effectiveDate })),
+    evidence: finding.sources.map(({ title, reference, url, ...metadata }) => ({
+      label: title,
+      source: reference,
+      href: url,
+      ...metadata,
+    })),
     referenceCases: finding.referenceCases,
   };
 }

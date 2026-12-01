@@ -74,8 +74,34 @@ POST /reviews · ra-runs · recheck · retry
 |---|---|---|
 | 처음 받음, 또는 같은 runId를 이미 진행 중 | **202** | 접수. QUEUED → RUNNING |
 | 이미 성공·실패했고 완료 통지도 보냄 | **200** + 현재 상태. 다시 실행하지 않음 | 접수로 보고 다시 보내지 않음. 200 본문은 쓰지 않음 (결과는 완료 통지로만 받는다) |
-| 실행은 끝났는데 완료 통지를 못 보냄 | **200**, 저장해 둔 같은 결과를 완료 통지로 다시 보냄 | 위와 같음. 완료 통지가 오면 정상 저장 |
+| 실행은 끝났는데 완료 통지를 못 보냄 | **200** + 현재 상태. 워커를 같은 `runId`로 다시 실행하면 저장한 결과를 전송 | 위와 같음. 완료 통지가 오면 정상 저장 |
 | 그 밖의 응답, 연결 오류, 10초 안에 응답 없음 | - | 같은 runId로 다시 보냄 (모두 3번). 3번 다 실패하면 FAILED / `AGENT_UNAVAILABLE` |
+
+### Agent 접수 서비스 실행
+
+Supervisor 실행 코드는 `src/supervisor/`에 둔다. 평가 산출물은 생성되면 `src/supervisor/Agent/`에 저장한다.
+
+프로젝트 루트에서 아래 명령을 실행한다. 백엔드와 Agent는 같은 `AGENT_TOKEN`을 쓴다. `AGENT_TOKEN_EXTRA`가 있으면 토큰 교체 중 두 값을 모두 받는다.
+
+```bash
+uv run --no-project --with fastapi --with uvicorn --with python-dotenv uvicorn src.supervisor.main:create_app_from_env --factory --host 127.0.0.1 --port 9000 --env-file src/backend/.env
+```
+
+접수 서비스는 `runId`를 키로 SQLite에 처음 받은 요청을 저장한다. 기본 경로는 `var/agent/db.sqlite3`이며 `AGENT_JOB_DB_PATH`로 바꿀 수 있다. 접수 서버와 실행 워커는 같은 SQLite 파일을 사용한다. 다른 검토 건이나 단계에서 이미 접수한 `runId`를 재사용하면 409로 응답한다.
+
+실행 워커가 작업을 가져올 때 SQLite에서 `QUEUED`를 `RUNNING`으로 바꾸므로 동시에 호출해도 한 워커만 같은 작업을 받는다. 판정 결과가 나온 뒤에는 최종 상태와 완료 통지 본문을 같은 트랜잭션에 저장하고, 백엔드가 HTTP 200을 반환하면 저장한 통지 본문을 비운다. 판정 도중 실행이 끊기면 백엔드 타임아웃 후 새 `runId`로 다시 검토한다.
+
+### 천연벌꿀 사례 한 건 연결
+
+고정 결과 파일은 Neo4j에 적재한 천연벌꿀 처분 기록과 저장소에 있는 제8조제1항제3호 원문을 연결한다. 법령 적용 기준일은 위반 기록의 날짜인 `2026-04-14`다. 처분 레코드에는 처분일 `2026-11-16`, 공개일 `2026-12-14`가 표시되어 있다. 이 사례는 사후 확보한 광고 발췌를 내부 연동 검증에 사용한다. 워커는 단일 JSON의 `results`를 읽어 판정 모델 입력으로 변환하고, 인용한 후보의 `resultId`를 보고서 `evidenceId`에 기록한다. 사례집의 치매예방·건망증 표현은 그래프의 근거와 위반 코드 연결이 검수되면 별도로 평가한다. [천연벌꿀 고정 근거](../data/agent_contract/natural_honey_fixed_evidence.json)
+
+백엔드에서 제품명 `천연벌꿀 인터넷 광고`, 제품 분류 `GENERAL_FOOD`, 문구 `면역력 강화, 피로회복`으로 첨부 없이 최초 심의를 접수한다. Agent 접수 서버와 워커를 같은 `AGENT_JOB_DB_PATH`로 실행한다. 워커는 `AGENT_MODEL_BASE_URL`에 판정 모델의 OpenAI 호환 `/v1` 주소, `AGENT_MODEL_NAME`에 모델 이름을 사용한다. 모델에 인증이 필요하면 `AGENT_MODEL_API_KEY`를 설정한다. 백엔드 완료 통지의 기본 주소는 `http://127.0.0.1:8000`이며 `AGENT_BACKEND_BASE_URL`로 지정할 수 있다.
+
+```bash
+uv run --no-project --with pydantic --with httpx --with python-dotenv python -m src.supervisor.review_worker <runId>
+```
+
+완료 통지 전송이 실패하면 동일한 명령으로 저장된 결과를 재전송한다. 저장한 결과가 있으면 판정 모델을 다시 호출하지 않는다. 이 워커에서 보고서가 HTTP 422로 거부되면 `INVALID_MODEL_OUTPUT` 실패 통지를 저장하고 보낸다. 실패 통지의 `message`는 아래 '실패 코드' 표 문구 그대로이고, 자세한 원인(파일 이름, 검색 상태, 모델 오류, 422 `fieldErrors`)은 워커 로그에 `심의 실패 runId=… code=… 원인=…` 형식으로만 남긴다. 표 문구와 코드가 같은지는 `tests/test_agent_failure_messages.py`가 확인한다.
 
 ### 필드
 
@@ -214,7 +240,7 @@ Agent가 보내는 코드와 `message`는 아래 '실패 코드' 표에 정해�
 
 #### 실패 코드
 
-설계서 7장. 백엔드가 붙이는 코드는 `RUN_TIMEOUT`·`AGENT_UNAVAILABLE` 두 개이고, Agent는 아래 6개 코드 중 하나로 실패를 통지한다.
+설계서 7장. 백엔드가 붙이는 코드는 `RUN_TIMEOUT`·`AGENT_UNAVAILABLE` 두 개이고, Agent는 아래 7개 코드 중 하나로 실패를 통지한다.
 
 | error.code | 보내는 쪽 | 언제 | message | retryable |
 |---|---|---|---|---|
@@ -226,6 +252,7 @@ Agent가 보내는 코드와 `message`는 아래 '실패 코드' 표에 정해�
 | `INVALID_MODEL_OUTPUT` | Agent | Agent 안에서 다시 시도해도 모델 결과가 보고서 규칙에 맞지 않음 (필수 항목 누락, 부적합인데 출처 없음, 목록에 없는 위반 유형 코드 등) | AI 검토 결과를 정리하지 못했습니다. 다시 검토해 주세요. | `true` |
 | `INTERNAL_ERROR` | Agent | 위에 해당하지 않는 Agent 내부 오류 | 검토 중 오류가 발생했습니다. 다시 검토해 주세요. | `true` |
 | `INVALID_INPUT` | Agent | 첨부 파일 자체의 문제: 손상, 지원하지 않는 형식, 내용을 읽을 수 없음 | 첨부 파일을 읽을 수 없습니다. 심의를 취소하고 파일을 확인해 새로 요청해 주세요. | `false` |
+| `NO_EVIDENCE` | Agent | 검색은 끝났지만 판정에 필요한 법령 근거가 없음: 보완 검색 뒤에도 법령 검색이 `EMPTY`·`NO_MATCH`, 고정 근거가 이 광고 문구와 맞지 않음 | 판정에 필요한 법령 근거를 찾지 못했습니다. 심의를 취소하고 문구를 확인해 새로 요청해 주세요. | `false` (다시 검토해도 같은 결과) |
 
 - `code`는 영문 대문자와 `_`, 50자 이내. 목록에 없는 코드가 필요하면 먼저 공유한 뒤 설계서와 이 표에 추가한다. 백엔드는 코드를 검사하지 않으므로 모르는 코드도 저장·표시된다.
 - `message`는 500자 이내 (넘으면 잘림). 자세한 원인은 Agent 로그에 `runId`와 함께 남긴다.
@@ -283,6 +310,8 @@ Agent가 보내는 코드와 `message`는 아래 '실패 코드' 표에 정해�
 
 - 빈 값 = 누락, null, 빈 문자열, 공백만 있는 문자열 → REQUIRED.
 - null을 허용하는 필드(improvementNote, alternativeText, sources[].url·lawText·noticeNo·effectiveDate, referenceCases[].caseRef·caseDate·url)에 빈 문자열을 보내면 INVALID다. 값이 없으면 null로 보낸다.
+- `sources[]`의 `documentId`, `chunkId`, `evidenceId`, `sourcePage`, `sourceSpan`, `documentVersion`은 원문 추적용 선택 필드다. 누락 또는 `null`을 허용한다. `sourcePage`는 1 이상의 정수이고, 나머지는 공백만으로 구성되지 않은 문자열이다.
+- Agent는 판정에서 선택한 근거를 실제 검색 결과와 대조한 뒤 후보의 `id`를 `evidenceId`, `source.sourceChunkId`를 `chunkId`로 보낸다. `documentId`, `sourcePage`, `sourceSpan`은 후보의 `source`에서 가져온다. `documentVersion`은 해당 `documentId`의 문서 버전을 사용한다. [문서 레지스트리](../data/document_registry.csv)
 - 422를 받은 실행은 상태가 그대로라서 고쳐서 다시 보내면 저장된다.
 
 ## 7. 오류 처리 규칙
