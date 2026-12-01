@@ -1,0 +1,289 @@
+"""In-process contract adapter with synchronized, reusable model/index caches.
+
+Call initialize_search() once at startup to prewarm, then search_evidence()
+for each sentence. No HTTP transport or model loading occurs at import time.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+import csv
+from dataclasses import dataclass
+from datetime import datetime
+import json
+import logging
+from pathlib import Path
+import re
+import threading
+
+from pydantic import ValidationError
+
+from src.data_chunking import chunk_store as CS
+from src.retrieval.bm25_retriever import ROOT, TOKENIZER_VERSION
+from src.retrieval.dense_index import INDEX_ROOT, DenseRetriever
+from src.retrieval.document_status import parse_date
+from src.retrieval.evidence_contract import (
+    TARGETS, Evidence, Failure, SearchError, SearchRequest, SearchResult, TargetFailure, TargetStatus,
+)
+from src.retrieval.fusion import FusedRetriever
+
+logger = logging.getLogger(__name__)
+_SCOPES = {"LEGAL_PROVISION": "law", "REFERENCE_CASE": "reference"}
+_FUSED_PREFIX = f"bm25-{TOKENIZER_VERSION}+"
+
+
+class SearchFailure(Exception):
+    def __init__(self, code: str, message: str, retryable=False):
+        super().__init__(message)
+        self.error = SearchError(code=code, message=message, retryable=retryable)
+
+
+@dataclass(frozen=True)
+class _Bundle:
+    version: str
+    dense: DenseRetriever
+    retriever: DenseRetriever | FusedRetriever
+    chunks: dict[str, dict]
+    registry: dict[str, dict]
+    encoder_lock: threading.RLock
+
+
+class EvidenceSearchService:
+    """One runtime per corpus/configuration. Successful loads persist until exit.
+
+    A lock prevents duplicate first loads; encoders are shared across versions
+    with identical model settings. Calls using the same encoder are serialized.
+    Index publication does not change a previously resolved default version.
+    """
+
+    def __init__(self, *, index_root: Path = INDEX_ROOT, chunk_path: Path = CS.TEXT_PATH,
+                 source_root: Path = ROOT, retriever: str = "fused"):
+        if retriever not in ("dense", "fused"):
+            raise ValueError("retriever must be dense or fused")
+        self.index_root = Path(index_root).resolve()
+        self.chunk_path = Path(chunk_path).resolve()
+        self.source_root = Path(source_root).resolve()
+        self.retriever_name = retriever
+        self._lock = threading.RLock()
+        self._bundles: dict[str, _Bundle] = {}
+        self._encoders: dict[str, tuple[object, threading.RLock]] = {}
+        self._default_version: str | None = None
+
+    def initialize(self, index_version: str | None = None) -> "EvidenceSearchService":
+        """Prewarm and pin the default; repeated initialization reuses caches."""
+        with self._lock:
+            bundle = self._bundle(index_version)
+            self._default_version = bundle.dense.meta["index_version"]
+        return self
+
+    def _resolve_version(self, version):
+        if version is None:
+            if self._default_version is not None:
+                return self._default_version
+            candidates = []
+            for manifest in self.index_root.glob("*/manifest.json"):
+                if "-smoke-" in manifest.parent.name:
+                    continue
+                try:
+                    meta = json.loads(manifest.read_text(encoding="utf-8"))
+                    finished = datetime.fromisoformat(meta["build"]["finished_at"])
+                    if finished.utcoffset() is None:
+                        continue  # Build timestamps must identify an absolute instant.
+                    candidates.append((finished, manifest.parent.name))
+                except (ValueError, OSError, KeyError, TypeError):
+                    continue
+            if not candidates:
+                raise SearchFailure("INDEX_NOT_FOUND", "No complete full index; initialize with an explicit smoke version for PoC")
+            version = max(candidates)[1]
+        if version.startswith(_FUSED_PREFIX):
+            if self.retriever_name != "fused":
+                raise SearchFailure("INDEX_INVALID", "Fused index version requires the fused server configuration")
+            version = version[len(_FUSED_PREFIX):]
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", version) or ".." in version:
+            raise SearchFailure("INDEX_INVALID", "Invalid index version")
+        return version
+
+    def _bundle(self, requested_version) -> _Bundle:
+        with self._lock:
+            version = self._resolve_version(requested_version)
+            if version in self._bundles:
+                return self._bundles[version]
+            directory = self.index_root / version
+            if not directory.resolve().is_relative_to(self.index_root):
+                raise SearchFailure("INDEX_INVALID", "Index path escapes the configured root")
+            if not (directory / "manifest.json").is_file():
+                raise SearchFailure("INDEX_NOT_FOUND", f"Index version is not available: {version}")
+            try:
+                manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+                model_key = json.dumps(manifest["model"], sort_keys=True)
+                encoder, encoder_lock = self._encoders.get(model_key, (None, threading.RLock()))
+                dense = DenseRetriever.load(directory, embedder=encoder, chunk_path=self.chunk_path)
+                with (directory / "document_registry.csv").open(encoding="utf-8-sig", newline="") as fh:
+                    registry = {row["document_id"]: row for row in csv.DictReader(fh)}
+                retriever = FusedRetriever.from_dense(dense) if self.retriever_name == "fused" else dense
+                actual_version = _FUSED_PREFIX + version if self.retriever_name == "fused" else version
+                bundle = _Bundle(actual_version, dense, retriever,
+                                 {c["chunk_id"]: c for c in dense.chunks}, registry, encoder_lock)
+            except Exception as exc:
+                logger.exception("evidence index initialization failed", extra={"index_version": version})
+                raise SearchFailure("INDEX_INVALID", f"Cannot initialize index {version}: {exc}") from exc
+            # Publish only a complete bundle. Failures are never cached.
+            self._encoders[model_key] = (dense.embedder, encoder_lock)
+            self._bundles[version] = bundle
+            if requested_version is None:
+                self._default_version = version
+            logger.info("evidence index ready", extra={"index_version": actual_version,
+                        "retriever": self.retriever_name, "corpus": dense.meta.get("corpus"),
+                        "metadata": dense.meta.get("metadata")})
+            return bundle
+
+    @staticmethod
+    def _validate_filters(request):
+        if set(request.filters) - {"chunkTypes"}:
+            raise SearchFailure("UNSUPPORTED_FILTER", "Only filters.chunkTypes is supported")
+        types = request.filters.get("chunkTypes", [])
+        if (not isinstance(types, list)
+                or any(not isinstance(t, str) or t not in CS.RETRIEVAL_CHUNK_TYPES for t in types)):
+            raise SearchFailure("INVALID_REQUEST", "filters.chunkTypes must be a list of supported chunk type strings")
+
+    def _evidence(self, hit, target, bundle):
+        try:
+            chunk = bundle.chunks[hit.chunk_id]
+            text = chunk["text"]
+            path = chunk["source_path"]
+            if (not isinstance(text, str) or not text.strip() or hit.text != text
+                    or not isinstance(path, str) or not path.strip()):
+                raise ValueError("Empty or mismatched original quote/source")
+            if hit.source_path != path or hit.source_page != chunk.get("source_page") or hit.source_span != chunk.get("source_span"):
+                raise ValueError("Search hit location differs from its original chunk")
+            if not (self.source_root / path).is_file():
+                raise ValueError("Stored source document is unavailable")
+            registry = bundle.registry.get(chunk["document_id"], {})
+            span = chunk.get("source_span") or None
+            citation = span if target == "LEGAL_PROVISION" and span and re.search(r"제\s*\d+(?:의\d+)?조|별표|별지|부칙", span) else None
+            return Evidence(
+                evidenceType=target, documentId=chunk["document_id"], chunkId=hit.chunk_id,
+                documentTitle=registry.get("title") or hit.document_title,
+                documentVersion=registry.get("version") or None, citation=citation,
+                quote=text, quoteStartOffset=0, quoteEndOffset=len(text),
+                source={"url": None, "path": path, "page": chunk.get("source_page"), "span": span},
+                effectiveFrom=hit.effective_from, effectiveTo=hit.effective_to,
+                temporalStatus=hit.temporal_status, applicability="UNVERIFIED", conditions=[],
+                score={"retrieval": float(hit.score), "rerank": None})
+        except (ValueError, OSError, KeyError, TypeError) as exc:
+            raise SearchFailure("SOURCE_VERIFICATION_FAILED", f"Cannot verify chunk {hit.chunk_id}: {exc}") from exc
+
+    def search_evidence(self, request: SearchRequest | dict) -> SearchResult:
+        """Validate, search each target, and return a typed contract response."""
+        raw = request.model_dump() if isinstance(request, SearchRequest) else request
+        try:
+            parsed = SearchRequest.model_validate(raw)
+            self._validate_filters(parsed)
+        except ValidationError as exc:
+            return _failed(raw, SearchError(code="INVALID_REQUEST", message=str(exc), retryable=False))
+        except SearchFailure as exc:
+            return _failed(raw, exc.error)
+        logger.info("evidence search request", extra={"run_id": parsed.runId, "request_id": parsed.requestId,
+                    "stage": parsed.stage, "search_request": parsed.model_dump(mode="json")})
+        bundle = None
+        if any(target in _SCOPES for target in parsed.searchTargets):
+            try:
+                bundle = self._bundle(parsed.indexVersion)
+            except SearchFailure as exc:
+                return _failed(raw, exc.error)
+        statuses, results, failures = {}, [], []
+        query = parsed.claim.text + ("\n" + parsed.claim.context if parsed.claim.context else "")
+        for target in parsed.searchTargets:
+            try:
+                if target not in _SCOPES:
+                    raise SearchFailure("UNSUPPORTED_TARGET", f"This provider does not support {target}")
+                with bundle.encoder_lock:
+                    hits = bundle.retriever.search(query, k=parsed.topK[target], scope=_SCOPES[target],
+                        as_of_date=parsed.asOfDate, date_policy=parsed.datePolicy, filters=parsed.filters)
+                mapped = [self._evidence(hit, target, bundle) for hit in hits]
+                statuses[target] = TargetStatus(status="FOUND" if mapped else "NO_MATCH", count=len(mapped), failure=None)
+                results.extend(mapped)
+                continue
+            except SearchFailure as exc:
+                error = exc.error
+            except TimeoutError as exc:
+                error = SearchError(code="TIMEOUT", message=str(exc) or "Search timed out", retryable=True)
+            except Exception as exc:
+                logger.exception("evidence target search failed", extra={"target": target, "request_id": parsed.requestId})
+                error = SearchError(code="SEARCH_ERROR", message=str(exc) or type(exc).__name__, retryable=True)
+            statuses[target] = TargetStatus(status="FAILED", count=0, failure=error)
+            failures.append(TargetFailure(target=target, **error.model_dump()))
+        if len(failures) == len(statuses):
+            status = "FAILED"
+        elif failures:
+            status = "PARTIAL"
+        else:
+            status = "FOUND" if results else "NO_MATCH"
+        response = SearchResult(requestId=parsed.requestId, sentenceId=parsed.claim.sentenceId,
+            asOfDate=parsed.asOfDate, datePolicy=parsed.datePolicy, indexVersion=bundle.version if bundle else None,
+            status=status, targetStatuses=statuses, results=results,
+            failure=Failure(code="TARGET_FAILURE", failures=failures) if failures else None)
+        logger.info("evidence search completed", extra={"run_id": parsed.runId, "request_id": parsed.requestId,
+                    "status": status, "index_version": response.indexVersion,
+                    "target_statuses": {key: value.model_dump() for key, value in statuses.items()}})
+        return response
+
+
+def _failed(raw, error: SearchError) -> SearchResult:
+    raw = raw if isinstance(raw, Mapping) else {}
+    claim = raw.get("claim") if isinstance(raw.get("claim"), Mapping) else {}
+    targets = raw.get("searchTargets")
+    targets = [t for t in targets if isinstance(t, str)] if isinstance(targets, list) else []
+    statuses = {target: TargetStatus(status="FAILED", count=0, failure=error) for target in targets}
+    def text(value):
+        return value if isinstance(value, str) else None
+
+    try:
+        as_of_date = parse_date(raw.get("asOfDate")).isoformat()
+    except (ValueError, TypeError):
+        as_of_date = None
+    logger.warning("evidence search failed", extra={"request_id": text(raw.get("requestId")),
+                   "run_id": text(raw.get("runId")), "error_code": error.code,
+                   "requested_index_version": text(raw.get("indexVersion"))})
+    return SearchResult(requestId=text(raw.get("requestId")), sentenceId=text(claim.get("sentenceId")),
+        asOfDate=as_of_date, datePolicy=raw.get("datePolicy") if raw.get("datePolicy") in ("IN_FORCE", "FUTURE_PRECHECK") else None,
+        status="FAILED", indexVersion=None, targetStatuses=statuses, results=[],
+        failure=Failure(code=error.code, failures=[TargetFailure(target=None, **error.model_dump())]))
+
+
+_runtime_lock = threading.RLock()
+_services: dict[tuple, EvidenceSearchService] = {}
+_active_service: EvidenceSearchService | None = None
+
+
+def _service(index_root=INDEX_ROOT, chunk_path=CS.TEXT_PATH, source_root=ROOT, retriever="fused"):
+    key = (Path(index_root).resolve(), Path(chunk_path).resolve(), Path(source_root).resolve(), retriever)
+    if key not in _services:
+        _services[key] = EvidenceSearchService(index_root=key[0], chunk_path=key[1], source_root=key[2], retriever=key[3])
+    return _services[key]
+
+
+def initialize_search(index_version: str | None = None, *, index_root: Path = INDEX_ROOT,
+                      chunk_path: Path = CS.TEXT_PATH, source_root: Path = ROOT,
+                      retriever: str = "fused") -> EvidenceSearchService:
+    """Prewarm once at startup and select the process-local default service.
+
+    Configuration/index errors raise SearchFailure at startup. Request-time
+    errors instead become FAILED SearchResult values. Calls with the same
+    configuration reuse existing bundles and encoders, including on rewarm.
+    """
+    global _active_service
+    with _runtime_lock:
+        service = _service(index_root, chunk_path, source_root, retriever)
+        service.initialize(index_version)
+        _active_service = service
+        return service
+
+
+def search_evidence(request: SearchRequest | dict) -> SearchResult:
+    """Search one sentence using the prewarmed service or lazy fused default."""
+    global _active_service
+    with _runtime_lock:
+        if _active_service is None:
+            _active_service = _service()
+        service = _active_service
+    return service.search_evidence(request)

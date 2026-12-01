@@ -1,0 +1,109 @@
+{
+  "scope": "Q01 answer chunks plus one reference from the current corpus; final Python adapter functional smoke",
+  "index_load_count": 1,
+  "preload_seconds": 16.32365530007519,
+  "first_request_seconds": 0.1876056999899447,
+  "second_request_seconds": 0.13846060005016625,
+  "deterministic_results": true,
+  "request": {
+    "schemaVersion": "1.0",
+    "requestId": "adapter-poc-q01-1",
+    "runId": "adapter-poc-q01",
+    "stage": "AI_SCREENING",
+    "claim": {
+      "sentenceId": "s1",
+      "text": "일반식품을 건강기능식품으로 인식하게 하는 광고는 어떤 조항 위반인가요?",
+      "context": "",
+      "startOffset": 0,
+      "endOffset": 39
+    },
+    "product": {
+      "title": "PoC 일반식품",
+      "productCategory": "GENERAL_FOOD",
+      "mainIngredients": [],
+      "identifiers": null
+    },
+    "searchTargets": [
+      "LEGAL_PROVISION"
+    ],
+    "filters": {},
+    "asOfDate": "2026-12-01",
+    "datePolicy": "IN_FORCE",
+    "topK": {
+      "LEGAL_PROVISION": 5
+    }
+  },
+  "response": {
+    "schemaVersion": "1.0",
+    "requestId": "adapter-poc-q01-1",
+    "sentenceId": "s1",
+    "status": "FOUND",
+    "asOfDate": "2026-12-01",
+    "datePolicy": "IN_FORCE",
+    "indexVersion": "bm25-kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v1:noparent+dense-kure-v1-8b418a58-3fd9d9c810da-ctx-v1-noparent-meta-73530e633719-cfg-903c9969b549-smoke-3-7d1b08a60487",
+    "targetStatuses": {
+      "LEGAL_PROVISION": {
+        "status": "FOUND",
+        "count": 2,
+        "failure": null
+      }
+    },
+    "results": [
+      {
+        "evidenceId": null,
+        "evidenceType": "LEGAL_PROVISION",
+        "documentId": "7d237411cc7cb62e",
+        "chunkId": "7d237411cc7cb62e:A008:P001:I003",
+        "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률",
+        "documentVersion": null,
+        "citation": "제8조 제1항 제3호",
+        "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고",
+        "quoteStartOffset": 0,
+        "quoteEndOffset": 45,
+        "source": {
+          "url": null,
+          "path": "data/data_parsing/law/식품등의표시광고에관한법률_본문.json",
+          "page": null,
+          "span": "제8조 제1항 제3호"
+        },
+        "effectiveFrom": "2025-09-19",
+        "effectiveTo": null,
+        "temporalStatus": "UNKNOWN",
+        "applicability": "UNVERIFIED",
+        "conditions": [],
+        "score": {
+          "retrieval": 0.03278688524590164,
+          "rerank": null
+        }
+      },
+      {
+        "evidenceId": null,
+        "evidenceType": "LEGAL_PROVISION",
+        "documentId": "7d237411cc7cb62e",
+        "chunkId": "7d237411cc7cb62e:A008:P001",
+        "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률",
+        "documentVersion": null,
+        "citation": "제8조 제1항",
+        "quote": "① 누구든지 식품등의 명칭ㆍ제조방법ㆍ성분 등 대통령령으로 정하는 사항에 관하여 다음 각 호의 어느 하나에 해당하는 표시 또는 광고를 하여서는 아니 된다. <개정 2021.8.17>",
+        "quoteStartOffset": 0,
+        "quoteEndOffset": 100,
+        "source": {
+          "url": null,
+          "path": "data/data_parsing/law/식품등의표시광고에관한법률_본문.json",
+          "page": null,
+          "span": "제8조 제1항"
+        },
+        "effectiveFrom": "2025-09-19",
+        "effectiveTo": null,
+        "temporalStatus": "UNKNOWN",
+        "applicability": "UNVERIFIED",
+        "conditions": [],
+        "score": {
+          "retrieval": 0.03225806451612903,
+          "rerank": null
+        }
+      }
+    ],
+    "failure": null
+  }
+}

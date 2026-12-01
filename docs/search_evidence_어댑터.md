@@ -1,0 +1,118 @@
+# search_evidence Python 어댑터
+
+최종 입출력 기준은 [벡터 검색 설계 §11](벡터_검색_설계_v0.2.md)이다. HTTP 엔드포인트 없이 Supervisor와 같은 Python 프로세스에서 호출한다.
+
+## 시작 시 한 번 초기화
+
+```python
+from src.retrieval.search_evidence import initialize_search, search_evidence
+
+initialize_search("<정확한 색인 버전>")  # 기본 fused; 모델·색인·BM25를 미리 적재
+```
+
+Dense만 사용하려면 `initialize_search("<정확한 색인 버전>", retriever="dense")`를 사용한다. 색인 디렉터리 경로가 아니라 해당 디렉터리의 이름을 전달한다. `index_root`, `chunk_path`, `source_root`는 배포 환경 경로를 지정하는 선택 인자다.
+
+PoC의 30건 색인을 선택하는 예(현재 원문 청크 해시와 일치할 때만 사용 가능):
+
+```python
+from pathlib import Path
+from src.retrieval.search_evidence import initialize_search
+
+index_dir = Path(Path("tmp/retrieval/q01_small_index_path.txt").read_text(encoding="utf-8").strip())
+initialize_search(index_dir.name, index_root=index_dir.parent)
+```
+
+초기화를 생략하면 첫 유효 요청에서 지연 적재한다. 요청에 `indexVersion`이 없으면 완성된 전체 색인 중 최신 버전을 한 번 선택하고 고정한다. 스모크 색인은 자동 선택하지 않는다. 현재 전체 색인은 만들지 않았으므로 PoC에서는 위와 같이 명시적으로 초기화하거나 요청에 실제 스모크 버전을 넣어야 한다.
+
+## 문장별 함수 호출
+
+```python
+request = {
+    "schemaVersion": "1.0",
+    "requestId": "search-001",
+    "runId": "review-001",
+    "stage": "AI_SCREENING",
+    "claim": {
+        "sentenceId": "s1",
+        "text": "일반식품 광고",
+        "context": "",
+        "startOffset": 0,
+        "endOffset": 7,
+    },
+    "product": {
+        "title": "테스트 제품",
+        "productCategory": "GENERAL_FOOD",
+        "mainIngredients": [],
+        "identifiers": None,
+    },
+    "searchTargets": ["LEGAL_PROVISION", "REFERENCE_CASE"],
+    "filters": {},
+    "asOfDate": "2026-12-01",
+    "datePolicy": "IN_FORCE",
+    "topK": {"LEGAL_PROVISION": 5, "REFERENCE_CASE": 3},
+}
+
+result = search_evidence(request)
+print(result.status)
+payload = result.model_dump(mode="json")  # 계약의 camelCase 키를 갖는 dict
+```
+
+`SearchRequest` 객체도 입력으로 받는다. 모델은 `src.retrieval.evidence_contract`에서 import한다. `product.identifiers`는 미확인 시 null, 확인된 값은 이름을 키로 갖는 문자열/null 객체다. 원료·번호·날짜를 추정하지 않는다.
+
+입력의 모든 필드·enum·날짜·topK를 검증한다. `claim` 오프셋은 Unicode 코드 포인트 기준이며 `endOffset-startOffset == len(text)`여야 한다. 전체 광고 원문과의 위치 일치는 호출자가 검증한다. JS의 UTF-16 인덱스는 변환해야 한다. `filters.chunkTypes`만 지원하고 다른 필터는 `UNSUPPORTED_FILTER`로 실패한다. 검색 질의는 원문 text와 비어 있지 않은 context를 줄바꿈으로 연결한다.
+
+## 응답과 실패
+
+- 반환 타입은 `SearchResult`이며 dict가 필요하면 `model_dump(mode="json")`를 사용한다.
+- `targetStatuses`는 요청 대상별 `{status, count, failure}`이다. 전체 status는 FOUND/NO_MATCH/PARTIAL/FAILED로 집계한다. NO_MATCH는 검색 정상 완료이며 적합 판정이 아니다.
+- LEGAL_PROVISION은 law, REFERENCE_CASE는 reference 범위에서 각각 topK까지 검색한다. 결과는 요청 대상 순서와 각 대상 검색 순서를 유지한다.
+- ALLOWED_PHRASE/PRODUCT_FACT는 그래프·구조화 검색 제공자가 없어 대상별 `UNSUPPORTED_TARGET`이다. 지원 대상의 성공 결과와 함께 요청하면 PARTIAL이 될 수 있다. 미지원 대상만 요청하면 모델을 적재하지 않고 FAILED를 반환한다.
+- 한 대상에서 시간 초과·검색 오류·출처 검증 실패가 발생하면 해당 대상의 미완료 결과는 전부 버리고 나머지 대상 결과를 유지한다. TIMEOUT/SEARCH_ERROR만 재시도 가능한 오류로 표시한다.
+- `quote`는 로드한 원본 청크 text 전체이며 오프셋은 `[0, len(text))`다. 청크 ID·원문·출처 위치를 대조하고 저장된 원천 파일 존재를 확인한다. 인용·위치가 다르거나 원천 파일이 없으면 SOURCE_VERIFICATION_FAILED이다.
+- `evidenceId=null`, `score.rerank=null`, `conditions=[]`, `applicability=UNVERIFIED`를 반환한다. 적용 조건을 검증하는 기능이 없으므로 검색 점수나 날짜 상태만으로 CONFIRMED/CANDIDATE를 부여하지 않는다. 공식 URL은 현재 색인에 없어 null이다.
+- 날짜 정책을 실제로 적용한 temporalStatus/effectiveFrom/effectiveTo를 반환한다. UNKNOWN 후보는 현행으로 단정하지 않는다. 법령 조항 표시가 없는 페이지 기반 자료의 citation은 null이다.
+- 실제 색인 선택 전에 실패하면 indexVersion=null이다. 입력 오류에서는 파싱 가능한 ID·날짜·정책만 반환하며, 응답 schemaVersion은 지원하는 `"1.0"`이다. 지정된 버전을 못 찾거나 손상됐으면 INDEX_NOT_FOUND/INDEX_INVALID로 실패하고 최신 버전으로 대체하지 않는다.
+- fused 응답 indexVersion은 `bm25-<TOKENIZER_VERSION>+<dense 버전>`이다. 같은 fused 서버 설정에서 이 값을 다음 요청의 indexVersion으로 그대로 사용할 수 있다. Dense 버전만 지정해도 해당 색인을 서버에 설정된 fused/dense 방식으로 검색한다.
+- 시작 시 `initialize_search()`의 오류는 `SearchFailure` 예외로 호출자에게 알려 서비스를 준비되지 않은 상태로 유지한다. 정상 요청 경로의 오류는 FAILED 응답으로 반환한다. 전체 FAILED를 백엔드 SEARCH_FAILED로 알리는 책임은 호출하는 Agent에 있다. 어댑터 자체는 HTTP 통지를 보내지 않는다.
+
+## 적재와 재사용 범위
+
+`initialize_search()`를 같은 설정으로 다시 호출해도 성공적으로 적재한 색인은 재사용한다. 같은 서비스의 서로 다른 색인도 모델 설정이 같으면 같은 임베더를 공유한다. 동시 첫 호출은 잠금으로 하나만 적재하고, 같은 인코더의 검색 호출도 직렬화한다. 실패한 초기화는 캐시하지 않아 수정 후 재시도할 수 있다.
+
+기본 색인은 새 버전이 파일 시스템에 생겨도 자동 변경하지 않는다. 바꾸려면 `initialize_search("<새 버전>")`로 명시적으로 선택한다. 프로세스마다 별도 캐시이므로 워커를 여러 개 실행하면 워커 수만큼 모델이 적재된다. 명시적으로 사용하는 버전들은 프로세스가 종료될 때까지 메모리에 유지되므로 운영 시 사용하는 버전 수를 제한한다.
+
+서로 다른 독립 런타임이 필요하면 `EvidenceSearchService(...)` 객체를 생성하고 `service.initialize()` / `service.search_evidence()`를 호출할 수 있다. 직접 만든 서비스는 모듈 전역 서비스와 캐시를 공유하지 않는다.
+
+기존 `src/supervisor/fixed_review.py`의 고정 근거 파일 형식은 이 최종 계약과 다르다. 이 어댑터를 추가한 것만으로 기존 고정 근거 판정 흐름이나 백엔드 Source 계약이 바뀌지는 않는다.
+
+## 검증
+
+```powershell
+uv run python -m pytest tests/test_evidence_contract.py -q
+uv run python -m pytest -q
+```
+
+어댑터 테스트는 결정적 가짜 임베더와 실제 임시 색인·메타데이터·원천 파일을 사용한다. 전체 임베딩 색인을 새로 만들지 않는다.
+
+최종 검증: 어댑터 전용 29건 통과. 현재 작업 트리 전체 테스트는 230건 통과, PostgreSQL 환경이 필요한 8건 skip, 실제 모델 slow 테스트 1건 deselect, 15개 subtest 통과였다. 기존 Starlette/AnyIO deprecation 경고 1건이 있다. 독립 리뷰에서 확인한 시간대 없는 색인 생성 시각 처리도 회귀 테스트로 검증했다.
+
+2026-12-01 실제 모델 검증에서는 기존 30건 색인이 현재 원문 해시와 달라 INDEX_INVALID로 차단됐다. 검증을 우회하지 않고 현재 원문의 Q01 정답 2건과 참고 청크 1건으로 `tmp/retrieval/adapter_smoke/` 아래 3건 테스트 색인을 만들었다. 두 번의 초기화와 두 번의 검색에서 색인 적재는 한 번만 수행됐고, Q01 정답 검색과 응답 일치가 확인됐다. 초기화 약 16.32초, 첫 검색 0.188초, 두 번째 검색 0.138초였다. [검증 기록](../data/data_evaluation/retrieval_poc_runs/search_evidence_adapter_Q01_20261201.json).
+
+이 검증 색인을 재사용하려면:
+
+```python
+import json
+from pathlib import Path
+from src.retrieval.search_evidence import initialize_search
+
+record = json.loads(Path(
+    "data/data_evaluation/retrieval_poc_runs/search_evidence_adapter_Q01_20261201.json"
+).read_text(encoding="utf-8"))
+initialize_search(
+    record["response"]["indexVersion"],
+    index_root=Path("tmp/retrieval/adapter_smoke"),
+    retriever="fused",
+)
+```
+
+3건 색인은 계약·재사용 동작 확인용이며 검색 품질 평가용은 아니다. 원문 청크 파일이 또 바뀌면 이 색인 역시 새로 만들어야 한다.
