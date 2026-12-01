@@ -1,12 +1,17 @@
-"""백엔드 작업 요청 모델과 Agent 실행 큐."""
+"""백엔드 작업 요청 모델과 Agent 실행 큐.
 
-import json
+큐는 PostgreSQL에 둔다. 백엔드 DB와 섞지 않도록 Agent 전용 DB·계정(AGENT_DATABASE_URL)을 쓰고,
+테이블(review_jobs)도 Agent가 직접 만든다 (백엔드 Alembic 마이그레이션에 넣지 않는다).
+"""
+
 import os
-import sqlite3
-from contextlib import closing
-from pathlib import Path
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Annotated, Any, Literal, cast
 
+import psycopg2
+from psycopg2.extensions import cursor as Cursor
+from psycopg2.extras import Json
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from pydantic.alias_generators import to_camel
 
@@ -17,9 +22,11 @@ CompletedStatus = Literal["SUCCEEDED", "FAILED"]
 COMPLETED_STATUSES = ("SUCCEEDED", "FAILED")
 
 
-def job_db_path() -> Path:
-    default = Path(__file__).resolve().parents[2] / "var" / "agent" / "db.sqlite3"
-    return Path(os.environ.get("AGENT_JOB_DB_PATH") or default)
+def job_database_url() -> str:
+    url = os.environ.get("AGENT_DATABASE_URL", "")
+    if not url:
+        raise RuntimeError("AGENT_DATABASE_URL이 필요합니다. 백엔드 DB와 다른 Agent 전용 DB를 지정하세요.")
+    return url
 
 
 class AttachmentReference(BaseModel):
@@ -52,92 +59,105 @@ class RunIdConflict(Exception):
 
 
 class ReviewJobStore:
-    def __init__(self, path: Path) -> None:
-        self.path = path
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with closing(self._connect()) as db, db:
-            db.execute("""
+    def __init__(self, url: str) -> None:
+        # 백엔드 .env처럼 SQLAlchemy 형식(postgresql+psycopg2://)으로 적어도 받는다
+        self.dsn = url.replace("postgresql+psycopg2://", "postgresql://", 1)
+        with self._tx() as cur:
+            # 접수 서버와 워커가 동시에 떠도 테이블은 한 번만 만든다
+            cur.execute("SELECT pg_advisory_xact_lock(hashtext('agent.review_jobs'))")
+            cur.execute("""
                 CREATE TABLE IF NOT EXISTS review_jobs (
-                    run_id TEXT NOT NULL PRIMARY KEY,
-                    review_id TEXT NOT NULL,
-                    stage TEXT NOT NULL,
-                    status TEXT NOT NULL CHECK (status IN ('QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED')),
-                    payload TEXT
+                    seq bigint GENERATED ALWAYS AS IDENTITY UNIQUE,
+                    run_id text PRIMARY KEY,
+                    review_id text NOT NULL,
+                    stage text NOT NULL,
+                    status text NOT NULL CHECK (status IN ('QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED')),
+                    payload jsonb
                 )
             """)
 
-    def _connect(self) -> sqlite3.Connection:
-        return sqlite3.connect(self.path)
+    @contextmanager
+    def _tx(self) -> Iterator[Cursor]:
+        """연결 하나로 트랜잭션 하나를 실행한다. 정상 종료면 commit, 오류면 rollback."""
+        conn = psycopg2.connect(self.dsn)
+        try:
+            with conn, conn.cursor() as cur:
+                yield cur
+        finally:
+            conn.close()
 
     def accept(self, job: ReviewJob) -> JobStatus:
         """처음 받은 본문을 한 번 저장하고 현재 상태를 반환한다."""
-        with closing(self._connect()) as db, db:
-            db.execute(
+        with self._tx() as cur:
+            cur.execute(
                 """
                 INSERT INTO review_jobs (run_id, review_id, stage, status, payload)
-                VALUES (?, ?, ?, 'QUEUED', ?) ON CONFLICT(run_id) DO NOTHING
+                VALUES (%s, %s, %s, 'QUEUED', %s) ON CONFLICT (run_id) DO NOTHING
                 """,
-                (job.run_id, job.review_id, job.stage, job.model_dump_json(by_alias=True)),
+                (job.run_id, job.review_id, job.stage, Json(job.model_dump(mode="json", by_alias=True))),
             )
-            review_id, stage, status = db.execute(
-                "SELECT review_id, stage, status FROM review_jobs WHERE run_id = ?", (job.run_id,)
-            ).fetchone()
+            cur.execute("SELECT review_id, stage, status FROM review_jobs WHERE run_id = %s", (job.run_id,))
+            review_id, stage, status = cur.fetchone()
             if (review_id, stage) != (job.review_id, job.stage):
                 raise RunIdConflict
             return cast(JobStatus, status)
 
     def claim_next(self) -> ReviewJob | None:
-        """가장 먼저 접수된 작업을 실행 중으로 전환해 워커 하나에 전달한다."""
-        with closing(self._connect()) as db, db:
-            row = db.execute("""
+        """가장 먼저 접수된 작업을 실행 중으로 전환해 워커 하나에 전달한다. 다른 워커가 잡은 행은 건너뛴다."""
+        with self._tx() as cur:
+            cur.execute("""
                 UPDATE review_jobs SET status = 'RUNNING'
                 WHERE run_id = (
-                    SELECT run_id FROM review_jobs WHERE status = 'QUEUED' ORDER BY rowid LIMIT 1
+                    SELECT run_id FROM review_jobs WHERE status = 'QUEUED'
+                    ORDER BY seq LIMIT 1 FOR UPDATE SKIP LOCKED
                 )
                 RETURNING payload
-            """).fetchone()
-            return ReviewJob.model_validate_json(row[0]) if row is not None else None
+            """)
+            row = cur.fetchone()
+            return ReviewJob.model_validate(row[0]) if row is not None else None
 
     def claim_review(self, run_id: str) -> ReviewJob | None:
         """지정된 심의·재심의 작업을 한 번만 가져온다."""
-        with closing(self._connect()) as db, db:
-            row = db.execute("""
+        with self._tx() as cur:
+            cur.execute("""
                 UPDATE review_jobs SET status = 'RUNNING'
-                WHERE run_id = ? AND status = 'QUEUED' AND stage IN ('AI_SCREENING', 'RA_RECHECK')
+                WHERE run_id = %s AND status = 'QUEUED' AND stage IN ('AI_SCREENING', 'RA_RECHECK')
                 RETURNING payload
-            """, (run_id,)).fetchone()
-            return ReviewJob.model_validate_json(row[0]) if row is not None else None
+            """, (run_id,))
+            row = cur.fetchone()
+            return ReviewJob.model_validate(row[0]) if row is not None else None
 
     def mark_completed(self, run_id: str, status: CompletedStatus, completion: dict | None = None) -> bool:
         """완료 상태와 미전송 완료 통지를 함께 기록한다."""
         if status not in COMPLETED_STATUSES:
             raise ValueError("완료 상태는 SUCCEEDED 또는 FAILED여야 합니다.")
-        payload = json.dumps(completion, ensure_ascii=False) if completion is not None else None
-        with closing(self._connect()) as db, db:
-            result = db.execute(
-                "UPDATE review_jobs SET status = ?, payload = ? WHERE run_id = ? AND status = 'RUNNING'",
+        payload = Json(completion) if completion is not None else None
+        with self._tx() as cur:
+            cur.execute(
+                "UPDATE review_jobs SET status = %s, payload = %s WHERE run_id = %s AND status = 'RUNNING'",
                 (status, payload, run_id),
             )
-            return result.rowcount == 1
+            return cur.rowcount == 1
 
     def pending_completion(self, run_id: str) -> dict | None:
-        with closing(self._connect()) as db:
-            row = db.execute(
-                "SELECT payload FROM review_jobs WHERE run_id = ? AND status IN ('SUCCEEDED', 'FAILED')", (run_id,)
-            ).fetchone()
-            return json.loads(row[0]) if row is not None and row[0] is not None else None
+        with self._tx() as cur:
+            cur.execute(
+                "SELECT payload FROM review_jobs WHERE run_id = %s AND status IN ('SUCCEEDED', 'FAILED')", (run_id,)
+            )
+            row = cur.fetchone()
+            return row[0] if row is not None else None
 
     def replace_rejected_report(self, run_id: str, report: dict, failure: dict) -> None:
         """백엔드가 거부한 보고서가 여전히 미전송 상태라면 실패 통지로 바꾼다."""
-        with closing(self._connect()) as db, db:
-            db.execute(
-                "UPDATE review_jobs SET status = 'FAILED', payload = ? "
-                "WHERE run_id = ? AND status = 'SUCCEEDED' AND payload = ?",
-                (json.dumps(failure, ensure_ascii=False), run_id, json.dumps(report, ensure_ascii=False)),
+        with self._tx() as cur:
+            cur.execute(
+                "UPDATE review_jobs SET status = 'FAILED', payload = %s "
+                "WHERE run_id = %s AND status = 'SUCCEEDED' AND payload = %s",
+                (Json(failure), run_id, Json(report)),
             )
 
     def mark_delivered(self, run_id: str) -> None:
-        with closing(self._connect()) as db, db:
-            db.execute(
-                "UPDATE review_jobs SET payload = NULL WHERE run_id = ? AND status IN ('SUCCEEDED', 'FAILED')", (run_id,)
+        with self._tx() as cur:
+            cur.execute(
+                "UPDATE review_jobs SET payload = NULL WHERE run_id = %s AND status IN ('SUCCEEDED', 'FAILED')", (run_id,)
             )

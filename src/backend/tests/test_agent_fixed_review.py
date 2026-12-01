@@ -15,10 +15,10 @@ from tests.helpers import API, INTERNAL, detail, new_review, run_of
 SNAPSHOT = Path(__file__).resolve().parents[3] / "data/agent_contract/natural_honey_fixed_evidence.json"
 
 
-def enqueue(mkt, agent, tmp_path):
+def enqueue(mkt, agent, agent_db):
     request = json.loads(SNAPSHOT.read_text(encoding="utf-8"))["request"]
     review_id, run_id = new_review(mkt, **request)
-    store = ReviewJobStore(tmp_path / "jobs.sqlite3")
+    store = ReviewJobStore(agent_db)
     with TestClient(create_app(store, "agent-test")) as intake:
         accepted = intake.post(
             f"{INTERNAL}/review-jobs", json=agent.last(), headers={"Authorization": "Bearer agent-test"}
@@ -27,8 +27,8 @@ def enqueue(mkt, agent, tmp_path):
     return review_id, run_id, store
 
 
-def test_fixed_honey_case_reaches_the_backend_report(mkt, agent, agent_http, tmp_path):
-    review_id, run_id, store = enqueue(mkt, agent, tmp_path)
+def test_fixed_honey_case_reaches_the_backend_report(mkt, agent, agent_http, agent_db):
+    review_id, run_id, store = enqueue(mkt, agent, agent_db)
 
     def model_response(request):
         sent = json.loads(request.content)
@@ -73,8 +73,8 @@ def test_fixed_honey_case_reaches_the_backend_report(mkt, agent, agent_http, tmp
     ("model_timeout", "MODEL_FAILED"),
     ("bad_model_url", "MODEL_FAILED"),
 ])
-def test_fixed_review_failures_reach_backend_as_distinct_codes(mkt, agent, agent_http, tmp_path, mode, error_code):
-    review_id, run_id, store = enqueue(mkt, agent, tmp_path)
+def test_fixed_review_failures_reach_backend_as_distinct_codes(mkt, agent, agent_http, agent_db, tmp_path, mode, error_code):
+    review_id, run_id, store = enqueue(mkt, agent, agent_db)
     snapshot = tmp_path / "response.json"
     if mode != "missing_file":
         data = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
@@ -101,8 +101,8 @@ def test_fixed_review_failures_reach_backend_as_distinct_codes(mkt, agent, agent
     assert detail(mkt, review_id)["report"] is None
 
 
-def test_callback_retry_reuses_the_saved_result_without_calling_the_model_again(mkt, agent, agent_http, tmp_path):
-    _, run_id, store = enqueue(mkt, agent, tmp_path)
+def test_callback_retry_reuses_the_saved_result_without_calling_the_model_again(mkt, agent, agent_http, agent_db):
+    _, run_id, store = enqueue(mkt, agent, agent_db)
 
     def judge(job, search):
         raise httpx.ReadTimeout("test timeout")
@@ -122,13 +122,13 @@ def test_callback_retry_reuses_the_saved_result_without_calling_the_model_again(
         assert payload == first_result
         assert agent_http.post(f"{INTERNAL}/review-runs/{identifier}/completion", json=payload).status_code == 200
 
-    restarted_store = ReviewJobStore(store.path)
+    restarted_store = ReviewJobStore(agent_db)
     assert run_one(restarted_store, run_id, SNAPSHOT, unused_model, notify)
     assert restarted_store.pending_completion(run_id) is None
 
 
-def test_callback_rejection_records_invalid_model_output(mkt, agent, agent_http, tmp_path):
-    review_id, run_id, store = enqueue(mkt, agent, tmp_path)
+def test_callback_rejection_records_invalid_model_output(mkt, agent, agent_http, agent_db, tmp_path):
+    review_id, run_id, store = enqueue(mkt, agent, agent_db)
     data = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     data["results"][0]["allowedCodes"] = ["UNKNOWN_CODE"]
     snapshot = tmp_path / "outdated_codes.json"
