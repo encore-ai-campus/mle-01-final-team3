@@ -74,16 +74,22 @@ class SearchEvaluationTest(unittest.TestCase):
                     self.assertIn(expression.strip(), r["advertisement_copy"])
 
     def test_examples_include_governing_item(self):
-        for rid in ("L08", "L09", "L10"):
+        for rid in ("L08", "L09"):
             quote = self.samples[rid]["evidence_quote"]
             self.assertTrue(quote.startswith("나. "), rid)
             self.assertIn("(예시)", quote)
 
-    def test_l10_is_held_without_unsupported_code(self):
+    def test_l10_uses_explicit_statutory_example(self):
         r = self.samples["L10"]
-        self.assertIsNone(r["violation_type_code"])
-        self.assertTrue(r["hold_review"])
-        self.assertTrue(r["hold_reason"])
+        self.assertEqual(r["violation_type_code"], "5-다")
+        self.assertEqual(r["source"]["chunk_id"], "426e03491e10c123:B001:R026")
+        self.assertEqual(r["advertisement_copy"], "단체추천")
+        self.assertEqual(r["violation_expression"], "단체추천")
+        self.assertIn('"단체추천"', r["evidence_quote"])
+        self.assertFalse(r["hold_review"])
+        self.assertIsNone(r["hold_reason"])
+        definitions = next(r for r in self.records if r["record_type"] == "violation_label_definitions")
+        self.assertIn("5-다", {d["code"] for d in definitions["definitions"]})
 
     def test_checked_in_jsonl_matches_generator(self):
         expected_types = [
