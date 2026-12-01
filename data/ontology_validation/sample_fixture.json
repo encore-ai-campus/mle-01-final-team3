@@ -13,7 +13,7 @@
     {"key":"AC-TEST-DISEASE-001","label":"AdvertisementClaim","id_key":"claim_id","id":"AC-TEST-DISEASE-001","properties":{"text":"질병을 치료하는 데 도움","data_status":"가상 테스트 데이터"}},
     {"key":"AD-TEST-HFF-001","label":"Advertisement","id_key":"advertisement_id","id":"AD-TEST-HFF-001","properties":{"medium":"가상 광고","product_id":"PRD-TEST-HFF-001","data_status":"가상 테스트 데이터"}},
     {"key":"AC-TEST-ALTERED-001","label":"AdvertisementClaim","id_key":"claim_id","id":"AC-TEST-ALTERED-001","properties":{"text":"면역력이 확실히 크게 증가","data_status":"가상 테스트 데이터"}},
-    {"key":"VT-TEST-PHRASE-MODIFIED","label":"ViolationType","id_key":"violation_code","id":"VT-TEST-PHRASE-MODIFIED","properties":{"name":"허용 문구 임의 변형 테스트 분류","data_status":"가상 테스트 분류"}},
+    {"key":"VT-TEST-PHRASE-MODIFIED","label":"ViolationType","id_key":"code","id":"VT-TEST-PHRASE-MODIFIED","properties":{"name":"허용 문구 임의 변형 테스트 분류","data_status":"가상 테스트 분류"}},
     {"key":"DEC-TEST-GENERAL-001","label":"ReviewDecision","id_key":"decision_id","id":"DEC-TEST-GENERAL-001","properties":{"decision_type":"AI","result":"UNSUITABLE","rationale":"위험 표현 1개 이상 확인(가상 테스트)","data_status":"가상 테스트 결과"}},
     {"key":"DEC-TEST-HFF-001","label":"ReviewDecision","id_key":"decision_id","id":"DEC-TEST-HFF-001","properties":{"decision_type":"AI","result":"UNSUITABLE","rationale":"허용 문구와 다른 위험 표현 확인(가상 테스트)","data_status":"가상 테스트 결과"}},
     {"key":"TASK-TEST-RECHECK-001","label":"FollowUpTask","id_key":"task_id","id":"TASK-TEST-RECHECK-001","properties":{"task_type":"문구 수정 및 재심의","status":"OPEN","data_status":"가상 테스트 데이터"}},

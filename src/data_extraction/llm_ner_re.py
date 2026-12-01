@@ -18,6 +18,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from . import common as C
+from . import normalization as N
 
 ENTITY_ENUM = sorted(C.ENTITY_TYPES)
 PRED_ENUM = sorted(C.PREDICATES)
@@ -80,7 +81,8 @@ def _to_result(chunk: dict, llm: LLMExtraction) -> dict:
             continue
         if e.evidence_quote and e.evidence_quote[:30] not in text:
             continue  # 근거가 원문에 없음 → 환각으로 버림
-        eid = f"{e.entity_type.lower()}:{cid}:{i:02d}"
+        eid = N.canonical_id(e.entity_type, source_scope_key=N.source_scope_key(
+            src["document_id"], cid, f"entity:{i:02d}"))[0]
         temp_to_id[e.temp_id] = eid
         entities.append(C.entity(
             eid, e.entity_type, e.mention, normalized_value=e.normalized_value,

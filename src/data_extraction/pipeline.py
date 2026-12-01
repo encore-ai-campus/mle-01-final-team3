@@ -16,6 +16,10 @@ LLM: .env 의 OPENAI_API_KEY 를 load_dotenv 로 읽는다. OPENAI_MODEL 기본 
   python -m src.data_extraction.pipeline --limit 300 --out out.jsonl            # 샘플, LLM 포함
   python -m src.data_extraction.pipeline --document-id fc1959b68d6d1e90 --out o.jsonl
   python src/data_extraction/pipeline.py --limit 500 --mock-llm --out o.jsonl   # 키 없이
+  python -m src.data_extraction.pipeline --stratified 5 --mock-llm --out o.jsonl  # 층화 샘플(유형·문서별 5건)
+
+청크 읽기는 src/data_chunking/chunk_store 를 거친다. 분리 파일(text_chunks.jsonl, records/)이 있으면
+필요한 파일만 열고, 없으면 원본 structured_chunks.jsonl 을 읽는다. --jsonl 을 주면 그 파일만 읽는다.
 """
 from __future__ import annotations
 
@@ -40,14 +44,19 @@ except ImportError:  # 스크립트로 직접 실행할 때
     from src.data_extraction import common as C, router as R, structured_mapper as SM
     from src.data_extraction import legal_parser as L, pattern_extractor as PE
     from src.data_extraction import llm_verify as LV, llm_ner_re as NR
+from src.data_chunking import chunk_store as CS
 
 DEFAULT_JSONL = "data/data_chunking/structured_chunks.jsonl"
 
 
-def iter_chunks(path: Path, document_id: str | None, chunk_types: set[str] | None, limit: int):
+def iter_chunks(path: Path | None, document_id: str | None, chunk_types: set[str] | None, limit: int,
+                chunk_id: str | None = None):
+    if path is None:   # 기본: 청크 저장소(분리 파일 우선)
+        yield from CS.iter_chunks(document_id=document_id, chunk_id=chunk_id, chunk_types=chunk_types, limit=limit)
+        return
     n = 0
     # 프리필터(큰 파일에서 json.loads 를 줄이기 위함). 재직렬화로 공백이 끼어도 맞도록 값만 본다.
-    needle = f'"{document_id}"' if document_id else None
+    needle = f'"{chunk_id}"' if chunk_id else (f'"{document_id}"' if document_id else None)
     with path.open(encoding="utf-8") as f:
         for line in f:
             if needle and needle not in line:
@@ -57,6 +66,8 @@ def iter_chunks(path: Path, document_id: str | None, chunk_types: set[str] | Non
             except Exception:
                 continue
             if document_id and rec.get("document_id") != document_id:
+                continue
+            if chunk_id and rec.get("chunk_id") != chunk_id:
                 continue
             if chunk_types and rec.get("chunk_type") not in chunk_types:
                 continue
@@ -86,11 +97,15 @@ def handle_ocr_caption(chunk, client, model, use_llm) -> dict | None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="지식 추출 파이프라인")
-    ap.add_argument("--jsonl", default=DEFAULT_JSONL, type=Path)
+    ap.add_argument("--jsonl", default=None, type=Path, help=f"이 파일만 읽음(기본: 청크 저장소, 원본={DEFAULT_JSONL})")
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--document-id", default=None)
     ap.add_argument("--chunk-types", default=None, help="쉼표구분 필터(예: case,record)")
+    ap.add_argument("--chunk-id", default=None, help="청크 하나만 추출(예: e25157ee2a78cbf1:R005006)")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--stratified", type=int, default=0,
+                    help="층화 샘플: chunk_type 별(record 는 문서별) N건. 무작위 --limit 은 거의 전부 record 가 된다")
+    ap.add_argument("--stratify-by", choices=["chunk_type", "document_id", "chunk_type+document_id"], default="chunk_type")
     ap.add_argument("--no-llm", action="store_true")
     ap.add_argument("--mock-llm", action="store_true")
     ap.add_argument("--model", default="")
@@ -127,7 +142,10 @@ def main() -> None:
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", encoding="utf-8") as out:
-        for chunk in iter_chunks(args.jsonl, args.document_id, chunk_types, args.limit):
+        chunks = (CS.stratified_sample(args.stratified, by=args.stratify_by, chunk_types=chunk_types)
+                  if args.stratified else
+                  iter_chunks(args.jsonl, args.document_id, chunk_types, args.limit, args.chunk_id))
+        for chunk in chunks:
             stats["chunks"] += 1
             route = R.route(chunk)
             route_counts[route] += 1

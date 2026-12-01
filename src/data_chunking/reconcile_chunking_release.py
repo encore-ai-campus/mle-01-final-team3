@@ -14,7 +14,7 @@ from pathlib import Path
 import re
 import sqlite3
 
-REPO = Path(__file__).resolve().parents[1]
+REPO = Path(__file__).resolve().parents[2]
 DEFAULT_OUTPUT = REPO / "data" / "data_chunking"
 POSITION = re.compile(r"^(.*:A\d+):P(\d+)$")
 OCR_HEADING = re.compile(r"^(?:제\s*\d+\s*조|\d+[.)]\s+|[□■ㅇ]|사례\s*\d*|위반\s*(?:내용|표현)|판단|조치|근거|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\.)")

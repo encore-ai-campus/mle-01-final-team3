@@ -34,14 +34,14 @@
 | `Document` | `document_id` | `title`, `version`, `source_path`, `status` | `document_registry.csv`, 청크 메타데이터 | 확정 |
 | `Chunk` | `chunk_id` | `document_id`, `parent_id`, `chunk_type`, `text`, `source_page`, `source_span`, `article`, `paragraph`, `item`, `subitem` | v2 `structured_chunks`, `chunk_schema.json` | 확정(본체 재검증 필요) |
 | `Evidence` | `evidence_id` | `predicate`, `source_chunk_id`, `quote`, `polarity`, `confidence`, `verification_status`, `verified_by`, `verified_at` | 원문 청크와 추출·검증 로그 | 설계 확정, 데이터 미확정 |
-| `LegalProvision` | `provision_id`(권장: `document_id:chunk_id`) | 조문 위치, 제목, 시행일, 원문 | 법령·고시 청크 | 확정 |
+| `LegalProvision` | `provision_id` = `document_id:chunk_id`(청크 ID가 이미 `document_id:`로 시작하므로 청크 ID 그대로. 예: `7d237411cc7cb62e:A008:P001:I005`) | 조문 위치, 제목, 시행일, 원문, `citation_key`(`법령명\|조\|조의\|항\|호\|목`, 인용 매칭용·버전 무관) | 법령·고시 청크 | 확정 |
 | `Product` | 내부 `product_id`; `PRDLST_REPORT_NO` 보존 | `name`, `product_category`, `legal_product_type`, `report_no` | C002/I1250/I0030 원본 필드 | 조건부 확정 |
 | `Company` | 내부 `company_id`; `LCNS_NO` 보존 | `name`, `business_type`, `license_no` | 제품 `LCNS_NO`, `BSSH_NM` | 조건부 확정 |
 | `Ingredient` | 내부 `ingredient_id`(공식키 확정 전 임시키) | `name`, `surface_name`, `ingredient_type`, `ingredient_code`, `normalization_status` | 원재료 필드, 식품원료 데이터 | 원료명 단독키 금지 |
 | `ProductIngredient` | `(product_id, ingredient_occurrence_id)` | `raw_name`, `amount`, `unit`, `sequence`, `source_chunk_id` | C002 원재료 행/문구 | 확정(공식 원료 ID와 별개) |
 | `FunctionalClaim` | 내부 `claim_id` 복합키 | `claim_text`, `recognition_no`, `raw_material`, 유효기간 | `PRIMARY_FNCLTY`, 인정 자료 | 인정번호 단독키 금지 |
 | `AllowedPhrase` | 내부 `allowed_phrase_id` | `phrase_text`, `conditions`, 유효기간 | 기능성 표시·광고 규정 및 원문 청크 | 원문 대조 후 |
-| `Advertisement` | 백엔드 `review_id` | `text`, `product_category`, 제목 | 백엔드 `reviews` | 백엔드 원장 참조 |
+| `Advertisement` | `advertisement_id` (백엔드 광고는 `review_id` 값 `revw_NNN`, 평가 샘플 `AD-EVAL-…`, CQ 픽스처 `AD-TEST-…`) | `text`, `product_category`, 제목, `review_id`, `ad_source`, `sample_id` | 백엔드 `reviews`, 평가 샘플 | 백엔드 원장 참조 |
 | `AdvertisementClaim` | 내부 `claim_id` | `text`, `start_offset`, `end_offset`, `extraction_method` | 광고 원문 추출 | 검증 후 확정 |
 | `ViolationType` | 코드 + 버전 | `code`, `name`, `rule_version` | 백엔드 허용 코드표, 법령 근거 | 코드표 대조 필요 |
 | `ReviewDecision` | `(review_id, version)` | `decision`, `stage`, `reviewed_text`, `findings` | 백엔드 `reports` | 백엔드 원장 참조 |
@@ -122,6 +122,7 @@
 아래는 Neo4j 5.x 기준 초안이며 실행 미검증이다. `Ingredient.surface_name`, `DSPSDTLS_SEQ`, `FunctionalClaim.recognition_no`에는 uniqueness를 적용하지 않는다.
 
 ```cypher
+CREATE CONSTRAINT advertisement_id_unique IF NOT EXISTS FOR (n:Advertisement) REQUIRE n.advertisement_id IS UNIQUE;
 CREATE CONSTRAINT document_id_unique IF NOT EXISTS FOR (n:Document) REQUIRE n.document_id IS UNIQUE;
 CREATE CONSTRAINT chunk_id_unique IF NOT EXISTS FOR (n:Chunk) REQUIRE n.chunk_id IS UNIQUE;
 CREATE CONSTRAINT product_id_unique IF NOT EXISTS FOR (n:Product) REQUIRE n.product_id IS UNIQUE;
@@ -136,6 +137,10 @@ CREATE INDEX violation_code IF NOT EXISTS FOR (n:ViolationType) ON (n.code);
 CREATE INDEX review_id IF NOT EXISTS FOR (n:Review) ON (n.review_id);
 CREATE INDEX review_run_id IF NOT EXISTS FOR (n:ReviewRun) ON (n.run_id);
 ```
+
+`LegalProvision`은 원문 조항 청크 하나당 하나이며 문서 버전별로 따로 둔다. 인용(위반유형 코드, 처분 사례의 근거 법령)은 `citation_key`로 조항 색인(`data/data_extraction/legal_provision_index.json`)을 찾아 현행 버전 조항에 연결하고, 원문이 코퍼스에 없는 법의 인용은 조항 노드를 만들지 않는다. CQ 검증 시드(`seed_legal.cypher`)도 같은 색인으로 `provision_id`를 만든다.
+
+`Advertisement`는 `advertisement_id` 하나로 MERGE한다. 백엔드 광고는 `advertisement_id = review_id`이고 `ad_source='backend'`, 백엔드 원장에 없는 평가 샘플은 `advertisement_id = sample_id`(`AD-EVAL-…`), `review_id = null`, `ad_source='evaluation_sample'`이다. 접두어가 달라 서로 충돌하지 않는다. 적재 스크립트(`scripts/load_ad_evaluation_sample_to_neo4j.py`)는 이전 버전이 `sample_id`로 만든 노드에 `advertisement_id`를 채운 뒤 옛 제약 `ad_sample_unique`를 지운다.
 
 `Product.product_id` 유일 제약은 C002/I1250/I0030의 결측·중복 검증이 통과한 경우에만 적용한다. C002–I1250 조인 결과에는 반드시 `MATCHED` 1,087,872건과 `C002_ONLY`/`I1250_ONLY` 합계 175건을 구분 저장한다.
 

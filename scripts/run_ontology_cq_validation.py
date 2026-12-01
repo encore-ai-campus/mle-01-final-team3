@@ -1,4 +1,13 @@
-"""Execute separated Neo4j fixture and CQ Cypher files, then save query evidence."""
+"""Execute separated Neo4j fixture and CQ Cypher files, then save query evidence.
+
+로컬 Neo4j 전용. 픽스처를 넣었다 지우므로 팀 공용 Aura(NEO4J_URI/NEO4J_USERNAME)에서 돌리지 않는다.
+접속 정보는 .env 의 NEO4J_LOCAL_* 만 읽는다:
+  NEO4J_LOCAL_URI=bolt://localhost:7687
+  NEO4J_LOCAL_USER=neo4j
+  NEO4J_LOCAL_PASSWORD=...
+  NEO4J_LOCAL_DATABASE=neo4j   # 선택
+Cypher 파일: data/ontology_validation/ontology_cypher/
+"""
 from __future__ import annotations
 
 import csv
@@ -11,16 +20,35 @@ from pathlib import Path
 from dotenv import dotenv_values
 from neo4j import GraphDatabase
 
-HERE = Path(__file__).resolve()
-ROOT = next(parent for parent in HERE.parents if (parent / ".env").exists())
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src.data_extraction import normalization as N  # noqa: E402
+from src.data_extraction import provision_index as PI  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "ontology_validation"
-QUERIES = ROOT / "queries" / "ontology_validation"
+QUERIES = DATA / "ontology_cypher"
 OUT = ROOT / "output" / "ontology_validation"
 LAW_PATH = ROOT / "data" / "data_parsing" / "law" / "식품등의표시광고에관한법률_본문.json"
 
 
 def read_cypher(name: str) -> str:
     return (QUERIES / name).read_text(encoding="utf-8")
+
+
+def _citation_key(law_name: str, mapping: dict, item: int) -> str:
+    return N.citation_key({"law_name": law_name, "law_name_trusted": True, "article": mapping["article"],
+                           "paragraph": mapping["paragraph"], "item": item})
+
+
+def _provision_id(law_name: str, mapping: dict, item: int, source_id: str) -> str:
+    """스키마 v1.1 provision_id(document_id:chunk_id). 추출 파이프라인과 같은 조항 색인으로 원문 청크를 찾는다."""
+    hit = PI.resolve(_citation_key(law_name, mapping, item))
+    if not hit or hit["document_id"] != source_id:
+        raise ValueError(f"법 제{mapping['article']}조제{mapping['paragraph']}항제{item}호의 원문 청크를 "
+                         f"조항 색인({PI.INDEX_PATH.name})에서 찾지 못했습니다: {hit}")
+    return hit["provision_id"]
 
 
 def law_rows() -> tuple[dict, list[dict]]:
@@ -33,7 +61,10 @@ def law_rows() -> tuple[dict, list[dict]]:
     rows = []
     clauses = paragraph.get("호", [])
     code_system = mapping["code_system"]
+    # 스키마 v1.1: ViolationType 식별 = 코드 + 버전(rule_version). 버전은 시행령 별표1 개정일 기준.
+    rule_version = f"시행령 별표1({mapping['decree']['amended']})" if mapping.get("decree", {}).get("amended") else "시행령 별표1"
     # ViolationType 키 = 고시 별표1 호-목 코드. 여러 코드가 같은 법 호(law_item)를 DEFINED_BY로 공유할 수 있다.
+    law_name = N.canonical_law_name(mapping["law"]["title"])
     for entry in mapping["violation_codes"]:
         item = entry["law_item"]
         if item < 1 or item > len(clauses):
@@ -42,10 +73,11 @@ def law_rows() -> tuple[dict, list[dict]]:
         text = clause.get("호내용", "").strip()
         code = entry["violation_code"]
         rows.append({
-            "provision": {"provision_id": f"LP-LAW-{mapping['article']}-{mapping['paragraph']}-{item}", "article": mapping["article"],
+            "provision": {"provision_id": _provision_id(law_name, mapping, item, source_id),
+                          "citation_key": _citation_key(law_name, mapping, item), "article": mapping["article"],
                           "paragraph": mapping["paragraph"], "item": item, "text": text,
                           "effective_from": law["기본정보"]["시행일자"], "data_status": "실제 법령 원문"},
-            "violation": {"violation_code": code, "name": entry["name"], "code_system": code_system,
+            "violation": {"code": code, "rule_version": rule_version, "name": entry["name"], "code_system": code_system,
                           "law_item": item, "mok": entry.get("mok"), "basis": entry.get("basis"),
                           "status": entry.get("status", "active"), "deprecated_at": entry.get("deprecated_at"),
                           "detail_status": entry.get("detail_status", "확정"),
@@ -70,19 +102,22 @@ def encode_value(value):
 
 def execute() -> dict:
     cfg = {**dotenv_values(ROOT / ".env"), **os.environ}
-    required = ["NEO4J_URI", "NEO4J_USER", "NEO4J_PASSWORD"]
+    required = ["NEO4J_LOCAL_URI", "NEO4J_LOCAL_USER", "NEO4J_LOCAL_PASSWORD"]
     missing = [key for key in required if not cfg.get(key)]
     if missing:
-        raise SystemExit(f"Neo4j 환경변수 누락: {', '.join(missing)}")
+        raise SystemExit(f"로컬 Neo4j 환경변수 누락: {', '.join(missing)} (팀 Aura 키 NEO4J_* 는 사용하지 않음)")
     fixture = json.loads((DATA / "sample_fixture.json").read_text(encoding="utf-8"))
     legal_params, law = law_rows()
     OUT.mkdir(parents=True, exist_ok=True)
-    driver = GraphDatabase.driver(cfg["NEO4J_URI"], auth=(cfg["NEO4J_USER"], cfg["NEO4J_PASSWORD"]))
+    driver = GraphDatabase.driver(cfg["NEO4J_LOCAL_URI"], auth=(cfg["NEO4J_LOCAL_USER"], cfg["NEO4J_LOCAL_PASSWORD"]))
     try:
         driver.verify_connectivity()
-        with driver.session() as session:
+        with driver.session(database=cfg.get("NEO4J_LOCAL_DATABASE") or None) as session:
             version = session.run(read_cypher("server_version.cypher")).single(strict=True)["version"]
             before = session.run(read_cypher("count_nodes.cypher")).single(strict=True)["node_count"]
+            # 스키마 v1.1 이전 형식(violation_code 속성, PROHIBITS 관계)으로 적재된 노드·관계를 먼저 옮긴다
+            session.run(read_cypher("migrate_schema_v1_1.cypher"),
+                        {"rule_version": legal_params["rows"][0]["violation"]["rule_version"]}).consume()
             session.run(read_cypher("seed_legal.cypher"), legal_params).consume()
             sample_params = {"fixture_id": fixture["fixture_id"], "nodes": fixture["nodes"]}
             session.run(read_cypher("seed_fixture_migrate.cypher"), sample_params).consume()
@@ -91,9 +126,9 @@ def execute() -> dict:
             node_by_key = {row["key"]: row for row in fixture["nodes"]}
             for legal_row in legal_params["rows"]:
                 violation = legal_row["violation"]
-                node_by_key[violation["violation_code"]] = {
-                    "key": violation["violation_code"], "label": "ViolationType",
-                    "id_key": "violation_code", "id": violation["violation_code"],
+                node_by_key[violation["code"]] = {
+                    "key": violation["code"], "label": "ViolationType",
+                    "id_key": "code", "id": violation["code"],
                 }
             rels = []
             for rel in fixture["relationships"]:
@@ -124,7 +159,7 @@ def execute() -> dict:
         "cqs": results, "multihop_query": read_cypher("multihop_product_risk_law.cypher").strip(),
         "multihop_rows": multihop_rows,
         "limitations": [fixture["warning"],
-                        "ViolationType 키는 시행령 별표1 호-목 코드(백엔드 VIOLATION_CODES)이며, 각 코드는 DEFINED_BY로 법 제8조제1항 해당 호 원문에 연결됩니다(1~8호 세부 유형은 시행령 별표1, 9·10호는 법조항 코드 법8-1-N). 폐기 코드는 삭제하지 않고 status/deprecated_at로 구분합니다. 백엔드 코드 집합의 완전성(생략된 목, 법8-1-9 추가)은 부록 D 기준 확인이 필요합니다.",
+                        "ViolationType 키는 시행령 별표1 호-목 코드 code + rule_version(스키마 v1.1, 백엔드 VIOLATION_CODES)이며, 각 코드는 DEFINED_BY로 법 제8조제1항 해당 호 원문에 연결됩니다(1~8호 세부 유형은 시행령 별표1, 9·10호는 법조항 코드 법8-1-N). 폐기 코드는 삭제하지 않고 status/deprecated_at로 구분합니다. 백엔드 코드 집합의 완전성(생략된 목, 법8-1-9 추가)은 부록 D 기준 확인이 필요합니다.",
                         "가상 광고 표현의 위험 유형 연결은 테스트 추론이며 실제 위법 판단이 아닙니다.",
                         "어린이 기호식품 플래그는 테스트 값이며 실제 제품·법령 적용 검증이 아닙니다."],
     }
@@ -171,7 +206,7 @@ def render_html(report: dict, target: Path) -> None:
 
 def render_graph(report: dict, target: Path) -> None:
     positions = {"광고(가상)":(110,130),"광고 표현(가상)":(340,130),"위반 유형":(600,130),"AI 판정(가상)":(860,130),"후속 업무(가상)":(1110,130),"제품(가상)":(110,340),"원재료(가상)":(340,340),"기능성 인정(가상)":(600,340),"허용 문구(가상)":(860,340),"법령 조항(실제)":(480,570),"Evidence(원문)":(760,570),"법령 문서(실제)":(1050,570)}
-    edges = [("광고(가상)","광고 표현(가상)","HAS_CLAIM"),("광고 표현(가상)","위반 유형","INDICATES_RISK_OF"),("AI 판정(가상)","광고 표현(가상)","ANALYZES"),("AI 판정(가상)","후속 업무(가상)","GENERATES_TASK"),("제품(가상)","원재료(가상)","CONTAINS"),("원재료(가상)","기능성 인정(가상)","HAS_CLAIM"),("기능성 인정(가상)","허용 문구(가상)","ALLOWS"),("법령 조항(실제)","위반 유형","PROHIBITS"),("Evidence(원문)","법령 조항(실제)","EVIDENCE_FROM"),("법령 조항(실제)","법령 문서(실제)","PART_OF")]
+    edges = [("광고(가상)","광고 표현(가상)","HAS_CLAIM"),("광고 표현(가상)","위반 유형","INDICATES_RISK_OF"),("AI 판정(가상)","광고 표현(가상)","ANALYZES"),("AI 판정(가상)","후속 업무(가상)","GENERATES_TASK"),("제품(가상)","원재료(가상)","CONTAINS"),("원재료(가상)","기능성 인정(가상)","HAS_CLAIM"),("기능성 인정(가상)","허용 문구(가상)","ALLOWS"),("위반 유형","법령 조항(실제)","DEFINED_BY"),("Evidence(원문)","법령 조항(실제)","EVIDENCE_FROM"),("법령 조항(실제)","법령 문서(실제)","PART_OF")]
     elements=["<svg xmlns='http://www.w3.org/2000/svg' width='1240' height='720' viewBox='0 0 1240 720'><defs><marker id='arrow' markerWidth='10' markerHeight='8' refX='8' refY='4' orient='auto'><path d='M0,0 L10,4 L0,8 z' fill='#667085'/></marker></defs><rect width='100%' height='100%' fill='white'/>","<text x='620' y='42' text-anchor='middle' font-size='24' font-family='sans-serif' font-weight='bold' fill='#163a5f'>Neo4j 실행 그래프 · CQ 경로 및 법령 S-P-O</text>"]
     for a,b,label in edges:
         x1,y1=positions[a]; x2,y2=positions[b]; dx=x2-x1; dy=y2-y1; length=max((dx*dx+dy*dy)**.5,1); sx=x1+dx/length*82; sy=y1+dy/length*30; ex=x2-dx/length*84; ey=y2-dy/length*30

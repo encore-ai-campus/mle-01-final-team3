@@ -1,0 +1,487 @@
+{
+  "sample_id": "AD-EVAL-e25157ee2a78cbf1-R005006",
+  "selection_basis": "final structured_chunks + extraction_result",
+  "advertisement_id": "AD-EVAL-e25157ee2a78cbf1-R005006",
+  "review_id": null,
+  "ad_source": "evaluation_sample",
+  "advertisement_text": "{\"PRCSCITYPOINT_BSSHNM\": \"에이치엘비글로벌(주)\", \"INDUTY_CD_NM\": \"수입식품등 수입판매업\", \"LCNS_NO\": \"20240006090\", \"DSPS_DCSNDT\": \"20261116\", \"DSPS_BGNDT\": \"20261116\", \"DSPS_ENDDT\": \"20261130\", \"DSPS_TYPECD_NM\": \"과징금\", \"VILTCN\": \"(20260414)○「식품 등의 표시·광고에 관한 법률」제8조제1항제3호에 따라 누구든지 식품등의 명칭ㆍ제조방법ㆍ성분 등 대통령령으로 정하는 사항에 관하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고를 하여서는 아니 되나, - 상기 영업자는 수입식품등을 수입판매 하면서 ’AMAN아만키르기스스탄 천연벌꿀 250g’ 제품에 대해 인터넷 판매사이트에서   ’면역력 강화, 피로회복 ’ 등을 표시 하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 광고를 한 사실이 있음\", \"ADDR\": \"강원특별자치도 정선군 사북읍 소금강로 3583-1(사북읍, 하이시티Ⅰ) ,1층 101호\", \"TELNO\": \"\", \"PRSDNT_NM\": \"\", \"DSPSCN\": \"과징금 15일\", \"LAWORD_CD_NM\": \"식품 등의 표시·광고에 관한 법률 제8조(부당한 표시 또는 광고행위의 금지) 1항\", \"PUBLIC_DT\": \"2026-12-14 00:00:00.0\", \"LAST_UPDT_DTM\": \"2026-11-06 11:22:11.094\", \"DSPS_INSTTCD_NM\": \"서울청\", \"DSPSDTLS_SEQ\": \"4750631\"}",
+  "source": {
+    "document_id": "e25157ee2a78cbf1",
+    "source_chunk_id": "e25157ee2a78cbf1:R005006",
+    "chunk_type": "case",
+    "source_page": null,
+    "source_span": "record 5006",
+    "source_path": "data/data_parsing/해설서, 사례/식품관련법 위반사례_식품안전나라.json"
+  },
+  "evaluation": {
+    "violation_type_code": "3",
+    "violation_type_name": "건강기능식품 오인 (별표1 3호)",
+    "legal_provision": "7d237411cc7cb62e:A008:P001:I003",
+    "claims": [
+      {
+        "expression": "면역력 강화",
+        "quote": "면역력 강화",
+        "quote_matches_source": true,
+        "verification_status": "CONFIRMED"
+      },
+      {
+        "expression": "피로회복",
+        "quote": "피로회복",
+        "quote_matches_source": true,
+        "verification_status": "CONFIRMED"
+      }
+    ],
+    "overall_verification": "CONFIRMED",
+    "reason": "처분 원문에 광고 표현과 식품 등의 표시·광고에 관한 법률 제8조제1항제3호가 함께 명시되고, 그 호의 별표1 코드가 3 하나뿐이라 코드·조항까지 연결"
+  },
+  "legal": {
+    "violation_code": "3",
+    "violation_name": "건강기능식품 오인 (별표1 3호)",
+    "rule_version": "시행령 별표1(2023-12-26)",
+    "code_system": "시행령 별표1",
+    "provision_id": "7d237411cc7cb62e:A008:P001:I003",
+    "citation_key": "식품 등의 표시·광고에 관한 법률|8||1|3|",
+    "law_name": "식품 등의 표시·광고에 관한 법률",
+    "article": 8,
+    "paragraph": 1,
+    "item": 3,
+    "law_document_id": "7d237411cc7cb62e",
+    "risk_claims": [
+      {
+        "claim_id": "AD-EVAL-e25157ee2a78cbf1-R005006:CLAIM:01",
+        "evidence_id": "EV-AD-EVAL-e25157ee2a78cbf1-R005006:01",
+        "basis": "처분 위반 내용(VILTCN)에 표현과 위반 조항이 함께 명시"
+      },
+      {
+        "claim_id": "AD-EVAL-e25157ee2a78cbf1-R005006:CLAIM:02",
+        "evidence_id": "EV-AD-EVAL-e25157ee2a78cbf1-R005006:02",
+        "basis": "처분 위반 내용(VILTCN)에 표현과 위반 조항이 함께 명시"
+      }
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "AD-EVAL-e25157ee2a78cbf1-R005006:CLAIM:01",
+      "expression": "면역력 강화",
+      "quote": "면역력 강화",
+      "quote_matches_source": true,
+      "extraction_status": "source_confirmed",
+      "verification_status": "CONFIRMED",
+      "evidence_id": "EV-AD-EVAL-e25157ee2a78cbf1-R005006:01",
+      "risk_confirmed": true
+    },
+    {
+      "claim_id": "AD-EVAL-e25157ee2a78cbf1-R005006:CLAIM:02",
+      "expression": "피로회복",
+      "quote": "피로회복",
+      "quote_matches_source": true,
+      "extraction_status": "source_confirmed",
+      "verification_status": "CONFIRMED",
+      "evidence_id": "EV-AD-EVAL-e25157ee2a78cbf1-R005006:02",
+      "risk_confirmed": true
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV-AD-EVAL-e25157ee2a78cbf1-R005006:01",
+      "predicate": "AdvertisementClaim source trace",
+      "source_chunk_id": "e25157ee2a78cbf1:R005006",
+      "quote": "면역력 강화",
+      "verification_status": "CONFIRMED"
+    },
+    {
+      "evidence_id": "EV-AD-EVAL-e25157ee2a78cbf1-R005006:02",
+      "predicate": "AdvertisementClaim source trace",
+      "source_chunk_id": "e25157ee2a78cbf1:R005006",
+      "quote": "피로회복",
+      "verification_status": "CONFIRMED"
+    }
+  ],
+  "neo4j_load_policy": {
+    "create_confirmed_risk_edge": true,
+    "create_confirmed_legal_edge": true
+  },
+  "extraction": {
+    "result_record": {
+      "schema_version": "0.1.0",
+      "extraction_id": "ex-enforcement-e25157ee2a78cbf1:R005006",
+      "source": {
+        "document_id": "e25157ee2a78cbf1",
+        "chunk_id": "e25157ee2a78cbf1:R005006",
+        "chunk_type": "case",
+        "source_path": "data/data_parsing/해설서, 사례/식품관련법 위반사례_식품안전나라.json",
+        "source_page": null,
+        "source_span": "record 5006"
+      },
+      "relationship_result": "found",
+      "entities": [
+        {
+          "entity_id": "enforcementaction:e25157ee2a78cbf1!e25157ee2a78cbf1%3AR005006!enforcement-action",
+          "entity_type": "EnforcementAction",
+          "mention": "과징금 15일",
+          "normalized_value": "과징금",
+          "official_id": "4750631",
+          "attributes": {
+            "DSPS_TYPECD_NM": "과징금",
+            "DSPS_DCSNDT": "20261116",
+            "VILTCN": "(20260414)○「식품 등의 표시·광고에 관한 법률」제8조제1항제3호에 따라 누구든지 식품등의 명칭ㆍ제조방법ㆍ성분 등 대통령령으로 정하는 사항에 관하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고를 하여서는 아니 되나, - 상기 영업자는 수입식품등을 수입판매 하면서 ’AMAN아만키르기스스탄 천연벌꿀 250g’ 제품에 대해 인터넷 판매사이트에서   ’면역력 강화, 피로회복 ’ 등을 표시 하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 광고를 한 사실이 있음",
+            "DSPS_INSTTCD_NM": "서울청",
+            "INDUTY_CD_NM": "수입식품등 수입판매업",
+            "cited_provision_refs": "식품 등의 표시·광고에 관한 법률|8||1|3|",
+            "cited_provision_resolutions": "resolved",
+            "cited_provision_law_sources": "explicit",
+            "ad_related": true,
+            "ad_related_basis": "law:식품 등의 표시·광고에 관한 법률"
+          },
+          "extraction_status": "source_confirmed",
+          "review_status": "not_reviewed",
+          "evidence": [
+            {
+              "source": {
+                "document_id": "e25157ee2a78cbf1",
+                "chunk_id": "e25157ee2a78cbf1:R005006",
+                "chunk_type": "case",
+                "source_path": "data/data_parsing/해설서, 사례/식품관련법 위반사례_식품안전나라.json",
+                "source_page": null,
+                "source_span": "record 5006"
+              },
+              "quote": "{\"PRCSCITYPOINT_BSSHNM\": \"에이치엘비글로벌(주)\", \"INDUTY_CD_NM\": \"수입식품등 수입판매업\", \"LCNS_NO\": \"20240006090\", \"DSPS_DCSNDT\": \"20261116\", \"DSPS_BGNDT\": \"20261116\", \"DSPS_ENDDT\": \"20261130\", \"DSPS_TYPECD_NM\": \"과징금\", \"VILTCN\": \"(20260414)○「식품 등의 표시·광고에 관한 법률」제8조제1항제3호에 따라 누구든지 식품등의 명칭ㆍ제조방법ㆍ성분 등 대통령령으로 정하는 사항에 관하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고를 하여서는 아니 되나, - 상기 영업자는 수입식품등을 수입판매 하면서 ’AMAN아만키르기스스탄 천연벌꿀 ",
+              "evidence_type": "structured_field",
+              "supports": "entity_mention"
+            }
+          ]
+        },
+        {
+          "entity_id": "company:20240006090",
+          "entity_type": "Company",
+          "mention": "에이치엘비글로벌(주)",
+          "normalized_value": "에이치엘비글로벌(주)",
+          "official_id": "20240006090",
+          "attributes": {
+            "INDUTY_CD_NM": "수입식품등 수입판매업",
+            "ADDR": "강원특별자치도 정선군 사북읍 소금강로 3583-1(사북읍, 하이시티Ⅰ) ,1층 101호",
+            "identity_scope": "official"
+          },
+          "extraction_status": "source_confirmed",
+          "review_status": "not_reviewed",
+          "evidence": [
+            {
+              "source": {
+                "document_id": "e25157ee2a78cbf1",
+                "chunk_id": "e25157ee2a78cbf1:R005006",
+                "chunk_type": "case",
+                "source_path": "data/data_parsing/해설서, 사례/식품관련법 위반사례_식품안전나라.json",
+                "source_page": null,
+                "source_span": "record 5006"
+              },
+              "quote": "{\"PRCSCITYPOINT_BSSHNM\": \"에이치엘비글로벌(주)\", \"INDUTY_CD_NM\": \"수입식품등 수입판매업\", \"LCNS_NO\": \"20240006090\", \"DSPS_DCSNDT\": \"20261116\", \"DSPS_BGNDT\": \"20261116\", \"DSPS_ENDDT\": \"20261130\", \"DSPS_TYPECD_NM\": \"과징금\", \"VILTCN\": \"(20260414)○「식품 등의 표시·광고에 관한 법률」제8조제1항제3호에 따라 누구든지 식품등의 명칭ㆍ제조방법ㆍ성분 등 대통령령으로 정하는 사항에 관하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고를 하여서는 아니 되나, - 상기 영업자는 수입식품등을 수입판매 하면서 ’AMAN아만키르기스스탄 천연벌꿀 ",
+              "evidence_type": "structured_field",
+              "supports": "entity_mention"
+            }
+          ]
+        },
+        {
+          "entity_id": "legalprovision:7d237411cc7cb62e:A008:P001:I003",
+          "entity_type": "LegalProvision",
+          "mention": "제8조 제1항 제3호",
+          "normalized_value": "식품 등의 표시·광고에 관한 법률 제8조 제1항 제3호",
+          "official_id": "7d237411cc7cb62e:A008:P001:I003",
+          "attributes": {
+            "article": 8,
+            "paragraph": 1,
+            "item": 3,
+            "provision_id": "7d237411cc7cb62e:A008:P001:I003",
+            "document_id": "7d237411cc7cb62e",
+            "identity_scope": "official",
+            "law_name": "식품 등의 표시·광고에 관한 법률",
+            "citation_key": "식품 등의 표시·광고에 관한 법률|8||1|3|"
+          },
+          "extraction_status": "source_confirmed",
+          "review_status": "not_reviewed",
+          "evidence": [
+            {
+              "source": {
+                "document_id": "e25157ee2a78cbf1",
+                "chunk_id": "e25157ee2a78cbf1:R005006",
+                "chunk_type": "case",
+                "source_path": "data/data_parsing/해설서, 사례/식품관련법 위반사례_식품안전나라.json",
+                "source_page": null,
+                "source_span": "record 5006"
+              },
+              "quote": "식품 등의 표시·광고에 관한 법률 제8조(부당한 표시 또는 광고행위의 금지) 1항 (20260414)○「식품 등의 표시·광고에 관한 법률」제8조제1항제3호에 따라 누구든지 식품등의 명칭ㆍ제조방법ㆍ성분 등 대통령령으로 정하는 사항에 관하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고를 하여서는 아니 되나, - 상기 영업자는 수입식품등을 수입판매 하면서 ’AMAN아만키르기스스탄 천연벌꿀 250g’ 제품에 대해 인터넷 판매사이트에서   ’면역력 강화, 피로회복 ’ 등을 표시 하여 건강기능식품이 아닌 것을 ",
+              "evidence_type": "curated_mapping",
+              "supports": "entity_mention"
+            }
+          ]
+        },
+        {
+          "entity_id": "advertisementclaim:e25157ee2a78cbf1!e25157ee2a78cbf1%3AR005006!advertisement-claim%3A01",
+          "entity_type": "AdvertisementClaim",
+          "mention": "면역력 강화",
+          "normalized_value": "면역력 강화",
+          "official_id": null,
+          "attributes": {
+            "identity_scope": "source_local",
+            "claim_source": "enforcement_viltcn"
+          },
+          "extraction_status": "source_confirmed",
+          "review_status": "not_reviewed",
+          "evidence": [
+            {
+              "source": {
+                "document_id": "e25157ee2a78cbf1",
+                "chunk_id": "e25157ee2a78cbf1:R005006",
+                "chunk_type": "case",
+                "source_path": "data/data_parsing/해설서, 사례/식품관련법 위반사례_식품안전나라.json",
+                "source_page": null,
+                "source_span": "record 5006"
+              },
+              "quote": "면역력 강화",
+              "evidence_type": "direct_text",
+              "supports": "entity_mention"
+            }
+          ]
+        },
+        {
+          "entity_id": "advertisementclaim:e25157ee2a78cbf1!e25157ee2a78cbf1%3AR005006!advertisement-claim%3A02",
+          "entity_type": "AdvertisementClaim",
+          "mention": "피로회복",
+          "normalized_value": "피로회복",
+          "official_id": null,
+          "attributes": {
+            "identity_scope": "source_local",
+            "claim_source": "enforcement_viltcn"
+          },
+          "extraction_status": "source_confirmed",
+          "review_status": "not_reviewed",
+          "evidence": [
+            {
+              "source": {
+                "document_id": "e25157ee2a78cbf1",
+                "chunk_id": "e25157ee2a78cbf1:R005006",
+                "chunk_type": "case",
+                "source_path": "data/data_parsing/해설서, 사례/식품관련법 위반사례_식품안전나라.json",
+                "source_page": null,
+                "source_span": "record 5006"
+              },
+              "quote": "피로회복",
+              "evidence_type": "direct_text",
+              "supports": "entity_mention"
+            }
+          ]
+        },
+        {
+          "entity_id": "violationtype:3",
+          "entity_type": "ViolationType",
+          "mention": "건강기능식품 오인 (별표1 3호)",
+          "normalized_value": "3",
+          "official_id": "3",
+          "attributes": {
+            "source_code": "3",
+            "code_system": "시행령 별표1",
+            "status": "active",
+            "identity_scope": "official",
+            "defined_by_citation_refs": "식품 등의 표시·광고에 관한 법률|8||1|3|",
+            "defined_by_citation_resolutions": "resolved",
+            "defined_by_citation_law_sources": "explicit",
+            "rule_version": "시행령 별표1(2023-12-26)"
+          },
+          "extraction_status": "source_confirmed",
+          "review_status": "not_reviewed",
+          "evidence": [
+            {
+              "source": {
+                "document_id": "e25157ee2a78cbf1",
+                "chunk_id": "e25157ee2a78cbf1:R005006",
+                "chunk_type": "case",
+                "source_path": "data/data_parsing/해설서, 사례/식품관련법 위반사례_식품안전나라.json",
+                "source_page": null,
+                "source_span": "record 5006"
+              },
+              "quote": "(20260414)○「식품 등의 표시·광고에 관한 법률」제8조제1항제3호에 따라 누구든지 식품등의 명칭ㆍ제조방법ㆍ성분 등 대통령령으로 정하는 사항에 관하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고를 하여서는 아니 되나, - 상기 영업자는 수입식품등을 수입판매 하면서 ’AMAN아만키르기스스탄 천연벌꿀 250g’ 제품에 대해 인터넷 판매사이트에서   ’면역력 강화, 피로회복 ’ 등을 표시 하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 광고를 한 사실이 있음",
+              "evidence_type": "curated_mapping",
+              "supports": "entity_mention"
+            }
+          ]
+        }
+      ],
+      "relationships": [
+        {
+          "relationship_id": "rel:issued-for:enforcementaction:e25157ee2a78cbf1!e25157ee2a78cbf1%3AR005006!enforcement-action:company:20240006090",
+          "subject_id": "enforcementaction:e25157ee2a78cbf1!e25157ee2a78cbf1%3AR005006!enforcement-action",
+          "predicate": "ISSUED_FOR",
+          "object_id": "company:20240006090",
+          "relationship_status": "source_confirmed",
+          "evidence_type": "structured_field",
+          "extraction_method": "structured_field_mapping",
+          "review_status": "not_reviewed",
+          "evidence": [
+            {
+              "source": {
+                "document_id": "e25157ee2a78cbf1",
+                "chunk_id": "e25157ee2a78cbf1:R005006",
+                "chunk_type": "case",
+                "source_path": "data/data_parsing/해설서, 사례/식품관련법 위반사례_식품안전나라.json",
+                "source_page": null,
+                "source_span": "record 5006"
+              },
+              "quote": "{\"PRCSCITYPOINT_BSSHNM\": \"에이치엘비글로벌(주)\", \"INDUTY_CD_NM\": \"수입식품등 수입판매업\", \"LCNS_NO\": \"20240006090\", \"DSPS_DCSNDT\": \"20261116\", \"DSPS_BGNDT\": \"20261116\", \"DSPS_ENDDT\": \"20261130\", \"DSPS_TYPECD_NM\": \"과징금\", \"VILTCN\": \"(20260414)○「식품 등의 표시·광고에 관한 법률」제8조제1항제3호에 따라 누구든지 식품등의 명칭ㆍ제조방법ㆍ성분 등 대통령령으로 정하는 사항에 관하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고를 하여서는 아니 되나, - 상기 영업자는 수입식품등을 수입판매 하면서 ’AMAN아만키르기스스탄 천연벌꿀 ",
+              "evidence_type": "structured_field",
+              "supports": "relationship"
+            }
+          ]
+        },
+        {
+          "relationship_id": "rel:grounded-in:enforcementaction:e25157ee2a78cbf1!e25157ee2a78cbf1%3AR005006!enforcement-action:legalprovision:7d237411cc7cb62e:A008:P001:I003",
+          "subject_id": "enforcementaction:e25157ee2a78cbf1!e25157ee2a78cbf1%3AR005006!enforcement-action",
+          "predicate": "GROUNDED_IN",
+          "object_id": "legalprovision:7d237411cc7cb62e:A008:P001:I003",
+          "relationship_status": "source_confirmed",
+          "evidence_type": "structured_field",
+          "extraction_method": "rule_mapping",
+          "review_status": "not_reviewed",
+          "evidence": [
+            {
+              "source": {
+                "document_id": "e25157ee2a78cbf1",
+                "chunk_id": "e25157ee2a78cbf1:R005006",
+                "chunk_type": "case",
+                "source_path": "data/data_parsing/해설서, 사례/식품관련법 위반사례_식품안전나라.json",
+                "source_page": null,
+                "source_span": "record 5006"
+              },
+              "quote": "식품 등의 표시·광고에 관한 법률 제8조(부당한 표시 또는 광고행위의 금지) 1항 (20260414)○「식품 등의 표시·광고에 관한 법률」제8조제1항제3호에 따라 누구든지 식품등의 명칭ㆍ제조방법ㆍ성분 등 대통령령으로 정하는 사항에 관하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고를 하여서는 아니 되나, - 상기 영업자는 수입식품등을 수입판매 하면서 ’AMAN아만키르기스스탄 천연벌꿀 250g’ 제품에 대해 인터넷 판매사이트에서   ’면역력 강화, 피로회복 ’ 등을 표시 하여 건강기능식품이 아닌 것을 ",
+              "evidence_type": "structured_field",
+              "supports": "relationship"
+            }
+          ]
+        },
+        {
+          "relationship_id": "rel:contains-expression:enforcementaction:e25157ee2a78cbf1!e25157ee2a78cbf1%3AR005006!enforcement-action:advertisementclaim:e25157ee2a78cbf1!e25157ee2a78cbf1%3AR005006!advertisement-claim%3A01",
+          "subject_id": "enforcementaction:e25157ee2a78cbf1!e25157ee2a78cbf1%3AR005006!enforcement-action",
+          "predicate": "CONTAINS_EXPRESSION",
+          "object_id": "advertisementclaim:e25157ee2a78cbf1!e25157ee2a78cbf1%3AR005006!advertisement-claim%3A01",
+          "relationship_status": "source_confirmed",
+          "evidence_type": "direct_text",
+          "extraction_method": "rule_mapping",
+          "review_status": "not_reviewed",
+          "evidence": [
+            {
+              "source": {
+                "document_id": "e25157ee2a78cbf1",
+                "chunk_id": "e25157ee2a78cbf1:R005006",
+                "chunk_type": "case",
+                "source_path": "data/data_parsing/해설서, 사례/식품관련법 위반사례_식품안전나라.json",
+                "source_page": null,
+                "source_span": "record 5006"
+              },
+              "quote": "면역력 강화",
+              "evidence_type": "direct_text",
+              "supports": "relationship"
+            }
+          ]
+        },
+        {
+          "relationship_id": "rel:contains-expression:enforcementaction:e25157ee2a78cbf1!e25157ee2a78cbf1%3AR005006!enforcement-action:advertisementclaim:e25157ee2a78cbf1!e25157ee2a78cbf1%3AR005006!advertisement-claim%3A02",
+          "subject_id": "enforcementaction:e25157ee2a78cbf1!e25157ee2a78cbf1%3AR005006!enforcement-action",
+          "predicate": "CONTAINS_EXPRESSION",
+          "object_id": "advertisementclaim:e25157ee2a78cbf1!e25157ee2a78cbf1%3AR005006!advertisement-claim%3A02",
+          "relationship_status": "source_confirmed",
+          "evidence_type": "direct_text",
+          "extraction_method": "rule_mapping",
+          "review_status": "not_reviewed",
+          "evidence": [
+            {
+              "source": {
+                "document_id": "e25157ee2a78cbf1",
+                "chunk_id": "e25157ee2a78cbf1:R005006",
+                "chunk_type": "case",
+                "source_path": "data/data_parsing/해설서, 사례/식품관련법 위반사례_식품안전나라.json",
+                "source_page": null,
+                "source_span": "record 5006"
+              },
+              "quote": "피로회복",
+              "evidence_type": "direct_text",
+              "supports": "relationship"
+            }
+          ]
+        },
+        {
+          "relationship_id": "rel:defined-by:violationtype:3:legalprovision:7d237411cc7cb62e:A008:P001:I003",
+          "subject_id": "violationtype:3",
+          "predicate": "DEFINED_BY",
+          "object_id": "legalprovision:7d237411cc7cb62e:A008:P001:I003",
+          "relationship_status": "source_confirmed",
+          "evidence_type": "curated_mapping",
+          "extraction_method": "rule_mapping",
+          "review_status": "not_reviewed",
+          "evidence": [
+            {
+              "source": {
+                "document_id": "e25157ee2a78cbf1",
+                "chunk_id": "e25157ee2a78cbf1:R005006",
+                "chunk_type": "case",
+                "source_path": "data/data_parsing/해설서, 사례/식품관련법 위반사례_식품안전나라.json",
+                "source_page": null,
+                "source_span": "record 5006"
+              },
+              "quote": "(20260414)○「식품 등의 표시·광고에 관한 법률」제8조제1항제3호에 따라 누구든지 식품등의 명칭ㆍ제조방법ㆍ성분 등 대통령령으로 정하는 사항에 관하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고를 하여서는 아니 되나, - 상기 영업자는 수입식품등을 수입판매 하면서 ’AMAN아만키르기스스탄 천연벌꿀 250g’ 제품에 대해 인터넷 판매사이트에서   ’면역력 강화, 피로회복 ’ 등을 표시 하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 광고를 한 사실이 있음",
+              "evidence_type": "curated_mapping",
+              "supports": "relationship"
+            }
+          ]
+        },
+        {
+          "relationship_id": "rel:indicates-risk-of:advertisementclaim:e25157ee2a78cbf1!e25157ee2a78cbf1%3AR005006!advertisement-claim%3A01:violationtype:3",
+          "subject_id": "advertisementclaim:e25157ee2a78cbf1!e25157ee2a78cbf1%3AR005006!advertisement-claim%3A01",
+          "predicate": "INDICATES_RISK_OF",
+          "object_id": "violationtype:3",
+          "relationship_status": "source_confirmed",
+          "evidence_type": "direct_text",
+          "extraction_method": "rule_mapping",
+          "review_status": "not_reviewed",
+          "evidence": [
+            {
+              "source": {
+                "document_id": "e25157ee2a78cbf1",
+                "chunk_id": "e25157ee2a78cbf1:R005006",
+                "chunk_type": "case",
+                "source_path": "data/data_parsing/해설서, 사례/식품관련법 위반사례_식품안전나라.json",
+                "source_page": null,
+                "source_span": "record 5006"
+              },
+              "quote": "(20260414)○「식품 등의 표시·광고에 관한 법률」제8조제1항제3호에 따라 누구든지 식품등의 명칭ㆍ제조방법ㆍ성분 등 대통령령으로 정하는 사항에 관하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고를 하여서는 아니 되나, - 상기 영업자는 수입식품등을 수입판매 하면서 ’AMAN아만키르기스스탄 천연벌꿀 250g’ 제품에 대해 인터넷 판매사이트에서   ’면역력 강화, 피로회복 ’ 등을 표시 하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 광고를 한 사실이 있음",
+              "evidence_type": "direct_text",
+              "supports": "relationship"
+            }
+          ]
+        },
+        {
+          "relationship_id": "rel:indicates-risk-of:advertisementclaim:e25157ee2a78cbf1!e25157ee2a78cbf1%3AR005006!advertisement-claim%3A02:violationtype:3",
+          "subject_id": "advertisementclaim:e25157ee2a78cbf1!e25157ee2a78cbf1%3AR005006!advertisement-claim%3A02",
+          "predicate": "INDICATES_RISK_OF",
+          "object_id": "violationtype:3",
+          "relationship_status": "source_confirmed",
+          "evidence_type": "direct_text",
+          "extraction_method": "rule_mapping",
+          "review_status": "not_reviewed",
+          "evidence": [
+            {
+              "source": {
+                "document_id": "e25157ee2a78cbf1",
+                "chunk_id": "e25157ee2a78cbf1:R005006",
+                "chunk_type": "case",
+                "source_path": "data/data_parsing/해설서, 사례/식품관련법 위반사례_식품안전나라.json",
+                "source_page": null,
+                "source_span": "record 5006"
+              },
+              "quote": "(20260414)○「식품 등의 표시·광고에 관한 법률」제8조제1항제3호에 따라 누구든지 식품등의 명칭ㆍ제조방법ㆍ성분 등 대통령령으로 정하는 사항에 관하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고를 하여서는 아니 되나, - 상기 영업자는 수입식품등을 수입판매 하면서 ’AMAN아만키르기스스탄 천연벌꿀 250g’ 제품에 대해 인터넷 판매사이트에서   ’면역력 강화, 피로회복 ’ 등을 표시 하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 광고를 한 사실이 있음",
+              "evidence_type": "direct_text",
+              "supports": "relationship"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -12,5 +12,154 @@
     "bb51bc2a5017baec": "8cbe344cd16edd62edf6f005872fecd2fbc835ca0faa1c2013d2775c16c8027d",
     "f32c7bd98edadb61": "fc003db3cb2a69c13e58d71f2256416c4cbef0800776df5d2c7972fdde1b9bf6"
   },
-  "source_file": "structured_chunks-001 (1).jsonl"
+  "source_file": "structured_chunks-001 (1).jsonl",
+  "split": {
+    "created_at": "2026-11-30T23:36:14+00:00",
+    "source_path": "data/data_chunking/structured_chunks.jsonl",
+    "source_sha256": "f54ff455022b654e69d2f5b4c893ae0c34bd89f6e92f34cc842742bf2e1cf874",
+    "record_count": 2260186,
+    "rule": "chunk_type=record → records/<document_id>.jsonl, 그 외 → text_chunks.jsonl (원본 줄 그대로)",
+    "storage_base": "https://drive.google.com/drive/u/0/folders/1U2_29IQEot6Rj7uvYbVzXIkl5rX0jaFq",
+    "parts": [
+      {
+        "path": "data/data_chunking/text_chunks.jsonl",
+        "kind": "text",
+        "document_id": null,
+        "record_count": 21451,
+        "chunk_types": {
+          "guide": 7237,
+          "article": 1966,
+          "paragraph": 2737,
+          "item": 3347,
+          "subitem": 312,
+          "appendix": 312,
+          "table": 87,
+          "case": 5453
+        },
+        "file_size_bytes": 22062098,
+        "sha256": "c449e50b56e01e484047e35f1a24128a36ac1ce2f5dc3468264782da498e1d84",
+        "storage_uri": "https://drive.google.com/drive/u/0/folders/1U2_29IQEot6Rj7uvYbVzXIkl5rX0jaFq"
+      },
+      {
+        "path": "data/data_chunking/records/3422fc7d2d8aad23.jsonl",
+        "kind": "records",
+        "document_id": "3422fc7d2d8aad23",
+        "record_count": 457,
+        "chunk_types": {
+          "record": 457
+        },
+        "file_size_bytes": 504778,
+        "sha256": "2f4187db826f3dfec9ae2f8834bfad62d86bc2121a4b444b361cf2b3f160793a",
+        "storage_uri": "https://drive.google.com/drive/u/0/folders/1U2_29IQEot6Rj7uvYbVzXIkl5rX0jaFq"
+      },
+      {
+        "path": "data/data_chunking/records/389128677e1eb090.jsonl",
+        "kind": "records",
+        "document_id": "389128677e1eb090",
+        "record_count": 779,
+        "chunk_types": {
+          "record": 779
+        },
+        "file_size_bytes": 816032,
+        "sha256": "8178a187defb9d37d518b0343df920f1b0dac89b2ace0d15d585c14c40416343",
+        "storage_uri": "https://drive.google.com/drive/u/0/folders/1U2_29IQEot6Rj7uvYbVzXIkl5rX0jaFq"
+      },
+      {
+        "path": "data/data_chunking/records/3e85ebc3edc60881.jsonl",
+        "kind": "records",
+        "document_id": "3e85ebc3edc60881",
+        "record_count": 13880,
+        "chunk_types": {
+          "record": 13880
+        },
+        "file_size_bytes": 17012261,
+        "sha256": "b17b09c37ebcd808a0bd50db19cb6202090d9b01658fcf4b712490daa92c6d14",
+        "storage_uri": "https://drive.google.com/drive/u/0/folders/1U2_29IQEot6Rj7uvYbVzXIkl5rX0jaFq"
+      },
+      {
+        "path": "data/data_chunking/records/DOC-6A72EB6512.jsonl",
+        "kind": "records",
+        "document_id": "DOC-6A72EB6512",
+        "record_count": 46501,
+        "chunk_types": {
+          "record": 46501
+        },
+        "file_size_bytes": 287366508,
+        "sha256": "c27291d22980b8100dfd64f973f20a8fd4ae210a70a058c682ba0ecd03149eee",
+        "storage_uri": "https://drive.google.com/drive/u/0/folders/1U2_29IQEot6Rj7uvYbVzXIkl5rX0jaFq"
+      },
+      {
+        "path": "data/data_chunking/records/DOC-8E5CFCD60A.jsonl",
+        "kind": "records",
+        "document_id": "DOC-8E5CFCD60A",
+        "record_count": 1087955,
+        "chunk_types": {
+          "record": 1087955
+        },
+        "file_size_bytes": 2435219744,
+        "sha256": "2ef24454ec010da6c1f0b4c204cfa7e7b1b3eee9743a63792b8e6274fed8ca35",
+        "storage_uri": "https://drive.google.com/drive/u/0/folders/1U2_29IQEot6Rj7uvYbVzXIkl5rX0jaFq"
+      },
+      {
+        "path": "data/data_chunking/records/DOC-D1DABDE9E3.jsonl",
+        "kind": "records",
+        "document_id": "DOC-D1DABDE9E3",
+        "record_count": 1087964,
+        "chunk_types": {
+          "record": 1087964
+        },
+        "file_size_bytes": 1960843146,
+        "sha256": "4881b3af46db5e128ce7b8d1ace9c54e5ceb73100d0962aa59721b7ebde107e3",
+        "storage_uri": "https://drive.google.com/drive/u/0/folders/1U2_29IQEot6Rj7uvYbVzXIkl5rX0jaFq"
+      },
+      {
+        "path": "data/data_chunking/records/a2947897a2a8b301.jsonl",
+        "kind": "records",
+        "document_id": "a2947897a2a8b301",
+        "record_count": 28,
+        "chunk_types": {
+          "record": 28
+        },
+        "file_size_bytes": 67064,
+        "sha256": "837788d84fc0feb48ce19d112416faf7d31abf0dfdd204c4c2431e94628341c5",
+        "storage_uri": "https://drive.google.com/drive/u/0/folders/1U2_29IQEot6Rj7uvYbVzXIkl5rX0jaFq"
+      },
+      {
+        "path": "data/data_chunking/records/d5de46c63314d48d.jsonl",
+        "kind": "records",
+        "document_id": "d5de46c63314d48d",
+        "record_count": 1,
+        "chunk_types": {
+          "record": 1
+        },
+        "file_size_bytes": 1668,
+        "sha256": "5b80f3fe1c7853f5614cdb9d6aae560ea7f26ac0f2294dc3b72293e79c44b2aa",
+        "storage_uri": "https://drive.google.com/drive/u/0/folders/1U2_29IQEot6Rj7uvYbVzXIkl5rX0jaFq"
+      },
+      {
+        "path": "data/data_chunking/records/ef4b83ea4a5a8f68.jsonl",
+        "kind": "records",
+        "document_id": "ef4b83ea4a5a8f68",
+        "record_count": 585,
+        "chunk_types": {
+          "record": 585
+        },
+        "file_size_bytes": 446886,
+        "sha256": "01b87e8f88fba8af302f8ddd09e5b5e2e23fb3defbe0899a7aafa8ab05a8c807",
+        "storage_uri": "https://drive.google.com/drive/u/0/folders/1U2_29IQEot6Rj7uvYbVzXIkl5rX0jaFq"
+      },
+      {
+        "path": "data/data_chunking/records/f31aea9ef2a904e2.jsonl",
+        "kind": "records",
+        "document_id": "f31aea9ef2a904e2",
+        "record_count": 585,
+        "chunk_types": {
+          "record": 585
+        },
+        "file_size_bytes": 438696,
+        "sha256": "69d07bcc0fe4945b9cc088def26a50a97e898f8215c9744decc262e09688c8c3",
+        "storage_uri": "https://drive.google.com/drive/u/0/folders/1U2_29IQEot6Rj7uvYbVzXIkl5rX0jaFq"
+      }
+    ]
+  }
 }
