@@ -136,7 +136,9 @@ def apply_verdicts(record: dict, verdicts: dict[str, ClaimVerdict]) -> dict:
         new_entities.append(ent)
         kept_claim_ids.add(ent["entity_id"])
 
-    new_rels = [r for r in record["relationships"] if r["object_id"] in kept_claim_ids]
+    kept_ids = {e["entity_id"] for e in new_entities}
+    new_rels = [r for r in record["relationships"]
+                if r["subject_id"] in kept_ids and r["object_id"] in kept_ids]
     out = {**record, "entities": new_entities, "relationships": new_rels}
     if not new_rels:
         out["relationship_result"] = "none_found"

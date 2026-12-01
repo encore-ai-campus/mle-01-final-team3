@@ -151,7 +151,7 @@ def extract_from_chunk(chunk: dict) -> dict | None:
         "attributes": {"case_identity_basis": "source_chunk", "caption_tier": cls["tier"]},
         "extraction_status": "source_confirmed",
         "review_status": "not_reviewed",
-        "evidence": [{"source": src, "quote": text[:200], "evidence_type": "direct_text",
+        "evidence": [{"source": src, "quote": text, "evidence_type": "direct_text",
                       "supports": "entity_mention"}],
     }
 
@@ -185,6 +185,11 @@ def extract_from_chunk(chunk: dict) -> dict | None:
             "evidence": [{"source": src, "quote": exp["expression"],
                           "evidence_type": "direct_text", "supports": "candidate_generation"}],
         })
+
+    from . import claim_classification as CC
+    CC.attach(entities, relationships, case_id,
+              [e["entity_id"] for e in entities if e["entity_type"] == "AdvertisementClaim"],
+              src, CC.classifications(text, headings=True))
 
     return {
         "schema_version": "0.1.0",
