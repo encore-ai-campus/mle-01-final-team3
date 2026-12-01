@@ -1,0 +1,372 @@
+"""추출 결과 JSONL 전체를 Neo4j 에 적재한다(전수 적재 로더). 기본 대상은 로컬 Neo4j.
+
+입력: 추출 파이프라인(src.data_extraction.pipeline)이 낸 extraction_result JSONL 파일들.
+적재 규칙(스키마 설계서 v1.1)
+- 개체 → 라벨·키
+  | entity_type | 라벨 | 키 |
+  | LegalProvision | LegalProvision | provision_id (= document_id:chunk_id) |
+  | LegalDocument | LegalDocument | source_id (= document_id) |
+  | ViolationType | ViolationType | code + rule_version |
+  | Company / Product | 같음 | company_id / product_id (= 전역 entity_id, 인허가번호·보고번호는 license_no·report_no) |
+  | Ingredient (공식 번호 있음) | Ingredient | ingredient_id |
+  | Ingredient (출처 단위: 제품 원재료 한 줄) | ProductIngredient | ingredient_occurrence_id |
+  | FunctionalClaim / AdvertisementClaim | 같음 | claim_id |
+  | AllowedPhrase | AllowedPhrase | phrase_id |
+  | Advertisement | Advertisement | advertisement_id |
+  | EnforcementAction / Case | 같음 | enforcement_id / case_id |
+  ReviewRun·ReviewDecision·LegalReview·FollowUpTask 는 백엔드 원장 소유라 적재하지 않는다(건수만 보고).
+- 관계 → 같은 이름의 관계. 상태 매핑: source_confirmed·human_confirmed → CONFIRMED,
+  system_candidate → CANDIDATE, unresolved → UNVERIFIED(도메인 관계는 만들지 않고 Evidence 에만 남긴다).
+- 근거(--evidence): 관계마다 Evidence 노드와 (주어)-[:ASSERTS]->(Evidence)-[:OBJECT]->(목적어),
+  (Evidence)-[:CITES]->(Chunk). `text` 는 원문 문장 근거(direct_text 등)만, `none` 은 만들지 않음
+  (구조화 필드 매핑 수백만 건에는 text 권장 — 관계의 source_chunk_id 로 출처는 남는다).
+- 출처: 레코드의 원문 청크를 Chunk 로, 문서를 Document 로(제목·판은 document_registry.csv), Document-[:HAS_CHUNK]->Chunk.
+- 모두 MERGE 라 다시 실행해도 같다. 입력을 두 번 읽는다(1차 노드, 2차 관계) — 관계가 참조할 노드가 먼저 있도록.
+
+사용:
+  python -m src.graph_loading.extraction_loader --input out1.jsonl out2.jsonl --dry-run
+  python -m src.graph_loading.extraction_loader --input out*.jsonl                  # 로컬 Neo4j(NEO4J_LOCAL_*)
+  python -m src.graph_loading.extraction_loader --input … --target aura --confirm-aura   # 팀 Aura(범위 확정 후에만)
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import glob
+import json
+import os
+import sys
+import time
+from collections import Counter, defaultdict
+from functools import lru_cache
+from pathlib import Path
+from typing import Iterable, Iterator
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+LOAD_SOURCE = "extraction_loader"
+QUOTE_MAX = 1000
+BACKEND_OWNED = frozenset({"ReviewRun", "ReviewDecision", "LegalReview", "FollowUpTask"})
+STATUS_MAP = {"source_confirmed": "CONFIRMED", "human_confirmed": "CONFIRMED",
+              "system_candidate": "CANDIDATE", "unresolved": "UNVERIFIED"}
+TEXT_EVIDENCE_TYPES = frozenset({"direct_text", "retrieval_result", "model_inference", "curated_mapping"})
+
+# 라벨 → 키 속성(순서 = MERGE 키)
+LABEL_KEYS: dict[str, tuple[str, ...]] = {
+    "LegalProvision": ("provision_id",), "LegalDocument": ("source_id",),
+    "ViolationType": ("code", "rule_version"), "Company": ("company_id",), "Product": ("product_id",),
+    "Ingredient": ("ingredient_id",), "ProductIngredient": ("ingredient_occurrence_id",),
+    "FunctionalClaim": ("claim_id",), "AdvertisementClaim": ("claim_id",), "AllowedPhrase": ("phrase_id",),
+    "Advertisement": ("advertisement_id",), "EnforcementAction": ("enforcement_id",), "Case": ("case_id",),
+    "Evidence": ("evidence_id",), "Chunk": ("chunk_id",), "Document": ("document_id",),
+}
+
+
+# ---------------------------------------------------------------- 매핑(순수 함수)
+@lru_cache(maxsize=1)
+def _rule_version() -> str:
+    from src.data_extraction import legal_parser as L
+    return L.violation_rule_version()
+
+
+@lru_cache(maxsize=1)
+def _registry() -> dict[str, dict]:
+    path = ROOT / "data" / "document_registry.csv"
+    with path.open(encoding="utf-8-sig", newline="") as fh:
+        return {r["document_id"]: r for r in csv.DictReader(fh)}
+
+
+def node_label(entity: dict) -> str | None:
+    etype = entity["entity_type"]
+    if etype in BACKEND_OWNED:
+        return None
+    if etype == "Ingredient" and (entity.get("attributes") or {}).get("identity_scope") == "source_local":
+        return "ProductIngredient"
+    return etype if etype in LABEL_KEYS else None
+
+
+def node_key(entity: dict, label: str) -> dict | None:
+    attrs = entity.get("attributes") or {}
+    eid, official = entity["entity_id"], entity.get("official_id")
+    if label == "LegalProvision":
+        value = attrs.get("provision_id") or official
+        return {"provision_id": value} if value else None
+    if label == "LegalDocument":
+        value = official or attrs.get("document_id")
+        return {"source_id": value} if value else None
+    if label == "ViolationType":
+        return {"code": official, "rule_version": attrs.get("rule_version") or _rule_version()} if official else None
+    if label == "Advertisement":
+        return {"advertisement_id": official or eid}
+    return {LABEL_KEYS[label][0]: eid}
+
+
+def _scalar(value):
+    return value if value is None or isinstance(value, (str, int, float, bool)) else json.dumps(value, ensure_ascii=False)
+
+
+def node_props(entity: dict, label: str, source: dict) -> dict:
+    props = {k: _scalar(v) for k, v in (entity.get("attributes") or {}).items()}
+    props.update(entity_id=entity["entity_id"], name=entity.get("mention"),
+                 normalized_value=entity.get("normalized_value"), official_id=entity.get("official_id"),
+                 extraction_status=entity.get("extraction_status"), review_status=entity.get("review_status"),
+                 source_chunk_id=source.get("chunk_id"), source_document_id=source.get("document_id"),
+                 load_source=LOAD_SOURCE)
+    if label == "Company":
+        props["license_no"] = entity.get("official_id")
+    elif label == "Product":
+        props["report_no"] = entity.get("official_id")
+    elif label in ("AdvertisementClaim", "FunctionalClaim"):
+        props["text"] = entity.get("mention")
+    return props
+
+
+def _first_quote(evidence: list[dict]) -> str | None:
+    for ev in evidence or []:
+        if ev.get("quote"):
+            return str(ev["quote"])[:QUOTE_MAX]
+    return None
+
+
+def record_rows(record: dict, evidence_mode: str = "all", include: set | None = None,
+                exclude: set | None = None) -> tuple[list[dict], list[dict], Counter]:
+    """레코드 하나 → (노드 행, 관계 행, 통계). 행은 {"label"/"type", "key", "props"} 형태."""
+    stats = Counter()
+    src = record.get("source") or {}
+    nodes, rels = [], []
+    ents: dict[str, tuple[str, dict]] = {}
+    for e in record.get("entities", []):
+        label = node_label(e)
+        if label is None:
+            stats["skipped_entity:" + e["entity_type"]] += 1
+            continue
+        if (include and label not in include) or (exclude and label in exclude):
+            stats["filtered_entity:" + label] += 1
+            continue
+        key = node_key(e, label)
+        if not key or any(v in (None, "") for v in key.values()):
+            stats["missing_key:" + label] += 1
+            continue
+        ents[e["entity_id"]] = (label, key)
+        nodes.append({"label": label, "key": key, "props": node_props(e, label, src)})
+    chunk_id, doc_id = src.get("chunk_id"), src.get("document_id")
+    if chunk_id and doc_id:
+        reg = _registry().get(doc_id, {})
+        nodes.append({"label": "Document", "key": {"document_id": doc_id},
+                      "props": {"title": reg.get("title"), "version": reg.get("version") or None,
+                                "source_path": reg.get("source_path") or src.get("source_path"),
+                                "load_source": LOAD_SOURCE}})
+        nodes.append({"label": "Chunk", "key": {"chunk_id": chunk_id},
+                      "props": {"document_id": doc_id, "chunk_type": src.get("chunk_type"),
+                                "source_span": src.get("source_span"), "source_page": src.get("source_page"),
+                                "load_source": LOAD_SOURCE}})
+        rels.append({"type": "HAS_CHUNK", "from": ("Document", {"document_id": doc_id}),
+                     "to": ("Chunk", {"chunk_id": chunk_id}), "props": {"load_source": LOAD_SOURCE}})
+    for r in record.get("relationships", []):
+        s, o = ents.get(r["subject_id"]), ents.get(r["object_id"])
+        if not s or not o:
+            stats["dangling_relationship"] += 1
+            continue
+        status = STATUS_MAP.get(r["relationship_status"], "UNVERIFIED")
+        ev_id = f"ev:{r['relationship_id']}"
+        evid_list = r.get("evidence") or []
+        ev_source = (evid_list[0].get("source") if evid_list else None) or src
+        rel_props = {"relationship_id": r["relationship_id"], "status": status,
+                     "relationship_status": r["relationship_status"], "evidence_type": r.get("evidence_type"),
+                     "extraction_method": r.get("extraction_method"), "review_status": r.get("review_status"),
+                     "confidence": _scalar(r.get("confidence")), "source_chunk_id": ev_source.get("chunk_id"),
+                     "load_source": LOAD_SOURCE}
+        want_evidence = evidence_mode == "all" or (evidence_mode == "text"
+                                                    and r.get("evidence_type") in TEXT_EVIDENCE_TYPES)
+        if want_evidence or status == "UNVERIFIED":
+            rel_props["evidence_id"] = ev_id
+            nodes.append({"label": "Evidence", "key": {"evidence_id": ev_id},
+                          "props": {"predicate": r["predicate"], "quote": _first_quote(evid_list),
+                                    "source_chunk_id": ev_source.get("chunk_id"),
+                                    "evidence_type": r.get("evidence_type"), "verification_status": status,
+                                    "extraction_method": r.get("extraction_method"), "load_source": LOAD_SOURCE}})
+            rels.append({"type": "ASSERTS", "from": s, "to": ("Evidence", {"evidence_id": ev_id}),
+                         "props": {"evidence_id": ev_id, "predicate": r["predicate"], "load_source": LOAD_SOURCE}})
+            rels.append({"type": "OBJECT", "from": ("Evidence", {"evidence_id": ev_id}), "to": o,
+                         "props": {"load_source": LOAD_SOURCE}})
+            if ev_source.get("chunk_id"):
+                rels.append({"type": "CITES", "from": ("Evidence", {"evidence_id": ev_id}),
+                             "to": ("Chunk", {"chunk_id": ev_source["chunk_id"]}),
+                             "props": {"source_chunk_id": ev_source["chunk_id"], "load_source": LOAD_SOURCE}})
+        if status == "UNVERIFIED":
+            stats["unverified_kept_as_evidence"] += 1
+            continue
+        rels.append({"type": r["predicate"], "from": s, "to": o, "props": rel_props})
+    return nodes, rels, stats
+
+
+# ---------------------------------------------------------------- Cypher
+def _key_match(var: str, label: str, key_param: str) -> str:
+    keys = LABEL_KEYS[label]
+    return f"({var}:{label} {{" + ", ".join(f"{k}: {key_param}.{k}" for k in keys) + "})"
+
+
+def node_query(label: str) -> str:
+    return (f"UNWIND $rows AS row\nMERGE {_key_match('n', label, 'row.key')}\n"
+            "SET n += row.props\nRETURN count(*) AS c")
+
+
+def rel_query(rtype: str, from_label: str, to_label: str) -> str:
+    # 끝점은 1차에서 만들었으므로 MATCH. 없으면(필터로 빠진 라벨 등) 조용히 건너뛴다
+    return (f"UNWIND $rows AS row\nMATCH {_key_match('a', from_label, 'row.from')}\n"
+            f"MATCH {_key_match('b', to_label, 'row.to')}\n"
+            f"MERGE (a)-[r:{rtype}]->(b)\nSET r += row.props\nRETURN count(*) AS c")
+
+
+def schema_statements() -> list[str]:
+    out = []
+    for label, keys in LABEL_KEYS.items():
+        if len(keys) == 1:
+            out.append(f"CREATE CONSTRAINT {label.lower()}_{keys[0]}_unique IF NOT EXISTS "
+                       f"FOR (n:{label}) REQUIRE n.{keys[0]} IS UNIQUE")
+        else:   # 복합 키는 Community 에서 NODE KEY 가 없으므로 복합 인덱스
+            out.append(f"CREATE INDEX {label.lower()}_{'_'.join(keys)} IF NOT EXISTS "
+                       f"FOR (n:{label}) ON ({', '.join('n.' + k for k in keys)})")
+    return out
+
+
+# ---------------------------------------------------------------- 실행
+def iter_records(paths: Iterable[Path]) -> Iterator[dict]:
+    for path in paths:
+        with Path(path).open(encoding="utf-8") as fh:
+            for line in fh:
+                if line.strip():
+                    yield json.loads(line)
+
+
+class Loader:
+    """행을 묶음(batch)으로 모아 쓴다. session=None 이면 건수만 센다(dry-run)."""
+
+    def __init__(self, session=None, batch_size: int = 1000):
+        self.session, self.batch_size = session, batch_size
+        self.buffers: dict[tuple, list] = defaultdict(list)
+        self.written = Counter()
+        self.seen_nodes: dict[str, set] = defaultdict(set)
+
+    # 레코드마다 반복되는 문서 노드는 처음 한 번만 쓴다(속성이 레지스트리에서 오므로 매번 같다)
+    WRITE_ONCE = frozenset({"Document"})
+
+    def add_node(self, row: dict) -> None:
+        key = tuple(sorted(row["key"].items()))
+        seen = self.seen_nodes[row["label"]]
+        if row["label"] in self.WRITE_ONCE and key in seen:
+            return
+        seen.add(key)
+        self._push(("node", row["label"]), {"key": row["key"], "props": row["props"]})
+
+    def add_rel(self, row: dict) -> None:
+        group = ("rel", row["type"], row["from"][0], row["to"][0])
+        self._push(group, {"from": row["from"][1], "to": row["to"][1], "props": row["props"]})
+
+    def _push(self, group, item) -> None:
+        buf = self.buffers[group]
+        buf.append(item)
+        if len(buf) >= self.batch_size:
+            self._flush(group)
+
+    def _flush(self, group) -> None:
+        rows = self.buffers.pop(group, [])
+        if not rows:
+            return
+        if self.session is not None:
+            query = node_query(group[1]) if group[0] == "node" else rel_query(*group[1:])
+            self.session.run(query, rows=rows).consume()
+        self.written[group] += len(rows)
+
+    def flush_all(self, kind: str) -> None:
+        for group in [g for g in self.buffers if g[0] == kind]:
+            self._flush(group)
+
+
+def load(paths: list[Path], session=None, *, batch_size=1000, evidence_mode="all",
+         include: set | None = None, exclude: set | None = None) -> dict:
+    loader = Loader(session, batch_size)
+    stats = Counter()
+    t0 = time.time()
+    records = 0
+    for rec in iter_records(paths):                       # 1차: 노드
+        nodes, _, st = record_rows(rec, evidence_mode, include, exclude)
+        stats.update(st)
+        records += 1
+        for n in nodes:
+            loader.add_node(n)
+    loader.flush_all("node")
+    for rec in iter_records(paths):                       # 2차: 관계
+        _, rels, _ = record_rows(rec, evidence_mode, include, exclude)
+        for r in rels:
+            loader.add_rel(r)
+    loader.flush_all("rel")
+    nodes_by_label = {label: len(keys) for label, keys in sorted(loader.seen_nodes.items())}
+    rels_by_type = Counter()
+    for group, n in loader.written.items():
+        if group[0] == "rel":
+            rels_by_type[f"{group[2]}-{group[1]}->{group[3]}"] += n
+    return {"records": records, "unique_nodes": nodes_by_label, "relationship_rows": dict(rels_by_type),
+            "skipped": {k: v for k, v in stats.items()}, "seconds": round(time.time() - t0, 1)}
+
+
+def connect(target: str):
+    from dotenv import load_dotenv
+    from neo4j import GraphDatabase, TrustAll
+    load_dotenv(ROOT / ".env", override=False)
+    if target == "local":
+        uri, user = os.getenv("NEO4J_LOCAL_URI"), os.getenv("NEO4J_LOCAL_USER", "neo4j")
+        password, db = os.getenv("NEO4J_LOCAL_PASSWORD"), os.getenv("NEO4J_LOCAL_DATABASE", "neo4j")
+        options = {}
+    else:
+        uri, user = os.getenv("NEO4J_URI"), os.getenv("NEO4J_USERNAME", "neo4j")
+        password, db = os.getenv("NEO4J_PASSWORD"), os.getenv("NEO4J_DATABASE", "neo4j")
+        options = {}
+        if os.getenv("NEO4J_TRUST_ALL", "").lower() in {"1", "true", "yes"}:
+            uri = "neo4j://" + uri.split("://", 1)[1] if uri and uri.startswith("neo4j+") else uri
+            options = {"encrypted": True, "trusted_certificates": TrustAll()}
+    if not uri or not password:
+        raise SystemExit(f"{target} 접속 정보가 .env 에 없습니다")
+    return GraphDatabase.driver(uri, auth=(user, password), **options), db
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--input", nargs="+", required=True, help="extraction_result JSONL (글롭 가능)")
+    ap.add_argument("--target", choices=["local", "aura"], default="local")
+    ap.add_argument("--confirm-aura", action="store_true", help="--target aura 일 때 필수(팀 공용 DB)")
+    ap.add_argument("--dry-run", action="store_true", help="접속하지 않고 적재할 건수만 계산")
+    ap.add_argument("--batch-size", type=int, default=1000)
+    ap.add_argument("--evidence", choices=["all", "text", "none"], default="all")
+    ap.add_argument("--include-labels", default=None, help="쉼표 구분. 이 라벨만 적재(Document·Chunk·Evidence 는 항상)")
+    ap.add_argument("--exclude-labels", default=None, help="쉼표 구분. 이 라벨은 적재 안 함")
+    ap.add_argument("--no-schema", action="store_true", help="제약·인덱스 생성 건너뜀")
+    args = ap.parse_args()
+    paths = sorted({Path(p) for pat in args.input for p in (glob.glob(pat) or [pat])})
+    include = set(args.include_labels.split(",")) if args.include_labels else None
+    exclude = set(args.exclude_labels.split(",")) if args.exclude_labels else None
+    opts = dict(batch_size=args.batch_size, evidence_mode=args.evidence, include=include, exclude=exclude)
+    if args.dry_run:
+        print(json.dumps({"target": "dry-run", "inputs": [str(p) for p in paths], **load(paths, None, **opts)},
+                         ensure_ascii=False, indent=2))
+        return
+    if args.target == "aura" and not args.confirm_aura:
+        raise SystemExit("팀 Aura 적재는 --confirm-aura 가 필요합니다(범위·용량 확인 후).")
+    driver, db = connect(args.target)
+    try:
+        with driver.session(database=db) as session:
+            if not args.no_schema:
+                for stmt in schema_statements():
+                    session.run(stmt).consume()
+            result = load(paths, session, **opts)
+            counts = {r["l"]: r["n"] for r in session.run(
+                "MATCH (n) WHERE n.load_source = $s UNWIND labels(n) AS l RETURN l, count(*) AS n", s=LOAD_SOURCE)}
+    finally:
+        driver.close()
+    print(json.dumps({"target": args.target, **result, "graph_nodes_from_loader": counts},
+                     ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
