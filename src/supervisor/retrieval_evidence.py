@@ -1,23 +1,34 @@
-"""검색기 응답을 Agent 판정 입력으로 바꾼다.
+"""검색기(search_evidence)로 근거를 찾아 판정한다.
 
-응답 형식은 벡터 검색 설계서 v0.2 §11(schemaVersion "1.0")을 따른다. 응답을 만드는 search_evidence() 어댑터는
-검색 쪽이 만들고, Agent는 받은 응답을 이 모듈로 FixedSearchResult(고정 근거와 같은 내부 형식)로 바꿔
-fixed_review.evaluate_search()에 넘긴다.
+요청·응답 형식은 벡터 검색 설계서 v0.2 §11(schemaVersion "1.0")이고, search_evidence()는 검색 쪽 어댑터
+(src/retrieval/search_evidence.py, 같은 프로세스 함수 호출)다. 이 모듈은 검색기를 import하지 않는다.
+워커가 실제 검색 모드에서만 어댑터를 불러와 evaluate_with_search()에 함수로 넘긴다 (CI 백엔드 환경에는 검색 의존성이 없다).
 
+- 요청: 광고 문구 전체를 문장 s1로, 법령·참고 사례를 IN_FORCE 정책과 심의일(한국 시간) 기준으로 찾는다
+- 응답 → FixedSearchResult(고정 근거와 같은 내부 형식) → fixed_review.evaluate_search()
 - 모델이 인용할 ID: 검색기의 evidenceId는 항상 null이므로 "law:{chunkId}", "case:{chunkId}"로 만든다 (고정 근거와 같은 방식)
 - 코드 후보: violation_codes.allowed_codes()로 Agent가 계산. 시행 전·폐지(SCHEDULED·EXPIRED) 근거에는 붙이지 않는다
 - 대상별 상태: {"LEGAL_PROVISION": {"status": "FOUND", ...}} → {"LEGAL_PROVISION": "FOUND"}
+- 검색기 호출 예외·응답 형식 오류는 SEARCH_FAILED. 검색기가 알려 준 실패 사유는 로그에만 남긴다
 """
 
-from datetime import date
-from typing import Literal
+import logging
+from collections.abc import Callable
+from datetime import date, datetime, timedelta, timezone
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from pydantic.alias_generators import to_camel
 
-from .fixed_review import FixedSearchResult
+from .fixed_review import FixedSearchResult, Judge, _attachments_unsupported, _fail, evaluate_search
 from .review_jobs import ReviewJob, Text
 from .violation_codes import allowed_codes, load_annex1_codes
+
+logger = logging.getLogger(__name__)
+KST = timezone(timedelta(hours=9))
+SEARCH_TARGETS = ["LEGAL_PROVISION", "REFERENCE_CASE"]
+TOP_K = {"LEGAL_PROVISION": 5, "REFERENCE_CASE": 3}
+Search = Callable[[dict], Any]  # search_evidence: §11 요청 dict → SearchResult(pydantic) 또는 dict
 
 EvidenceType = Literal["LEGAL_PROVISION", "REFERENCE_CASE", "ALLOWED_PHRASE", "PRODUCT_FACT"]
 ID_PREFIX = {"LEGAL_PROVISION": "law", "REFERENCE_CASE": "case", "ALLOWED_PHRASE": "phrase", "PRODUCT_FACT": "fact"}
@@ -92,3 +103,40 @@ def search_from_retrieval(response: dict, job: ReviewJob, annex1_codes: dict[str
         "targetStatuses": {target: value.status for target, value in retrieved.target_statuses.items()},
         "results": results,
     })
+
+
+def retrieval_request(job: ReviewJob, as_of: date) -> dict:
+    """§11 검색 요청. 문장 분리 전이라 광고 문구 전체를 문장 s1로 보낸다 (판정도 s1 하나)."""
+    return {
+        "schemaVersion": "1.0",
+        "requestId": f"{job.run_id}:s1",
+        "runId": job.run_id,
+        "stage": job.stage,
+        "claim": {"sentenceId": "s1", "text": job.text, "context": "", "startOffset": 0, "endOffset": len(job.text)},
+        "product": {"title": job.title, "productCategory": job.product_category,
+                    "mainIngredients": list(job.main_ingredients), "identifiers": None},
+        "searchTargets": list(SEARCH_TARGETS),
+        "filters": {},
+        "asOfDate": as_of.isoformat(),
+        "datePolicy": "IN_FORCE",
+        "topK": dict(TOP_K),
+    }
+
+
+def evaluate_with_search(job: ReviewJob, search: Search, judge: Judge, as_of: date | None = None) -> dict:
+    """검색기로 근거를 찾아 판정하고 완료 통지 본문을 만든다. as_of를 주지 않으면 오늘(한국 시간)."""
+    if failed := _attachments_unsupported(job):
+        return failed
+    request = retrieval_request(job, as_of or datetime.now(KST).date())
+    try:
+        response = search(request)
+        payload = response.model_dump(mode="json") if hasattr(response, "model_dump") else response
+        evidence = search_from_retrieval(payload, job)
+    except ValidationError as exc:
+        return _fail(job, "SEARCH_FAILED", f"검색기 응답이 §11 형식과 다름 (오류 {exc.error_count()}개)")
+    except Exception as exc:  # noqa: BLE001 - 어댑터 밖 예외도 심의 실패로 알린다
+        return _fail(job, "SEARCH_FAILED", f"검색기 호출 실패: {type(exc).__name__}: {exc}")
+    if payload.get("failure"):
+        logger.warning("검색기 실패 사유 runId=%s indexVersion=%s failure=%s",
+                       job.run_id, payload.get("indexVersion"), payload["failure"])
+    return evaluate_search(job, evidence, judge)

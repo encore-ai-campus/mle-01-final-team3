@@ -2,6 +2,7 @@
 
 import json
 import runpy
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -9,7 +10,7 @@ from pydantic import ValidationError
 
 from src.supervisor.build_annex1_code_map import annex1_rows, notice_annex1_rows
 from src.supervisor.fixed_review import FAILURES, Prediction, evaluate_search, model_messages
-from src.supervisor.retrieval_evidence import search_from_retrieval
+from src.supervisor.retrieval_evidence import evaluate_with_search, retrieval_request, search_from_retrieval
 from src.supervisor.review_jobs import ReviewJob
 from src.supervisor.violation_codes import VIOLATION_CODES, allowed_codes
 
@@ -157,3 +158,55 @@ def test_retrieval_status_maps_to_failure_codes(status, targets, code):
 def test_malformed_retrieval_response_is_rejected():
     with pytest.raises(ValidationError):
         search_from_retrieval({"schemaVersion": "1.0", "status": "FOUND"}, make_job(), {})
+
+
+# ---------- 검색 어댑터(src/retrieval/search_evidence.py)와 맞물리는지 ----------
+
+ADAPTER_RECORD = ROOT / "data/data_evaluation/retrieval_poc_runs/search_evidence_adapter_Q01_20261201.json"
+
+
+def law_judge(job, evidence):
+    return Prediction(sentenceId="s1", decision="UNSUITABLE", violationCode="3", rationale="기능성 표현",
+                      evidenceIds=[f"law:{LAW_CHUNK}"], caseIds=[])
+
+
+def test_agent_request_passes_the_adapter_contract_model():
+    from src.retrieval.evidence_contract import SearchRequest
+
+    request = retrieval_request(make_job(mainIngredients=["벌꿀"]), date(2026, 12, 1))
+    parsed = SearchRequest.model_validate(request)  # 어댑터의 strict 계약 모델
+    assert (parsed.claim.text, parsed.asOfDate, parsed.datePolicy) == ("면역력 강화, 피로회복", "2026-12-01", "IN_FORCE")
+    assert parsed.topK == {"LEGAL_PROVISION": 5, "REFERENCE_CASE": 3}
+
+
+def test_adapter_result_object_reaches_report():
+    from src.retrieval.evidence_contract import SearchResult
+
+    recorded = SearchResult.model_validate(json.loads(ADAPTER_RECORD.read_text(encoding="utf-8"))["response"])
+    sent = []
+
+    def search(request):
+        sent.append(request)
+        return recorded  # 어댑터는 pydantic SearchResult를 돌려준다
+
+    completion = evaluate_with_search(make_job(), search, law_judge, date(2026, 12, 1))
+    assert completion["runStatus"] == "SUCCEEDED", completion
+    assert sent[0]["claim"]["text"] == "면역력 강화, 피로회복" and sent[0]["asOfDate"] == "2026-12-01"
+    finding = completion["report"]["findings"][0]
+    assert (finding["violationCode"], finding["sources"][0]["chunkId"]) == ("3", LAW_CHUNK)
+
+
+def raise_error(request):
+    raise RuntimeError("색인 없음")
+
+
+@pytest.mark.parametrize("search", [raise_error, lambda request: {"schemaVersion": "1.0"}])
+def test_search_call_errors_become_search_failed(search):
+    completion = evaluate_with_search(make_job(), search, unused_judge, date(2026, 12, 1))
+    assert completion["error"]["code"] == "SEARCH_FAILED"
+
+
+def test_attachments_are_rejected_before_searching():
+    job = make_job(attachments=[{"attachmentId": "att_001", "filename": "a.pdf", "url": "https://backend.example.invalid/f"}])
+    completion = evaluate_with_search(job, lambda request: pytest.fail("검색하면 안 됩니다."), unused_judge)
+    assert completion["error"]["code"] == "INVALID_INPUT"

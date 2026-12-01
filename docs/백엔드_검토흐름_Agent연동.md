@@ -107,14 +107,23 @@ uv run --no-project --with pydantic --with httpx --with python-dotenv --with psy
 
 완료 통지 전송이 실패하면 동일한 명령으로 저장된 결과를 재전송한다. 저장한 결과가 있으면 판정 모델을 다시 호출하지 않는다. 이 워커에서 보고서가 HTTP 422로 거부되면 `INVALID_MODEL_OUTPUT` 실패 통지를 저장하고 보낸다. 실패 통지의 `message`는 아래 '실패 코드' 표 문구 그대로이고, 자세한 원인(파일 이름, 검색 상태, 모델 오류, 422 `fieldErrors`)은 워커 로그에 `심의 실패 runId=… code=… 원인=…` 형식으로만 남긴다. 표 문구와 코드가 같은지는 `tests/test_agent_failure_messages.py`가 확인한다.
 
-### 검색기 응답 연결 (준비 단계)
+### 검색기로 판정 (`--search live`)
 
-검색기 응답은 [벡터 검색 설계서 v0.2](벡터_검색_설계_v0.2.md) §11 형식(`schemaVersion` `1.0`)이다. 응답을 만드는 `search_evidence()` 어댑터는 검색 쪽에서 만든다. Agent는 받은 응답을 `src/supervisor/retrieval_evidence.py`의 `search_from_retrieval()`로 고정 근거와 같은 내부 형식으로 바꾸고, `fixed_review.evaluate_search()`로 판정한다. 판정·보고서 규칙과 실패 코드는 고정 근거와 같다. 워커는 아직 고정 근거 파일만 읽는다.
+검색기 요청·응답은 [벡터 검색 설계서 v0.2](벡터_검색_설계_v0.2.md) §11 형식(`schemaVersion` `1.0`)이고, 같은 프로세스에서 [search_evidence 어댑터](search_evidence_어댑터.md)를 함수로 호출한다. 워커는 `--search live`일 때만 검색기를 불러오며, 기본값 `fixed`는 위의 고정 근거 파일로 판정한다. 검색기 의존성(모델·색인)이 있는 루트 환경에서 실행한다.
+
+```bash
+uv run python -m src.supervisor.review_worker <runId> --search live --index-version <색인 버전>
+```
+
+- 실행 전 준비: manifest와 같은 `data/data_chunking/text_chunks.jsonl`, 내려받은 KURE 임베딩 모델, 만들어 둔 색인(`scripts/build_dense_index.py`). `--index-version`을 빼면 검색기가 완성된 전체 색인 중 최신을 고른다. 검색기를 준비하지 못하면(색인 없음·모델 미설치 등) 작업을 처리하지 않고 종료한다.
+- 요청(`retrieval_request`): 문장 분리 전이라 광고 문구 전체를 문장 `s1`로 보낸다. 대상 `LEGAL_PROVISION`(5건)·`REFERENCE_CASE`(3건), `datePolicy=IN_FORCE`, `asOfDate`는 심의일(한국 시간), `requestId`는 `{runId}:s1`.
+- 응답은 `search_from_retrieval()`로 고정 근거와 같은 내부 형식으로 바꾸고 `fixed_review.evaluate_search()`로 판정한다. 판정·보고서 규칙과 실패 코드는 고정 근거와 같다. 검색기가 응답에 담은 실패 사유는 워커 로그에만 남긴다.
 
 - 모델이 인용할 ID는 `law:{chunkId}`, `case:{chunkId}`다. 검색기의 `evidenceId`는 항상 null이라 Agent가 만든다.
 - 위반 코드 후보(`allowedCodes`)는 Agent가 붙인다 (`src/supervisor/violation_codes.py`). 법 제8조제1항 제N호는 별표 1 제N호의 코드(제9·10호는 `법8-1-N`), 시행령 별표 1 행 청크는 청크 ID별 표(`data/agent_contract/annex1_violation_codes.json`)를 쓴다. 고시 「식품등의 부당한 표시 또는 광고의 내용 기준」 별표 1(한약의 처방명 및 유사 명칭)은 별표 1 제2호 가목을 구체화한 목록이라 `2-가`를 붙인다. 그 밖의 근거와 시행 전·폐지 근거(`SCHEDULED`, `EXPIRED`)에는 붙이지 않는다.
 - 별표 1 표는 최신 `text_chunks.jsonl`에서 `python -m src.supervisor.build_annex1_code_map`으로 만든다. 청크 파일이 바뀌면 다시 만든다. 표가 없으면 별표 1 청크는 코드 근거로 쓰이지 않는다.
-- 전체 `FAILED` 또는 법령 대상 `FAILED`는 `SEARCH_FAILED`, 법령 대상이 `NO_MATCH`면 참고 사례가 있어도 `NO_EVIDENCE`다.
+- 전체 `FAILED` 또는 법령 대상 `FAILED`, 검색기 호출 예외, 응답 형식 오류는 `SEARCH_FAILED`다. 법령 대상이 `NO_MATCH`면 참고 사례가 있어도 `NO_EVIDENCE`다.
+- 확인: `tests/test_agent_retrieval_evidence.py`(어댑터 계약 모델로 요청·응답 검증, 실제 어댑터 응답 기록으로 보고서까지), 백엔드 `test_live_search_result_reaches_the_backend_report`(워커 → 백엔드 보고서).
 
 ### 필드
 
