@@ -11,7 +11,7 @@ import httpx
 from dotenv import load_dotenv
 
 from .fixed_review import Judge, ModelUnavailable, evaluate, failure, judge_with_http
-from .review_jobs import ReviewJobStore, job_db_path
+from .review_jobs import ReviewJobStore, job_database_url
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -62,6 +62,8 @@ def main() -> int:
     token = os.environ.get("AGENT_TOKEN")
     if not token:
         parser.error("AGENT_TOKEN이 필요합니다.")
+    if not os.environ.get("AGENT_DATABASE_URL"):
+        parser.error("AGENT_DATABASE_URL이 필요합니다. 접수 서버와 같은 Agent 전용 DB를 지정하세요.")
     backend_url = os.environ.get("AGENT_BACKEND_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
     model_url = os.environ.get("AGENT_MODEL_BASE_URL")
     model_name = os.environ.get("AGENT_MODEL_NAME")
@@ -83,7 +85,7 @@ def main() -> int:
                 raise httpx.HTTPStatusError("Backend did not acknowledge the result.", request=response.request, response=response)
 
         try:
-            sent = run_one(ReviewJobStore(job_db_path()), args.run_id, args.snapshot, judge, notify)
+            sent = run_one(ReviewJobStore(job_database_url()), args.run_id, args.snapshot, judge, notify)
         except (httpx.HTTPError, httpx.InvalidURL) as exc:
             status = f" HTTP {exc.response.status_code}" if isinstance(exc, httpx.HTTPStatusError) else ""
             print(f"완료 통지 전송에 실패했습니다.{status} 저장한 결과는 같은 runId로 다시 전송할 수 있습니다.")

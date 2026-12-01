@@ -50,6 +50,9 @@ def _ensure_database(url: str) -> None:
 
 TEST_DATABASE_URL = _test_database_url()
 _ensure_database(TEST_DATABASE_URL)
+# Supervisor 작업 큐(review_jobs) 테스트 DB. 운영처럼 백엔드 DB와 나눠 둔다.
+AGENT_TEST_DATABASE_URL = make_url(TEST_DATABASE_URL).set(database="adguard_agent_test").render_as_string(hide_password=False)
+_ensure_database(AGENT_TEST_DATABASE_URL)
 
 # app을 import하기 전에 설정을 바꿔 둔다 (환경 변수가 .env보다 우선).
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
@@ -115,6 +118,19 @@ def agent(monkeypatch) -> FakeAgent:
     fake = FakeAgent()
     monkeypatch.setattr(agent_client, "send_review_job", fake.send_review_job)
     return fake
+
+
+@pytest.fixture
+def agent_db() -> str:
+    """Supervisor 작업 큐 DB 주소. 테스트마다 review_jobs를 비운다."""
+    from src.supervisor.review_jobs import ReviewJobStore
+
+    store = ReviewJobStore(AGENT_TEST_DATABASE_URL)  # 테이블이 없으면 만든다
+    conn = psycopg2.connect(store.dsn)
+    with conn, conn.cursor() as cur:
+        cur.execute("TRUNCATE review_jobs RESTART IDENTITY")
+    conn.close()
+    return AGENT_TEST_DATABASE_URL
 
 
 @pytest.fixture

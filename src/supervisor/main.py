@@ -9,7 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from .review_jobs import COMPLETED_STATUSES, ReviewJob, ReviewJobStore, RunIdConflict, job_db_path
+from .review_jobs import COMPLETED_STATUSES, ReviewJob, ReviewJobStore, RunIdConflict, job_database_url
 
 
 def create_app(store: ReviewJobStore, token: str, extra_token: str = "") -> FastAPI:
@@ -39,4 +39,4 @@ def create_app(store: ReviewJobStore, token: str, extra_token: str = "") -> Fast
 
 
 def create_app_from_env() -> FastAPI:
-    return create_app(ReviewJobStore(job_db_path()), os.environ.get("AGENT_TOKEN", ""), os.environ.get("AGENT_TOKEN_EXTRA", ""))
+    return create_app(ReviewJobStore(job_database_url()), os.environ.get("AGENT_TOKEN", ""), os.environ.get("AGENT_TOKEN_EXTRA", ""))

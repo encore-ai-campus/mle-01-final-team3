@@ -1,7 +1,12 @@
+import os
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from threading import Barrier
+from urllib.parse import urlsplit, urlunsplit
 
+import psycopg2
 import pytest
+from dotenv import dotenv_values
 from fastapi.testclient import TestClient
 
 from src.supervisor.main import create_app, create_app_from_env
@@ -10,6 +15,38 @@ from src.supervisor.review_jobs import ReviewJobStore
 
 URL = "/internal/v1/review-jobs"
 HEADERS = {"Authorization": "Bearer current-token"}
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(scope="session")
+def agent_test_url() -> str:
+    """Agent 큐 테스트 DB. AGENT_TEST_DATABASE_URL이 없으면 백엔드 DATABASE_URL의 서버에 adguard_agent_test를 만든다."""
+    url = os.environ.get("AGENT_TEST_DATABASE_URL")
+    if not url:
+        base = os.environ.get("DATABASE_URL") or dotenv_values(ROOT / "src/backend/.env").get("DATABASE_URL")
+        if not base:
+            pytest.skip("Agent 큐 테스트에는 PostgreSQL이 필요합니다 (AGENT_TEST_DATABASE_URL 또는 src/backend/.env의 DATABASE_URL).")
+        url = urlunsplit(urlsplit(base)._replace(path="/adguard_agent_test"))
+    parts = urlsplit(url.replace("postgresql+psycopg2://", "postgresql://", 1))
+    admin = psycopg2.connect(urlunsplit(parts._replace(path="/postgres")))
+    admin.autocommit = True
+    with admin.cursor() as cur:
+        cur.execute("SELECT 1 FROM pg_database WHERE datname = %s", (parts.path.lstrip("/"),))
+        if cur.fetchone() is None:
+            cur.execute(f'CREATE DATABASE "{parts.path.lstrip("/")}"')
+    admin.close()
+    return url
+
+
+@pytest.fixture
+def agent_db(agent_test_url) -> str:
+    """테스트마다 비운 Agent 큐 DB 주소."""
+    store = ReviewJobStore(agent_test_url)  # 테이블이 없으면 만든다
+    conn = psycopg2.connect(store.dsn)
+    with conn, conn.cursor() as cur:
+        cur.execute("TRUNCATE review_jobs RESTART IDENTITY")
+    conn.close()
+    return agent_test_url
 
 
 @pytest.fixture
@@ -36,8 +73,8 @@ def job():
     }
 
 
-def test_concurrent_retries_are_claimed_by_one_worker(tmp_path, job):
-    db = tmp_path / "jobs.sqlite3"
+def test_concurrent_retries_are_claimed_by_one_worker(agent_db, job):
+    db = agent_db
     store = ReviewJobStore(db)
     other_store = ReviewJobStore(db)
     apps = [create_app(store, "current-token"), create_app(other_store, "current-token")]
@@ -65,8 +102,8 @@ def test_concurrent_retries_are_claimed_by_one_worker(tmp_path, job):
 
 
 @pytest.mark.parametrize("final_status", ["SUCCEEDED", "FAILED"])
-def test_restarting_the_receiver_preserves_queue_and_completed_status(tmp_path, job, final_status):
-    db = tmp_path / "jobs.sqlite3"
+def test_restarting_the_receiver_preserves_queue_and_completed_status(agent_db, job, final_status):
+    db = agent_db
     first_store = ReviewJobStore(db)
     with TestClient(create_app(first_store, "current-token")) as client:
         assert client.post(URL, headers=HEADERS, json=job).status_code == 202
@@ -94,8 +131,8 @@ def test_restarting_the_receiver_preserves_queue_and_completed_status(tmp_path, 
     assert last_store.claim_next() is None
 
 
-def test_retry_retains_first_payload_and_rejects_reusing_id_for_another_review(tmp_path, job):
-    store = ReviewJobStore(tmp_path / "jobs.sqlite3")
+def test_retry_retains_first_payload_and_rejects_reusing_id_for_another_review(agent_db, job):
+    store = ReviewJobStore(agent_db)
     with TestClient(create_app(store, "current-token")) as client:
         assert client.post(URL, headers=HEADERS, json=job).status_code == 202
         assert client.post(URL, headers=HEADERS, json={**job, "text": "다른 요청 본문"}).status_code == 202
@@ -105,8 +142,8 @@ def test_retry_retains_first_payload_and_rejects_reusing_id_for_another_review(t
     assert store.claim_next() is None
 
 
-def test_receiver_rejects_unauthorized_requests_and_accepts_rotation_token(tmp_path, job):
-    store = ReviewJobStore(tmp_path / "jobs.sqlite3")
+def test_receiver_rejects_unauthorized_requests_and_accepts_rotation_token(agent_db, job):
+    store = ReviewJobStore(agent_db)
     with TestClient(create_app(store, "current-token", "rotation-token")) as client:
         assert client.post(URL, json=job).status_code == 401
         assert client.post(URL, headers={"Authorization": "Bearer wrong"}, json=job).status_code == 401
@@ -116,8 +153,8 @@ def test_receiver_rejects_unauthorized_requests_and_accepts_rotation_token(tmp_p
     assert store.claim_next().run_id == job["runId"]
 
 
-def test_invalid_job_returns_422_without_echoing_signed_attachment_url(tmp_path, job):
-    store = ReviewJobStore(tmp_path / "jobs.sqlite3")
+def test_invalid_job_returns_422_without_echoing_signed_attachment_url(agent_db, job):
+    store = ReviewJobStore(agent_db)
     bad_job = {**job, "attachments": [{"url": job["attachments"][0]["url"]}]}
     with TestClient(create_app(store, "current-token")) as client:
         response = client.post(URL, headers=HEADERS, json=bad_job)
@@ -127,9 +164,8 @@ def test_invalid_job_returns_422_without_echoing_signed_attachment_url(tmp_path,
 
 
 @pytest.mark.parametrize("stage", ["RA_SUGGEST", "RA_RECHECK"])
-def test_service_factory_accepts_follow_up_payload_without_losing_report_fields(tmp_path, monkeypatch, job, stage):
-    path = tmp_path / "jobs.sqlite3"
-    monkeypatch.setenv("AGENT_JOB_DB_PATH", str(path))
+def test_service_factory_accepts_follow_up_payload_without_losing_report_fields(agent_db, monkeypatch, job, stage):
+    monkeypatch.setenv("AGENT_DATABASE_URL", agent_db)
     monkeypatch.setenv("AGENT_TOKEN", "current-token")
     payload = {
         **job,
@@ -141,4 +177,4 @@ def test_service_factory_accepts_follow_up_payload_without_losing_report_fields(
     }
     with TestClient(create_app_from_env()) as client:
         assert client.post(URL, headers=HEADERS, json=payload).status_code == 202
-    assert ReviewJobStore(path).claim_next().model_dump(by_alias=True) == payload
+    assert ReviewJobStore(agent_db).claim_next().model_dump(by_alias=True) == payload
