@@ -1,0 +1,278 @@
+{
+  "run_type": "retrieval_poc",
+  "run_at": "2026-12-01T06:03:00+00:00",
+  "retriever": [
+    "dense"
+  ],
+  "index": {
+    "dense": {
+      "index_version": "dense-kure-v1-8b418a58-5d3b0860d91a-ctx-v1-noparent-meta-9454358bf52b-cfg-903c9969b549-smoke-30-6f91adbb6383",
+      "model": {
+        "name": "nlpai-lab/KURE-v1",
+        "revision": "8b418a58414668e75532ed045c22d9ca018ae2b2",
+        "dim": 1024,
+        "max_seq_length": 1024,
+        "pooling": "cls",
+        "normalized": true
+      },
+      "corpus": {
+        "chunk_path": "C:\\Users\\Playdata\\Desktop\\mle-01-final-team3\\data\\data_chunking\\text_chunks.jsonl",
+        "sha256": "5d3b0860d91a4965bb220b984e4602ab16f8f312a6ad4f294026b0b9d49671fe",
+        "chunk_count": 30,
+        "rule": "RETRIEVAL_CHUNK_TYPES and table_role != parent"
+      },
+      "metadata": {
+        "registry_sha256": "6249e18d90cb763e28098920894dd5bd30c57fd5f54fbcf99cff40050104cc3c",
+        "status_sha256": "a6a106e87528432e75a32b3b875c11892461eedf984ff023a5b32d0e5202b040"
+      },
+      "index_text_format": "ctx-v1",
+      "selection_sha256": "6f91adbb638383976fe3ca4793f165b6021cda122c018ca068ea74a9786a2651",
+      "truncated_count": 0,
+      "truncated_chunk_ids": [],
+      "build": {
+        "started_at": "2026-12-01T06:02:05.684968+00:00",
+        "finished_at": "2026-12-01T06:02:15.632188+00:00",
+        "seconds": 9.94705379998777,
+        "device": "cpu",
+        "batch_size": 8,
+        "num_threads": 8,
+        "shard_size": 2048,
+        "encoding_seconds": 9.916017699986696,
+        "encoded_chunk_count": 30
+      },
+      "embeddings_sha256": "b8824030b03a8bc0706c37abc23e0e6562613b8f20e8a4e590fb603f97212a5d",
+      "chunk_ids_sha256": "0ffb8240328e9a4b1e0d6ecdc062d6e71e191538a710a15f435c6d9e76584d18",
+      "retriever": "dense"
+    }
+  },
+  "eval_set": {
+    "path": "data/data_evaluation/검색_평가셋_5건.jsonl",
+    "sha256": "800f8f0cb3bef2795188eb4f802037cdf5e3dcffc07199989e9ade185ac3aba6",
+    "case_ids": [
+      "Q01"
+    ]
+  },
+  "k": 10,
+  "timing_sec": {
+    "index": 26.73
+  },
+  "summary": {
+    "dense:law": {
+      "n": 1,
+      "strict": {
+        "Hit@1": 1.0,
+        "Hit@3": 1.0,
+        "Hit@5": 1.0,
+        "Hit@10": 1.0
+      },
+      "lenient": {
+        "Hit@1": 1.0,
+        "Hit@3": 1.0,
+        "Hit@5": 1.0,
+        "Hit@10": 1.0
+      }
+    }
+  },
+  "variants": [
+    {
+      "variant": "dense:law",
+      "retriever": "dense",
+      "scope": "law",
+      "current_only": false,
+      "as_of_date": null,
+      "date_policy": null,
+      "unknown_candidate_count": null,
+      "candidate_chunk_count": 30,
+      "summary": {
+        "n": 1,
+        "strict": {
+          "Hit@1": 1.0,
+          "Hit@3": 1.0,
+          "Hit@5": 1.0,
+          "Hit@10": 1.0
+        },
+        "lenient": {
+          "Hit@1": 1.0,
+          "Hit@3": 1.0,
+          "Hit@5": 1.0,
+          "Hit@10": 1.0
+        }
+      },
+      "cases": [
+        {
+          "case_id": "Q01",
+          "query_type": "법령 조문",
+          "query": "일반식품을 건강기능식품으로 인식하게 하는 광고는 어떤 조항 위반인가요?",
+          "query_tokens": null,
+          "expected": {
+            "legal_provision": "「식품 등의 표시·광고에 관한 법률」 제8조제1항제3호",
+            "relevant_chunk_ids": [
+              "7d237411cc7cb62e:A008:P001:I003"
+            ],
+            "allowed_answer_chunk_ids": [
+              "7d237411cc7cb62e:A008:P001"
+            ]
+          },
+          "verdict": {
+            "strict_first_rank": 1,
+            "lenient_first_rank": 1,
+            "strict": {
+              "Hit@1": 1,
+              "Hit@3": 1,
+              "Hit@5": 1,
+              "Hit@10": 1
+            },
+            "lenient": {
+              "Hit@1": 1,
+              "Hit@3": 1,
+              "Hit@5": 1,
+              "Hit@10": 1
+            },
+            "match_reasons": {
+              "7d237411cc7cb62e:A008:P001:I003": [
+                "relevant_chunk_id",
+                "citation_in_text"
+              ],
+              "7d237411cc7cb62e:A008:P001": [
+                "allowed_answer_chunk_id"
+              ]
+            },
+            "expected_chunk_ranks": {
+              "7d237411cc7cb62e:A008:P001:I003": {
+                "rank": 1,
+                "score": 0.7673
+              },
+              "7d237411cc7cb62e:A008:P001": {
+                "rank": 2,
+                "score": 0.6006
+              }
+            }
+          },
+          "search_ms": 326.8,
+          "results": [
+            {
+              "rank": 1,
+              "score": 0.7673,
+              "chunk_id": "7d237411cc7cb62e:A008:P001:I003",
+              "chunk_type": "item",
+              "document_title": "식품 등의 표시ㆍ광고에 관한 법률",
+              "source_span": "제8조 제1항 제3호",
+              "source_page": null,
+              "source_path": "data/data_parsing/law/식품등의표시광고에관한법률_본문.json",
+              "doc_status": "current",
+              "snippet": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고"
+            },
+            {
+              "rank": 2,
+              "score": 0.6006,
+              "chunk_id": "7d237411cc7cb62e:A008:P001",
+              "chunk_type": "paragraph",
+              "document_title": "식품 등의 표시ㆍ광고에 관한 법률",
+              "source_span": "제8조 제1항",
+              "source_page": null,
+              "source_path": "data/data_parsing/law/식품등의표시광고에관한법률_본문.json",
+              "doc_status": "current",
+              "snippet": "① 누구든지 식품등의 명칭ㆍ제조방법ㆍ성분 등 대통령령으로 정하는 사항에 관하여 다음 각 호의 어느 하나에 해당하는 표시 또는 광고를 하여서는 아니 된다. <개정 2021.8.17>"
+            },
+            {
+              "rank": 3,
+              "score": 0.5745,
+              "chunk_id": "0265d6e9e6e846f8:A017:P001:I002",
+              "chunk_type": "item",
+              "document_title": "건강기능식품에 관한 법률",
+              "source_span": "제17조 제1항 제2호",
+              "source_page": null,
+              "source_path": "data/data_parsing/law/건강기능식품에 관한 법률.json",
+              "doc_status": "current",
+              "snippet": "2. 식품의약품안전처장이 정하는 비율을 초과하는 비의도적 혼입이 발생한 농산물ㆍ축산물ㆍ수산물 등을 원재료로 하여 제조ㆍ가공한 건강기능식품"
+            },
+            {
+              "rank": 4,
+              "score": 0.5563,
+              "chunk_id": "0265d6e9e6e846f8:A047:P001:I005:V002",
+              "chunk_type": "item",
+              "document_title": "건강기능식품에 관한 법률",
+              "source_span": "제47조 제1항 제5호",
+              "source_page": null,
+              "source_path": "data/data_parsing/law/건강기능식품에 관한 법률.json",
+              "doc_status": "current",
+              "snippet": "5의2. 제12조제7항을 위반하여 직무 수행내역 등을 기록ㆍ보관하지 아니하거나 거짓으로 기록ㆍ보관한 자"
+            },
+            {
+              "rank": 5,
+              "score": 0.5537,
+              "chunk_id": "c7db9cc3644c38da:B024:R021",
+              "chunk_type": "appendix",
+              "document_title": "건강기능식품에 관한 법률 시행규칙",
+              "source_span": "별표 24 / 원본 줄 73-74",
+              "source_page": null,
+              "source_path": "data/data_parsing/law/건강기능식품에 관한 법률 시행규칙.json",
+              "doc_status": "current",
+              "snippet": "┠──────┼───┼───┼──┼────┼───┼───────────┨ ┃ │ │ │ │ │ │ ┃"
+            },
+            {
+              "rank": 6,
+              "score": 0.5298,
+              "chunk_id": "c7db9cc3644c38da:A031",
+              "chunk_type": "article",
+              "document_title": "건강기능식품에 관한 법률 시행규칙",
+              "source_span": "제31조",
+              "source_page": null,
+              "source_path": "data/data_parsing/law/건강기능식품에 관한 법률 시행규칙.json",
+              "doc_status": "current",
+              "snippet": "제31조(행정처분의 기준 등)"
+            },
+            {
+              "rank": 7,
+              "score": 0.5177,
+              "chunk_id": "c7db9cc3644c38da:A029:P001:I002:M004",
+              "chunk_type": "subitem",
+              "document_title": "건강기능식품에 관한 법률 시행규칙",
+              "source_span": "제29조 제1항 제2호 4목",
+              "source_page": null,
+              "source_path": "data/data_parsing/law/건강기능식품에 관한 법률 시행규칙.json",
+              "doc_status": "current",
+              "snippet": "라. 제조회사 또는 수출회사"
+            },
+            {
+              "rank": 8,
+              "score": 0.5098,
+              "chunk_id": "6a65a41e5979de6c:PG023:S0109",
+              "chunk_type": "article",
+              "document_title": "건강기능식품의 표시기준 고시전문 (제2025-61호)",
+              "source_span": "page 23, lines 3-6",
+              "source_page": 23,
+              "source_path": "data/data_parsing/01_건강기능식품/법령_고시/현재/표시기준/★건강기능식품의 표시기준 고시전문(고시 제2025-61호, 2025.8.29.).json",
+              "doc_status": "current",
+              "snippet": "제2조(적용례) 이 고시는 이 고시 시행일부터 제조·가공 또는 수입(수입 하기 위해 선적한 건강기능식품을 포함한다. 이하 같다)하는 건강기능식품 에 적용한다. - 22 -"
+            },
+            {
+              "rank": 9,
+              "score": 0.4962,
+              "chunk_id": "c7db9cc3644c38da:B005:R053",
+              "chunk_type": "appendix",
+              "document_title": "건강기능식품에 관한 법률 시행규칙",
+              "source_span": "별표 5 / 원본 줄 245-246",
+              "source_page": null,
+              "source_path": "data/data_parsing/law/건강기능식품에 관한 법률 시행규칙.json",
+              "doc_status": "current",
+              "snippet": "다. 시험결과 부적합으로 판정된 원료 및 자재는 다른 원료 및 자재와 구분ㆍ 관리해야 하고, 신속히 반품 또는 폐기 등 처리해야 한다."
+            },
+            {
+              "rank": 10,
+              "score": 0.4902,
+              "chunk_id": "0265d6e9e6e846f8:A011:P002:I002",
+              "chunk_type": "item",
+              "document_title": "건강기능식품에 관한 법률",
+              "source_span": "제11조 제2항 제2호",
+              "source_page": null,
+              "source_path": "data/data_parsing/law/건강기능식품에 관한 법률.json",
+              "doc_status": "current",
+              "snippet": "2. 「채무자 회생 및 파산에 관한 법률」에 따른 양도"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
