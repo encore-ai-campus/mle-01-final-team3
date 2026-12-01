@@ -214,11 +214,6 @@
    "version": null,
    "status": "unspecified"
   },
-  "df71ee26b065bf5b": {
-   "law_name": "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙",
-   "version": null,
-   "status": "unspecified"
-  },
   "e106ae6d4dc75efa": {
    "law_name": "방문판매 등에 관한 법률 시행령",
    "version": null,
@@ -4761,5616 +4756,3366 @@
    {
     "provision_id": "296150b7d07cdce2:A010:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A010:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|10||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A010:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A010:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|10||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A010:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A010:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|10||1|4|": [
    {
     "provision_id": "296150b7d07cdce2:A010:P001:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A010:P001:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|10||1||": [
    {
     "provision_id": "296150b7d07cdce2:A010:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A010:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|10||2||": [
    {
     "provision_id": "296150b7d07cdce2:A010:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A010:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|10||||": [
    {
     "provision_id": "296150b7d07cdce2:A010",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A010",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|11||1||": [
    {
     "provision_id": "296150b7d07cdce2:A011:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A011:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|11||2||": [
    {
     "provision_id": "296150b7d07cdce2:A011:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A011:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|11||||": [
    {
     "provision_id": "296150b7d07cdce2:A011",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A011",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|12|||1|": [
    {
     "provision_id": "296150b7d07cdce2:A012:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A012:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|12|||2|": [
    {
     "provision_id": "296150b7d07cdce2:A012:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A012:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|12|||3|": [
    {
     "provision_id": "296150b7d07cdce2:A012:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A012:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|12|||4|": [
    {
     "provision_id": "296150b7d07cdce2:A012:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A012:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|12|||5|": [
    {
     "provision_id": "296150b7d07cdce2:A012:I005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A012:I005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|12||||": [
    {
     "provision_id": "296150b7d07cdce2:A012",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A012",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|13||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A013:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A013:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|13||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A013:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A013:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|13||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A013:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A013:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|13||1||": [
    {
     "provision_id": "296150b7d07cdce2:A013:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A013:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|13||2|1|": [
    {
     "provision_id": "296150b7d07cdce2:A013:P002:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A013:P002:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|13||2|2|": [
    {
     "provision_id": "296150b7d07cdce2:A013:P002:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A013:P002:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|13||2||": [
    {
     "provision_id": "296150b7d07cdce2:A013:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A013:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|13||3||": [
    {
     "provision_id": "296150b7d07cdce2:A013:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A013:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|13||4||": [
    {
     "provision_id": "296150b7d07cdce2:A013:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A013:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|13||5||": [
    {
     "provision_id": "296150b7d07cdce2:A013:P005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A013:P005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|13||||": [
    {
     "provision_id": "296150b7d07cdce2:A013",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A013",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|14||||": [
    {
     "provision_id": "296150b7d07cdce2:A014",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A014",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|15||1||": [
    {
     "provision_id": "296150b7d07cdce2:A015:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A015:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|15||2||": [
    {
     "provision_id": "296150b7d07cdce2:A015:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A015:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|15||3|1|": [
    {
     "provision_id": "296150b7d07cdce2:A015:P003:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A015:P003:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|15||3|2|": [
    {
     "provision_id": "296150b7d07cdce2:A015:P003:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A015:P003:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|15||3|3|": [
    {
     "provision_id": "296150b7d07cdce2:A015:P003:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A015:P003:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|15||3||": [
    {
     "provision_id": "296150b7d07cdce2:A015:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A015:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|15||4||": [
    {
     "provision_id": "296150b7d07cdce2:A015:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A015:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|15||5||": [
    {
     "provision_id": "296150b7d07cdce2:A015:P005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A015:P005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|15||||": [
    {
     "provision_id": "296150b7d07cdce2:A015",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A015",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|16||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A016:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A016:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|16||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A016:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A016:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|16||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A016:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A016:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|16||1||": [
    {
     "provision_id": "296150b7d07cdce2:A016:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A016:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|16||2|1|": [
    {
     "provision_id": "296150b7d07cdce2:A016:P002:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A016:P002:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|16||2|2|": [
    {
     "provision_id": "296150b7d07cdce2:A016:P002:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A016:P002:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|16||2||": [
    {
     "provision_id": "296150b7d07cdce2:A016:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A016:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|16||3||": [
    {
     "provision_id": "296150b7d07cdce2:A016:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A016:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|16||||": [
    {
     "provision_id": "296150b7d07cdce2:A016",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A016",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|17||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A017:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A017:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|17||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A017:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A017:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|17||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A017:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A017:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|17||1|4|": [
    {
     "provision_id": "296150b7d07cdce2:A017:P001:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A017:P001:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|17||1|5|": [
    {
     "provision_id": "296150b7d07cdce2:A017:P001:I005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A017:P001:I005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|17||1||": [
    {
     "provision_id": "296150b7d07cdce2:A017:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A017:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|17||2||": [
    {
     "provision_id": "296150b7d07cdce2:A017:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A017:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|17||3||": [
    {
     "provision_id": "296150b7d07cdce2:A017:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A017:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|17||4||": [
    {
     "provision_id": "296150b7d07cdce2:A017:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A017:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|17||5||": [
    {
     "provision_id": "296150b7d07cdce2:A017:P005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A017:P005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|17||||": [
    {
     "provision_id": "296150b7d07cdce2:A017",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A017",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|18||1||": [
    {
     "provision_id": "296150b7d07cdce2:A018:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A018:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|18||2||": [
    {
     "provision_id": "296150b7d07cdce2:A018:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A018:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|18||3|1|": [
    {
     "provision_id": "296150b7d07cdce2:A018:P003:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A018:P003:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|18||3|2|": [
    {
     "provision_id": "296150b7d07cdce2:A018:P003:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A018:P003:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|18||3|3|": [
    {
     "provision_id": "296150b7d07cdce2:A018:P003:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A018:P003:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|18||3||": [
    {
     "provision_id": "296150b7d07cdce2:A018:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A018:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|18||4||": [
    {
     "provision_id": "296150b7d07cdce2:A018:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A018:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|18||5||": [
    {
     "provision_id": "296150b7d07cdce2:A018:P005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A018:P005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|18||||": [
    {
     "provision_id": "296150b7d07cdce2:A018",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A018",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|19|||1|": [
    {
     "provision_id": "296150b7d07cdce2:A019:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A019:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|19|||2|": [
    {
     "provision_id": "296150b7d07cdce2:A019:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A019:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|19|||3|": [
    {
     "provision_id": "296150b7d07cdce2:A019:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A019:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|19||||": [
    {
     "provision_id": "296150b7d07cdce2:A019",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A019",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|1||||": [
    {
     "provision_id": "296150b7d07cdce2:A001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|20||1||": [
    {
     "provision_id": "296150b7d07cdce2:A020:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A020:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|20||2|1|": [
    {
     "provision_id": "296150b7d07cdce2:A020:P002:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A020:P002:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|20||2|2|": [
    {
     "provision_id": "296150b7d07cdce2:A020:P002:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A020:P002:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|20||2||": [
    {
     "provision_id": "296150b7d07cdce2:A020:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A020:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|20||||": [
    {
     "provision_id": "296150b7d07cdce2:A020",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A020",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|21||1||": [
    {
     "provision_id": "296150b7d07cdce2:A021:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A021:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|21||2||": [
    {
     "provision_id": "296150b7d07cdce2:A021:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A021:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|21||3||": [
    {
     "provision_id": "296150b7d07cdce2:A021:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A021:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|21||||": [
    {
     "provision_id": "296150b7d07cdce2:A021",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A021",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|22||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A022:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A022:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|22||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A022:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A022:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|22||1||": [
    {
     "provision_id": "296150b7d07cdce2:A022:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A022:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|22||2||": [
    {
     "provision_id": "296150b7d07cdce2:A022:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A022:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|22||3||": [
    {
     "provision_id": "296150b7d07cdce2:A022:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A022:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|22||4||": [
    {
     "provision_id": "296150b7d07cdce2:A022:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A022:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|22||5||": [
    {
     "provision_id": "296150b7d07cdce2:A022:P005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A022:P005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|22||||": [
    {
     "provision_id": "296150b7d07cdce2:A022",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A022",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|23||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A023:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A023:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|23||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A023:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A023:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|23||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A023:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A023:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|23||1||": [
    {
     "provision_id": "296150b7d07cdce2:A023:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A023:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|23||2||": [
    {
     "provision_id": "296150b7d07cdce2:A023:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A023:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|23||3||": [
    {
     "provision_id": "296150b7d07cdce2:A023:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A023:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|23||4||": [
    {
     "provision_id": "296150b7d07cdce2:A023:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A023:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|23||5||": [
    {
     "provision_id": "296150b7d07cdce2:A023:P005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A023:P005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|23||6||": [
    {
     "provision_id": "296150b7d07cdce2:A023:P006",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A023:P006",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|23||||": [
    {
     "provision_id": "296150b7d07cdce2:A023",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A023",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|24||||": [
    {
     "provision_id": "296150b7d07cdce2:A024",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A024",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|25||1||": [
    {
     "provision_id": "296150b7d07cdce2:A025:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A025:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|25||2||": [
    {
     "provision_id": "296150b7d07cdce2:A025:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A025:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|25||||": [
    {
     "provision_id": "296150b7d07cdce2:A025",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A025",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|26||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A026:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A026:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|26||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A026:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A026:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|26||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A026:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A026:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|26||1|4|": [
    {
     "provision_id": "296150b7d07cdce2:A026:P001:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A026:P001:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|26||1|5|": [
    {
     "provision_id": "296150b7d07cdce2:A026:P001:I005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A026:P001:I005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|26||1||": [
    {
     "provision_id": "296150b7d07cdce2:A026:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A026:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|26||2||": [
    {
     "provision_id": "296150b7d07cdce2:A026:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A026:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|26||||": [
    {
     "provision_id": "296150b7d07cdce2:A026",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A026",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|27||1||": [
    {
     "provision_id": "296150b7d07cdce2:A027:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A027:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|27||2||": [
    {
     "provision_id": "296150b7d07cdce2:A027:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A027:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|27||3||": [
    {
     "provision_id": "296150b7d07cdce2:A027:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A027:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|27||4||": [
    {
     "provision_id": "296150b7d07cdce2:A027:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A027:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|27||||": [
    {
     "provision_id": "296150b7d07cdce2:A027",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A027",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|28||1||": [
    {
     "provision_id": "296150b7d07cdce2:A028:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A028:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|28||2||": [
    {
     "provision_id": "296150b7d07cdce2:A028:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A028:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|28||||": [
    {
     "provision_id": "296150b7d07cdce2:A028",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A028",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|29||1||": [
    {
     "provision_id": "296150b7d07cdce2:A029:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A029:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|29||2||": [
    {
     "provision_id": "296150b7d07cdce2:A029:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A029:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|29||3||": [
    {
     "provision_id": "296150b7d07cdce2:A029:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A029:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|29||||": [
    {
     "provision_id": "296150b7d07cdce2:A029",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A029",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|2|||1|": [
    {
     "provision_id": "296150b7d07cdce2:A002:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A002:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|2|||2|": [
    {
     "provision_id": "296150b7d07cdce2:A002:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A002:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|2|||2|1": [
    {
     "provision_id": "296150b7d07cdce2:A002:I002:M001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A002:I002:M001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|2|||2|2": [
    {
     "provision_id": "296150b7d07cdce2:A002:I002:M002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A002:I002:M002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|2|||3|": [
    {
     "provision_id": "296150b7d07cdce2:A002:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A002:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|2|||4|": [
    {
     "provision_id": "296150b7d07cdce2:A002:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A002:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|2|||5|": [
    {
     "provision_id": "296150b7d07cdce2:A002:I005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A002:I005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|2||||": [
    {
     "provision_id": "296150b7d07cdce2:A002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|30|||1|": [
    {
     "provision_id": "296150b7d07cdce2:A030:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A030:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|30|||2|": [
    {
     "provision_id": "296150b7d07cdce2:A030:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A030:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|30|||3|": [
    {
     "provision_id": "296150b7d07cdce2:A030:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A030:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|30|||4|": [
    {
     "provision_id": "296150b7d07cdce2:A030:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A030:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|30||||": [
    {
     "provision_id": "296150b7d07cdce2:A030",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A030",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|31||||": [
    {
     "provision_id": "296150b7d07cdce2:A031",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A031",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|32||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A032:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A032:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|32||1|1|1": [
    {
     "provision_id": "296150b7d07cdce2:A032:P001:I001:M001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A032:P001:I001:M001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|32||1|1|2": [
    {
     "provision_id": "296150b7d07cdce2:A032:P001:I001:M002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A032:P001:I001:M002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|32||1|1|3": [
    {
     "provision_id": "296150b7d07cdce2:A032:P001:I001:M003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A032:P001:I001:M003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|32||1|1|4": [
    {
     "provision_id": "296150b7d07cdce2:A032:P001:I001:M004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A032:P001:I001:M004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|32||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A032:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A032:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|32||1|2|1": [
    {
     "provision_id": "296150b7d07cdce2:A032:P001:I002:M001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A032:P001:I002:M001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|32||1|2|2": [
    {
     "provision_id": "296150b7d07cdce2:A032:P001:I002:M002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A032:P001:I002:M002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|32||1||": [
    {
     "provision_id": "296150b7d07cdce2:A032:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A032:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|32||2||": [
    {
     "provision_id": "296150b7d07cdce2:A032:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A032:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|32||||": [
    {
     "provision_id": "296150b7d07cdce2:A032",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A032",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|33||||": [
    {
     "provision_id": "296150b7d07cdce2:A033",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A033",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|34||1||": [
    {
     "provision_id": "296150b7d07cdce2:A034:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A034:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|34||2|1|": [
    {
     "provision_id": "296150b7d07cdce2:A034:P002:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A034:P002:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|34||2|2|": [
    {
     "provision_id": "296150b7d07cdce2:A034:P002:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A034:P002:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|34||2||": [
    {
     "provision_id": "296150b7d07cdce2:A034:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A034:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|34||||": [
    {
     "provision_id": "296150b7d07cdce2:A034",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A034",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|35||1||": [
    {
     "provision_id": "296150b7d07cdce2:A035:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A035:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|35||2||": [
    {
     "provision_id": "296150b7d07cdce2:A035:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A035:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|35||3||": [
    {
     "provision_id": "296150b7d07cdce2:A035:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A035:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|35||4|1|": [
    {
     "provision_id": "296150b7d07cdce2:A035:P004:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A035:P004:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|35||4|2|": [
    {
     "provision_id": "296150b7d07cdce2:A035:P004:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A035:P004:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|35||4|3|": [
    {
     "provision_id": "296150b7d07cdce2:A035:P004:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A035:P004:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|35||4|4|": [
    {
     "provision_id": "296150b7d07cdce2:A035:P004:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A035:P004:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|35||4|5|": [
    {
     "provision_id": "296150b7d07cdce2:A035:P004:I005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A035:P004:I005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|35||4||": [
    {
     "provision_id": "296150b7d07cdce2:A035:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A035:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|35||5||": [
    {
     "provision_id": "296150b7d07cdce2:A035:P005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A035:P005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|35||||": [
    {
     "provision_id": "296150b7d07cdce2:A035",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A035",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|36||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A036:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A036:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|36||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A036:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A036:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|36||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A036:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A036:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|36||1||": [
    {
     "provision_id": "296150b7d07cdce2:A036:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A036:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|36||2||": [
    {
     "provision_id": "296150b7d07cdce2:A036:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A036:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|36||3||": [
    {
     "provision_id": "296150b7d07cdce2:A036:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A036:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|36||4||": [
    {
     "provision_id": "296150b7d07cdce2:A036:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A036:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|36||||": [
    {
     "provision_id": "296150b7d07cdce2:A036",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A036",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|37||||": [
    {
     "provision_id": "296150b7d07cdce2:A037",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A037",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|38||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A038:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A038:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|38||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A038:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A038:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|38||1||": [
    {
     "provision_id": "296150b7d07cdce2:A038:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A038:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|38||2|1|": [
    {
     "provision_id": "296150b7d07cdce2:A038:P002:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A038:P002:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|38||2|2|": [
    {
     "provision_id": "296150b7d07cdce2:A038:P002:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A038:P002:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|38||2||": [
    {
     "provision_id": "296150b7d07cdce2:A038:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A038:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|38||3||": [
    {
     "provision_id": "296150b7d07cdce2:A038:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A038:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|38||4||": [
    {
     "provision_id": "296150b7d07cdce2:A038:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A038:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|38||||": [
    {
     "provision_id": "296150b7d07cdce2:A038",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A038",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|39||1||": [
    {
     "provision_id": "296150b7d07cdce2:A039:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A039:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|39||2|1|": [
    {
     "provision_id": "296150b7d07cdce2:A039:P002:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A039:P002:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|39||2|2|": [
    {
     "provision_id": "296150b7d07cdce2:A039:P002:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A039:P002:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|39||2|3|": [
    {
     "provision_id": "296150b7d07cdce2:A039:P002:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A039:P002:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|39||2||": [
    {
     "provision_id": "296150b7d07cdce2:A039:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A039:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|39||3|1|": [
    {
     "provision_id": "296150b7d07cdce2:A039:P003:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A039:P003:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|39||3|2|": [
    {
     "provision_id": "296150b7d07cdce2:A039:P003:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A039:P003:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|39||3|3|": [
    {
     "provision_id": "296150b7d07cdce2:A039:P003:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A039:P003:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|39||3||": [
    {
     "provision_id": "296150b7d07cdce2:A039:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A039:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|39||4||": [
    {
     "provision_id": "296150b7d07cdce2:A039:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A039:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|39||5||": [
    {
     "provision_id": "296150b7d07cdce2:A039:P005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A039:P005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|39||6||": [
    {
     "provision_id": "296150b7d07cdce2:A039:P006",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A039:P006",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|39||||": [
    {
     "provision_id": "296150b7d07cdce2:A039",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A039",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|3||1||": [
    {
     "provision_id": "296150b7d07cdce2:A003:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A003:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|3||2||": [
    {
     "provision_id": "296150b7d07cdce2:A003:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A003:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|3||||": [
    {
     "provision_id": "296150b7d07cdce2:A003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|40||1||": [
    {
     "provision_id": "296150b7d07cdce2:A040:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A040:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|40||2|1|": [
    {
     "provision_id": "296150b7d07cdce2:A040:P002:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A040:P002:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|40||2|2|": [
    {
     "provision_id": "296150b7d07cdce2:A040:P002:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A040:P002:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|40||2|3|": [
    {
     "provision_id": "296150b7d07cdce2:A040:P002:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A040:P002:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|40||2|4|": [
    {
     "provision_id": "296150b7d07cdce2:A040:P002:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A040:P002:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|40||2||": [
    {
     "provision_id": "296150b7d07cdce2:A040:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A040:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|40||3||": [
    {
     "provision_id": "296150b7d07cdce2:A040:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A040:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|40||4||": [
    {
     "provision_id": "296150b7d07cdce2:A040:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A040:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|40||5||": [
    {
     "provision_id": "296150b7d07cdce2:A040:P005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A040:P005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|40||||": [
    {
     "provision_id": "296150b7d07cdce2:A040",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A040",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|41||1||": [
    {
     "provision_id": "296150b7d07cdce2:A041:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A041:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|41||2||": [
    {
     "provision_id": "296150b7d07cdce2:A041:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A041:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|41||3|1|": [
    {
     "provision_id": "296150b7d07cdce2:A041:P003:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A041:P003:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|41||3|2|": [
    {
     "provision_id": "296150b7d07cdce2:A041:P003:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A041:P003:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|41||3|3|": [
    {
     "provision_id": "296150b7d07cdce2:A041:P003:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A041:P003:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|41||3|4|": [
    {
     "provision_id": "296150b7d07cdce2:A041:P003:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A041:P003:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|41||3||": [
    {
     "provision_id": "296150b7d07cdce2:A041:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A041:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|41||4||": [
    {
     "provision_id": "296150b7d07cdce2:A041:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A041:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|41||5|1|": [
    {
     "provision_id": "296150b7d07cdce2:A041:P005:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A041:P005:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|41||5|2|": [
    {
     "provision_id": "296150b7d07cdce2:A041:P005:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A041:P005:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|41||5||": [
    {
     "provision_id": "296150b7d07cdce2:A041:P005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A041:P005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|41||||": [
    {
     "provision_id": "296150b7d07cdce2:A041",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A041",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|42||1||": [
    {
     "provision_id": "296150b7d07cdce2:A042:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A042:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|42||2||": [
    {
     "provision_id": "296150b7d07cdce2:A042:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A042:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|42||3||": [
    {
     "provision_id": "296150b7d07cdce2:A042:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A042:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|42||||": [
    {
     "provision_id": "296150b7d07cdce2:A042",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A042",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|43||||": [
    {
     "provision_id": "296150b7d07cdce2:A043",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A043",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|44||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A044:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A044:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|44||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A044:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A044:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|44||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A044:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A044:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|44||1||": [
    {
     "provision_id": "296150b7d07cdce2:A044:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A044:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|44||2||": [
    {
     "provision_id": "296150b7d07cdce2:A044:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A044:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|44||||": [
    {
     "provision_id": "296150b7d07cdce2:A044",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A044",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|45||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A045:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A045:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|45||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A045:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A045:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|45||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A045:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A045:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|45||1||": [
    {
     "provision_id": "296150b7d07cdce2:A045:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A045:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|45||2|1|": [
    {
     "provision_id": "296150b7d07cdce2:A045:P002:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A045:P002:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|45||2|2|": [
    {
     "provision_id": "296150b7d07cdce2:A045:P002:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A045:P002:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|45||2||": [
    {
     "provision_id": "296150b7d07cdce2:A045:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A045:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|45||3|1|": [
    {
     "provision_id": "296150b7d07cdce2:A045:P003:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A045:P003:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|45||3|2|": [
    {
     "provision_id": "296150b7d07cdce2:A045:P003:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A045:P003:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|45||3||": [
    {
     "provision_id": "296150b7d07cdce2:A045:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A045:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|45||4||": [
    {
     "provision_id": "296150b7d07cdce2:A045:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A045:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|45||5||": [
    {
     "provision_id": "296150b7d07cdce2:A045:P005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A045:P005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|45||6||": [
    {
     "provision_id": "296150b7d07cdce2:A045:P006",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A045:P006",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|45||7||": [
    {
     "provision_id": "296150b7d07cdce2:A045:P007",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A045:P007",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|45||8||": [
    {
     "provision_id": "296150b7d07cdce2:A045:P008",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A045:P008",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|45||||": [
    {
     "provision_id": "296150b7d07cdce2:A045",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A045",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|46||||": [
    {
     "provision_id": "296150b7d07cdce2:A046",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A046",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|47||||": [
    {
     "provision_id": "296150b7d07cdce2:A047",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A047",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|48||1||": [
    {
     "provision_id": "296150b7d07cdce2:A048:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A048:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|48||2||": [
    {
     "provision_id": "296150b7d07cdce2:A048:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A048:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|48||||": [
    {
     "provision_id": "296150b7d07cdce2:A048",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A048",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|49||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A049:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A049:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|49||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A049:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A049:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|49||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A049:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A049:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|49||1|4|": [
    {
     "provision_id": "296150b7d07cdce2:A049:P001:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A049:P001:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|49||1||": [
    {
     "provision_id": "296150b7d07cdce2:A049:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A049:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|49||2||": [
    {
     "provision_id": "296150b7d07cdce2:A049:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A049:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|49||||": [
    {
     "provision_id": "296150b7d07cdce2:A049",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A049",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|4|||1|": [
    {
     "provision_id": "296150b7d07cdce2:A004:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A004:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|4|||2|": [
    {
     "provision_id": "296150b7d07cdce2:A004:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A004:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|4|||3|": [
    {
     "provision_id": "296150b7d07cdce2:A004:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A004:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|4|||4|": [
    {
     "provision_id": "296150b7d07cdce2:A004:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A004:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|4|||5|": [
    {
     "provision_id": "296150b7d07cdce2:A004:I005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A004:I005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|4|||6|": [
    {
     "provision_id": "296150b7d07cdce2:A004:I006",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A004:I006",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|4|||7|": [
    {
     "provision_id": "296150b7d07cdce2:A004:I007",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A004:I007",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|4|||8|": [
    {
     "provision_id": "296150b7d07cdce2:A004:I008",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A004:I008",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|4||||": [
    {
     "provision_id": "296150b7d07cdce2:A004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|50||1||": [
    {
     "provision_id": "296150b7d07cdce2:A050:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A050:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|50||2||": [
    {
     "provision_id": "296150b7d07cdce2:A050:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A050:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|50||3||": [
    {
     "provision_id": "296150b7d07cdce2:A050:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A050:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|50||4||": [
    {
     "provision_id": "296150b7d07cdce2:A050:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A050:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|50||5||": [
    {
     "provision_id": "296150b7d07cdce2:A050:P005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A050:P005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|50||||": [
    {
     "provision_id": "296150b7d07cdce2:A050",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A050",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|51|||1|": [
    {
     "provision_id": "296150b7d07cdce2:A051:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A051:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|51|||2|": [
    {
     "provision_id": "296150b7d07cdce2:A051:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A051:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|51|||3|": [
    {
     "provision_id": "296150b7d07cdce2:A051:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A051:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|51|||4|": [
    {
     "provision_id": "296150b7d07cdce2:A051:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A051:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|51||||": [
    {
     "provision_id": "296150b7d07cdce2:A051",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A051",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|52||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A052:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A052:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|52||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A052:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A052:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|52||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A052:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A052:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|52||1||": [
    {
     "provision_id": "296150b7d07cdce2:A052:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A052:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|52||2|1|": [
    {
     "provision_id": "296150b7d07cdce2:A052:P002:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A052:P002:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|52||2|2|": [
    {
     "provision_id": "296150b7d07cdce2:A052:P002:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A052:P002:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|52||2|3|": [
    {
     "provision_id": "296150b7d07cdce2:A052:P002:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A052:P002:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|52||2|4|": [
    {
     "provision_id": "296150b7d07cdce2:A052:P002:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A052:P002:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|52||2||": [
    {
     "provision_id": "296150b7d07cdce2:A052:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A052:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|52||3||": [
    {
     "provision_id": "296150b7d07cdce2:A052:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A052:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|52||4||": [
    {
     "provision_id": "296150b7d07cdce2:A052:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A052:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|52||5||": [
    {
     "provision_id": "296150b7d07cdce2:A052:P005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A052:P005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|52||||": [
    {
     "provision_id": "296150b7d07cdce2:A052",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A052",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|53||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A053:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A053:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|53||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A053:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A053:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|53||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A053:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A053:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|53||1||": [
    {
     "provision_id": "296150b7d07cdce2:A053:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A053:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|53||2||": [
    {
     "provision_id": "296150b7d07cdce2:A053:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A053:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|53||||": [
    {
     "provision_id": "296150b7d07cdce2:A053",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A053",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|54||1||": [
    {
     "provision_id": "296150b7d07cdce2:A054:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A054:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|54||2||": [
    {
     "provision_id": "296150b7d07cdce2:A054:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A054:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|54||||": [
    {
     "provision_id": "296150b7d07cdce2:A054",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A054",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|55||1||": [
    {
     "provision_id": "296150b7d07cdce2:A055:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A055:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|55||2||": [
    {
     "provision_id": "296150b7d07cdce2:A055:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A055:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|55||3||": [
    {
     "provision_id": "296150b7d07cdce2:A055:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A055:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|55||||": [
    {
     "provision_id": "296150b7d07cdce2:A055",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A055",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|56||||": [
    {
     "provision_id": "296150b7d07cdce2:A056",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A056",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|57||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A057:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A057:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|57||1|1|1": [
    {
     "provision_id": "296150b7d07cdce2:A057:P001:I001:M001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A057:P001:I001:M001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|57||1|1|2": [
    {
     "provision_id": "296150b7d07cdce2:A057:P001:I001:M002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A057:P001:I001:M002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|57||1|1|3": [
    {
     "provision_id": "296150b7d07cdce2:A057:P001:I001:M003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A057:P001:I001:M003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|57||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A057:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A057:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|57||1||": [
    {
     "provision_id": "296150b7d07cdce2:A057:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A057:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|57||2||": [
    {
     "provision_id": "296150b7d07cdce2:A057:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A057:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|57||||": [
    {
     "provision_id": "296150b7d07cdce2:A057",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A057",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|58||||": [
    {
     "provision_id": "296150b7d07cdce2:A058",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A058",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|59||1||": [
    {
     "provision_id": "296150b7d07cdce2:A059:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A059:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|59||2||": [
    {
     "provision_id": "296150b7d07cdce2:A059:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A059:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|59||3||": [
    {
     "provision_id": "296150b7d07cdce2:A059:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A059:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|59||||": [
    {
     "provision_id": "296150b7d07cdce2:A059",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A059",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|5||1||": [
    {
     "provision_id": "296150b7d07cdce2:A005:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A005:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|5||2||": [
    {
     "provision_id": "296150b7d07cdce2:A005:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A005:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|5||3||": [
    {
     "provision_id": "296150b7d07cdce2:A005:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A005:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|5||||": [
    {
     "provision_id": "296150b7d07cdce2:A005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|60|||1|": [
    {
     "provision_id": "296150b7d07cdce2:A060:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A060:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|60|||2|": [
    {
     "provision_id": "296150b7d07cdce2:A060:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A060:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|60||||": [
    {
     "provision_id": "296150b7d07cdce2:A060",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A060",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|61||1||": [
    {
     "provision_id": "296150b7d07cdce2:A061:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A061:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|61||2||": [
    {
     "provision_id": "296150b7d07cdce2:A061:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A061:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|61||||": [
    {
     "provision_id": "296150b7d07cdce2:A061",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A061",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|62||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A062:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A062:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|62||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A062:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A062:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|62||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A062:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A062:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|62||1||": [
    {
     "provision_id": "296150b7d07cdce2:A062:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A062:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|62||2||": [
    {
     "provision_id": "296150b7d07cdce2:A062:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A062:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|62||||": [
    {
     "provision_id": "296150b7d07cdce2:A062",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A062",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|63||1||": [
    {
     "provision_id": "296150b7d07cdce2:A063:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A063:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|63||2||": [
    {
     "provision_id": "296150b7d07cdce2:A063:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A063:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|63||3||": [
    {
     "provision_id": "296150b7d07cdce2:A063:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A063:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|63||4||": [
    {
     "provision_id": "296150b7d07cdce2:A063:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A063:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|63||5||": [
    {
     "provision_id": "296150b7d07cdce2:A063:P005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A063:P005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|63||6||": [
    {
     "provision_id": "296150b7d07cdce2:A063:P006",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A063:P006",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|63||||": [
    {
     "provision_id": "296150b7d07cdce2:A063",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A063",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|64||||": [
    {
     "provision_id": "296150b7d07cdce2:A064",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A064",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|65||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A065:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A065:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|65||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A065:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A065:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|65||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A065:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A065:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|65||1|4|": [
    {
     "provision_id": "296150b7d07cdce2:A065:P001:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A065:P001:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|65||1||": [
    {
     "provision_id": "296150b7d07cdce2:A065:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A065:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|65||2||": [
    {
     "provision_id": "296150b7d07cdce2:A065:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A065:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|65||||": [
    {
     "provision_id": "296150b7d07cdce2:A065",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A065",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|66||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A066:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A066:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|66||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A066:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A066:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|66||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A066:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A066:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|66||1|4|": [
    {
     "provision_id": "296150b7d07cdce2:A066:P001:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A066:P001:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|66||1||": [
    {
     "provision_id": "296150b7d07cdce2:A066:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A066:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|66||2||": [
    {
     "provision_id": "296150b7d07cdce2:A066:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A066:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|66||3||": [
    {
     "provision_id": "296150b7d07cdce2:A066:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A066:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|66||4||": [
    {
     "provision_id": "296150b7d07cdce2:A066:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A066:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|66||||": [
    {
     "provision_id": "296150b7d07cdce2:A066",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A066",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|67||1||": [
    {
     "provision_id": "296150b7d07cdce2:A067:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A067:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|67||2|1|": [
    {
     "provision_id": "296150b7d07cdce2:A067:P002:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A067:P002:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|67||2|2|": [
    {
     "provision_id": "296150b7d07cdce2:A067:P002:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A067:P002:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|67||2|3|": [
    {
     "provision_id": "296150b7d07cdce2:A067:P002:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A067:P002:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|67||2|4|": [
    {
     "provision_id": "296150b7d07cdce2:A067:P002:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A067:P002:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|67||2|5|": [
    {
     "provision_id": "296150b7d07cdce2:A067:P002:I005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A067:P002:I005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|67||2|6|": [
    {
     "provision_id": "296150b7d07cdce2:A067:P002:I006",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A067:P002:I006",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|67||2||": [
    {
     "provision_id": "296150b7d07cdce2:A067:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A067:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|67||||": [
    {
     "provision_id": "296150b7d07cdce2:A067",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A067",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|68||||": [
    {
     "provision_id": "296150b7d07cdce2:A068",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A068",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|69||1||": [
    {
     "provision_id": "296150b7d07cdce2:A069:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A069:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|69||2|1|": [
    {
     "provision_id": "296150b7d07cdce2:A069:P002:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A069:P002:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|69||2|2|": [
    {
     "provision_id": "296150b7d07cdce2:A069:P002:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A069:P002:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|69||2|3|": [
    {
     "provision_id": "296150b7d07cdce2:A069:P002:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A069:P002:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|69||2|4|": [
    {
     "provision_id": "296150b7d07cdce2:A069:P002:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A069:P002:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|69||2||": [
    {
     "provision_id": "296150b7d07cdce2:A069:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A069:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|69||3||": [
    {
     "provision_id": "296150b7d07cdce2:A069:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A069:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|69||4|1|": [
    {
     "provision_id": "296150b7d07cdce2:A069:P004:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A069:P004:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|69||4|2|": [
    {
     "provision_id": "296150b7d07cdce2:A069:P004:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A069:P004:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|69||4|3|": [
    {
     "provision_id": "296150b7d07cdce2:A069:P004:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A069:P004:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|69||4|4|": [
    {
     "provision_id": "296150b7d07cdce2:A069:P004:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A069:P004:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|69||4||": [
    {
     "provision_id": "296150b7d07cdce2:A069:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A069:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|69||5|1|": [
    {
     "provision_id": "296150b7d07cdce2:A069:P005:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A069:P005:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|69||5|2|": [
    {
     "provision_id": "296150b7d07cdce2:A069:P005:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A069:P005:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|69||5||": [
    {
     "provision_id": "296150b7d07cdce2:A069:P005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A069:P005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|69||6||": [
    {
     "provision_id": "296150b7d07cdce2:A069:P006",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A069:P006",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|69||||": [
    {
     "provision_id": "296150b7d07cdce2:A069",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A069",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|6|||1|": [
    {
     "provision_id": "296150b7d07cdce2:A006:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A006:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|6|||2|": [
    {
     "provision_id": "296150b7d07cdce2:A006:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A006:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|6|||3|": [
    {
     "provision_id": "296150b7d07cdce2:A006:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A006:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|6|||4|": [
    {
     "provision_id": "296150b7d07cdce2:A006:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A006:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|6|||5|": [
    {
     "provision_id": "296150b7d07cdce2:A006:I005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A006:I005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|6||||": [
    {
     "provision_id": "296150b7d07cdce2:A006",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A006",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|70||||": [
    {
     "provision_id": "296150b7d07cdce2:A070",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A070",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|71||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A071:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A071:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|71||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A071:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A071:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|71||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A071:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A071:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|71||1||": [
    {
     "provision_id": "296150b7d07cdce2:A071:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A071:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|71||2||": [
    {
     "provision_id": "296150b7d07cdce2:A071:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A071:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|71||||": [
    {
     "provision_id": "296150b7d07cdce2:A071",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A071",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|72||||": [
    {
     "provision_id": "296150b7d07cdce2:A072",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A072",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|73||||": [
    {
     "provision_id": "296150b7d07cdce2:A073",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A073",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|74||1||": [
    {
     "provision_id": "296150b7d07cdce2:A074:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A074:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|74||2||": [
    {
     "provision_id": "296150b7d07cdce2:A074:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A074:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|74||||": [
    {
     "provision_id": "296150b7d07cdce2:A074",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A074",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|75||1||": [
    {
     "provision_id": "296150b7d07cdce2:A075:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A075:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|75||2||": [
    {
     "provision_id": "296150b7d07cdce2:A075:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A075:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|75||||": [
    {
     "provision_id": "296150b7d07cdce2:A075",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A075",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|76||1||": [
    {
     "provision_id": "296150b7d07cdce2:A076:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A076:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|76||2|1|": [
    {
     "provision_id": "296150b7d07cdce2:A076:P002:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A076:P002:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|76||2|2|": [
    {
     "provision_id": "296150b7d07cdce2:A076:P002:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A076:P002:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|76||2|3|": [
    {
     "provision_id": "296150b7d07cdce2:A076:P002:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A076:P002:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|76||2|4|": [
    {
     "provision_id": "296150b7d07cdce2:A076:P002:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A076:P002:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|76||2||": [
    {
     "provision_id": "296150b7d07cdce2:A076:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A076:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|76||3||": [
    {
     "provision_id": "296150b7d07cdce2:A076:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A076:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|76||4||": [
    {
     "provision_id": "296150b7d07cdce2:A076:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A076:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|76||||": [
    {
     "provision_id": "296150b7d07cdce2:A076",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A076",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|77||1||": [
    {
     "provision_id": "296150b7d07cdce2:A077:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A077:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|77||2||": [
    {
     "provision_id": "296150b7d07cdce2:A077:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A077:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|77||3||": [
    {
     "provision_id": "296150b7d07cdce2:A077:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A077:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|77||4||": [
    {
     "provision_id": "296150b7d07cdce2:A077:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A077:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|77||5||": [
    {
     "provision_id": "296150b7d07cdce2:A077:P005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A077:P005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|77||||": [
    {
     "provision_id": "296150b7d07cdce2:A077",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A077",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|78||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A078:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A078:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|78||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A078:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A078:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|78||1||": [
    {
     "provision_id": "296150b7d07cdce2:A078:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A078:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|78||2|1|": [
    {
     "provision_id": "296150b7d07cdce2:A078:P002:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A078:P002:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|78||2|2|": [
    {
     "provision_id": "296150b7d07cdce2:A078:P002:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A078:P002:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|78||2||": [
    {
     "provision_id": "296150b7d07cdce2:A078:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A078:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|78||3|1|": [
    {
     "provision_id": "296150b7d07cdce2:A078:P003:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A078:P003:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|78||3|2|": [
    {
     "provision_id": "296150b7d07cdce2:A078:P003:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A078:P003:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|78||3||": [
    {
     "provision_id": "296150b7d07cdce2:A078:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A078:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|78||4||": [
    {
     "provision_id": "296150b7d07cdce2:A078:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A078:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|78||||": [
    {
     "provision_id": "296150b7d07cdce2:A078",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A078",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|79||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A079:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A079:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|79||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A079:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A079:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|79||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A079:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A079:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|79||1||": [
    {
     "provision_id": "296150b7d07cdce2:A079:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A079:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|79||2|1|": [
    {
     "provision_id": "296150b7d07cdce2:A079:P002:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A079:P002:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|79||2|2|": [
    {
     "provision_id": "296150b7d07cdce2:A079:P002:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A079:P002:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|79||2||": [
    {
     "provision_id": "296150b7d07cdce2:A079:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A079:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|79||3||": [
    {
     "provision_id": "296150b7d07cdce2:A079:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A079:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|79||4||": [
    {
     "provision_id": "296150b7d07cdce2:A079:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A079:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|79||||": [
    {
     "provision_id": "296150b7d07cdce2:A079",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A079",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|7||||": [
    {
     "provision_id": "296150b7d07cdce2:A007",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A007",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|80||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A080:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A080:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|80||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A080:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A080:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|80||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A080:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A080:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|80||1|4|": [
    {
     "provision_id": "296150b7d07cdce2:A080:P001:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A080:P001:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|80||1||": [
    {
     "provision_id": "296150b7d07cdce2:A080:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A080:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|80||2|1|": [
    {
     "provision_id": "296150b7d07cdce2:A080:P002:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A080:P002:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|80||2|2|": [
    {
     "provision_id": "296150b7d07cdce2:A080:P002:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A080:P002:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|80||2||": [
    {
     "provision_id": "296150b7d07cdce2:A080:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A080:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|80||||": [
    {
     "provision_id": "296150b7d07cdce2:A080",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A080",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|81||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A081:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A081:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|81||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A081:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A081:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|81||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A081:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A081:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|81||1||": [
    {
     "provision_id": "296150b7d07cdce2:A081:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A081:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|81||2||": [
    {
     "provision_id": "296150b7d07cdce2:A081:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A081:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|81||3||": [
    {
     "provision_id": "296150b7d07cdce2:A081:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A081:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|81||4||": [
    {
     "provision_id": "296150b7d07cdce2:A081:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A081:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|81||||": [
    {
     "provision_id": "296150b7d07cdce2:A081",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A081",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|82||||": [
    {
     "provision_id": "296150b7d07cdce2:A082",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A082",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|83||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A083:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A083:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|83||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A083:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A083:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|83||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A083:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A083:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|83||1||": [
    {
     "provision_id": "296150b7d07cdce2:A083:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A083:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|83||2|1|": [
    {
     "provision_id": "296150b7d07cdce2:A083:P002:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A083:P002:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|83||2|2|": [
    {
     "provision_id": "296150b7d07cdce2:A083:P002:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A083:P002:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|83||2||": [
    {
     "provision_id": "296150b7d07cdce2:A083:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A083:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|83||3|1|": [
    {
     "provision_id": "296150b7d07cdce2:A083:P003:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A083:P003:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|83||3|2|": [
    {
     "provision_id": "296150b7d07cdce2:A083:P003:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A083:P003:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|83||3||": [
    {
     "provision_id": "296150b7d07cdce2:A083:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A083:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|83||4||": [
    {
     "provision_id": "296150b7d07cdce2:A083:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A083:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|83||5||": [
    {
     "provision_id": "296150b7d07cdce2:A083:P005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A083:P005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|83||6||": [
    {
     "provision_id": "296150b7d07cdce2:A083:P006",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A083:P006",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|83||7||": [
    {
     "provision_id": "296150b7d07cdce2:A083:P007",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A083:P007",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|83||8||": [
    {
     "provision_id": "296150b7d07cdce2:A083:P008",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A083:P008",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|83||||": [
    {
     "provision_id": "296150b7d07cdce2:A083",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A083",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|84||||": [
    {
     "provision_id": "296150b7d07cdce2:A084",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A084",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|85||||": [
    {
     "provision_id": "296150b7d07cdce2:A085",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A085",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|86||1||": [
    {
     "provision_id": "296150b7d07cdce2:A086:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A086:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|86||2||": [
    {
     "provision_id": "296150b7d07cdce2:A086:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A086:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|86||||": [
    {
     "provision_id": "296150b7d07cdce2:A086",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A086",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|87||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A087:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A087:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|87||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A087:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A087:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|87||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A087:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A087:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|87||1||": [
    {
     "provision_id": "296150b7d07cdce2:A087:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A087:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|87||2|1|": [
    {
     "provision_id": "296150b7d07cdce2:A087:P002:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A087:P002:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|87||2|2|": [
    {
     "provision_id": "296150b7d07cdce2:A087:P002:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A087:P002:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|87||2|3|": [
    {
     "provision_id": "296150b7d07cdce2:A087:P002:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A087:P002:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|87||2||": [
    {
     "provision_id": "296150b7d07cdce2:A087:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A087:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|87||3||": [
    {
     "provision_id": "296150b7d07cdce2:A087:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A087:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|87||4||": [
    {
     "provision_id": "296150b7d07cdce2:A087:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A087:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|87||5||": [
    {
     "provision_id": "296150b7d07cdce2:A087:P005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A087:P005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|87||||": [
    {
     "provision_id": "296150b7d07cdce2:A087",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A087",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|88||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A088:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A088:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|88||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A088:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A088:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|88||1|2|1": [
    {
     "provision_id": "296150b7d07cdce2:A088:P001:I002:M001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A088:P001:I002:M001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|88||1|2|2": [
    {
     "provision_id": "296150b7d07cdce2:A088:P001:I002:M002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A088:P001:I002:M002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|88||1|2|3": [
    {
     "provision_id": "296150b7d07cdce2:A088:P001:I002:M003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A088:P001:I002:M003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|88||1|2|4": [
    {
     "provision_id": "296150b7d07cdce2:A088:P001:I002:M004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A088:P001:I002:M004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|88||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A088:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A088:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|88||1|4|": [
    {
     "provision_id": "296150b7d07cdce2:A088:P001:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A088:P001:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|88||1||": [
    {
     "provision_id": "296150b7d07cdce2:A088:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A088:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|88||2||": [
    {
     "provision_id": "296150b7d07cdce2:A088:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A088:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|88||||": [
    {
     "provision_id": "296150b7d07cdce2:A088",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A088",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|89||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A089:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A089:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|89||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A089:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A089:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|89||1|2|1": [
    {
     "provision_id": "296150b7d07cdce2:A089:P001:I002:M001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A089:P001:I002:M001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|89||1|2|2": [
    {
     "provision_id": "296150b7d07cdce2:A089:P001:I002:M002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A089:P001:I002:M002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|89||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A089:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A089:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|89||1|4|": [
    {
     "provision_id": "296150b7d07cdce2:A089:P001:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A089:P001:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|89||1|5|": [
    {
     "provision_id": "296150b7d07cdce2:A089:P001:I005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A089:P001:I005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|89||1|6|": [
    {
     "provision_id": "296150b7d07cdce2:A089:P001:I006",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A089:P001:I006",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|89||1||": [
    {
     "provision_id": "296150b7d07cdce2:A089:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A089:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|89||2||": [
    {
     "provision_id": "296150b7d07cdce2:A089:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A089:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|89||||": [
    {
     "provision_id": "296150b7d07cdce2:A089",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A089",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|8||1|1|": [
    {
     "provision_id": "296150b7d07cdce2:A008:P001:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A008:P001:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|8||1|2|": [
    {
     "provision_id": "296150b7d07cdce2:A008:P001:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A008:P001:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|8||1|3|": [
    {
     "provision_id": "296150b7d07cdce2:A008:P001:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A008:P001:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|8||1|4|": [
    {
     "provision_id": "296150b7d07cdce2:A008:P001:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A008:P001:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|8||1|5|": [
    {
     "provision_id": "296150b7d07cdce2:A008:P001:I005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A008:P001:I005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|8||1|6|": [
    {
     "provision_id": "296150b7d07cdce2:A008:P001:I006",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A008:P001:I006",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|8||1|6|1": [
    {
     "provision_id": "296150b7d07cdce2:A008:P001:I006:M001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A008:P001:I006:M001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|8||1|6|2": [
    {
     "provision_id": "296150b7d07cdce2:A008:P001:I006:M002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A008:P001:I006:M002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|8||1||": [
    {
     "provision_id": "296150b7d07cdce2:A008:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A008:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|8||2||": [
    {
     "provision_id": "296150b7d07cdce2:A008:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A008:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|8||3|1|": [
    {
     "provision_id": "296150b7d07cdce2:A008:P003:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A008:P003:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|8||3|2|": [
    {
     "provision_id": "296150b7d07cdce2:A008:P003:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A008:P003:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|8||3|3|": [
    {
     "provision_id": "296150b7d07cdce2:A008:P003:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A008:P003:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|8||3||": [
    {
     "provision_id": "296150b7d07cdce2:A008:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A008:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|8||4||": [
    {
     "provision_id": "296150b7d07cdce2:A008:P004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A008:P004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|8||5|1|": [
    {
     "provision_id": "296150b7d07cdce2:A008:P005:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A008:P005:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|8||5|2|": [
    {
     "provision_id": "296150b7d07cdce2:A008:P005:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A008:P005:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|8||5|3|": [
    {
     "provision_id": "296150b7d07cdce2:A008:P005:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A008:P005:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|8||5||": [
    {
     "provision_id": "296150b7d07cdce2:A008:P005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A008:P005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|8||6||": [
    {
     "provision_id": "296150b7d07cdce2:A008:P006",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A008:P006",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|8||||": [
    {
     "provision_id": "296150b7d07cdce2:A008",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A008",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|90||1||": [
    {
     "provision_id": "296150b7d07cdce2:A090:P001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A090:P001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|90||2||": [
    {
     "provision_id": "296150b7d07cdce2:A090:P002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A090:P002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|90||3||": [
    {
     "provision_id": "296150b7d07cdce2:A090:P003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A090:P003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|90||||": [
    {
     "provision_id": "296150b7d07cdce2:A090",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A090",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|91|||10|": [
    {
     "provision_id": "296150b7d07cdce2:A091:I010",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A091:I010",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|91|||11|": [
    {
     "provision_id": "296150b7d07cdce2:A091:I011",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A091:I011",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|91|||12|": [
    {
     "provision_id": "296150b7d07cdce2:A091:I012",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A091:I012",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|91|||13|": [
    {
     "provision_id": "296150b7d07cdce2:A091:I013",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A091:I013",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|91|||14|": [
    {
     "provision_id": "296150b7d07cdce2:A091:I014",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A091:I014",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|91|||15|": [
    {
     "provision_id": "296150b7d07cdce2:A091:I015",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A091:I015",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|91|||16|": [
    {
     "provision_id": "296150b7d07cdce2:A091:I016",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A091:I016",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|91|||17|": [
    {
     "provision_id": "296150b7d07cdce2:A091:I017",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A091:I017",
-    "document_id": "df71ee26b065bf5b"
-   }
-  ],
-  "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|91|||18|": [
-   {
-    "provision_id": "df71ee26b065bf5b:A091:I018",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|91|||1|": [
    {
     "provision_id": "296150b7d07cdce2:A091:I001",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A091:I001",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|91|||2|": [
    {
     "provision_id": "296150b7d07cdce2:A091:I002",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A091:I002",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|91|||3|": [
    {
     "provision_id": "296150b7d07cdce2:A091:I003",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A091:I003",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|91|||4|": [
    {
     "provision_id": "296150b7d07cdce2:A091:I004",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A091:I004",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|91|||5|": [
    {
     "provision_id": "296150b7d07cdce2:A091:I005",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A091:I005",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|91|||6|": [
    {
     "provision_id": "296150b7d07cdce2:A091:I006",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A091:I006",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|91|||7|": [
    {
     "provision_id": "296150b7d07cdce2:A091:I007",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A091:I007",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|91|||8|": [
    {
     "provision_id": "296150b7d07cdce2:A091:I008",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A091:I008",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|91|||9|": [
    {
     "provision_id": "296150b7d07cdce2:A091:I009",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A091:I009",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|91||||": [
    {
     "provision_id": "296150b7d07cdce2:A091",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A091",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|9||||": [
    {
     "provision_id": "296150b7d07cdce2:A009",
     "document_id": "296150b7d07cdce2"
-   },
-   {
-    "provision_id": "df71ee26b065bf5b:A009",
-    "document_id": "df71ee26b065bf5b"
    }
   ],
   "방문판매 등에 관한 법률 시행규칙|10||||": [
