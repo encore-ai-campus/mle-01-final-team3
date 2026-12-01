@@ -1,0 +1,245 @@
+{
+  "backendJobs": {
+    "AI_SCREENING": {
+      "schemaVersion": "1.0",
+      "runId": "run_example_001",
+      "reviewId": "rev_example_001",
+      "stage": "AI_SCREENING",
+      "title": "가상 과자 상세페이지",
+      "productCategory": "GENERAL_FOOD",
+      "channel": "DETAIL_PAGE",
+      "mainIngredients": [
+        "쌀"
+      ],
+      "text": "이 과자는 당뇨병을 치료합니다.",
+      "attachments": [
+        {
+          "attachmentId": "att_example_001",
+          "filename": "example-product.pdf",
+          "url": "https://backend.example.invalid/internal/v1/attachments/att_example_001?expires=1796087400&sig=example"
+        }
+      ],
+      "baseReportRunId": null,
+      "baseReport": null,
+      "initialReport": null,
+      "legalOpinion": null
+    },
+    "RA_SUGGEST": {
+      "schemaVersion": "1.0",
+      "runId": "run_example_004",
+      "reviewId": "rev_example_001",
+      "stage": "RA_SUGGEST",
+      "title": "가상 과자 상세페이지",
+      "productCategory": "GENERAL_FOOD",
+      "channel": "DETAIL_PAGE",
+      "mainIngredients": [
+        "쌀"
+      ],
+      "text": "이 과자는 당뇨병을 치료합니다.",
+      "attachments": [
+        {
+          "attachmentId": "att_example_001",
+          "filename": "example-product.pdf",
+          "url": "https://backend.example.invalid/internal/v1/attachments/att_example_001?expires=1796087400&sig=example"
+        }
+      ],
+      "baseReportRunId": "run_example_003",
+      "baseReport": {
+        "runId": "run_example_003",
+        "stage": "RA_RECHECK",
+        "version": 2,
+        "reviewedText": "바삭한 식감의 과자입니다.",
+        "decision": "SUITABLE",
+        "summary": "제품의 식감을 설명하는 문장입니다.",
+        "improvementNote": null,
+        "findings": [
+          {
+            "sentenceId": "s1",
+            "text": "바삭한 식감의 과자입니다.",
+            "decision": "SUITABLE",
+            "rationale": "식감을 설명하는 표현을 사용했습니다.",
+            "violationCode": null,
+            "sources": [],
+            "referenceCases": [],
+            "alternativeText": null
+          }
+        ]
+      },
+      "initialReport": {
+        "runId": "run_example_001",
+        "stage": "AI_SCREENING",
+        "version": 1,
+        "reviewedText": "이 과자는 당뇨병을 치료합니다.",
+        "decision": "UNSUITABLE",
+        "summary": "질병 치료 효과를 주장하는 문장 1건을 확인했습니다.",
+        "improvementNote": "치료 효과를 주장하는 문구를 수정하세요.",
+        "findings": [
+          {
+            "sentenceId": "s1",
+            "text": "이 과자는 당뇨병을 치료합니다.",
+            "decision": "UNSUITABLE",
+            "rationale": "일반 과자에 질병 치료 효과가 있다고 표현했습니다.",
+            "violationCode": "1-나",
+            "sources": [
+              {
+                "title": "식품 등의 표시·광고에 관한 법률 시행령",
+                "reference": "제3조 제1항, 별표 1 제1호 나목",
+                "url": null,
+                "noticeNo": null,
+                "effectiveDate": null,
+              "lawText": null,
+              "documentId": "example-decree",
+              "chunkId": "example-decree-appendix-1-b",
+              "evidenceId": "LAW:example-decree-appendix-1-b",
+              "sourcePage": null,
+              "sourceSpan": "별표 1 제1호 나목",
+              "documentVersion": "example-decree-v1"
+              }
+            ],
+            "referenceCases": [],
+            "alternativeText": null
+          }
+        ]
+      },
+      "legalOpinion": "실제 제품의 식감에 맞는 표현인지 확인해 주세요."
+    },
+    "RA_RECHECK": {
+      "schemaVersion": "1.0",
+      "runId": "run_example_003",
+      "reviewId": "rev_example_001",
+      "stage": "RA_RECHECK",
+      "title": "가상 과자 상세페이지",
+      "productCategory": "GENERAL_FOOD",
+      "channel": "DETAIL_PAGE",
+      "mainIngredients": [
+        "쌀"
+      ],
+      "text": "바삭한 식감의 과자입니다.",
+      "attachments": [
+        {
+          "attachmentId": "att_example_001",
+          "filename": "example-product.pdf",
+          "url": "https://backend.example.invalid/internal/v1/attachments/att_example_001?expires=1796087400&sig=example"
+        }
+      ],
+      "baseReportRunId": "run_example_001",
+      "baseReport": {
+        "runId": "run_example_001",
+        "stage": "AI_SCREENING",
+        "version": 1,
+        "reviewedText": "이 과자는 당뇨병을 치료합니다.",
+        "decision": "UNSUITABLE",
+        "summary": "질병 치료 효과를 주장하는 문장 1건을 확인했습니다.",
+        "improvementNote": "치료 효과를 주장하는 문구를 수정하세요.",
+        "findings": [
+          {
+            "sentenceId": "s1",
+            "text": "이 과자는 당뇨병을 치료합니다.",
+            "decision": "UNSUITABLE",
+            "rationale": "일반 과자에 질병 치료 효과가 있다고 표현했습니다.",
+            "violationCode": "1-나",
+            "sources": [
+              {
+                "title": "식품 등의 표시·광고에 관한 법률 시행령",
+                "reference": "제3조 제1항, 별표 1 제1호 나목",
+                "url": null,
+                "noticeNo": null,
+                "effectiveDate": null,
+              "lawText": null,
+              "documentId": "example-decree",
+              "chunkId": "example-decree-appendix-1-b",
+              "evidenceId": "LAW:example-decree-appendix-1-b",
+              "sourcePage": null,
+              "sourceSpan": "별표 1 제1호 나목",
+              "documentVersion": "example-decree-v1"
+              }
+            ],
+            "referenceCases": [],
+            "alternativeText": null
+          }
+        ]
+      },
+      "initialReport": null,
+      "legalOpinion": null
+    }
+  },
+  "search": {
+    "request": {
+      "stage": "AI_SCREENING",
+      "sentenceId": "s1",
+      "text": "이 과자는 당뇨병을 치료합니다.",
+      "context": "",
+      "productCategory": "GENERAL_FOOD",
+      "productFacts": [
+        "포장 판매되는 일반 과자"
+      ],
+      "asOfDate": "2026-12-01",
+      "mode": "HYBRID",
+      "searchTargets": ["LEGAL_PROVISION"],
+      "topK": 5
+    },
+    "responses": {
+      "OK": {
+        "sentenceId": "s1",
+        "status": "OK",
+        "targetStatuses": {"LEGAL_PROVISION": "FOUND"},
+        "corpusVersion": "example-corpus-v1",
+        "indexVersion": "example-hybrid-v1",
+        "policyVersion": "example-policy-v1",
+        "failedModes": [],
+        "evidence": [
+          {
+            "id": "LAW:example-decree-appendix-1-b",
+            "kind": "LAW",
+            "title": "식품 등의 표시·광고에 관한 법률 시행령",
+            "reference": "제3조 제1항, 별표 1 제1호 나목",
+            "excerpt": "질병 치료 효과가 있다고 표현하는 광고에 관한 기준",
+            "quoteStartOffset": null,
+            "quoteEndOffset": null,
+            "conditions": [],
+            "allowedCodes": [
+              "1-나"
+            ],
+            "url": null,
+            "noticeNo": null,
+            "effectiveDate": null,
+            "caseDate": null,
+            "source": {
+              "documentId": "example-decree",
+              "sourceChunkId": "example-decree-appendix-1-b",
+              "sourcePage": null,
+              "sourceSpan": "별표 1 제1호 나목",
+              "documentVersion": "example-decree-v1"
+            },
+            "matchedBy": [
+              "VECTOR",
+              "GRAPH"
+            ]
+          }
+        ]
+      },
+      "EMPTY": {
+        "sentenceId": "s1",
+        "status": "EMPTY",
+        "targetStatuses": {"LEGAL_PROVISION": "NO_MATCH"},
+        "corpusVersion": "example-corpus-v1",
+        "indexVersion": "example-hybrid-v1",
+        "policyVersion": "example-policy-v1",
+        "failedModes": [],
+        "evidence": []
+      },
+      "FAILED": {
+        "sentenceId": "s1",
+        "status": "FAILED",
+        "targetStatuses": {"LEGAL_PROVISION": "FAILED"},
+        "corpusVersion": "example-corpus-v1",
+        "indexVersion": null,
+        "policyVersion": "example-policy-v1",
+        "failedModes": [
+          "GRAPH"
+        ],
+        "evidence": []
+      }
+    }
+  }
+}

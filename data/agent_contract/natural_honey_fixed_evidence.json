@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "1.0",
+  "snapshotId": "natural-honey-enforcement-5006-v1",
+  "origin": "NEO4J_CASE_WITH_REGISTRY_LAW",
+  "sampleId": "AD-EVAL-e25157ee2a78cbf1-R005006",
+  "caseRecordPublicationDate": "2026-12-14",
+  "ruleVersion": "시행령 별표1(2023-12-26)",
+  "asOfDate": "2026-04-14",
+  "productFacts": ["천연벌꿀 일반식품"],
+  "request": {
+    "title": "천연벌꿀 인터넷 광고",
+    "productCategory": "GENERAL_FOOD",
+    "text": "면역력 강화, 피로회복"
+  },
+  "status": "FOUND",
+  "targetStatuses": {
+    "LEGAL_PROVISION": "FOUND",
+    "REFERENCE_CASE": "FOUND"
+  },
+  "results": [
+    {
+      "resultId": "law:7d237411cc7cb62e:A008:P001:I003",
+      "evidenceId": null,
+      "evidenceType": "LEGAL_PROVISION",
+      "documentId": "7d237411cc7cb62e",
+      "chunkId": "7d237411cc7cb62e:A008:P001:I003",
+      "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률",
+      "documentVersion": "법률 제20826호",
+      "citation": "제8조제1항제3호",
+      "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고",
+      "quoteStartOffset": null,
+      "quoteEndOffset": null,
+      "source": {
+        "url": "https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1029094967",
+        "page": null,
+        "span": "제8조제1항제3호"
+      },
+      "effectiveFrom": "2025-09-19",
+      "allowedCodes": ["3"]
+    },
+    {
+      "resultId": "case:e25157ee2a78cbf1:R005006",
+      "evidenceId": null,
+      "evidenceType": "REFERENCE_CASE",
+      "documentId": "e25157ee2a78cbf1",
+      "chunkId": "e25157ee2a78cbf1:R005006",
+      "documentTitle": "식품안전나라 식품관련법 위반사례",
+      "documentVersion": null,
+      "citation": null,
+      "quote": "면역력 강화, 피로회복",
+      "quoteStartOffset": null,
+      "quoteEndOffset": null,
+      "source": {"url": null, "page": null, "span": "record 5006"},
+      "caseDate": "2026-11-16"
+    }
+  ]
+}
