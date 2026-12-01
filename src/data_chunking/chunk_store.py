@@ -241,12 +241,14 @@ def product_key(rec: dict) -> str | None:
 
 
 def iter_retrieval_chunks(*, include_records: bool = False) -> Iterator[dict]:
-    """임베딩·검색 색인에 넣을 청크. 기본은 텍스트 청크만.
+    """임베딩·검색 색인에 넣을 청크. 기본은 텍스트 청크만(별표·표의 부모 청크는 빼고 행 청크를 넣는다).
 
     include_records=True 면 레코드도 넣되, 같은 품목제조보고번호는 한 번만 넣는다
     (PRODUCT_DOC_PRIORITY 순서로 먼저 나온 레코드를 남김). 원천 레코드 파일은 그대로 둔다.
     """
     for rec in iter_chunks(chunk_types=RETRIEVAL_CHUNK_TYPES):
+        if rec.get("table_role") == "parent":   # 별표 전체(부모)는 행 청크와 내용이 겹치고 길어서 제외
+            continue
         yield rec
     if not include_records:
         return

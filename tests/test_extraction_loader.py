@@ -1,0 +1,135 @@
+"""전수 적재 로더: 개체·관계 → 라벨·키·상태, 근거 모드, 배치 쓰기(가짜 세션)."""
+import json
+
+import pytest
+
+from src.graph_loading import extraction_loader as EL
+
+SRC = {"document_id": "e25157ee2a78cbf1", "chunk_id": "e25157ee2a78cbf1:R1", "chunk_type": "case",
+       "source_path": "x.json", "source_page": None, "source_span": "record 1"}
+
+
+def ev(quote="q", etype="direct_text"):
+    return [{"source": SRC, "quote": quote, "evidence_type": etype, "supports": "relationship"}]
+
+
+def ent(eid, etype, official=None, **attrs):
+    return {"entity_id": eid, "entity_type": etype, "mention": eid.split(":")[-1], "normalized_value": None,
+            "official_id": official, "attributes": attrs, "extraction_status": "source_confirmed",
+            "review_status": "not_reviewed", "evidence": ev()}
+
+
+def rel(rid, s, p, o, status="source_confirmed", etype="direct_text"):
+    return {"relationship_id": rid, "subject_id": s, "predicate": p, "object_id": o,
+            "relationship_status": status, "evidence_type": etype, "extraction_method": "rule_mapping",
+            "review_status": "not_reviewed", "evidence": ev(etype=etype)}
+
+
+RECORD = {
+    "source": SRC,
+    "entities": [
+        ent("enforcementaction:x", "EnforcementAction", "9"),
+        ent("company:123", "Company", "123", identity_scope="official"),
+        ent("legalprovision:7d:A008", "LegalProvision", "7d:A008", provision_id="7d:A008"),
+        ent("violationtype:3", "ViolationType", "3", rule_version="시행령 별표1(2023-12-26)"),
+        ent("ingredient:p!c!ingredient:01", "Ingredient", None, identity_scope="source_local"),
+        ent("ingredient:인정:2023-40", "Ingredient", "인정:2023-40", identity_scope="official"),
+        ent("reviewdecision:1", "ReviewDecision", "1"),
+        ent("advertisementclaim:c1", "AdvertisementClaim"),
+    ],
+    "relationships": [
+        rel("r1", "enforcementaction:x", "ISSUED_FOR", "company:123", etype="structured_field"),
+        rel("r2", "enforcementaction:x", "GROUNDED_IN", "legalprovision:7d:A008"),
+        rel("r3", "advertisementclaim:c1", "INDICATES_RISK_OF", "violationtype:3", status="unresolved"),
+        rel("r4", "company:123", "MANUFACTURES", "enforcementaction:x", status="system_candidate"),
+        rel("r5", "company:123", "HAS_CLAIM", "reviewdecision:1"),           # 백엔드 소유 끝점 → 건너뜀
+    ],
+}
+
+
+def by_label(nodes):
+    out = {}
+    for n in nodes:
+        out.setdefault(n["label"], []).append(n)
+    return out
+
+
+def test_labels_and_keys_follow_schema():
+    nodes, _, stats = EL.record_rows(RECORD)
+    labels = by_label(nodes)
+    assert labels["LegalProvision"][0]["key"] == {"provision_id": "7d:A008"}
+    assert labels["ViolationType"][0]["key"] == {"code": "3", "rule_version": "시행령 별표1(2023-12-26)"}
+    assert labels["Company"][0]["key"] == {"company_id": "company:123"}
+    assert labels["Company"][0]["props"]["license_no"] == "123"
+    assert labels["ProductIngredient"][0]["key"] == {"ingredient_occurrence_id": "ingredient:p!c!ingredient:01"}
+    assert labels["Ingredient"][0]["key"] == {"ingredient_id": "ingredient:인정:2023-40"}
+    assert "ReviewDecision" not in labels and stats["skipped_entity:ReviewDecision"] == 1
+    assert labels["Chunk"][0]["key"] == {"chunk_id": SRC["chunk_id"]}
+
+
+def test_status_mapping_and_unverified_has_no_domain_edge():
+    _, rels, stats = EL.record_rows(RECORD)
+    domain = {r["type"]: r for r in rels if r["type"] not in ("ASSERTS", "OBJECT", "CITES", "HAS_CHUNK")}
+    assert domain["ISSUED_FOR"]["props"]["status"] == "CONFIRMED"
+    assert domain["MANUFACTURES"]["props"]["status"] == "CANDIDATE"
+    assert "INDICATES_RISK_OF" not in domain                 # UNVERIFIED → 근거만
+    assert stats["unverified_kept_as_evidence"] == 1 and stats["dangling_relationship"] == 1
+    ev_objects = [r for r in rels if r["type"] == "OBJECT"]
+    assert any(r["to"][0] == "ViolationType" for r in ev_objects)   # UNVERIFIED 도 Evidence 로 남는다
+
+
+def test_evidence_modes():
+    def count(mode):
+        nodes, _, _ = EL.record_rows(RECORD, evidence_mode=mode)
+        return sum(1 for n in nodes if n["label"] == "Evidence")
+    assert count("all") == 4                 # r1~r4 (r5 는 끝점 없음)
+    assert count("text") == 3                # r1(structured_field) 제외
+    assert count("none") == 1                # UNVERIFIED 는 근거로만 남으므로 항상
+
+
+def test_include_exclude_labels():
+    nodes, rels, stats = EL.record_rows(RECORD, exclude={"Company"})
+    assert "Company" not in by_label(nodes) and stats["filtered_entity:Company"] == 1
+    assert not any(r["type"] == "ISSUED_FOR" for r in rels)
+
+
+def test_queries_use_static_labels_and_keys():
+    assert "MERGE (n:ViolationType {code: row.key.code, rule_version: row.key.rule_version})" in EL.node_query("ViolationType")
+    q = EL.rel_query("GROUNDED_IN", "EnforcementAction", "LegalProvision")
+    assert "MATCH (a:EnforcementAction {enforcement_id: row.from.enforcement_id})" in q
+    assert "MERGE (a)-[r:GROUNDED_IN]->(b)" in q
+    stmts = EL.schema_statements()
+    assert any("FOR (n:ViolationType) ON (n.code, n.rule_version)" in s for s in stmts)
+    assert any("REQUIRE n.provision_id IS UNIQUE" in s for s in stmts)
+
+
+class FakeSession:
+    def __init__(self):
+        self.calls = []
+
+    def run(self, query, **params):
+        self.calls.append((query, params))
+        return self
+
+    def consume(self):
+        return None
+
+
+def test_load_writes_nodes_before_relationships_in_batches(tmp_path):
+    path = tmp_path / "x.jsonl"
+    path.write_text("\n".join(json.dumps(RECORD, ensure_ascii=False) for _ in range(3)) + "\n", encoding="utf-8")
+    session = FakeSession()
+    result = EL.load([path], session, batch_size=2)
+    kinds = ["MERGE (n:" in q for q, _ in session.calls]
+    assert kinds.index(False) > max(i for i, k in enumerate(kinds) if k)   # 모든 노드 쓰기가 관계보다 먼저
+    assert all(len(p["rows"]) <= 2 for _, p in session.calls)
+    assert result["unique_nodes"]["Document"] == 1                        # 반복 문서 노드는 한 번만
+    doc_rows = sum(len(p["rows"]) for q, p in session.calls if "MERGE (n:Document" in q)
+    assert doc_rows == 1
+    assert result["records"] == 3
+
+
+def test_aura_requires_confirmation(monkeypatch):
+    monkeypatch.setattr("sys.argv", ["x", "--input", "nothing.jsonl", "--target", "aura"])
+    with pytest.raises(SystemExit, match="confirm-aura"):
+        EL.main()

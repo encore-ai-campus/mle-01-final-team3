@@ -285,3 +285,25 @@ class TestRecordIds(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestFunctionalClaimFields(unittest.TestCase):
+    """기능성원료 두 자료의 필드 이름이 다르다: 개별인정(RAWMTRL_NM·PRIMARY_FNCLTY) / 인정현황(APLC_RAWMTRL_NM·FNCLTY_CN)."""
+
+    def _claims(self, fields):
+        chunk = {"document_id": "389128677e1eb090", "chunk_id": "389128677e1eb090:R000001", "chunk_type": "record",
+                 "original_fields": fields}
+        rec = SM.extract(chunk)
+        return {e["entity_type"]: e for e in rec["entities"]}
+
+    def test_recognition_status_dataset_fields(self):
+        ents = self._claims({"HF_FNCLTY_MTRAL_RCOGN_NO": "2006-11", "APLC_RAWMTRL_NM": "식물스타놀에스테르",
+                             "FNCLTY_CN": "“혈중 콜레스테롤 수치 개선에 도움을 줄 수 있습니다”"})
+        self.assertEqual(ents["Ingredient"]["mention"], "식물스타놀에스테르")
+        self.assertEqual(ents["FunctionalClaim"]["mention"], "혈중 콜레스테롤 수치 개선에 도움을 줄 수 있습니다")
+
+    def test_individual_recognition_keeps_korean_part(self):
+        ents = self._claims({"HF_FNCLTY_MTRAL_RCOGN_NO": "2023-40", "RAWMTRL_NM": "두충우슬추출복합물",
+                             "PRIMARY_FNCLTY": "(국문) 갱년기 남성의 건강에 도움을 줄 수 있음\n(영문) May help"})
+        self.assertEqual(ents["FunctionalClaim"]["mention"], "갱년기 남성의 건강에 도움을 줄 수 있음")
+        self.assertIn("(영문)", ents["FunctionalClaim"]["attributes"]["fnclty_raw"])

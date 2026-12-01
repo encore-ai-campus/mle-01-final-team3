@@ -297,13 +297,27 @@ def _raw_material(chunk, fields, src) -> dict:
                     notes=["단일 원료 레코드. 이 청크에서 Product 관계는 찾지 않음(none_found)."])
 
 
+_KOREAN_PART_RE = re.compile(r"\(국문\)\s*(.*?)\s*(?:\(영문\)|$)", re.S)
+
+
+def functional_claim_text(fields: dict) -> str | None:
+    """기능성 문구. 개별인정(PRIMARY_FNCLTY)은 '(국문) … (영문) …' 형식이라 국문만, 인정현황은 FNCLTY_CN."""
+    raw = str(fields.get("PRIMARY_FNCLTY") or fields.get("FNCLTY_CN") or "").strip()
+    if not raw:
+        return None
+    m = _KOREAN_PART_RE.search(raw)
+    text = m.group(1) if m and m.group(1).strip() else raw
+    return N.clean_text(text.strip().strip("“”\"")) or None
+
+
 def _functional_ingredient(chunk, fields, src) -> dict:
     cid = chunk["chunk_id"]
     quote = chunk.get("text", "")[:400]
     recog_raw = str(fields.get("HF_FNCLTY_MTRAL_RCOGN_NO") or "").strip()
     recog = N.normalize_recognition_no(recog_raw) or ""
-    name = fields.get("RAWMTRL_NM") or "(기능성원료)"
-    fnclty = N.clean_text(fields.get("PRIMARY_FNCLTY"))
+    # 개별인정 자료는 RAWMTRL_NM·PRIMARY_FNCLTY, 기능성원료 인정현황 자료는 APLC_RAWMTRL_NM·FNCLTY_CN
+    name = fields.get("RAWMTRL_NM") or fields.get("APLC_RAWMTRL_NM") or "(기능성원료)"
+    fnclty = functional_claim_text(fields)
     if recog:
         ing_id, ing_scope = N.global_id("Ingredient", f"인정:{recog}")
     else:
@@ -322,7 +336,9 @@ def _functional_ingredient(chunk, fields, src) -> dict:
         C.entity(fc_id, "FunctionalClaim", (fnclty or "(기능성)")[:120],
                  normalized_value=(fnclty or None), official_id=recog or None,
                  attributes={"identity_scope": fc_scope,
-                             **({"recognition_no": recog, "recognition_no_raw": recog_raw} if recog else {})},
+                             **({"recognition_no": recog, "recognition_no_raw": recog_raw} if recog else {}),
+                             **({"fnclty_raw": str(fields.get("PRIMARY_FNCLTY") or fields.get("FNCLTY_CN"))[:1000]}
+                                if (fields.get("PRIMARY_FNCLTY") or fields.get("FNCLTY_CN")) else {})},
                  evidence_list=[C.evidence(src, quote, "structured_field", "entity_mention")]),
     ]
     rels = [C.relationship(
