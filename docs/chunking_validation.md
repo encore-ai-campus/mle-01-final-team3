@@ -56,3 +56,23 @@
 4. 대용량 파일의 실제 Drive 위치를 매니페스트 `storage_uri`에 입력하고, 업로드본의 크기와 SHA-256을 다시 확인해야 한다.
 
 PDF 원본 재파싱은 `scripts/reparse_affected_pdfs.py`, 통합 재생성은 `scripts/reconcile_chunking_release.py`다. 전수 원본 범위 검사는 `scripts/verify_chunking_release.py`, PDF 대조는 `scripts/verify_reparsed_pdfs.py`, 샘플 대조는 `scripts/audit_chunking_samples.py`다. 통합 재생성에는 이전 전달본 `structured_chunks-001 (1).jsonl`과 당시 스키마·품질 로그가 입력으로 필요하다.
+
+
+## 텍스트·레코드 분리 (2026-12-01)
+
+`structured_chunks.jsonl` 2,256,998행 중 99.2%가 제품·원료 DB 레코드(`chunk_type=record`)여서, 텍스트를 읽거나 표본을 뽑을 때 레코드가 대부분을 차지했다. 원본은 그대로 두고 `src/data_chunking/chunk_store.py`로 나눴다. 원본 줄을 다시 직렬화하지 않고 그대로 복사하므로 행 수와 바이트 합계가 원본과 같다(2,256,998행 / 4,722,940,833 B).
+
+| 파일 | 행 | 크기 | 용도 |
+|---|---|---|---|
+| `text_chunks.jsonl` | 18,263 | 20 MB | 법령·고시·해설서·사례. 임베딩·RAG 검색, 조항 색인 |
+| `records/DOC-8E5CFCD60A.jsonl` (I1250) | 1,087,955 | 2.4 GB | 제품 → 그래프 결정론 매핑 |
+| `records/DOC-D1DABDE9E3.jsonl` (C002) | 1,087,964 | 2.0 GB | 제품 원재료 → 그래프 결정론 매핑 |
+| `records/DOC-6A72EB6512.jsonl` (I0030) | 46,501 | 287 MB | 건강기능식품 제품 |
+| `records/` 나머지 7개 | 16,315 | 20 MB | 원료·영양 DB 등 |
+
+- 각 파일의 행 수, chunk_type 분포, sha256은 `manifest.json`의 `split.parts`에 기록한다. `python -m src.data_chunking.chunk_store verify`로 다시 확인한다.
+- 읽기는 `chunk_store.iter_chunks`를 거친다. 분리 파일이 있으면 필요한 파일만 열고, 없으면 원본을 읽는다. 추출 파이프라인, 조항 색인, 평가 샘플 적재 스크립트가 이 경로를 쓴다. 조항 색인 재생성은 수 분에서 1초 미만으로, 청크 1건 추출은 4.7GB 스캔에서 3초로 줄었다. 결과는 이전과 같다.
+- **검색 색인**: `iter_retrieval_chunks()`는 기본적으로 텍스트 청크만 내보낸다. 레코드를 포함하면(`include_records=True`) 같은 품목제조보고번호는 한 번만 넣는다(우선순위 I1250 > C002). 원천 레코드 파일은 둘 다 그대로 두고, C002 원재료는 그래프의 `CONTAINS`로 연결한다.
+- **층화 샘플**: `chunk_store sample` 또는 `pipeline --stratified N`을 쓴다. chunk_type마다 N건을 뽑고, record는 문서별로 나눠 한 데이터셋이 독차지하지 않게 한다. `--limit` 무작위 실행은 거의 전부 record가 된다.
+- **공유**: 분리 파일을 Drive에 올린 뒤 `python -m src.data_chunking.chunk_store split --storage-base <Drive 기준 경로>`로 다시 실행하면 파일마다 `storage_uri`가 채워진다. 공유 위치가 아직 정해지지 않아 지금은 `null`이다.
+

@@ -34,6 +34,7 @@
     "overall_verification": "UNVERIFIED",
     "reason": "OCR 캡션 경로는 광고 표현만 후보로 추출하며, 광고 ID·위반 코드·근거 조항은 생성하지 않아 미확인으로 보존"
   },
+  "legal": null,
   "claims": [
     {
       "claim_id": "AD-EVAL-fc1959b68d6d1e90-PG012-S0039:CLAIM:01",
@@ -42,7 +43,8 @@
       "quote_matches_source": true,
       "extraction_status": "uncertain",
       "verification_status": "UNVERIFIED",
-      "evidence_id": "EV-AD-EVAL-fc1959b68d6d1e90-PG012-S0039:01"
+      "evidence_id": "EV-AD-EVAL-fc1959b68d6d1e90-PG012-S0039:01",
+      "risk_confirmed": false
     },
     {
       "claim_id": "AD-EVAL-fc1959b68d6d1e90-PG012-S0039:CLAIM:02",
@@ -51,7 +53,8 @@
       "quote_matches_source": true,
       "extraction_status": "uncertain",
       "verification_status": "UNVERIFIED",
-      "evidence_id": "EV-AD-EVAL-fc1959b68d6d1e90-PG012-S0039:02"
+      "evidence_id": "EV-AD-EVAL-fc1959b68d6d1e90-PG012-S0039:02",
+      "risk_confirmed": false
     }
   ],
   "evidence": [

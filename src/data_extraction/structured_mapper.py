@@ -111,6 +111,79 @@ def ad_relevance(fields: dict, cited: list[dict]) -> dict:
     return {"ad_related": False, "ad_related_basis": "none"}
 
 
+# 처분 위반 내용의 인용 부호(’…’ 처럼 여닫는 기호가 같은 경우가 많다)
+_QUOTE_CHARS = "’‘'“”\""
+_QUOTED_RE = re.compile(r"[’‘'“”\"]\s*([^’‘'“”\"]{1,80}?)\s*[’‘'“”\"]")
+
+
+def viltcn_claims(text: str) -> list[str]:
+    """처분 위반 내용에서 인용 부호로 묶인 광고 표현을 뽑는다(규칙).
+
+    - 인용 뒤가 '등'(등을/등의/등으로)이면 광고 표현 → 쉼표로 나눠 각각 하나의 표현
+    - 인용 뒤가 '제품'이면 제품명이라 제외
+    """
+    claims: list[str] = []
+    for m in _QUOTED_RE.finditer(text or ""):
+        tail = text[m.end():m.end() + 6].lstrip()
+        if not tail.startswith("등"):
+            continue
+        for part in m.group(1).split(","):
+            part = part.strip()
+            if part and part not in claims:
+                claims.append(part)
+    return claims
+
+
+def _enforcement_claims(ea_id, cited, fields, src, ent, rels) -> None:
+    """광고 관련 처분: 위반 표현(AdvertisementClaim)과 위반 유형(ViolationType)까지 연결한다.
+
+    ViolationType 은 식품표시광고법 제8조제1항 제N호 인용이 원문 조항으로 해석되고, 그 호의 코드가
+    하나로 정해질 때만 만든다(L.violation_code_for_law_item). 처분은 행정기관의 위반 판단이므로
+    원문에 그대로 있는 표현·조항 연결은 source_confirmed 로 둔다.
+    """
+    text = str(fields.get("VILTCN") or "")
+    claims = viltcn_claims(text)
+    if not claims:
+        return
+    claim_ids = []
+    for idx, expr in enumerate(claims, start=1):
+        cl_id, _ = N.canonical_id("AdvertisementClaim", source_scope_key=N.source_scope_key(
+            src["document_id"], src["chunk_id"], f"advertisement-claim:{idx:02d}"))
+        ent.append(C.entity(cl_id, "AdvertisementClaim", expr, normalized_value=N.clean_text(expr),
+                            attributes={"identity_scope": "source_local", "claim_source": "enforcement_viltcn"},
+                            evidence_list=[C.evidence(src, expr, "direct_text", "entity_mention")]))
+        rels.append(C.relationship(
+            f"rel:contains-expression:{ea_id}:{cl_id}", ea_id, "CONTAINS_EXPRESSION", cl_id,
+            relationship_status="source_confirmed", evidence_type="direct_text",
+            extraction_method="rule_mapping",
+            evidence_list=[C.evidence(src, expr, "direct_text", "relationship")]))
+        claim_ids.append(cl_id)
+    for res in cited:
+        if res["resolution"] != "resolved" or res.get("law_name") != N.FOOD_LABEL_LAW:
+            continue
+        cit = res["citation"]
+        if (cit.get("article"), cit.get("paragraph")) != (8, 1):
+            continue
+        entry = L.violation_code_for_law_item(cit.get("item"))
+        if not entry:
+            continue
+        vt, prov, defined = L.violation_with_provision(entry["violation_code"], src, text[:300])
+        vt["mention"] = entry["name"]
+        vt["attributes"]["rule_version"] = L.violation_rule_version()
+        if vt["entity_id"] not in {e["entity_id"] for e in ent}:
+            ent.append(vt)
+        if prov is not None and prov["entity_id"] not in {e["entity_id"] for e in ent}:
+            ent.append(prov)
+        if defined is not None:
+            rels.append(defined)
+        for cl_id in claim_ids:
+            rels.append(C.relationship(
+                f"rel:indicates-risk-of:{cl_id}:{vt['entity_id']}", cl_id, "INDICATES_RISK_OF", vt["entity_id"],
+                relationship_status="source_confirmed", evidence_type="direct_text",
+                extraction_method="rule_mapping",
+                evidence_list=[C.evidence(src, text[:500], "direct_text", "relationship")]))
+
+
 def _enforcement(chunk, fields, src) -> dict:
     cid = chunk["chunk_id"]
     seq = str(fields.get("DSPSDTLS_SEQ") or cid)
@@ -153,6 +226,8 @@ def _enforcement(chunk, fields, src) -> dict:
     # EnforcementAction: 근거 인용 전체와 해석 상태(원문 없는 인용도 여기 남는다)
     ent[0]["attributes"].update(L.citation_attributes(cited, "cited_provision"))
     ent[0]["attributes"].update(ad_relevance(fields, cited))
+    if ent[0]["attributes"]["ad_related"]:
+        _enforcement_claims(ea_id, cited, fields, src, ent, rels)
     return C.result(chunk, f"ex-enforcement-{cid}", ent, rels)
 
 

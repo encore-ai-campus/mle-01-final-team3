@@ -4,9 +4,11 @@ import collections
 import json
 from pathlib import Path
 import re
+import sys
 
-ROOT = Path(__file__).resolve().parents[1]
-CHUNKS = ROOT / "data" / "data_chunking" / "structured_chunks.jsonl"
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from src.data_chunking import chunk_store as CS  # noqa: E402
 SPAN = re.compile(r"^page (\d+), lines (\d+)-(\d+)$")
 
 
@@ -16,20 +18,19 @@ def main():
     tables = collections.defaultdict(list)
     catalogs = collections.defaultdict(lambda: {"count": 0, "min": None, "max": 0})
     kinds = collections.Counter()
-    with CHUNKS.open(encoding="utf-8") as handle:
-        for line in handle:
-            row = json.loads(line)
-            kinds[row["chunk_type"]] += 1
-            if row.get("source_page") is not None:
-                (txt if row["source_path"].endswith(".txt") else ocr)[row["source_path"]].append(row)
-            if "source_record_number" in row:
-                item = catalogs[row["document_id"]]
-                n = row["source_record_number"]
-                item["count"] += 1
-                item["min"] = n if item["min"] is None else min(item["min"], n)
-                item["max"] = max(item["max"], n)
-            if row["chunk_type"] == "table":
-                tables[row["parent_id"] or row["chunk_id"]].append(row)
+    # 레코드 범위 검사까지 하므로 분리 파일 전체(약 4.7GB)를 읽는다
+    for row in CS.iter_chunks():
+        kinds[row["chunk_type"]] += 1
+        if row.get("source_page") is not None:
+            (txt if row["source_path"].endswith(".txt") else ocr)[row["source_path"]].append(row)
+        if "source_record_number" in row:
+            item = catalogs[row["document_id"]]
+            n = row["source_record_number"]
+            item["count"] += 1
+            item["min"] = n if item["min"] is None else min(item["min"], n)
+            item["max"] = max(item["max"], n)
+        if row["chunk_type"] == "table":
+            tables[row["parent_id"] or row["chunk_id"]].append(row)
     problems = []
     page_stats = collections.Counter()
     for source_path, rows in ocr.items():

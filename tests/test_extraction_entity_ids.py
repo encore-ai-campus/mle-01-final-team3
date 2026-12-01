@@ -175,6 +175,46 @@ class TestCitationContext(unittest.TestCase):
         self.assertEqual((a["ad_related"], a["ad_related_basis"]), (False, "none"))
 
 
+class TestEnforcementViolationChain(unittest.TestCase):
+    VILTCN = ("(20260414)○「식품 등의 표시·광고에 관한 법률」제8조제1항제3호에 따라 누구든지 … 아니 되나, "
+              "- 상기 영업자는 ’AMAN 천연벌꿀 250g’ 제품에 대해 인터넷 판매사이트에서   ’면역력 강화, 피로회복 ’ 등을 "
+              "표시 하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 광고를 한 사실이 있음")
+
+    def test_viltcn_claims_skip_product_name(self):
+        self.assertEqual(SM.viltcn_claims(self.VILTCN), ["면역력 강화", "피로회복"])
+
+    def test_code_only_when_law_item_has_single_code(self):
+        self.assertEqual(L.violation_code_for_law_item(3)["violation_code"], "3")
+        self.assertEqual(L.violation_code_for_law_item(10)["violation_code"], "법8-1-10")
+        for item in (1, 2, 4, 5, 7, None):  # 별표1 목으로 나뉘는 호는 조항만으로 코드를 정하지 않는다
+            self.assertIsNone(L.violation_code_for_law_item(item), item)
+
+    def test_enforcement_record_links_claim_to_code_and_provision(self):
+        chunk = {"document_id": "e25157ee2a78cbf1", "chunk_id": "e25157ee2a78cbf1:T2", "chunk_type": "case",
+                 "original_fields": {"DSPSDTLS_SEQ": "9", "DSPS_TYPECD_NM": "과징금", "LCNS_NO": "1",
+                                     "PRCSCITYPOINT_BSSHNM": "테스트(주)", "VILTCN": self.VILTCN,
+                                     "LAWORD_CD_NM": "식품 등의 표시·광고에 관한 법률 제8조(부당한 표시 또는 광고행위의 금지) 1항"}}
+        rec = SM.extract(chunk)
+        by_type = {}
+        for e in rec["entities"]:
+            by_type.setdefault(e["entity_type"], []).append(e)
+        self.assertEqual([e["mention"] for e in by_type["AdvertisementClaim"]], ["면역력 강화", "피로회복"])
+        self.assertEqual(by_type["ViolationType"][0]["entity_id"], "violationtype:3")
+        self.assertIn("rule_version", by_type["ViolationType"][0]["attributes"])
+        preds = [(r["predicate"], r["object_id"]) for r in rec["relationships"]]
+        self.assertIn(("DEFINED_BY", "legalprovision:7d237411cc7cb62e:A008:P001:I003"), preds)
+        self.assertEqual(sum(1 for p, o in preds if p == "INDICATES_RISK_OF" and o == "violationtype:3"), 2)
+
+    def test_no_violation_type_when_item_has_mok(self):
+        chunk = {"document_id": "e25157ee2a78cbf1", "chunk_id": "e25157ee2a78cbf1:T3", "chunk_type": "case",
+                 "original_fields": {"DSPSDTLS_SEQ": "10", "LCNS_NO": "1", "LAWORD_CD_NM": "",
+                                     "VILTCN": "「식품 등의 표시·광고에 관한 법률」제8조제1항제1호 위반, ’당뇨 치료’ 등의 광고"}}
+        rec = SM.extract(chunk)
+        types = {e["entity_type"] for e in rec["entities"]}
+        self.assertIn("AdvertisementClaim", types)
+        self.assertNotIn("ViolationType", types)  # 1호는 1-가~1-라 중 무엇인지 원문만으로 알 수 없다
+
+
 class TestLawNameResolution(unittest.TestCase):
     def test_resolves_aliases_and_middot_variants(self):
         canonical = "식품 등의 표시·광고에 관한 법률"

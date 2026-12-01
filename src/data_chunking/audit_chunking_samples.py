@@ -5,9 +5,12 @@ import json
 from pathlib import Path
 import random
 import re
+import sys
 
-ROOT = Path(__file__).resolve().parents[1]
-CHUNKS = ROOT / "data" / "data_chunking" / "structured_chunks.jsonl"
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from src.data_chunking import chunk_store as CS  # noqa: E402
+
 REPORT = ROOT / "docs" / "chunking_samples_50.md"
 QUOTAS = {"article": 8, "paragraph": 8, "item": 8, "subitem": 4,
           "appendix": 4, "table": 2, "guide_ocr": 4, "guide_txt": 2,
@@ -76,20 +79,28 @@ def compare(row, source):
     return "REVIEW", "full text not found as one continuous source span"
 
 
+def audit_rows():
+    """표본 후보: 텍스트 청크 + 소형 레코드 파일. 제품 DB(record_type 이 있고 식품원료가 아닌 파일)는
+    예전 원본 순서에서도 표본 대상 밖이었으므로 열지 않는다(수 GB)."""
+    yield from CS.iter_chunks(chunk_types=CS.RETRIEVAL_CHUNK_TYPES)
+    for path in CS.record_paths():
+        with path.open(encoding="utf-8") as handle:
+            first = json.loads(handle.readline())
+        if "record_type" in first and not first["source_path"].endswith("food_raw_material.jsonl"):
+            continue
+        yield from CS.iter_chunks(document_id=path.stem, chunk_types={CS.RECORD_TYPE})
+
+
 def main():
     by_type = collections.defaultdict(lambda: collections.defaultdict(list))
-    with CHUNKS.open(encoding="utf-8") as handle:
-        for line in handle:
-            row = json.loads(line)
-            if "record_type" in row and not row["source_path"].endswith("food_raw_material.jsonl"):
-                break
-            kind = row["chunk_type"]
-            if kind == "guide":
-                kind = "guide_txt" if row["source_path"].endswith(".txt") else "guide_ocr"
-            elif kind == "record" and row["source_path"].endswith("food_raw_material.jsonl"):
-                kind = "record_food"
-            if kind in QUOTAS:
-                by_type[kind][row["source_path"]].append(row)
+    for row in audit_rows():
+        kind = row["chunk_type"]
+        if kind == "guide":
+            kind = "guide_txt" if row["source_path"].endswith(".txt") else "guide_ocr"
+        elif kind == "record" and row["source_path"].endswith("food_raw_material.jsonl"):
+            kind = "record_food"
+        if kind in QUOTAS:
+            by_type[kind][row["source_path"]].append(row)
     rng = random.Random(20261126)
     picked = []
     for kind, quota in QUOTAS.items():

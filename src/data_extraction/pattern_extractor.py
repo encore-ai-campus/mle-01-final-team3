@@ -195,7 +195,13 @@ def extract_from_chunk(chunk: dict) -> dict | None:
     }
 
 
-def iter_doc_chunks(jsonl_path: Path, document_id: str):
+def iter_doc_chunks(jsonl_path: Path | None, document_id: str):
+    if jsonl_path is None:   # 기본: 청크 저장소(text_chunks.jsonl)
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+        from src.data_chunking import chunk_store as CS
+        yield from CS.iter_chunks(document_id=document_id)
+        return
     needle = f'"document_id":"{document_id}"'
     with jsonl_path.open(encoding="utf-8") as handle:
         for line in handle:
@@ -208,7 +214,7 @@ def iter_doc_chunks(jsonl_path: Path, document_id: str):
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="사례집 캡션 패턴 추출 프로토타입")
-    parser.add_argument("--jsonl", default="data/data_chunking/structured_chunks.jsonl", type=Path)
+    parser.add_argument("--jsonl", default=None, type=Path, help="이 파일만 읽음(기본: 청크 저장소)")
     parser.add_argument("--document-id", default="fc1959b68d6d1e90")
     parser.add_argument("--out", type=Path, required=True, help="추출 결과 JSONL 출력 경로")
     args = parser.parse_args()

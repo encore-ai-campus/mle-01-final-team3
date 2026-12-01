@@ -247,6 +247,36 @@ def from_law_chunk(chunk: dict) -> dict | None:
     return C.result(chunk, f"ex-law-{chunk['chunk_id']}", [prov, doc], [rel])
 
 
+VIOLATION_MAPPING_PATH = Path(__file__).resolve().parents[2] / "data" / "ontology_validation" / "law_violation_mapping.json"
+
+
+@lru_cache(maxsize=1)
+def _violation_mapping() -> dict:
+    """시행령 별표1 코드표(백엔드 VIOLATION_CODES / 설계서 부록 D 기준)."""
+    import json
+    return json.loads(VIOLATION_MAPPING_PATH.read_text(encoding="utf-8"))
+
+
+def violation_rule_version() -> str:
+    """스키마 v1.1 ViolationType 키(code + rule_version)의 버전. CQ 시드와 같은 규칙."""
+    amended = _violation_mapping().get("decree", {}).get("amended")
+    return f"시행령 별표1({amended})" if amended else "시행령 별표1"
+
+
+def violation_code_for_law_item(item: int | None) -> dict | None:
+    """법 제8조제1항 제N호 → 위반 코드. 그 호에 코드가 하나뿐이고 목 구분이 없을 때만(3·6·8·법8-1-9·법8-1-10).
+
+    1·2·4·5·7호처럼 별표1 목으로 나뉘는 호는 조항만으로 코드를 정할 수 없으므로 None(추정 금지).
+    """
+    if item is None:
+        return None
+    entries = [e for e in _violation_mapping()["violation_codes"]
+               if e["law_item"] == item and e.get("status", "active") == "active"]
+    if len(entries) == 1 and not entries[0].get("mok"):
+        return entries[0]
+    return None
+
+
 def violation_entity(code: str, src: dict, quote: str, *, status: str = "active",
                      deprecated_on: str | None = None) -> dict:
     """시행령 별표1 코드로 ViolationType 엔티티. 키=코드(official), 폐기는 삭제 대신 상태 속성."""

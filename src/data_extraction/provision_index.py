@@ -33,6 +33,7 @@ except ImportError:  # 스크립트로 직접 실행할 때
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY_PATH = ROOT / "data" / "document_registry.csv"
 CHUNKS_PATH = ROOT / "data" / "data_chunking" / "structured_chunks.jsonl"
+TEXT_CHUNKS_PATH = ROOT / "data" / "data_chunking" / "text_chunks.jsonl"   # chunk_store split 결과(있으면 우선)
 MANIFEST_PATH = ROOT / "data" / "data_chunking" / "manifest.json"
 INDEX_PATH = ROOT / "data" / "data_extraction" / "legal_provision_index.json"
 
@@ -66,7 +67,13 @@ def _registry() -> dict[str, dict]:
         return {r["document_id"]: r for r in csv.DictReader(fh)}
 
 
-def build(chunks_path: Path = CHUNKS_PATH, out_path: Path = INDEX_PATH) -> dict:
+def default_chunks_path() -> Path:
+    """조문 청크만 필요하므로 분리된 텍스트 청크 파일이 있으면 그것을 읽는다(4.7GB → 수십 MB)."""
+    return TEXT_CHUNKS_PATH if TEXT_CHUNKS_PATH.exists() else CHUNKS_PATH
+
+
+def build(chunks_path: Path | None = None, out_path: Path = INDEX_PATH) -> dict:
+    chunks_path = chunks_path or default_chunks_path()
     registry = _registry()
     documents: dict[str, dict] = {}
     per_doc: dict[str, dict[str, str]] = {}   # document_id → {citation_key: provision_id} (첫 청크)
@@ -138,7 +145,7 @@ def resolve(citation_key: str | None) -> dict | None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="법조항 색인 생성")
-    ap.add_argument("--chunks", type=Path, default=CHUNKS_PATH)
+    ap.add_argument("--chunks", type=Path, default=None, help="기본: text_chunks.jsonl(있으면) → structured_chunks.jsonl")
     ap.add_argument("--out", type=Path, default=INDEX_PATH)
     args = ap.parse_args()
     index = build(args.chunks, args.out)
