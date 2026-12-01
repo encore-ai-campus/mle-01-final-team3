@@ -1,14 +1,15 @@
-"""환경 설정. 값은 src/backend/.env 에서 읽는다 (.env.example 참고)."""
+"""환경 설정. 값은 프로젝트 최상위 폴더의 .env 에서 읽는다 (최상위 .env.example 참고)."""
 
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = BACKEND_DIR.parents[1]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=PROJECT_ROOT / ".env", extra="ignore")
 
     # 예: postgresql+psycopg2://사용자:비밀번호@localhost:5432/adguard
     database_url: str

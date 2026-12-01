@@ -23,9 +23,9 @@ def agent_test_url() -> str:
     """Agent 큐 테스트 DB. AGENT_TEST_DATABASE_URL이 없으면 백엔드 DATABASE_URL의 서버에 adguard_agent_test를 만든다."""
     url = os.environ.get("AGENT_TEST_DATABASE_URL")
     if not url:
-        base = os.environ.get("DATABASE_URL") or dotenv_values(ROOT / "src/backend/.env").get("DATABASE_URL")
+        base = os.environ.get("DATABASE_URL") or dotenv_values(ROOT / ".env").get("DATABASE_URL")
         if not base:
-            pytest.skip("Agent 큐 테스트에는 PostgreSQL이 필요합니다 (AGENT_TEST_DATABASE_URL 또는 src/backend/.env의 DATABASE_URL).")
+            pytest.skip("Agent 큐 테스트에는 PostgreSQL이 필요합니다 (AGENT_TEST_DATABASE_URL 또는 최상위 .env의 DATABASE_URL).")
         url = urlunsplit(urlsplit(base)._replace(path="/adguard_agent_test"))
     parts = urlsplit(url.replace("postgresql+psycopg2://", "postgresql://", 1))
     admin = psycopg2.connect(urlunsplit(parts._replace(path="/postgres")))

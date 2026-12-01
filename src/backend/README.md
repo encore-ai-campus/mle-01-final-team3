@@ -7,9 +7,9 @@
 
 1. PostgreSQL 17 설치
    - macOS: `brew install postgresql@17` 후 `brew services start postgresql@17`
-   - Windows: PostgreSQL 공식 설치 프로그램(17 버전)
-2. DB 만들기: `createdb adguard` (Windows는 pgAdmin에서 `adguard` DB 생성)
-3. `.env.example`을 복사해 `.env`를 만들고 `DATABASE_URL`을 자기 DB 주소로 바꾸기 (`.env`는 git에 올리지 않음)
+   - Windows: [docs/백엔드_로컬DB_Windows설치.md](../../docs/백엔드_로컬DB_Windows설치.md) (설치·DB 생성·`.env` 설정까지)
+2. DB 만들기: `createdb adguard` (Windows는 위 문서 2단계)
+3. 프로젝트 최상위 폴더의 `.env.example`을 같은 폴더에 `.env`로 복사하고 `DATABASE_URL`을 자기 DB 주소로 바꾸기 (`.env`는 git에 올리지 않음)
 4. 마이그레이션 적용: `uv run alembic upgrade head`
 
 ## 계정 만들기
