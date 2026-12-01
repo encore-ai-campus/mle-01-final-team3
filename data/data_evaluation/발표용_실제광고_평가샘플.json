@@ -1,7 +1,9 @@
 {
   "sample_id": "AD-EVAL-fc1959b68d6d1e90-PG012-S0039",
   "selection_basis": "final structured_chunks + extraction_result",
-  "advertisement_id": "미확인",
+  "advertisement_id": "AD-EVAL-fc1959b68d6d1e90-PG012-S0039",
+  "review_id": null,
+  "ad_source": "evaluation_sample",
   "advertisement_text": "사례집\n식품\n건강기능식품\n화장품\n윤음喜\n[광고사례]\n건망증\n치매예방'\n등으로\n건강기능식품을\n광고\n그\n로회공\n연질캡슐\n율성UP!\n90정부모님\n포\n건망증영양제\n공시생\n청소년\n50대\n60대\n건망증'\n등으로\n광고\n위한혜택\n고객을\n4원\n비교뉴\n기본적될\n금컴\nT버니는\n러끼러\n포스파티딜세린기\n포스타딜세린\n'치매\n예방'\n등으로\n광고\n제수험생선물\n30%\n1u-UJ원\n10",
   "source": {
     "document_id": "fc1959b68d6d1e90",
@@ -32,6 +34,7 @@
     "overall_verification": "UNVERIFIED",
     "reason": "OCR 캡션 경로는 광고 표현만 후보로 추출하며, 광고 ID·위반 코드·근거 조항은 생성하지 않아 미확인으로 보존"
   },
+  "legal": null,
   "claims": [
     {
       "claim_id": "AD-EVAL-fc1959b68d6d1e90-PG012-S0039:CLAIM:01",
@@ -40,7 +43,8 @@
       "quote_matches_source": true,
       "extraction_status": "uncertain",
       "verification_status": "UNVERIFIED",
-      "evidence_id": "EV-AD-EVAL-fc1959b68d6d1e90-PG012-S0039:01"
+      "evidence_id": "EV-AD-EVAL-fc1959b68d6d1e90-PG012-S0039:01",
+      "risk_confirmed": false
     },
     {
       "claim_id": "AD-EVAL-fc1959b68d6d1e90-PG012-S0039:CLAIM:02",
@@ -49,7 +53,8 @@
       "quote_matches_source": true,
       "extraction_status": "uncertain",
       "verification_status": "UNVERIFIED",
-      "evidence_id": "EV-AD-EVAL-fc1959b68d6d1e90-PG012-S0039:02"
+      "evidence_id": "EV-AD-EVAL-fc1959b68d6d1e90-PG012-S0039:02",
+      "risk_confirmed": false
     }
   ],
   "evidence": [

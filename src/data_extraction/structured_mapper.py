@@ -9,7 +9,9 @@
 설계 규칙 반영:
 - 같은 레코드 내 필드 연결은 source_confirmed (extraction_examples 시나리오 1·3).
 - BSSH_NM 만으로 제조 역할을 확정하지 않는다 → MANUFACTURES 는 system_candidate/pending.
-- 정규화(normalization): 공식 ID가 있으면 canonical 키, 없으면 출처 지역 키 + merge_candidate_key.
+- ID(normalization.py 기준): 공식 ID가 있으면 전역 키 — Company=LCNS_NO, Product=PRDLST_REPORT_NO,
+  기능성원료 Ingredient=인정번호.
+  FunctionalClaim 은 인정번호 단독키 금지(스키마 v1.1) → 출처 범위 키. 없으면 출처 범위 키 + merge_candidate_key(사람 검토용).
 """
 from __future__ import annotations
 
@@ -54,10 +56,12 @@ def _company_entity(fields, src, quote, doc_id, cid):
     name = fields.get("BSSH_NM") or fields.get("PRCSCITYPOINT_BSSHNM")
     if not name:
         return None
-    lcns = fields.get("LCNS_NO")
+    lcns = str(fields.get("LCNS_NO") or "").strip() or None
     norm = N.clean_text(name)
-    comp_id, scope = N.canonical_id("Company", official_id=lcns,
-                                    source_scope_key=cid, normalized=norm)
+    if lcns:
+        comp_id, scope = N.global_id("Company", lcns)
+    else:
+        comp_id, scope = N.canonical_id("Company", source_scope_key=N.source_scope_key(doc_id, cid, "company"))
     attrs = {k: fields[k] for k in ("INDUTY_CD_NM", "ADDR") if fields.get(k)}
     attrs["identity_scope"] = scope
     if scope == "source_local":
@@ -69,11 +73,115 @@ def _company_entity(fields, src, quote, doc_id, cid):
 
 def _ingredient_entity(name, src, idx, report, quote_field):
     norm = N.clean_text(name)
-    ing_id, scope = N.canonical_id("Ingredient", source_scope_key=f"{report}:raw-{idx:02d}", normalized=norm)
+    scope_key = N.source_scope_key(src["document_id"], src["chunk_id"], f"ingredient:{idx:02d}")
+    ing_id, scope = N.canonical_id("Ingredient", source_scope_key=scope_key)
     attrs = {"identity_scope": scope, "identity_basis": "product_record_mention",
              "merge_candidate_key": N.merge_candidate_key("Ingredient", norm)}
     return C.entity(ing_id, "Ingredient", name, normalized_value=norm, attributes=attrs,
                     evidence_list=[C.evidence(src, quote_field, "structured_field", "entity_mention")]), ing_id
+
+
+# 식품 표시·광고 심의와 직접 관련된 법령(인용이 이 법령으로 해석되면 광고·표시 관련 처분)
+AD_LAWS = (
+    "식품 등의 표시·광고에 관한 법률",
+    "식품등의 부당한 표시 또는 광고의 내용 기준",
+    "부당한 표시 또는 광고로 보지 아니하는 식품등의 기능성 표시 또는 광고에 관한 규정",
+    "건강기능식품의 표시기준",
+    "표시·광고의 공정화에 관한 법률",
+)
+# 위반 내용(VILTCN)의 광고·표시 신호어. '표시'는 표시기준 위반(식품표시광고법 소관)도 포함한다.
+AD_KEYWORDS = ("광고", "허위", "과대", "기능성", "질병", "표시")
+
+
+def ad_relevance(fields: dict, cited: list[dict]) -> dict:
+    """처분이 식품 표시·광고 심의와 관련 있는지(규칙 판정). 근거를 함께 남긴다.
+
+    ad_related        : bool
+    ad_related_basis  : law:<법령명> (인용이 표시·광고 법령으로 해석됨) | keyword:<신호어> (위반 내용) | none
+    법령 근거를 키워드보다 우선한다. 키워드 판정은 규칙 기반 후보이므로 사람 검토 대상이다.
+    """
+    for res in cited:
+        law = res.get("law_name") or ""
+        if any(law == ad or law.startswith(ad + " ") for ad in AD_LAWS):
+            return {"ad_related": True, "ad_related_basis": f"law:{law}"}
+    text = str(fields.get("VILTCN") or "")
+    for kw in AD_KEYWORDS:
+        if kw in text:
+            return {"ad_related": True, "ad_related_basis": f"keyword:{kw}"}
+    return {"ad_related": False, "ad_related_basis": "none"}
+
+
+# 처분 위반 내용의 인용 부호(’…’ 처럼 여닫는 기호가 같은 경우가 많다)
+_QUOTE_CHARS = "’‘'“”\""
+_QUOTED_RE = re.compile(r"[’‘'“”\"]\s*([^’‘'“”\"]{1,80}?)\s*[’‘'“”\"]")
+
+
+def viltcn_claims(text: str) -> list[str]:
+    """처분 위반 내용에서 인용 부호로 묶인 광고 표현을 뽑는다(규칙).
+
+    - 인용 뒤가 '등'(등을/등의/등으로)이면 광고 표현 → 쉼표로 나눠 각각 하나의 표현
+    - 인용 뒤가 '제품'이면 제품명이라 제외
+    """
+    claims: list[str] = []
+    for m in _QUOTED_RE.finditer(text or ""):
+        tail = text[m.end():m.end() + 6].lstrip()
+        if not tail.startswith("등"):
+            continue
+        for part in m.group(1).split(","):
+            part = part.strip()
+            if part and part not in claims:
+                claims.append(part)
+    return claims
+
+
+def _enforcement_claims(ea_id, cited, fields, src, ent, rels) -> None:
+    """광고 관련 처분: 위반 표현(AdvertisementClaim)과 위반 유형(ViolationType)까지 연결한다.
+
+    ViolationType 은 식품표시광고법 제8조제1항 제N호 인용이 원문 조항으로 해석되고, 그 호의 코드가
+    하나로 정해질 때만 만든다(L.violation_code_for_law_item). 처분은 행정기관의 위반 판단이므로
+    원문에 그대로 있는 표현·조항 연결은 source_confirmed 로 둔다.
+    """
+    text = str(fields.get("VILTCN") or "")
+    claims = viltcn_claims(text)
+    if not claims:
+        return
+    claim_ids = []
+    for idx, expr in enumerate(claims, start=1):
+        cl_id, _ = N.canonical_id("AdvertisementClaim", source_scope_key=N.source_scope_key(
+            src["document_id"], src["chunk_id"], f"advertisement-claim:{idx:02d}"))
+        ent.append(C.entity(cl_id, "AdvertisementClaim", expr, normalized_value=N.clean_text(expr),
+                            attributes={"identity_scope": "source_local", "claim_source": "enforcement_viltcn"},
+                            evidence_list=[C.evidence(src, expr, "direct_text", "entity_mention")]))
+        rels.append(C.relationship(
+            f"rel:contains-expression:{ea_id}:{cl_id}", ea_id, "CONTAINS_EXPRESSION", cl_id,
+            relationship_status="source_confirmed", evidence_type="direct_text",
+            extraction_method="rule_mapping",
+            evidence_list=[C.evidence(src, expr, "direct_text", "relationship")]))
+        claim_ids.append(cl_id)
+    for res in cited:
+        if res["resolution"] != "resolved" or res.get("law_name") != N.FOOD_LABEL_LAW:
+            continue
+        cit = res["citation"]
+        if (cit.get("article"), cit.get("paragraph")) != (8, 1):
+            continue
+        entry = L.violation_code_for_law_item(cit.get("item"))
+        if not entry:
+            continue
+        vt, prov, defined = L.violation_with_provision(entry["violation_code"], src, text[:300])
+        vt["mention"] = entry["name"]
+        vt["attributes"]["rule_version"] = L.violation_rule_version()
+        if vt["entity_id"] not in {e["entity_id"] for e in ent}:
+            ent.append(vt)
+        if prov is not None and prov["entity_id"] not in {e["entity_id"] for e in ent}:
+            ent.append(prov)
+        if defined is not None:
+            rels.append(defined)
+        for cl_id in claim_ids:
+            rels.append(C.relationship(
+                f"rel:indicates-risk-of:{cl_id}:{vt['entity_id']}", cl_id, "INDICATES_RISK_OF", vt["entity_id"],
+                relationship_status="source_confirmed", evidence_type="direct_text",
+                extraction_method="rule_mapping",
+                evidence_list=[C.evidence(src, text[:500], "direct_text", "relationship")]))
 
 
 def _enforcement(chunk, fields, src) -> dict:
@@ -81,7 +189,8 @@ def _enforcement(chunk, fields, src) -> dict:
     seq = str(fields.get("DSPSDTLS_SEQ") or cid)
     quote = chunk.get("text", "")[:400]
     ent, rels = [], []
-    ea_id = f"enforcement:{seq}"
+    ea_scope = N.source_scope_key(src["document_id"], cid, "enforcement-action")
+    ea_id, _ = N.canonical_id("EnforcementAction", source_scope_key=ea_scope)
     ent.append(C.entity(
         ea_id, "EnforcementAction", N.clean_text(fields.get("DSPSCN") or fields.get("DSPS_TYPECD_NM") or "처분"),
         normalized_value=N.clean_text(fields.get("DSPS_TYPECD_NM")), official_id=seq,
@@ -99,30 +208,51 @@ def _enforcement(chunk, fields, src) -> dict:
             evidence_list=[C.evidence(src, quote, "structured_field", "relationship")],
         ))
     law_text = " ".join(str(fields.get(k, "")) for k in ("LAWORD_CD_NM", "VILTCN"))
-    for cit in L.dedupe_citations(L.parse_citations(law_text))[:3]:
-        cit["law_name"] = N.canonical_law_name(cit.get("law_name"))
-        prov = L.provision_entity(cit, src, law_text[:300], from_citation=True)
-        if prov["entity_id"] not in {e["entity_id"] for e in ent}:
-            ent.append(prov)
+    # 지시어('법'·'같은 법')가 앞 인용의 법령명을 이어받도록 텍스트 순서대로 한꺼번에 해석한다
+    # 위반 법령 필드(LAWORD_CD_NM)가 조 없이 법령명만 줄 때도 있다 → 위반 내용의 '법 제N조'가 이어받을 법령
+    record_law = N.resolve_law_name(str(fields.get("LAWORD_CD_NM") or "").strip())
+    # 두 필드를 따로 파싱해 항·호 탐색 구간이 필드 경계를 넘지 않게 한다(순서는 위반 법령 → 위반 내용)
+    parsed = [c for k in ("LAWORD_CD_NM", "VILTCN") for c in L.parse_citations(str(fields.get(k) or ""))]
+    cited = L.resolve_citations(L.dedupe_citations(parsed)[:3], context_law=record_law)
+    # 법령명을 이어받은 뒤 같은 조항이 된 인용(위반 법령 필드와 위반 내용이 같은 조를 가리킴)은 한 번만
+    seen_keys: set = set()
+    cited = [r for r in cited if not (r.get("citation_key") and (r["citation_key"] in seen_keys
+                                                                   or seen_keys.add(r["citation_key"])))]
+    for res in cited:
+        prov = L.provision_entity_for(res, src, law_text[:300])
+        if prov is None:
+            continue  # 원문 코퍼스에 없는 조항·판독 불가 법령명 → 노드 없이 인용만 보존
+        if prov["entity_id"] in {e["entity_id"] for e in ent}:
+            continue  # 다른 표기의 인용이 같은 원문 조항으로 풀린 경우(엔티티·관계 중복 방지)
+        ent.append(prov)
         rels.append(C.relationship(
             f"rel:grounded-in:{ea_id}:{prov['entity_id']}", ea_id, "GROUNDED_IN", prov["entity_id"],
             relationship_status="source_confirmed", evidence_type="structured_field",
             extraction_method="rule_mapping",
             evidence_list=[C.evidence(src, law_text[:300], "structured_field", "relationship")],
         ))
+    # EnforcementAction: 근거 인용 전체와 해석 상태(원문 없는 인용도 여기 남는다)
+    ent[0]["attributes"].update(L.citation_attributes(cited, "cited_provision"))
+    ent[0]["attributes"].update(ad_relevance(fields, cited))
+    if ent[0]["attributes"]["ad_related"]:
+        _enforcement_claims(ea_id, cited, fields, src, ent, rels)
     return C.result(chunk, f"ex-enforcement-{cid}", ent, rels)
 
 
 def _product(chunk, fields, src) -> dict:
     cid = chunk["chunk_id"]
     quote = chunk.get("text", "")[:400]
-    report = str(fields.get("PRDLST_REPORT_NO") or chunk.get("original_id") or cid)
+    official_report = str(fields.get("PRDLST_REPORT_NO") or "").strip() or None
+    report = official_report or str(chunk.get("original_id") or cid)
     confirmed = chunk.get("link_status") == "confirmed_from_same_record_product_raw_material_fields"
-    prod_id, _ = N.canonical_id("Product", official_id=report)
+    if official_report:
+        prod_id, prod_scope = N.global_id("Product", official_report)
+    else:
+        prod_id, prod_scope = N.canonical_id("Product", source_scope_key=N.source_scope_key(src["document_id"], cid, "product"))
     ent = [C.entity(
         prod_id, "Product", fields.get("PRDLST_NM") or "(제품)",
         normalized_value=N.clean_text(fields.get("PRDLST_NM")), official_id=report,
-        attributes={"identity_scope": "official", **{k: fields[k] for k in ("PRDLST_DCNM", "PRDLST_CDNM", "PRIMARY_FNCLTY", "PRDT_SHAP_CD_NM") if fields.get(k)}},
+        attributes={"identity_scope": prod_scope, **{k: fields[k] for k in ("PRDLST_DCNM", "PRDLST_CDNM", "PRIMARY_FNCLTY", "PRDT_SHAP_CD_NM") if fields.get(k)}},
         evidence_list=[C.evidence(src, quote, "structured_field", "entity_mention")],
     )]
     rels = []
@@ -143,7 +273,7 @@ def _product(chunk, fields, src) -> dict:
         ing_ent, ing_id = _ingredient_entity(name, src, idx, report, quote_field)
         ent.append(ing_ent)
         rels.append(C.relationship(
-            f"rel:contains:{report}:raw-{idx:02d}", prod_id, "CONTAINS", ing_id,
+            f"rel:contains:{prod_id}:{ing_id}", prod_id, "CONTAINS", ing_id,
             relationship_status="source_confirmed" if confirmed else "system_candidate",
             evidence_type="structured_field", extraction_method="structured_field_mapping",
             review_status="not_reviewed" if confirmed else "pending",
@@ -157,7 +287,8 @@ def _raw_material(chunk, fields, src) -> dict:
     quote = chunk.get("text", "")[:400]
     name = fields.get("RPRSNT_RAWMTRL_NM") or fields.get("RAWMTRL_NM") or "(원료)"
     norm = N.clean_text(name)
-    ing_id, scope = N.canonical_id("Ingredient", source_scope_key=cid, normalized=norm)
+    ing_scope = N.source_scope_key(src["document_id"], cid, "ingredient:01")
+    ing_id, scope = N.canonical_id("Ingredient", source_scope_key=ing_scope)
     attrs = {"identity_scope": scope, "merge_candidate_key": N.merge_candidate_key("Ingredient", norm),
              **{k: fields[k] for k in ("ENG_NM", "SCNM", "USE_CND_NM", "REGN_CD_NM", "MLSFC_NM") if fields.get(k)}}
     ent = [C.entity(ing_id, "Ingredient", name, normalized_value=norm, attributes=attrs,
@@ -169,13 +300,17 @@ def _raw_material(chunk, fields, src) -> dict:
 def _functional_ingredient(chunk, fields, src) -> dict:
     cid = chunk["chunk_id"]
     quote = chunk.get("text", "")[:400]
-    recog = str(fields.get("HF_FNCLTY_MTRAL_RCOGN_NO") or "").strip()
+    recog_raw = str(fields.get("HF_FNCLTY_MTRAL_RCOGN_NO") or "").strip()
+    recog = N.normalize_recognition_no(recog_raw) or ""
     name = fields.get("RAWMTRL_NM") or "(기능성원료)"
     fnclty = N.clean_text(fields.get("PRIMARY_FNCLTY"))
-    ing_id, ing_scope = N.canonical_id("Ingredient", official_id=recog or None,
-                                       source_scope_key=cid, normalized=N.clean_text(name))
-    fc_id, fc_scope = N.canonical_id("FunctionalClaim", official_id=recog or None,
-                                     source_scope_key=f"{cid}:fc", normalized=fnclty)
+    if recog:
+        ing_id, ing_scope = N.global_id("Ingredient", f"인정:{recog}")
+    else:
+        ing_id, ing_scope = N.canonical_id("Ingredient", source_scope_key=N.source_scope_key(src["document_id"], cid, "ingredient"))
+    # 스키마 설계서 v1.1: FunctionalClaim 은 '인정번호 단독키 금지'. 같은 인정번호라도 문서마다 기능성 문구가
+    # 다를 수 있어 출처 범위 키로 두고 recognition_no 는 속성으로만 보존한다.
+    fc_id, fc_scope = N.canonical_id("FunctionalClaim", source_scope_key=N.source_scope_key(src["document_id"], cid, "functional-claim"))
     ing_attrs = {"identity_scope": ing_scope,
                  **{k: fields[k] for k in ("APLC_RAWMTRL_NM", "DAY_INTK_LOWLIMIT", "DAY_INTK_HIGHLIMIT") if fields.get(k)}}
     if ing_scope == "source_local":
@@ -186,7 +321,8 @@ def _functional_ingredient(chunk, fields, src) -> dict:
                  evidence_list=[C.evidence(src, quote, "structured_field", "entity_mention")]),
         C.entity(fc_id, "FunctionalClaim", (fnclty or "(기능성)")[:120],
                  normalized_value=(fnclty or None), official_id=recog or None,
-                 attributes={"identity_scope": fc_scope, **({"recognition_no": recog} if recog else {})},
+                 attributes={"identity_scope": fc_scope,
+                             **({"recognition_no": recog, "recognition_no_raw": recog_raw} if recog else {})},
                  evidence_list=[C.evidence(src, quote, "structured_field", "entity_mention")]),
     ]
     rels = [C.relationship(
