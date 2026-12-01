@@ -1,0 +1,189 @@
+{
+  "run_type": "retrieval_poc",
+  "run_at": "2026-12-01T03:04:26+00:00",
+  "retriever": "BM25Okapi(rank_bm25) + Kiwi",
+  "index": {
+    "chunk_path": "data/data_chunking/text_chunks.jsonl",
+    "chunk_sha256": "5d3b0860d91a4965bb220b984e4602ab16f8f312a6ad4f294026b0b9d49671fe",
+    "chunk_count": 24160,
+    "tokenizer": "kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v1",
+    "cache_hit": true
+  },
+  "scope": "law",
+  "scope_chunk_count": 14552,
+  "eval_set": "data/data_evaluation/검색_평가셋_5건.jsonl",
+  "case_id": "Q01",
+  "query": "일반식품을 건강기능식품으로 인식하게 하는 광고는 어떤 조항 위반인가요?",
+  "query_tokens": [
+    "일반",
+    "식품",
+    "건강",
+    "기능",
+    "식품",
+    "인식",
+    "광고",
+    "조항",
+    "위반"
+  ],
+  "expected": {
+    "legal_provision": "「식품 등의 표시·광고에 관한 법률」 제8조제1항제3호",
+    "relevant_chunk_ids": [
+      "7d237411cc7cb62e:A008:P001:I003"
+    ],
+    "allowed_answer_chunk_ids": [
+      "7d237411cc7cb62e:A008:P001"
+    ],
+    "citation": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고"
+  },
+  "verdict": {
+    "strict_first_rank": 2,
+    "lenient_first_rank": 2,
+    "strict": {
+      "Hit@1": 0,
+      "Hit@3": 1,
+      "Hit@5": 1,
+      "Hit@10": 1
+    },
+    "lenient": {
+      "Hit@1": 0,
+      "Hit@3": 1,
+      "Hit@5": 1,
+      "Hit@10": 1
+    },
+    "match_reasons": {
+      "7d237411cc7cb62e:A008:P001:I003": [
+        "relevant_chunk_id",
+        "citation_in_text"
+      ],
+      "426e03491e10c123:B001:R012": [
+        "citation_in_text"
+      ]
+    },
+    "expected_chunk_ranks": {
+      "7d237411cc7cb62e:A008:P001:I003": {
+        "rank": 2,
+        "score": 21.2778
+      },
+      "7d237411cc7cb62e:A008:P001": {
+        "rank": 343,
+        "score": 11.3185
+      }
+    }
+  },
+  "timing_sec": {
+    "index": 2.52,
+    "search": 0.119
+  },
+  "results": [
+    {
+      "rank": 1,
+      "score": 22.338,
+      "chunk_id": "bb51bc2a5017baec:PG001:S0005",
+      "chunk_type": "guide",
+      "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2021-89호)",
+      "source_span": "page 1, lines 12-13",
+      "source_page": 1,
+      "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json",
+      "snippet": "2. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고 가. \"건강기능식품\" 문구나 도안을 사용한 표시ㆍ광고"
+    },
+    {
+      "rank": 2,
+      "score": 21.2778,
+      "chunk_id": "7d237411cc7cb62e:A008:P001:I003",
+      "chunk_type": "item",
+      "document_title": "식품 등의 표시ㆍ광고에 관한 법률",
+      "source_span": "제8조 제1항 제3호",
+      "source_page": null,
+      "source_path": "data/data_parsing/law/식품등의표시광고에관한법률_본문.json",
+      "snippet": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고"
+    },
+    {
+      "rank": 3,
+      "score": 20.7267,
+      "chunk_id": "426e03491e10c123:B001:R012",
+      "chunk_type": "appendix",
+      "document_title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+      "source_span": "별표 1 / 원본 줄 35-38",
+      "source_page": null,
+      "source_path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+      "snippet": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광 고: 「건강기능식품에 관한 법률」 제3조제2호에 따른 기능성이 있는 것으로 표 현하는 표시ㆍ광고. 다만, 다음 각 목의 어느 하나에 해당하는 표시ㆍ광고는 제 외한다."
+    },
+    {
+      "rank": 4,
+      "score": 20.26,
+      "chunk_id": "426e03491e10c123:B001:R007",
+      "chunk_type": "appendix",
+      "document_title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+      "source_span": "별표 1 / 원본 줄 29-29",
+      "source_page": null,
+      "source_path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+      "snippet": "2. 식품등을 의약품으로 인식할 우려가 있는 다음 각 목의 표시 또는 광고"
+    },
+    {
+      "rank": 5,
+      "score": 19.076,
+      "chunk_id": "bb51bc2a5017baec:PG001:S0004",
+      "chunk_type": "guide",
+      "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2021-89호)",
+      "source_span": "page 1, lines 10-11",
+      "source_page": 1,
+      "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json",
+      "snippet": "1. 식품등을 의약품으로 인식할 우려가 있는 표시 또는 광고 가. 한약의 처방명 또는 별표 1의 이와 유사한 명칭을 사용한 표시ㆍ광고"
+    },
+    {
+      "rank": 6,
+      "score": 18.9343,
+      "chunk_id": "7d237411cc7cb62e:A008:P001:I002",
+      "chunk_type": "item",
+      "document_title": "식품 등의 표시ㆍ광고에 관한 법률",
+      "source_span": "제8조 제1항 제2호",
+      "source_page": null,
+      "source_path": "data/data_parsing/law/식품등의표시광고에관한법률_본문.json",
+      "snippet": "2. 식품등을 의약품으로 인식할 우려가 있는 표시 또는 광고"
+    },
+    {
+      "rank": 7,
+      "score": 18.5107,
+      "chunk_id": "cbfc8683ba236d34:PG005:S0009",
+      "chunk_type": "guide",
+      "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2025-79호)",
+      "source_span": "page 5, lines 1-22",
+      "source_page": 5,
+      "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/현재/★++「식품등의+부당한+표시+또는+광고의+내용+기준」+고시+전문(제2025-79호,+2025.12.4.json",
+      "snippet": "등 기준 및 규격에 적합하다는 사실을 강조하여 다른 제품을 - 상대적으로 적합하지 않다고 인식하게 하는 표시:광고 규정에 다만 [식품의약품분야 시험<검사 법률] 등에"
+    },
+    {
+      "rank": 8,
+      "score": 18.5107,
+      "chunk_id": "e5b90c83fe342dd5:PG005:S0009",
+      "chunk_type": "guide",
+      "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2024-23호)",
+      "source_span": "page 5, lines 1-22",
+      "source_page": 5,
+      "source_path": "data/data_parsing/law/☆+「식품등의+부당한+표시+또는+광고의+내용+기준」+고시+전문(제2024-23호，+2024.6.11.).json",
+      "snippet": "등 기준 및 규격에 적합하다는 사실을 강조하여 다른 제품을 - 적합하지 상대적으로 않다고 인식하게 하는 표시:광고 규정에 다만 [식품의약품분야 시험<검사 법률] 등에"
+    },
+    {
+      "rank": 9,
+      "score": 17.9187,
+      "chunk_id": "c6e1f86dbab0f4c7:PG021:S0075",
+      "chunk_type": "article",
+      "document_title": "건강기능식품의 기준 및 규격",
+      "source_span": "page 21, lines 23-33",
+      "source_page": 21,
+      "source_path": "data/data_parsing/01_건강기능식품/법령_고시/현재/기준규격/제2026-43호/건강기능식품의 기준 및 규격_(제1~제3)_개정.json",
+      "snippet": "제3조(경과조치) ① 이 고시 시행 당시 검사가 접수되 어 진행 중인 사항에 대하여는 종전의 규정에 따 른다. ② 이 고시 시행 당시 종전의 규정에 따라 제조 ․ 가공․수입한 건강기능식품은 종전의 규정에 따 른다. 이 경우 해당 건강기능식품은 그 유통기한 까지 판매할 수 있다. 25 ○ 고시 제2018-12호 ○ 「우수건강기능식품제조기준」에 따라 제조하도 "
+    },
+    {
+      "rank": 10,
+      "score": 17.8108,
+      "chunk_id": "426e03491e10c123:B001:R002",
+      "chunk_type": "appendix",
+      "document_title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+      "source_span": "별표 1 / 원본 줄 5-6",
+      "source_page": null,
+      "source_path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+      "snippet": "1. 질병의 예방ㆍ치료에 효능이 있는 것으로 인식할 우려가 있는 다음 각 목의 표 시 또는 광고"
+    }
+  ]
+}
