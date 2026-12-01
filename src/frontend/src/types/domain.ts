@@ -194,6 +194,12 @@ export interface EvidenceReference {
   lawText?: string | null;
   noticeNo?: string | null;
   effectiveDate?: string | null;
+  documentId?: string | null;
+  chunkId?: string | null;
+  evidenceId?: string | null;
+  sourcePage?: number | null;
+  sourceSpan?: string | null;
+  documentVersion?: string | null;
 }
 
 export interface CheckFinding {

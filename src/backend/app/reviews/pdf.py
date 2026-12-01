@@ -93,6 +93,12 @@ def build_pdf(review: Review, report: Report, author: User | None, legal: LegalS
             src = f"{s.get('title', '')} {s.get('reference', '')}"
             if s.get("noticeNo"):
                 src += f" (고시 {s['noticeNo']}, 시행 {s.get('effectiveDate') or '-'})"
+            if s.get("sourcePage") is not None:
+                src += f"\n페이지: {s['sourcePage']}"
+            if s.get("sourceSpan"):
+                src += f"\n원문 위치: {s['sourceSpan']}"
+            if s.get("documentVersion"):
+                src += f"\n문서 버전: {s['documentVersion']}"
             if s.get("lawText"):
                 src += f"\n{s['lawText']}"
             lines.append(("근거", src))

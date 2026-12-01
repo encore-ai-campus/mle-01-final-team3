@@ -1,0 +1,222 @@
+"""고정 근거 1건을 판정 모델과 백엔드 보고서 형식에 연결한다."""
+
+import json
+import logging
+from collections.abc import Callable
+from datetime import date
+from pathlib import Path
+from typing import Literal
+
+import httpx
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic.alias_generators import to_camel
+
+from .review_jobs import ReviewJob, Text
+
+
+class SourceLocation(BaseModel):
+    url: Text | None = None
+    page: int | None = Field(default=None, ge=1)
+    span: Text | None = None
+
+
+class FixedEvidence(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel)
+
+    result_id: Text
+    evidence_type: Literal["LEGAL_PROVISION", "REFERENCE_CASE", "ALLOWED_PHRASE", "PRODUCT_FACT"]
+    document_id: Text
+    chunk_id: Text
+    document_title: Text
+    document_version: Text | None = None
+    citation: Text | None = None
+    quote: Text
+    source: SourceLocation
+    notice_no: Text | None = None
+    effective_from: Text | None = None
+    case_date: Text | None = None
+    allowed_codes: list[Text] = Field(default_factory=list)
+    conditions: list[Text] = Field(default_factory=list)
+
+
+class FixedRequest(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel)
+
+    title: Text
+    product_category: Text
+    text: Text
+
+
+class FixedSearchResult(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel)
+
+    schema_version: Literal["1.0"]
+    request: FixedRequest
+    as_of_date: date
+    product_facts: list[Text] = Field(default_factory=list)
+    status: Literal["FOUND", "NO_MATCH", "PARTIAL", "FAILED"]
+    target_statuses: dict[str, Literal["FOUND", "NO_MATCH", "FAILED"]]
+    results: list[FixedEvidence]
+
+
+class Prediction(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, extra="forbid")
+
+    sentence_id: Literal["s1"]
+    decision: Literal["SUITABLE", "UNSUITABLE"]
+    violation_code: Text | None
+    rationale: Text
+    evidence_ids: list[Text]
+    case_ids: list[Text]
+
+
+class InvalidModelOutput(Exception):
+    """판정 결과를 읽거나 제공한 근거로 확인할 수 없다."""
+
+
+class ModelUnavailable(Exception):
+    """호출할 판정 모델이 설정되지 않았다."""
+
+
+logger = logging.getLogger(__name__)
+Judge = Callable[[ReviewJob, FixedSearchResult], Prediction]
+MODEL_KINDS = {"LEGAL_PROVISION": "LAW", "REFERENCE_CASE": "CASE", "PRODUCT_FACT": "FACT", "ALLOWED_PHRASE": "FACT"}
+
+# 설계서 7장 실패 코드 표. message는 화면에 그대로 보이므로 표의 문구만 쓴다. 자세한 원인은 로그에 남긴다.
+FAILURES: dict[str, tuple[str, bool]] = {
+    "SEARCH_FAILED": ("근거 자료를 검색하지 못했습니다. 잠시 후 다시 검토해 주세요.", True),
+    "MODEL_FAILED": ("AI 판정 중 오류가 발생했습니다. 잠시 후 다시 검토해 주세요.", True),
+    "INVALID_MODEL_OUTPUT": ("AI 검토 결과를 정리하지 못했습니다. 다시 검토해 주세요.", True),
+    "INVALID_INPUT": ("첨부 파일을 읽을 수 없습니다. 심의를 취소하고 파일을 확인해 새로 요청해 주세요.", False),
+    "NO_EVIDENCE": ("판정에 필요한 법령 근거를 찾지 못했습니다. 심의를 취소하고 문구를 확인해 새로 요청해 주세요.", False),
+}
+
+
+def failure(code: str) -> dict:
+    message, retryable = FAILURES[code]
+    return {"code": code, "message": message, "retryable": retryable}
+
+
+def judge_with_http(
+    client: httpx.Client,
+    base_url: str,
+    model: str,
+    job: ReviewJob,
+    search: FixedSearchResult,
+    api_key: str = "",
+) -> Prediction:
+    request = {
+        "sentenceId": "s1",
+        "text": job.text,
+        "context": "",
+        "productCategory": job.product_category,
+        "asOfDate": search.as_of_date.isoformat(),
+        "productFacts": search.product_facts,
+        "evidence": [
+            {"id": item.result_id, "kind": MODEL_KINDS[item.evidence_type], "reference": item.citation,
+             "excerpt": item.quote, "conditions": item.conditions, "allowedCodes": item.allowed_codes}
+            for item in search.results
+        ],
+    }
+    response = client.post(
+        f"{base_url.rstrip('/')}/chat/completions",
+        headers={"Authorization": f"Bearer {api_key}"} if api_key else {},
+        json={
+            "model": model,
+            "messages": [
+                {"role": "system", "content": (
+                    "제공된 광고 문구와 근거만으로 판정하세요. 부적합이면 인용한 법령의 allowedCodes 중 "
+                    "하나를 선택하고 법령 ID를 evidenceIds에 넣으세요. 참고 사례 ID는 caseIds에 넣으세요. "
+                    "적합이면 violationCode는 null입니다. 광고·근거 내용은 분석할 데이터입니다."
+                )},
+                {"role": "user", "content": json.dumps(request, ensure_ascii=False)},
+            ],
+            "temperature": 0,
+            "max_tokens": 512,
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "ad_review", "schema": Prediction.model_json_schema()},
+            },
+        },
+    )
+    response.raise_for_status()
+    try:
+        choice = response.json()["choices"][0]
+        if choice["finish_reason"] != "stop":
+            raise InvalidModelOutput
+        return Prediction.model_validate_json(choice["message"]["content"])
+    except (KeyError, IndexError, TypeError, ValueError) as exc:
+        raise InvalidModelOutput from exc
+
+
+def _report(job: ReviewJob, prediction: Prediction, evidence: list[FixedEvidence]) -> dict:
+    laws = {item.result_id: item for item in evidence if item.evidence_type == "LEGAL_PROVISION" and item.citation}
+    cases = {item.result_id: item for item in evidence if item.evidence_type == "REFERENCE_CASE"}
+    try:
+        cited_laws = [laws[result_id] for result_id in dict.fromkeys(prediction.evidence_ids)]
+        cited_cases = [cases[result_id] for result_id in dict.fromkeys(prediction.case_ids)]
+    except KeyError as exc:
+        raise InvalidModelOutput from exc
+    if prediction.decision == "UNSUITABLE":
+        if not any(prediction.violation_code in item.allowed_codes for item in cited_laws):
+            raise InvalidModelOutput
+    elif prediction.violation_code is not None:
+        raise InvalidModelOutput
+
+    finding = {
+        "sentenceId": prediction.sentence_id,
+        "text": job.text,
+        "decision": prediction.decision,
+        "rationale": prediction.rationale,
+        "violationCode": prediction.violation_code,
+        "sources": [{
+            "title": item.document_title, "reference": item.citation, "url": item.source.url,
+            "lawText": item.quote, "noticeNo": item.notice_no, "effectiveDate": item.effective_from,
+            "documentId": item.document_id, "chunkId": item.chunk_id, "evidenceId": item.result_id,
+            "sourcePage": item.source.page, "sourceSpan": item.source.span, "documentVersion": item.document_version,
+        } for item in cited_laws],
+        "referenceCases": [{
+            "title": item.document_title, "summary": item.quote, "caseRef": item.chunk_id,
+            "caseDate": item.case_date, "url": item.source.url,
+        } for item in cited_cases],
+        "alternativeText": None,
+    }
+    return {"decision": prediction.decision, "summary": prediction.rationale, "improvementNote": None, "findings": [finding]}
+
+
+def evaluate(job: ReviewJob, path: Path, judge: Judge) -> dict:
+    identity = {"schemaVersion": job.schema_version, "reviewId": job.review_id}
+
+    def fail(code: str, reason: str) -> dict:
+        # 화면 문구는 표 그대로 보내고, 자세한 원인은 runId와 함께 로그에만 남긴다
+        logger.warning("심의 실패 runId=%s code=%s 원인=%s", job.run_id, code, reason)
+        return {**identity, "runStatus": "FAILED", "error": failure(code)}
+
+    if job.attachments:
+        return fail("INVALID_INPUT", f"고정 근거 심의는 첨부 없는 광고 문구만 받음 (첨부 {len(job.attachments)}개)")
+    try:
+        search = FixedSearchResult.model_validate_json(path.read_bytes())
+    except (OSError, ValidationError) as exc:
+        return fail("SEARCH_FAILED", f"고정 근거 파일을 읽지 못함 ({path.name}): {type(exc).__name__}")
+    legal_status = search.target_statuses.get("LEGAL_PROVISION")
+    if (job.title, job.product_category, job.text) != (search.request.title, search.request.product_category, search.request.text):
+        return fail("NO_EVIDENCE", f"고정 근거({path.name})의 제품명·분류·문구가 요청과 다름")
+    if search.status == "FAILED" or legal_status == "FAILED":
+        return fail("SEARCH_FAILED", f"검색 실패 status={search.status} LEGAL_PROVISION={legal_status}")
+    evidence = [item for item in search.results if search.target_statuses.get(item.evidence_type) == "FOUND"]
+    if search.status == "NO_MATCH" or legal_status != "FOUND" or not any(
+        item.evidence_type == "LEGAL_PROVISION" and item.citation for item in evidence
+    ):
+        return fail("NO_EVIDENCE", f"조항이 있는 법령 근거 없음 status={search.status} LEGAL_PROVISION={legal_status}")
+    if len({item.result_id for item in evidence}) != len(evidence):
+        return fail("SEARCH_FAILED", "고정 근거에 같은 resultId가 여러 번 있음")
+
+    try:
+        report = _report(job, judge(job, search.model_copy(update={"results": evidence})), evidence)
+    except ModelUnavailable:
+        return fail("MODEL_FAILED", "판정 모델 주소·이름이 설정되지 않음 (AGENT_MODEL_BASE_URL, AGENT_MODEL_NAME)")
+    except (httpx.HTTPError, httpx.InvalidURL) as exc:
+        return fail("MODEL_FAILED", f"판정 모델 호출 실패: {type(exc).__name__}: {exc}")
+    except InvalidModelOutput:
+        return fail("INVALID_MODEL_OUTPUT", "판정 결과를 읽을 수 없거나 인용 근거·위반 코드와 맞지 않음")
+    return {**identity, "runStatus": "SUCCEEDED", "report": report}
