@@ -113,6 +113,7 @@ def chunk_additional_law(doc_id, source_path):
     """Map a registered law API source omitted by title-based deduplication."""
     root = json.loads((REPO / source_path).read_text(encoding="utf-8"))["법령"]
     rows, occurrences = [], collections.Counter()
+    article_sub = None
 
     def add(base, kind, value, parent, span, article=None, paragraph=None, item=None, subitem=None):
         content = str(value or "").strip()
@@ -124,7 +125,7 @@ def chunk_additional_law(doc_id, source_path):
                      "parent_id": parent, "chunk_type": kind, "text": content,
                      "source_path": source_path, "source_id": doc_id,
                      "source_chunk_id": chunk_id, "source_page": None,
-                     "source_span": span, "article": article, "paragraph": paragraph,
+                     "source_span": span, "article": article, "article_sub": article_sub if article is not None else None, "paragraph": paragraph,
                      "item": item, "subitem": subitem})
         return chunk_id
 
@@ -134,12 +135,16 @@ def chunk_additional_law(doc_id, source_path):
     for sequence, article_obj in enumerate(articles, 1):
         article_no = int(re.search(r"\d+", str(article_obj.get("조문번호", sequence))).group())
         article_text = article_obj.get("조문내용", "")
+        label = re.match(r"^\s*제\s*\d+\s*조(?:\s*의\s*(\d+))?", str(article_text))
+        article_sub = int(label.group(1)) if label and label.group(1) else None
+        alabel = f"제{article_no}조" + (f"의{article_sub}" if article_sub else "")
         if not re.match(r"^\s*제\s*\d+\s*조", str(article_text)):
             add(f"{doc_id}:H{sequence:03d}", "guide", article_text, None,
                 f"조문단위 {sequence} / 조문키 {article_obj.get('조문키', '')}")
             continue
-        article_id = add(f"{doc_id}:A{article_no:03d}", "article", article_text, None,
-                         f"제{article_no}조 / 조문키 {article_obj.get('조문키', '')}", article=article_no)
+        article_base = f"{doc_id}:A{article_no:03d}" + (f":S{article_sub:03d}" if article_sub else "")
+        article_id = add(article_base, "article", article_text, None,
+                         f"{alabel} / 조문키 {article_obj.get('조문키', '')}", article=article_no)
         raw_para = article_obj.get("항", [])
         if isinstance(raw_para, list):
             paragraphs, direct_items = raw_para, []
@@ -155,7 +160,7 @@ def chunk_additional_law(doc_id, source_path):
         for para_no, paragraph_obj in enumerate(paragraphs, 1):
             para_text = paragraph_obj.get("항내용") or paragraph_obj.get("항번호", "")
             para_id = add(f"{article_id}:P{para_no:03d}", "paragraph", para_text,
-                          article_id, f"제{article_no}조 제{para_no}항",
+                          article_id, f"{alabel} 제{para_no}항",
                           article=article_no, paragraph=para_no)
             items = paragraph_obj.get("호", [])
             groups.append((para_no if para_id else None, para_id or article_id, items))
@@ -164,7 +169,7 @@ def chunk_additional_law(doc_id, source_path):
                 items = [items]
             for item_no, item_obj in enumerate(items or [], 1):
                 item_text = item_obj.get("호내용") or item_obj.get("호번호", "")
-                span = f"제{article_no}조" + (f" 제{para_no}항" if para_no else "") + f" 제{item_no}호"
+                span = alabel + (f" 제{para_no}항" if para_no else "") + f" 제{item_no}호"
                 item_id = add(f"{parent_id}:I{item_no:03d}", "item", item_text,
                               parent_id, span, article=article_no,
                               paragraph=para_no, item=item_no)

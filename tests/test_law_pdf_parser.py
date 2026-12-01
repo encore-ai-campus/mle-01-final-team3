@@ -72,7 +72,8 @@ def test_chunk_ids_follow_existing_convention():
     assert rows["D:A002:I002:V002"]["item"] == 2                 # 2의2 → I002:V002
     assert rows["D:A002:I002:V002"]["source_span"] == "제2조 제2의2호"
     assert rows["D:A004:P001:I002"]["paragraph"] == 1
-    assert rows["D:A004:V002"]["text"].startswith("제4조의2(특례)")
+    assert rows["D:A004:S002"]["text"].startswith("제4조의2(특례)")
+    assert rows["D:A004:S002"]["article_sub"] == 2
     assert rows["D:A003"]["text"] == "제3조 삭제 <2018. 3. 13.>"
     assert rows["D:A002:I001"]["parent_id"] == "D:A002"          # 항 없이 바로 호
 

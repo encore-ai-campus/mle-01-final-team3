@@ -31,6 +31,8 @@ except ImportError:  # 스크립트로 직접 실행할 때
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from src.data_extraction import normalization as N
 
+from src.data_chunking.law_positions import normalize_positions
+
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY_PATH = ROOT / "data" / "document_registry.csv"
 CHUNKS_PATH = ROOT / "data" / "data_chunking" / "structured_chunks.jsonl"
@@ -97,10 +99,8 @@ def build(chunks_path: Path | None = None, out_path: Path = INDEX_PATH) -> dict:
     per_doc: dict[str, dict[str, str]] = {}   # document_id → {citation_key: provision_id} (첫 청크)
     in_doc_dups = Counter()
     with chunks_path.open(encoding="utf-8") as fh:
-        for line in fh:
-            if '"article":null' in line:   # 조문 청크가 아니면 파싱하지 않는다(대용량 프리필터)
-                continue
-            chunk = json.loads(line)
+        for chunk in normalize_positions(json.loads(line) for line in fh
+                                         if '"article":null' not in line):
             if chunk.get("chunk_type") not in LEGAL_CHUNK_TYPES or chunk.get("article") is None:
                 continue
             doc_id = chunk["document_id"]
@@ -113,6 +113,7 @@ def build(chunks_path: Path | None = None, out_path: Path = INDEX_PATH) -> dict:
                                      "status": document_status(reg.get("source_path") or chunk.get("source_path") or "",
                                                                statuses.get(doc_id))}
             key = N.citation_key({"law_name": law_name, "law_name_trusted": True, "article": chunk["article"],
+                                  "article_sub": chunk.get("article_sub"),
                                   "paragraph": chunk.get("paragraph"), "item": chunk.get("item"),
                                   "subitem": chunk.get("subitem")})
             slot = per_doc.setdefault(doc_id, {})
