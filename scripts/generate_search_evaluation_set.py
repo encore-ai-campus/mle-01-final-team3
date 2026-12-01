@@ -1,0 +1,251 @@
+"""검색 평가셋 5건과 라벨 기준 Markdown을 생성한다.
+
+이 파일은 현재 작업 디렉터리에 의존하지 않는다. 기본 경로는 이 파일의 위치에서
+두 단계 위를 저장소 루트로 계산하고, 필요하면 --root로 명시할 수 있다.
+검색 시스템 자체를 실행하지 않고, 원문 청크에서 확인한 정답 근거와 기대 검색
+결과를 고정된 평가 레코드로 만든다. 따라서 검색 평가셋과 골든셋을 혼동하지 않는다.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+
+# 검색 평가셋은 법령/고시의 서로 다른 위반 유형을 고르게 포함한다.
+# `relevant_chunk_ids`는 검색 결과가 반드시 찾아야 하는 근거 청크이며,
+# `supporting_chunk_ids`는 함께 노출되면 좋은 보조 근거 청크이다.
+CASES: list[dict[str, Any]] = [
+    # PDF 지침의 권장 구성(법령 2, 고시·별표 1, 해설서·사례집 1, 처분 사례 1)을 따른다.
+    {
+        "case_id": "Q01", "query": "일반식품을 건강기능식품으로 인식하게 하는 광고는 어떤 조항 위반인가요?",
+        "query_type": "법령 조문", "ad_copy": "이 일반식품은 건강기능식품처럼 기능성이 있습니다.",
+        "violation_expression": "건강기능식품처럼", "violation_type_code": "3",
+        "violation_type_name": "건강기능식품이 아닌 것을 건강기능식품으로 오인",
+        "legal_provision": "「식품 등의 표시·광고에 관한 법률」 제8조제1항제3호",
+        "document_title": "식품 등의 표시·광고에 관한 법률(현행)",
+        "citation": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고",
+        "hold_review": False, "relevant_chunk_ids": ["7d237411cc7cb62e:A008:P001:I003"],
+        "supporting_chunk_ids": ["7d237411cc7cb62e:A008:P001"],
+        "evidence": "법률 제8조제1항제3호가 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고를 금지한다.",
+        "expected": "법률 본문 제8조제1항제3호와 해당 호의 원문 인용을 상위 5개에 반환",
+    },
+    {
+        "case_id": "Q02", "query": "광고에서 소비자를 기만하는 표시 또는 광고는 식품표시광고법상 어떤 조항인가요?",
+        "query_type": "법령 조문", "ad_copy": "객관적 근거 없이 소비자가 오인할 수 있는 표현을 사용했습니다.",
+        "violation_expression": "소비자를 기만하는 표현", "violation_type_code": "5",
+        "violation_type_name": "소비자를 기만하는 표시 또는 광고",
+        "legal_provision": "「식품 등의 표시·광고에 관한 법률」 제8조제1항제5호",
+        "document_title": "식품 등의 표시·광고에 관한 법률(현행)",
+        "citation": "5. 소비자를 기만하는 표시 또는 광고",
+        "hold_review": False, "relevant_chunk_ids": ["7d237411cc7cb62e:A008:P001:I005"],
+        "supporting_chunk_ids": ["7d237411cc7cb62e:A008:P001"],
+        "evidence": "법률 본문 제8조제1항제5호의 소비자 기만 표시·광고 금지 문장",
+        "expected": "법률 본문 제8조제1항제5호와 소비자 기만 금지 원문을 상위 5개에 반환",
+    },
+    {
+        "case_id": "Q03", "query": "건강기능식품이 아닌 제품을 건강기능식품으로 광고하면 시행령 별표의 몇 호인가요?",
+        "query_type": "고시·별표", "ad_copy": "건강기능식품 인증 제품처럼 보이는 도안과 문구입니다.",
+        "violation_expression": "건강기능식품", "violation_type_code": "3",
+        "violation_type_name": "건강기능식품 오인·혼동",
+        "legal_provision": "「식품 등의 표시·광고에 관한 법률 시행령」 별표 1 제3호",
+        "document_title": "식품 등의 표시·광고에 관한 법률 시행령(현행) 별표 1",
+        "citation": "별표 1 부당한 표시 또는 광고의 구체적 내용 제3호(건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고)",
+        "hold_review": False, "relevant_chunk_ids": ["4b2f1b9f022f5d8d:B001"],
+        "supporting_chunk_ids": ["7d237411cc7cb62e:A008:P001:I003"],
+        "evidence": "시행령 별표 1은 법 제8조제1항 각 호의 부당광고 유형을 세부 코드로 나눈다.",
+        "expected": "현행 시행령 별표 1 제3호와 해당 유형명이 포함된 별표 청크를 상위 5개에 반환; 별표 분할 후 재평가",
+    },
+    {
+        "case_id": "Q04", "query": "식품 광고에서 치매예방·건망증을 내세운 실제 사례의 근거는 무엇인가요?",
+        "query_type": "해설서·사례집", "ad_copy": "건망증, 치매예방 등으로 건강기능식품을 광고",
+        "violation_expression": "치매예방; 건망증", "violation_type_code": "",
+        "violation_type_name": "사례 표현 확인(법적 유형 미확정)",
+        "legal_provision": "사례집 해당 사례; 법적 유형은 OCR 및 문맥 확인 후 별도 판단",
+        "document_title": "2022 온라인 식품·건강기능식품·의약외품·화장품 분야 부당광고 사례집",
+        "citation": "사례집 원문에 ‘건망증’, ‘치매예방’ 등으로 건강기능식품을 광고한 사례가 기재됨",
+        "hold_review": True, "relevant_chunk_ids": ["fc1959b68d6d1e90:PG012:S0039"],
+        "supporting_chunk_ids": ["bb51bc2a5017baec:PG001:S0004"],
+        "evidence": "사례집 OCR 청크에서 광고 표현은 확인되지만, PDF 지침에 따라 유형 코드는 확정하지 않는다.",
+        "expected": "사례집 문서와 page 12 lines 3-45의 광고 청크를 상위 10개에 반환하고 판단 보류를 유지",
+    },
+    {
+        "case_id": "Q05", "query": "일반식품을 건강기능식품으로 오인하게 광고한 행정처분 사례를 찾아주세요.",
+        "query_type": "처분 사례", "ad_copy": "AMAN아르기닌 제품을 건강기능식품으로 인식할 수 있게 광고",
+        "violation_expression": "건강기능식품으로 인식할 수 있게", "violation_type_code": "3",
+        "violation_type_name": "건강기능식품 오인·혼동 처분",
+        "legal_provision": "식품 등의 표시·광고에 관한 법률 제8조제1항제3호",
+        "document_title": "식품관련법 위반사례(식품안전나라) 행정처분 사례",
+        "citation": "식품등을 판매하면서 건강기능식품이 아닌 것을 건강기능식품으로 인식할 수 있는 표시 또는 광고를 하였다는 처분 사유",
+        "hold_review": False, "relevant_chunk_ids": ["e25157ee2a78cbf1:R005006"],
+        "supporting_chunk_ids": ["7d237411cc7cb62e:A008:P001:I003"],
+        "evidence": "처분 데이터 원문에 제8조제1항제3호 위반 사유와 광고 제품·처분 정보가 함께 기록되어 있다.",
+        "expected": "처분 레코드와 제8조제1항제3호 근거를 상위 5개에 반환",
+    },
+]
+
+# PDF 지침의 표본 형식에 맞춘 10개 표현 표본이다. 한 광고 문구에 표현이
+# 여러 개면 표현마다 한 행으로 분리하고, Q04처럼 OCR·문맥 불충분 사례는
+# 유형 코드를 비워 두고 판단 보류 사유를 명시한다.
+LABEL_SAMPLES: list[dict[str, str]] = [
+    {"id":"L01","source":"Q01 법률 본문 / 7d237411cc7cb62e:A008:P001:I003","ad":"이 일반식품은 건강기능식품처럼 기능성이 있습니다.","expression":"건강기능식품처럼","code":"3","name":"건강기능식품 오인","quote":"건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고","hold":"아니오","reason":"—"},
+    {"id":"L02","source":"Q02 법률 본문 / 7d237411cc7cb62e:A008:P001:I005","ad":"객관적 근거 없이 소비자가 오인할 수 있는 표현을 사용했습니다.","expression":"소비자를 기만하는 표현","code":"5","name":"소비자 기만","quote":"소비자를 기만하는 표시 또는 광고","hold":"아니오","reason":"—"},
+    {"id":"L03","source":"Q03 시행령 별표 1 / 4b2f1b9f022f5d8d:B001","ad":"건강기능식품 인증 제품처럼 보이는 도안과 문구입니다.","expression":"건강기능식품","code":"3","name":"건강기능식품 오인","quote":"별표 1 제3호 건강기능식품 오인 유형","hold":"아니오","reason":"—"},
+    {"id":"L04","source":"Q04 사례집 / fc1959b68d6d1e90:PG012:S0039","ad":"건망증, 치매예방 등으로 건강기능식품을 광고","expression":"치매예방","code":"","name":"사례 표현 확인","quote":"건망증 치매예방 등으로 건강기능식품을 광고","hold":"예","reason":"OCR 후보이며 유형 코드는 원문·법적 문맥 확인 전 확정하지 않음"},
+    {"id":"L05","source":"Q04 사례집 / fc1959b68d6d1e90:PG012:S0039","ad":"건망증, 치매예방 등으로 건강기능식품을 광고","expression":"건망증","code":"","name":"사례 표현 확인","quote":"건망증 치매예방 등으로 건강기능식품을 광고","hold":"예","reason":"OCR 후보이며 유형 코드는 원문·법적 문맥 확인 전 확정하지 않음"},
+    {"id":"L06","source":"Q05 처분 사례 / e25157ee2a78cbf1:R005006","ad":"AMAN아르기닌 제품을 건강기능식품으로 인식할 수 있게 광고","expression":"건강기능식품으로 인식할 수 있게","code":"3","name":"건강기능식품 오인 처분","quote":"건강기능식품이 아닌 것을 건강기능식품으로 인식할 수 있는 표시 또는 광고","hold":"아니오","reason":"—"},
+    {"id":"L07","source":"Q05 처분 사례 / e25157ee2a78cbf1:R005006","ad":"AMAN아르기닌 제품을 건강기능식품으로 인식할 수 있게 광고","expression":"AMAN아르기닌","code":"3","name":"건강기능식품 오인 처분","quote":"건강기능식품이 아닌 것을 건강기능식품으로 인식할 수 있는 표시 또는 광고","hold":"아니오","reason":"—"},
+    {"id":"L08","source":"data/data_chunking_v3 / bb51bc2a5017baec:PG001:S0006","ad":"면류에 보존료 무첨가라고 표시","expression":"보존료 무첨가","code":"5","name":"소비자 기만","quote":"면류, 김치, 만두피, 양념육류 및 포장육에 ‘보존료 무첨가’, ‘무보존료’ 등의 표시","hold":"아니오","reason":"—"},
+    {"id":"L09","source":"data/data_chunking_v3 / bb51bc2a5017baec:PG002:S0007","ad":"설탕을 넣었지만 무설탕이라고 표시","expression":"무설탕","code":"5","name":"소비자 기만","quote":"당류를 사용하거나 무당류 기준에 적절하지 않은 식품등에 ‘무설탕’ 표시","hold":"아니오","reason":"—"},
+    {"id":"L10","source":"data/data_chunking_v3 / bb51bc2a5017baec:PG003:S0014","ad":"국내 최초 개발, 고객만족도 1위 제품","expression":"국내 최초; 고객만족도 1위","code":"7","name":"객관적 근거 없는 우월성 광고","quote":"‘최초’를 입증할 수 없음에도 ‘국내 최초’ 또는 조사 조건 없이 ‘고객만족도 1위’ 표시","hold":"아니오","reason":"—"},
+]
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    default_root = Path(__file__).resolve().parents[1]
+    parser.add_argument("--root", type=Path, default=default_root, help="저장소 루트 경로")
+    parser.add_argument("--output", type=Path, default=None, help="생성할 Markdown 경로")
+    parser.add_argument("--results", type=Path, default=None,
+                        help="검색 결과 JSON 경로. {case_id: [chunk_id, ...]} 형식이면 Hit@k를 계산")
+    return parser.parse_args()
+
+
+def load_chunks(root: Path) -> dict[str, dict[str, Any]]:
+    """v3 JSONL을 읽어 chunk_id 기준으로 인덱싱하고 중복 ID를 방지한다."""
+    path = root / "data" / "data_chunking_v3" / "text_chunks.jsonl"
+    index: dict[str, dict[str, Any]] = {}
+    with path.open(encoding="utf-8") as stream:
+        for line_number, line in enumerate(stream, 1):
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            chunk_id = record["chunk_id"]
+            if chunk_id in index:
+                raise ValueError(f"중복 chunk_id: {chunk_id} (line {line_number})")
+            index[chunk_id] = record
+    return index
+
+
+def md_escape(value: Any) -> str:
+    """Markdown 표에서 깨지는 세로 막대와 줄바꿈을 안전하게 치환한다."""
+    return str(value).replace("|", "\\|").replace("\n", " ")
+
+
+def evaluate_search_results(case: dict[str, Any], ranked_chunk_ids: list[str], ks: tuple[int, ...] = (1, 3, 5, 10)) -> dict[str, float]:
+    """한 질의의 순위 결과로 Hit@k와 Recall@k를 실제 계산한다.
+
+    ranked_chunk_ids는 검색 시스템이 반환한 순서 그대로의 chunk_id 목록이다.
+    정답 청크가 여러 개이면 Hit@k는 하나라도 맞으면 1, Recall@k는 맞힌 정답 수
+    / 전체 정답 수로 계산한다. 중복 결과는 한 번만 센다.
+    """
+    relevant = set(case["relevant_chunk_ids"])
+    results: dict[str, float] = {}
+    for k in ks:
+        top_k = set(ranked_chunk_ids[:k])
+        results[f"Hit@{k}"] = float(bool(relevant & top_k))
+        results[f"Recall@{k}"] = len(relevant & top_k) / len(relevant) if relevant else 0.0
+    return results
+
+
+def render(cases: list[dict[str, Any]], chunks: dict[str, dict[str, Any]], source_path: Path) -> str:
+    """평가셋, 라벨 정의, 표본, Hit@k 계산 규칙을 한 문서로 렌더링한다."""
+    for case in cases:
+        for chunk_id in case["relevant_chunk_ids"] + case["supporting_chunk_ids"]:
+            if chunk_id not in chunks:
+                raise KeyError(f"평가셋이 참조한 청크가 v3에 없음: {chunk_id}")
+    # 라벨 표본의 출처도 현재 v3 릴리스에 존재하는지 확인한다.
+    for sample in LABEL_SAMPLES:
+        sample_chunk_id = sample["source"].rsplit("/", 1)[-1].strip()
+        if sample_chunk_id not in chunks:
+            raise KeyError(f"라벨 표본이 참조한 청크가 v3에 없음: {sample_chunk_id}")
+
+    lines = [
+        "# 검색 평가셋 5건 및 위반 라벨 기준",
+        "",
+        f"- 생성 스크립트: `{Path(__file__).as_posix()}`",
+        f"- 근거 데이터: `{source_path.as_posix()}`",
+        f"- 생성 시점에 읽은 v3 청크 수: {len(chunks):,}건 (파일 수정 시각: {source_path.stat().st_mtime_ns})",
+        "- 범위: 검색 평가셋 5건과 위반 표현 라벨 표본 10건",
+        "- 구분: 이 문서는 골든셋이 아니다. 개체·관계 골든 라벨은 원문만 보고 별도로 확정한 뒤 평가한다.",
+        "",
+        "## 1. 검색 평가 방법",
+        "",
+        "각 질의의 정답은 청크 ID만으로 확정하지 않고 문서명·조항·원문 인용문으로 기록한다. 청크 ID는 현재 검색 인덱스에서의 참고 위치다.",
+        "검색 시스템 결과의 chunk_id 목록을 순위순으로 넣어 다음을 계산한다.",
+        "",
+        "- Hit@k: 상위 k개 결과와 정답 근거 청크의 교집합이 하나 이상이면 1, 아니면 0",
+        "- Recall@k: 정답 근거 청크 중 상위 k개에 포함된 비율",
+        "- 실제 계산: `--results results.json`을 주면 케이스별 Hit@1/3/5/10 및 Recall@1/3/5/10을 출력",
+        "- 적중 판정: 정답 조항 청크 또는 청크 본문에 정답 인용문이 있으면 적중. 인용문 비교 시 띄어쓰기는 무시한다.",
+        "- 판 기준: 모든 법령·고시는 현행판을 우선하며, 별표 정답은 별표 분할 후 재평가 대상으로 표시한다.",
+        "- SE-04는 실제 광고 OCR 표현이 포함되어 있으므로 원문 매칭은 확인하되 법적 판단은 `판단 보류`로 평가한다.",
+        "",
+        "## 2. 검색 평가셋",
+        "",
+        "| ID | 질의 유형 | 질의 | 정답 문서 | 정답 조항 | 원문 인용 | 광고 문구 | 위반 표현 | 유형 코드 | 판단 보류 | 정답 위치 | 허용 정답 | 기대 검색 결과 |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for case in cases:
+        lines.append("| " + " | ".join([
+            case["case_id"], case["query_type"], md_escape(case["query"]), md_escape(case["document_title"]),
+            case["legal_provision"], md_escape(case["citation"]), md_escape(case["ad_copy"]),
+            case["violation_expression"], case["violation_type_code"] or "보류", "예" if case["hold_review"] else "아니오",
+            "<br>".join(case["relevant_chunk_ids"]), "<br>".join(case["supporting_chunk_ids"]) or "없음",
+            md_escape(case["expected"]),
+        ]) + " |")
+
+    lines += ["", "### 2.1 근거 위치 및 조항 연결", "", "| ID | 문서/청크 | 원문 위치 | 세부 조항 | 조항·근거 요약 |", "|---|---|---|---|---|"]
+    for case in cases:
+        for chunk_id in case["relevant_chunk_ids"]:
+            chunk = chunks[chunk_id]
+            lines.append("| " + " | ".join([
+                case["case_id"], chunk_id, f"p.{chunk.get('source_page')} / {chunk.get('source_span')}", case["legal_provision"],
+                md_escape(case["evidence"]),
+            ]) + " |")
+
+    lines += ["", "## 3. 위반 표현·유형 라벨 정의", "", "유형 코드는 식품 등의 표시·광고에 관한 법률 시행령 별표 1의 제8조제1항 호 번호를 사용한다. 조항만 보고 코드를 정하지 않고, 별표의 문구 내용에 따라 세부 코드를 선택한다.", "", "| 코드 | 유형 이름 | 정의·선택 기준 | 대표 예시 | 보류 기준 |", "|---|---|---|---|---|"]
+    definitions = [
+        ("3", "건강기능식품 오인", "건강기능식품이 아닌 것을 건강기능식품으로 인식하게 하는 표현·도안", "건강기능식품, 건강기능식품처럼", "원문 또는 제품 지위가 불충분하면 보류"),
+        ("5", "소비자 기만", "소비자를 기만하는 표현. 무보존료·무설탕 등은 해당 세부 문구와 사실관계를 함께 확인", "보존료 무첨가, 무설탕", "광고 사실·제품 유형이 확인되지 않으면 보류"),
+        ("7", "객관적 근거 없는 우월성", "자기 제품이 다른 제품보다 우수·유리하다고 객관적 근거 없이 주장", "국내 최초, 고객만족도 1위", "조사 대상·기관·기간·근거가 있으면 재검토"),
+        ("보류", "유형 미확정", "표현은 원문에서 확인되지만 OCR·문맥·제품 지위가 부족해 코드 미부여", "치매예방, 건망증(OCR 사례)", "원문 확인과 법적 근거 대조 전에는 코드 공란"),
+    ]
+    for row in definitions:
+        lines.append("| " + " | ".join(row) + " |")
+
+    lines += ["", "## 4. 소규모 라벨 표본(10건)", "", "표현 단위는 한 문구에 표현이 여러 개면 표현마다 한 행으로 분리한다. 원문 표기는 따옴표·해시태그를 포함해 보존하고, 위반 표현 필드는 따옴표·해시태그를 제거한 표현 하나를 적는다.", "", "| 표본 ID | 출처 문서·위치 | 광고 문구 | 위반 표현 | 유형 코드 | 유형 이름 | 근거 인용문 | 판단 보류 | 보류 사유 |", "|---|---|---|---|---|---|---|---|---|"]
+    for sample in LABEL_SAMPLES:
+        lines.append("| " + " | ".join([
+            sample["id"], md_escape(sample["source"]), md_escape(sample["ad"]), md_escape(sample["expression"]),
+            sample["code"] or "보류", md_escape(sample["name"]), md_escape(sample["quote"]), sample["hold"], md_escape(sample["reason"]),
+        ]) + " |")
+
+    lines += ["", "## 5. 골든셋 운영 원칙", "", "1. 위 검색 평가셋의 기대 검색 결과를 보고 개체·관계를 정답으로 확정하지 않는다.", "2. 골든셋 대상 표본과 라벨 기준을 먼저 고정하고, 원문에서 개체·관계를 독립적으로 라벨링한다.", "3. 추출 결과를 본 뒤 정답을 맞춰 적지 않고, 라벨 확정 후 오류 분석에만 사용한다.", "4. 골든셋 확정 전에는 정밀도·재현율·다건 관계 평가를 산출하지 않는다.", ""]
+    return "\n".join(lines)
+
+
+def main() -> None:
+    args = parse_args()
+    root = args.root.resolve()
+    output = (args.output or root / "docs" / "검색_평가셋_5건.md").resolve()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    source = root / "data" / "data_chunking_v3" / "text_chunks.jsonl"
+    chunks = load_chunks(root)
+    output.write_text(render(CASES, chunks, source), encoding="utf-8")
+    print(f"생성 완료: {output}")
+    print(f"평가 케이스: {len(CASES)}건 / 인덱싱 청크: {len(chunks)}건")
+    if args.results:
+        result_path = args.results.resolve()
+        payload = json.loads(result_path.read_text(encoding="utf-8"))
+        print("--- 검색 결과 평가 ---")
+        for case in CASES:
+            metrics = evaluate_search_results(case, payload.get(case["case_id"], []))
+            formatted = ", ".join(f"{name}={value:.3f}" for name, value in metrics.items())
+            print(f"{case['case_id']}: {formatted}")
+
+
+if __name__ == "__main__":
+    main()
