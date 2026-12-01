@@ -84,14 +84,14 @@ Supervisor 실행 코드는 `src/supervisor/`에 둔다. 평가 산출물은 생
 프로젝트 루트에서 아래 명령을 실행한다. 백엔드와 Agent는 같은 `AGENT_TOKEN`을 쓴다. `AGENT_TOKEN_EXTRA`가 있으면 토큰 교체 중 두 값을 모두 받는다.
 
 ```bash
-uv run --no-project --with fastapi --with uvicorn --with python-dotenv --with psycopg2-binary uvicorn src.supervisor.main:create_app_from_env --factory --host 127.0.0.1 --port 9000 --env-file src/backend/.env
+uv run --no-project --with fastapi --with uvicorn --with python-dotenv --with psycopg2-binary uvicorn src.supervisor.main:create_app_from_env --factory --host 127.0.0.1 --port 9000 --env-file .env
 ```
 
 접수 서비스는 `runId`를 키로 PostgreSQL에 처음 받은 요청을 저장한다. 주소는 `AGENT_DATABASE_URL`이고, 접수 서버와 실행 워커는 같은 주소를 쓴다. 다른 검토 건이나 단계에서 이미 접수한 `runId`를 재사용하면 409로 응답한다.
 
 - 백엔드 DB와 나눈다. 같은 PostgreSQL 서버를 쓰더라도 Agent 전용 DB(예: `adguard_agent`)와 계정을 따로 만들고, 그 계정에는 백엔드 DB 권한을 주지 않는다. Agent와 백엔드는 HTTP(작업 요청·완료 통지)로만 주고받는다.
 - 테이블 `review_jobs`는 Agent가 처음 실행할 때 직접 만든다. 백엔드 Alembic 마이그레이션에는 넣지 않는다.
-- 테스트는 `adguard_agent_test` DB를 쓴다 (없으면 만든다). 루트 `tests/test_agent_review_jobs.py`는 `AGENT_TEST_DATABASE_URL`, 없으면 `src/backend/.env`의 `DATABASE_URL` 서버를 쓴다.
+- 테스트는 `adguard_agent_test` DB를 쓴다 (없으면 만든다). 루트 `tests/test_agent_review_jobs.py`는 `AGENT_TEST_DATABASE_URL`, 없으면 최상위 `.env`의 `DATABASE_URL` 서버를 쓴다.
 
 실행 워커가 작업을 가져올 때 `QUEUED`를 `RUNNING`으로 바꾸고 다른 워커가 잡은 행은 건너뛰므로(`FOR UPDATE SKIP LOCKED`), 워커를 여러 대 띄워도 한 워커만 같은 작업을 받는다. 판정 결과가 나온 뒤에는 최종 상태와 완료 통지 본문을 같은 트랜잭션에 저장하고, 백엔드가 HTTP 200을 반환하면 저장한 통지 본문을 비운다. 판정 도중 실행이 끊기면 백엔드 타임아웃 후 새 `runId`로 다시 검토한다.
 

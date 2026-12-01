@@ -1,6 +1,6 @@
 """검토 흐름 테스트 공통 준비.
 
-- DB: 개발 DB와 섞이지 않게 테스트 전용 DB(기본: .env의 DATABASE_URL에서 DB 이름만 adguard_test)를 쓴다.
+- DB: 개발 DB와 섞이지 않게 테스트 전용 DB(기본: 최상위 .env의 DATABASE_URL에서 DB 이름만 adguard_test)를 쓴다.
   없으면 만들고, 테스트 시작 때 테이블을 새로 만든다. TEST_DATABASE_URL로 바꿀 수 있다.
   테스트 DB의 시간대는 배포 DB처럼 UTC로 둔다. 응답 시각이 DB 시간대 설정에 기대지 않는지 확인하려는 것이다.
 - Agent: 진짜 Agent 대신 가짜 Agent(FakeAgent)를 끼운다. 작업 요청을 기록하고, down=True면 연결 실패를 흉내 낸다.
@@ -21,14 +21,14 @@ import pytest
 from dotenv import dotenv_values
 from sqlalchemy.engine import make_url
 
-BACKEND_DIR = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 AGENT_TOKEN = "test-agent-token"
 
 
 def _test_database_url() -> str:
     if url := os.environ.get("TEST_DATABASE_URL"):
         return url
-    base = os.environ.get("DATABASE_URL") or dotenv_values(BACKEND_DIR / ".env").get("DATABASE_URL")
+    base = os.environ.get("DATABASE_URL") or dotenv_values(PROJECT_ROOT / ".env").get("DATABASE_URL")
     if not base:
         pytest.exit("DATABASE_URL(.env) 또는 TEST_DATABASE_URL이 필요합니다.", returncode=2)
     return make_url(base).set(database="adguard_test").render_as_string(hide_password=False)

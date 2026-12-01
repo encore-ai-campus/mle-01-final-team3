@@ -14,7 +14,7 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# DB 주소는 .env 의 DATABASE_URL 에서 읽는다.
+# DB 주소는 최상위 .env 의 DATABASE_URL 에서 읽는다.
 from app.core.config import settings  # noqa: E402
 from app.core.db import Base  # noqa: E402
 import app.models  # noqa: E402,F401  모델을 불러와야 autogenerate가 테이블을 인식한다
