@@ -124,6 +124,7 @@ class SearchHit:
     source_page: int | None
     text: str
     snippet: str = field(default="")
+    doc_status: str | None = None
 
     def to_dict(self, *, with_text: bool = False) -> dict:
         d = {
@@ -135,6 +136,7 @@ class SearchHit:
             "source_span": self.source_span,
             "source_page": self.source_page,
             "source_path": self.source_path,
+            "doc_status": self.doc_status,
             "snippet": self.snippet,
         }
         if with_text:
@@ -145,7 +147,8 @@ class SearchHit:
 # ---------------------------------------------------------------- 검색기
 class BM25Retriever:
     def __init__(self, chunks: list[dict], tokens: list[list[str]], titles: dict[str, str],
-                 tokenizer: KiwiTokenizer, meta: dict | None = None) -> None:
+                 tokenizer: KiwiTokenizer, meta: dict | None = None,
+                 statuses: dict[str, str] | None = None) -> None:
         if len(chunks) != len(tokens):
             raise ValueError("chunks 와 tokens 길이가 다르다")
         self.chunks = chunks
@@ -155,17 +158,21 @@ class BM25Retriever:
         self._tokens = tokens
         # 범위별 청크 인덱스(점수는 전체 코퍼스 IDF 로 계산하고, 결과만 범위로 거른다)
         self._scope_idx = {s: [i for i, c in enumerate(chunks) if in_scope(c, s)] for s in SCOPES}
+        # document_id → 효력 상태(document_status.csv). current_only 필터에 쓴다
+        self.statuses = statuses or {}
+        self._current_idx: dict[str, list[int]] = {}
         self.bm25 = BM25Okapi(tokens)
 
     # ---- 생성
     @classmethod
     def from_chunks(cls, chunks: list[dict], *, titles: dict[str, str] | None = None,
-                    tokenizer: KiwiTokenizer | None = None, meta: dict | None = None) -> "BM25Retriever":
+                    tokenizer: KiwiTokenizer | None = None, meta: dict | None = None,
+                    statuses: dict[str, str] | None = None) -> "BM25Retriever":
         titles = titles if titles is not None else {}
         tokenizer = tokenizer or KiwiTokenizer()
         headings = {c["chunk_id"]: c.get("text") or "" for c in chunks if c.get("chunk_type") == "article"}
         texts = [index_text(c, titles, headings) for c in chunks]
-        return cls(chunks, tokenizer.batch(texts), titles, tokenizer, meta)
+        return cls(chunks, tokenizer.batch(texts), titles, tokenizer, meta, statuses)
 
     @classmethod
     def from_store(cls, *, chunk_path: Path = CS.TEXT_PATH, use_cache: bool = True,
@@ -173,10 +180,15 @@ class BM25Retriever:
         """text_chunks.jsonl 전체로 색인. 토큰은 (파일 sha256, 토크나이저 설정) 기준으로 캐시."""
         sha = file_sha256(chunk_path)
         chunks = list(CS.iter_chunks(chunk_types=CS.RETRIEVAL_CHUNK_TYPES, source=chunk_path))
+        from src.retrieval.document_status import STATUS_PATH, load_status  # 순환 import 회피
+
         titles = load_titles()
+        statuses = load_status()
         tokenizer = KiwiTokenizer()
         meta = {"chunk_path": _rel(chunk_path), "chunk_sha256": sha, "chunk_count": len(chunks),
-                "tokenizer": TOKENIZER_VERSION, "cache_hit": False}
+                "tokenizer": TOKENIZER_VERSION, "cache_hit": False,
+                "document_status": {"path": _rel(STATUS_PATH), "sha256": file_sha256(STATUS_PATH)}
+                if STATUS_PATH.exists() else None}
 
         cache = cache_dir / f"bm25_tokens_{sha[:16]}_{hashlib.sha1(TOKENIZER_VERSION.encode()).hexdigest()[:8]}.pkl"
         if use_cache and cache.exists():
@@ -184,9 +196,9 @@ class BM25Retriever:
                 saved = pickle.load(fh)
             if saved.get("chunk_ids") == [c["chunk_id"] for c in chunks]:
                 meta["cache_hit"] = True
-                return cls(chunks, saved["tokens"], titles, tokenizer, meta)
+                return cls(chunks, saved["tokens"], titles, tokenizer, meta, statuses)
 
-        retriever = cls.from_chunks(chunks, titles=titles, tokenizer=tokenizer, meta=meta)
+        retriever = cls.from_chunks(chunks, titles=titles, tokenizer=tokenizer, meta=meta, statuses=statuses)
         if use_cache:
             cache.parent.mkdir(parents=True, exist_ok=True)
             with cache.open("wb") as fh:
@@ -200,18 +212,33 @@ class BM25Retriever:
         return self._tokens
 
     # ---- 검색
-    def _ranked(self, scores, scope: str) -> list[int]:
+    def _candidates(self, scope: str, current_only: bool) -> list[int]:
         if scope not in self._scope_idx:
             raise ValueError(f"알 수 없는 scope: {scope} (가능: {SCOPES})")
-        return sorted(self._scope_idx[scope], key=lambda i: (-scores[i], i))
+        if not current_only:
+            return self._scope_idx[scope]
+        if not self.statuses:
+            raise ValueError("current_only 를 쓰려면 문서 상태표가 필요하다: "
+                             "python -m src.retrieval.document_status build")
+        if scope not in self._current_idx:
+            from src.retrieval.document_status import FILTERED_OUT_BY_CURRENT
 
-    def scope_size(self, scope: str) -> int:
-        return len(self._scope_idx[scope])
+            self._current_idx[scope] = [
+                i for i in self._scope_idx[scope]
+                if self.statuses.get(self.chunks[i].get("document_id", "")) not in FILTERED_OUT_BY_CURRENT]
+        return self._current_idx[scope]
 
-    def rank_of(self, query: str, chunk_ids: Iterable[str], scope: str = "all") -> dict[str, dict | None]:
+    def _ranked(self, scores, scope: str, current_only: bool = False) -> list[int]:
+        return sorted(self._candidates(scope, current_only), key=lambda i: (-scores[i], i))
+
+    def scope_size(self, scope: str, current_only: bool = False) -> int:
+        return len(self._candidates(scope, current_only))
+
+    def rank_of(self, query: str, chunk_ids: Iterable[str], scope: str = "all",
+                current_only: bool = False) -> dict[str, dict | None]:
         """범위 내 전체 순위에서 지정 청크의 순위·점수(top-k 밖 진단용). 범위 밖·없는 chunk_id 는 None."""
         scores = self.bm25.get_scores(self.tokenizer(query))
-        order = self._ranked(scores, scope)
+        order = self._ranked(scores, scope, current_only)
         pos = {self.chunks[i]["chunk_id"]: (n, i) for n, i in enumerate(order, start=1)}
         out: dict[str, dict | None] = {}
         for cid in chunk_ids:
@@ -222,14 +249,17 @@ class BM25Retriever:
                 out[cid] = None
         return out
 
-    def search(self, query: str, k: int = 10, scope: str = "all") -> list[SearchHit]:
-        """scope: all(전체) | law(법률·시행령·시행규칙·고시 원문) | reference(해설서·사례 등)."""
+    def search(self, query: str, k: int = 10, scope: str = "all", current_only: bool = False) -> list[SearchHit]:
+        """scope: all(전체) | law(법률·시행령·시행규칙·고시 원문) | reference(해설서·사례 등).
+
+        current_only: 문서 상태가 past(과거)·scheduled(시행예정)인 청크를 뺀다. 참고자료·unknown 은 남긴다.
+        """
         q_tokens = self.tokenizer(query)
         if not q_tokens:
             return []
         scores = self.bm25.get_scores(q_tokens)
         # 점수 0(질의 토큰이 하나도 안 겹침)은 근거가 아니므로 돌려주지 않는다
-        order = [i for i in self._ranked(scores, scope)[:k] if scores[i] > 0]
+        order = [i for i in self._ranked(scores, scope, current_only)[:k] if scores[i] > 0]
         hits = []
         for rank, i in enumerate(order, start=1):
             c = self.chunks[i]
@@ -238,7 +268,8 @@ class BM25Retriever:
                 rank=rank, score=float(scores[i]), chunk_id=c["chunk_id"], chunk_type=c.get("chunk_type", ""),
                 document_title=document_title(c, self.titles), source_span=c.get("source_span"),
                 source_path=c.get("source_path"), source_page=c.get("source_page"), text=text,
-                snippet=re.sub(r"\s+", " ", text)[:SNIPPET_CHARS]))
+                snippet=re.sub(r"\s+", " ", text)[:SNIPPET_CHARS],
+                doc_status=self.statuses.get(c.get("document_id", ""))))
         return hits
 
 
