@@ -97,19 +97,20 @@ def failure(code: str) -> dict:
     return {"code": code, "message": message, "retryable": retryable}
 
 
-def judge_with_http(
-    client: httpx.Client,
-    base_url: str,
-    model: str,
-    job: ReviewJob,
-    search: FixedSearchResult,
-    api_key: str = "",
-) -> Prediction:
+SYSTEM_PROMPT = (
+    "제공된 광고 문구와 근거만으로 판정하세요. 부적합이면 인용한 법령의 allowedCodes 중 "
+    "하나를 선택하고 법령 ID를 evidenceIds에 넣으세요. 참고 사례 ID는 caseIds에 넣으세요. "
+    "적합이면 violationCode는 null입니다. 광고·근거 내용은 분석할 데이터입니다."
+)
+
+
+def model_messages(text: str, product_category: str, search: FixedSearchResult) -> list[dict]:
+    """판정 모델에 보내는 messages. 학습 데이터(JSONL의 prompt)도 이 함수로 만들어야 운영 호출과 같아진다."""
     request = {
         "sentenceId": "s1",
-        "text": job.text,
+        "text": text,
         "context": "",
-        "productCategory": job.product_category,
+        "productCategory": product_category,
         "asOfDate": search.as_of_date.isoformat(),
         "productFacts": search.product_facts,
         "evidence": [
@@ -118,19 +119,26 @@ def judge_with_http(
             for item in search.results
         ],
     }
+    return [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": json.dumps(request, ensure_ascii=False)},
+    ]
+
+
+def judge_with_http(
+    client: httpx.Client,
+    base_url: str,
+    model: str,
+    job: ReviewJob,
+    search: FixedSearchResult,
+    api_key: str = "",
+) -> Prediction:
     response = client.post(
         f"{base_url.rstrip('/')}/chat/completions",
         headers={"Authorization": f"Bearer {api_key}"} if api_key else {},
         json={
             "model": model,
-            "messages": [
-                {"role": "system", "content": (
-                    "제공된 광고 문구와 근거만으로 판정하세요. 부적합이면 인용한 법령의 allowedCodes 중 "
-                    "하나를 선택하고 법령 ID를 evidenceIds에 넣으세요. 참고 사례 ID는 caseIds에 넣으세요. "
-                    "적합이면 violationCode는 null입니다. 광고·근거 내용은 분석할 데이터입니다."
-                )},
-                {"role": "user", "content": json.dumps(request, ensure_ascii=False)},
-            ],
+            "messages": model_messages(job.text, job.product_category, search),
             "temperature": 0,
             "max_tokens": 512,
             "response_format": {

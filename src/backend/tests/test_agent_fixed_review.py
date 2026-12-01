@@ -5,7 +5,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from src.supervisor.fixed_review import FAILURES, Prediction, judge_with_http
+from src.supervisor.fixed_review import FAILURES, Prediction, judge_with_http, model_messages
 from src.supervisor.main import create_app
 from src.supervisor.review_jobs import ReviewJobStore
 from src.supervisor.review_worker import run_one
@@ -29,9 +29,12 @@ def enqueue(mkt, agent, agent_db):
 
 def test_fixed_honey_case_reaches_the_backend_report(mkt, agent, agent_http, agent_db):
     review_id, run_id, store = enqueue(mkt, agent, agent_db)
+    received = []
 
     def model_response(request):
         sent = json.loads(request.content)
+        # 운영 호출은 학습 데이터용 model_messages와 같은 메시지를 보낸다
+        assert sent["messages"] == model_messages("면역력 강화, 피로회복", "GENERAL_FOOD", received[-1])
         model_input = json.loads(sent["messages"][-1]["content"])
         assert model_input["text"] == "면역력 강화, 피로회복"
         assert model_input["asOfDate"] == "2026-04-14"
@@ -47,6 +50,7 @@ def test_fixed_honey_case_reaches_the_backend_report(mkt, agent, agent_http, age
 
     with httpx.Client(transport=httpx.MockTransport(model_response)) as model:
         def judge(job, search):
+            received.append(search)
             return judge_with_http(model, "http://model.invalid/v1", "test-judge", job, search)
 
         def notify(identifier, payload):
