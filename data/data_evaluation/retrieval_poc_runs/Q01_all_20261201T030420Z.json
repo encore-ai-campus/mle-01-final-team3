@@ -1,0 +1,194 @@
+{
+  "run_type": "retrieval_poc",
+  "run_at": "2026-12-01T03:04:20+00:00",
+  "retriever": "BM25Okapi(rank_bm25) + Kiwi",
+  "index": {
+    "chunk_path": "data/data_chunking/text_chunks.jsonl",
+    "chunk_sha256": "5d3b0860d91a4965bb220b984e4602ab16f8f312a6ad4f294026b0b9d49671fe",
+    "chunk_count": 24160,
+    "tokenizer": "kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v1",
+    "cache_hit": true
+  },
+  "scope": "all",
+  "scope_chunk_count": 24160,
+  "eval_set": "data/data_evaluation/검색_평가셋_5건.jsonl",
+  "case_id": "Q01",
+  "query": "일반식품을 건강기능식품으로 인식하게 하는 광고는 어떤 조항 위반인가요?",
+  "query_tokens": [
+    "일반",
+    "식품",
+    "건강",
+    "기능",
+    "식품",
+    "인식",
+    "광고",
+    "조항",
+    "위반"
+  ],
+  "expected": {
+    "legal_provision": "「식품 등의 표시·광고에 관한 법률」 제8조제1항제3호",
+    "relevant_chunk_ids": [
+      "7d237411cc7cb62e:A008:P001:I003"
+    ],
+    "allowed_answer_chunk_ids": [
+      "7d237411cc7cb62e:A008:P001"
+    ],
+    "citation": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고"
+  },
+  "verdict": {
+    "strict_first_rank": null,
+    "lenient_first_rank": 1,
+    "strict": {
+      "Hit@1": 0,
+      "Hit@3": 0,
+      "Hit@5": 0,
+      "Hit@10": 0
+    },
+    "lenient": {
+      "Hit@1": 1,
+      "Hit@3": 1,
+      "Hit@5": 1,
+      "Hit@10": 1
+    },
+    "match_reasons": {
+      "fdb75433e5ba9e14:PG034:S0099": [
+        "citation_in_text"
+      ],
+      "fdb75433e5ba9e14:PG007:S0023": [
+        "citation_in_text"
+      ],
+      "fdb75433e5ba9e14:PG005:S0014": [
+        "citation_in_text"
+      ],
+      "f32c7bd98edadb61:PG075:S0197": [
+        "citation_in_text"
+      ]
+    },
+    "expected_chunk_ranks": {
+      "7d237411cc7cb62e:A008:P001:I003": {
+        "rank": 16,
+        "score": 21.2778
+      },
+      "7d237411cc7cb62e:A008:P001": {
+        "rank": 1502,
+        "score": 11.3185
+      }
+    }
+  },
+  "timing_sec": {
+    "index": 2.7,
+    "search": 0.066
+  },
+  "results": [
+    {
+      "rank": 1,
+      "score": 28.0022,
+      "chunk_id": "fdb75433e5ba9e14:PG034:S0099",
+      "chunk_type": "case",
+      "document_title": "식품 등 온라인 부당광고 사례집",
+      "source_span": "page 34, lines 1-21",
+      "source_page": 34,
+      "source_path": "data/data_parsing/해설서, 사례/합본_식품_등_온라인_부당광고_사례집.json",
+      "snippet": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고 [점검 현황] ○ 일반식품(액상 차)에 대해 ‘장 건강’, ‘면역력 강화’, ‘피로 해소’ 등 건강기능식품 으로 오인·혼동하게 만드는 광고 (2024.01.31. 보도) ○ ‘피로회복’, ‘항산화’, ‘혈당조절’ 등 기능성이 있다고 광고하여 건강기능식품으로 인식하게 만드는 광"
+    },
+    {
+      "rank": 2,
+      "score": 25.136,
+      "chunk_id": "fc1959b68d6d1e90:PG026:S0063",
+      "chunk_type": "case",
+      "document_title": "온라인 식품·건강기능식품·의약외품·화장품 분야 부당광고 사례집 (20220406)",
+      "source_span": "page 26, lines 5-19",
+      "source_page": 26,
+      "source_path": "data/data_parsing/해설서, 사례/20220406_온라인_식품·건강기능식품·의약외품·화장품_분야_부당광고_사례집-웹게시용(표지수정).json",
+      "snippet": "사례집 식품 건강기능식품 일반식품을 '체중감소' 등으로 광고해 다이어트' 건강기능식품으로 인식하게 만드는 부당한 광고 202192 \"저탄수"
+    },
+    {
+      "rank": 3,
+      "score": 24.9904,
+      "chunk_id": "fdb75433e5ba9e14:PG035:S0100",
+      "chunk_type": "case",
+      "document_title": "식품 등 온라인 부당광고 사례집",
+      "source_span": "page 35, lines 1-18",
+      "source_page": 35,
+      "source_path": "data/data_parsing/해설서, 사례/합본_식품_등_온라인_부당광고_사례집.json",
+      "snippet": "○ 일반식품을 ‘수험생 영양제’, ‘수험생 피로회복’, ‘기억력 개선’ 등 건강기능식 품으로 오인·혼동하게 하는 광고 (2024.11.04. 보도) ○ ‘키성장’, ‘영양제’, ‘키성장에 도움’, ‘키크는 법’ 등 일반식품을 건강기능식품으로 오인·혼동시키는 광고 (2025.03.05. 보도) ○ 일반식품(효소식품, 액상차 등)에 대해 ‘면역력 증진’, ‘항"
+    },
+    {
+      "rank": 4,
+      "score": 22.8599,
+      "chunk_id": "fdb75433e5ba9e14:PG007:S0023",
+      "chunk_type": "case",
+      "document_title": "식품 등 온라인 부당광고 사례집",
+      "source_span": "page 7, lines 11-11",
+      "source_page": 7,
+      "source_path": "data/data_parsing/해설서, 사례/합본_식품_등_온라인_부당광고_사례집.json",
+      "snippet": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고"
+    },
+    {
+      "rank": 5,
+      "score": 22.689,
+      "chunk_id": "fdb75433e5ba9e14:PG005:S0014",
+      "chunk_type": "case",
+      "document_title": "식품 등 온라인 부당광고 사례집",
+      "source_span": "page 5, lines 6-6",
+      "source_page": 5,
+      "source_path": "data/data_parsing/해설서, 사례/합본_식품_등_온라인_부당광고_사례집.json",
+      "snippet": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고 ····· 28"
+    },
+    {
+      "rank": 6,
+      "score": 22.6141,
+      "chunk_id": "f32c7bd98edadb61:PG075:S0197",
+      "chunk_type": "guide",
+      "document_title": "식품 등 부당한 광고 판단 안내서 (20210225)",
+      "source_span": "page 75, lines 26-26",
+      "source_page": 75,
+      "source_path": "data/data_parsing/해설서, 사례/20210225_식품등_부당한_광고_판단기준_가이드라인(판단안내서)_수정.json",
+      "snippet": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고: 「건강기능식품에 관한 법률」"
+    },
+    {
+      "rank": 7,
+      "score": 22.6069,
+      "chunk_id": "fdb75433e5ba9e14:PG014:S0065",
+      "chunk_type": "case",
+      "document_title": "식품 등 온라인 부당광고 사례집",
+      "source_span": "page 14, lines 12-13",
+      "source_page": 14,
+      "source_path": "data/data_parsing/해설서, 사례/합본_식품_등_온라인_부당광고_사례집.json",
+      "snippet": "2. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고 가. \"건강기능식품\" 문구나 도안을 사용한 표시ㆍ광고"
+    },
+    {
+      "rank": 8,
+      "score": 22.4715,
+      "chunk_id": "f32c7bd98edadb61:PG079:S0222",
+      "chunk_type": "guide",
+      "document_title": "식품 등 부당한 광고 판단 안내서 (20210225)",
+      "source_span": "page 79, lines 14-15",
+      "source_page": 79,
+      "source_path": "data/data_parsing/해설서, 사례/20210225_식품등_부당한_광고_판단기준_가이드라인(판단안내서)_수정.json",
+      "snippet": "2. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고 가. “건강기능식품” 문구나 도안을 사용한 표시ㆍ광고"
+    },
+    {
+      "rank": 9,
+      "score": 22.338,
+      "chunk_id": "bb51bc2a5017baec:PG001:S0005",
+      "chunk_type": "guide",
+      "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2021-89호)",
+      "source_span": "page 1, lines 12-13",
+      "source_page": 1,
+      "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json",
+      "snippet": "2. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고 가. \"건강기능식품\" 문구나 도안을 사용한 표시ㆍ광고"
+    },
+    {
+      "rank": 10,
+      "score": 21.9677,
+      "chunk_id": "fdb75433e5ba9e14:PG062:S0128",
+      "chunk_type": "case",
+      "document_title": "식품 등 온라인 부당광고 사례집",
+      "source_span": "page 62, lines 1-4",
+      "source_page": 62,
+      "source_path": "data/data_parsing/해설서, 사례/합본_식품_등_온라인_부당광고_사례집.json",
+      "snippet": "3. 관련태그 : #면역강화 #항산화 #피부영양제 #간건강 ☞ 식품표시광고법 제8조제1항제3호 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고 - 56 -"
+    }
+  ]
+}
