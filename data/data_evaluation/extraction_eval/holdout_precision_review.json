@@ -1,0 +1,32 @@
+{
+  "description": "D1·D2·D3 수정 후 홀드아웃 표본(holdout_chunks.jsonl, 시드 20261202, 개발 표본 40청크 제외) 추출 결과의 정밀도 판정. 재현율은 전수 정답이 없어 측정하지 않았고, 눈에 띈 누락만 적는다.",
+  "reviewed_by": "Claude (AI 판정, 사람 검수 전)",
+  "reviewed_at": "2026-12-01",
+  "results_file": "data/data_evaluation/extraction_eval/holdout_results.jsonl",
+  "routes": {
+    "structured": {
+      "chunks": 10, "entities_predicted": 82, "entities_wrong": 0, "precision": 1.0,
+      "notes": [
+        "I0030 제품 2건: 개별·기타 원재료 필드에서 원재료 41개·18개를 원문 그대로 뽑음(이전 매퍼라면 품목 분류명 1개씩). '혼합제제'는 원문 INDIV_RAWMTRL_NM 값 그대로라 정답 처리.",
+        "389128677e1eb090:R000019 기능성 문구 끝에 원문 따옴표(\")가 붙어 남음 — 표기 정리 문제, 개체는 정답 처리.",
+        "389128677e1eb090:R000402 기능성 내용이 빈 레코드에서 자리표시 '(기능성)' FunctionalClaim 이 생기던 문제를 이 판정 중 발견해 수정(구조화 매퍼). 82개는 수정 후 기준."
+      ]
+    },
+    "ocr_caption": {
+      "chunks": 10, "entities_predicted": 91, "entities_wrong": 2, "precision": 0.978,
+      "wrong": [
+        {"chunk_id": "fc1959b68d6d1e90:PG039:S0103", "mention": "노니는 강화", "why": "OCR 손상으로 표현 일부가 빠짐(원 표현 불명)"},
+        {"chunk_id": "fc1959b68d6d1e90:PG039:S0103", "mention": "이소람네틴", "why": "원문 인용은 '이소람네틴 성분이 염증에 효과'인데 앞부분만 남음"}
+      ],
+      "notes": ["오답 2건 모두 OCR 손상 사례집(fc1959b68d6d1e90). 깨끗한 사례집(fdb75433e5ba9e14) 7청크는 오답 0."]
+    },
+    "llm_nerre": {
+      "chunks": 10, "entities_predicted": 1, "entities_wrong": 0, "precision": 1.0,
+      "noticed_misses": [
+        {"chunk_id": "c6e1f86dbab0f4c7:PG201:S0751", "mention": "홍경천 추출물", "type": "Ingredient"}
+      ],
+      "notes": ["10청크 중 9청크는 서식·시험법·규격 수치라 개체 없음으로 둔 것이 맞다. 표본이 작아 정밀도 1.0 은 참고치다."]
+    },
+    "legal": {"chunks": 10, "notes": ["이번 수정과 무관한 경로라 판정하지 않음."]}
+  }
+}

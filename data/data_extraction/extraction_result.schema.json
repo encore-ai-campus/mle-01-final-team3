@@ -104,7 +104,11 @@
         "article": {"type": ["integer", "null"], "minimum": 1},
         "paragraph": {"type": ["integer", "null"], "minimum": 1},
         "item": {"type": ["integer", "null"], "minimum": 1},
-        "subitem": {"type": ["integer", "null"], "minimum": 1}
+        "subitem": {"type": ["integer", "null"], "minimum": 1},
+        "law_name": {"type": ["string", "null"], "description": "법령·고시명. 법령·고시가 아닌 문서는 null (src/data_extraction/source_meta.py)"},
+        "notice_no": {"type": ["string", "null"], "description": "고시·공포 번호 (예: 고시 제2025-61호, 법률 제21525호)"},
+        "effective_from": {"type": ["string", "null"], "format": "date", "description": "그 판의 시행일. 확인 못 하면 null"},
+        "effective_from_basis": {"enum": ["api", "parsed_json", "text_header", "filename", "addendum_on_promulgation", "unknown", "not_applicable", null]}
       }
     },
     "evidence": {

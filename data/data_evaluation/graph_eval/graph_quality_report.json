@@ -1,0 +1,359 @@
+{
+ "database": "kgeval",
+ "neo4j_version": "2026.10.2",
+ "measured_at": "2026-12-01T15:48:15+0900",
+ "repeat": 20,
+ "nodes_by_label": {
+  "Evidence": 16822,
+  "Chunk": 9395,
+  "Company": 5666,
+  "EnforcementAction": 5060,
+  "ProductIngredient": 3720,
+  "LegalProvision": 1295,
+  "Product": 906,
+  "Ingredient": 794,
+  "FunctionalClaim": 603,
+  "Document": 158,
+  "AdvertisementClaim": 65,
+  "LegalDocument": 39,
+  "ViolationType": 25,
+  "Case": 14
+ },
+ "relationships_by_type": {
+  "CITES": 16774,
+  "OBJECT": 16774,
+  "ASSERTS": 16774,
+  "HAS_CHUNK": 9395,
+  "GROUNDED_IN": 5224,
+  "ISSUED_FOR": 5060,
+  "CONTAINS": 3721,
+  "PART_OF": 1234,
+  "MANUFACTURES": 904,
+  "HAS_CLAIM": 603,
+  "CONTAINS_EXPRESSION": 58,
+  "DEFINED_BY": 48,
+  "EVIDENCE_FROM": 48,
+  "INDICATES_RISK_OF": 2
+ },
+ "constraints": [
+  "advertisement_advertisement_id_unique",
+  "advertisementclaim_claim_id_unique",
+  "allowedphrase_phrase_id_unique",
+  "case_case_id_unique",
+  "chunk_chunk_id_unique",
+  "company_company_id_unique",
+  "document_document_id_unique",
+  "enforcementaction_enforcement_id_unique",
+  "evidence_evidence_id_unique",
+  "functionalclaim_claim_id_unique",
+  "ingredient_ingredient_id_unique",
+  "legaldocument_source_id_unique",
+  "legalprovision_provision_id_unique",
+  "product_product_id_unique",
+  "productingredient_ingredient_occurrence_id_unique"
+ ],
+ "indexes": [
+  "advertisement_advertisement_id_unique (RANGE)",
+  "advertisementclaim_claim_id_unique (RANGE)",
+  "allowedphrase_phrase_id_unique (RANGE)",
+  "case_case_id_unique (RANGE)",
+  "chunk_chunk_id_unique (RANGE)",
+  "company_company_id_unique (RANGE)",
+  "document_document_id_unique (RANGE)",
+  "enforcementaction_enforcement_id_unique (RANGE)",
+  "evidence_evidence_id_unique (RANGE)",
+  "functionalclaim_claim_id_unique (RANGE)",
+  "index_1b9dcc97 (LOOKUP)",
+  "index_460996c0 (LOOKUP)",
+  "ingredient_ingredient_id_unique (RANGE)",
+  "legaldocument_source_id_unique (RANGE)",
+  "legalprovision_provision_id_unique (RANGE)",
+  "product_product_id_unique (RANGE)",
+  "productingredient_ingredient_occurrence_id_unique (RANGE)",
+  "violationtype_code_rule_version (RANGE)"
+ ],
+ "isolated_nodes": {
+  "total": 317,
+  "rate": 0.0071,
+  "by_label": {
+   "Ingredient": 304,
+   "AdvertisementClaim": 7,
+   "Case": 3,
+   "Company": 2,
+   "Product": 1
+  }
+ },
+ "traceability": {
+  "domain_relationships": 16854,
+  "domain_relationships_traced": 16774,
+  "relationship_rate": 0.9953,
+  "domain_nodes": 18187,
+  "domain_nodes_traced": 18132,
+  "node_rate": 0.997,
+  "untraced_nodes_by_label": {
+   "LegalProvision": 31,
+   "ViolationType": 24
+  },
+  "evidence": 16822,
+  "evidence_cites_chunk_rate": 0.9971,
+  "chunks": 9395,
+  "chunk_has_document_rate": 1.0,
+  "legal_chunks": 1692,
+  "legal_chunk_effective_from_rate": 0.9273
+ },
+ "real_data_cq": [
+  {
+   "cq": "rcq_01_claim_violation",
+   "question": "CQ-01(실데이터) 광고 표현에 적용되는 위반 유형 — 처분·사례 원문의 표현과 위반 유형, 근거 원문",
+   "rows": 2,
+   "status": "PASS",
+   "db_hits": 45,
+   "server_ms_median": 6.0,
+   "server_ms_p95": 45,
+   "client_ms_median": 11.2,
+   "sample_rows": [
+    {
+     "표현": "면역력 강화",
+     "위반코드": "3",
+     "상태": "CONFIRMED",
+     "출처청크": "e25157ee2a78cbf1:R005006",
+     "근거인용": "(20260414)○「식품 등의 표시·광고에 관한 법률」제8조제1항제3호에 따라 누구든지 식품등의 명칭ㆍ제조방법ㆍ성분 등 대통령령으로 정하는 사항에 관하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고를 하여서는 아니 되나, - 상기 영업자는 수입식품등을 수입판매 하면서 ’AMAN아만키르기스스탄 천연벌꿀 250g’ 제품에 대해 인터넷 판매사이트에서   ’면역력 강화, 피로회복 ’ 등을 표시 하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 광고를 한 사실이 있음"
+    },
+    {
+     "표현": "피로회복",
+     "위반코드": "3",
+     "상태": "CONFIRMED",
+     "출처청크": "e25157ee2a78cbf1:R005006",
+     "근거인용": "(20260414)○「식품 등의 표시·광고에 관한 법률」제8조제1항제3호에 따라 누구든지 식품등의 명칭ㆍ제조방법ㆍ성분 등 대통령령으로 정하는 사항에 관하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고를 하여서는 아니 되나, - 상기 영업자는 수입식품등을 수입판매 하면서 ’AMAN아만키르기스스탄 천연벌꿀 250g’ 제품에 대해 인터넷 판매사이트에서   ’면역력 강화, 피로회복 ’ 등을 표시 하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 광고를 한 사실이 있음"
+    }
+   ]
+  },
+  {
+   "cq": "rcq_02_disease_claims",
+   "question": "CQ-02(실데이터) 질병 예방·치료 표현 — 별표1 1호(질병 예방·치료 오인) 계열로 분류된 표현과 처분",
+   "rows": 0,
+   "status": "NO_DATA",
+   "db_hits": 7,
+   "server_ms_median": 3.5,
+   "server_ms_p95": 49,
+   "client_ms_median": 9.1,
+   "sample_rows": []
+  },
+  {
+   "cq": "rcq_03_claim_vs_functional",
+   "question": "CQ-03/04(실데이터) 광고 표현과 인정 기능성 문구 비교 — 광고 표현 문자열이 인정 기능성 문구에 들어 있는가",
+   "rows": 122,
+   "status": "PASS",
+   "db_hits": 3635,
+   "server_ms_median": 33.5,
+   "server_ms_p95": 72,
+   "client_ms_median": 42.1,
+   "sample_rows": [
+    {
+     "광고표현": "기억력",
+     "인정원료": "현삼추출물(제2022-42호)",
+     "인정기능성": "기억력 개선에 도움을 줄 수 있음",
+     "인정출처": "3422fc7d2d8aad23:R000305"
+    },
+    {
+     "광고표현": "기억력",
+     "인정원료": "천마추출물(제2024-19호)",
+     "인정기능성": "노화로 인해 저하된 인지기능 개선에 도움을 줄 수 있음 · 기억력 개선에 도움을 줄 수 있음",
+     "인정출처": "3422fc7d2d8aad23:R000355"
+    },
+    {
+     "광고표현": "기억력",
+     "인정원료": "BT-11원지추출분말",
+     "인정기능성": "성인의 기억력 개선에 도움을 줄 수 있음(생리활성기능 2등급)",
+     "인정출처": "3422fc7d2d8aad23:R000043"
+    }
+   ]
+  },
+  {
+   "cq": "rcq_05_product_ingredients",
+   "question": "CQ-05(실데이터) 제품의 원재료와 제조 업체 — Product → ProductIngredient, Company → Product",
+   "rows": 603,
+   "status": "PASS",
+   "db_hits": 39922,
+   "server_ms_median": 41.5,
+   "server_ms_p95": 78,
+   "client_ms_median": 87.4,
+   "sample_rows": [
+    {
+     "제품": "42.195km",
+     "품목보고번호": "20040020030108",
+     "업체": "(주)비티진",
+     "원재료": [
+      "홍삼"
+     ]
+    },
+    {
+     "제품": "4년근홍삼농축액23",
+     "품목보고번호": "20040020031200",
+     "업체": "대동고려삼(주)",
+     "원재료": [
+      "홍삼"
+     ]
+    },
+    {
+     "제품": "6년근 홍삼정 더 프리미엄 스틱 33",
+     "품목보고번호": "2014002002374",
+     "업체": "주식회사 나우랩팩토리",
+     "원재료": [
+      "홍삼"
+     ]
+    }
+   ]
+  },
+  {
+   "cq": "rcq_05b_ingredient_function",
+   "question": "CQ-05b(실데이터) 원료의 인정 기능성 — Ingredient → FunctionalClaim",
+   "rows": 603,
+   "status": "PASS",
+   "db_hits": 7237,
+   "server_ms_median": 12.5,
+   "server_ms_p95": 32,
+   "client_ms_median": 28.0,
+   "sample_rows": [
+    {
+     "원료": "AP 콜라겐 효소분해 펩타이드",
+     "인정번호": "2010-25",
+     "기능성": "(기능성)",
+     "출처청크": "389128677e1eb090:R000463"
+    },
+    {
+     "원료": "APIC 대두배아열수추출물 등 복합물(기능성원료인정제2008-6호)",
+     "인정번호": "2008-6",
+     "기능성": "체지방의 감소에 도움을 줄 수 있음",
+     "출처청크": "3422fc7d2d8aad23:R000038"
+    },
+    {
+     "원료": "Akkermansia muciniphila EB-AMDK19 열처리배양건조물",
+     "인정번호": "2025-46",
+     "기능성": "기관·기관지 상태(기침) 개선에 도움을 줄 수 있음",
+     "출처청크": "3422fc7d2d8aad23:R000409"
+    }
+   ]
+  },
+  {
+   "cq": "rcq_07_violation_provision_source",
+   "question": "CQ-07(실데이터) 위반 유형의 법령 조항과 원문 출처 — ViolationType → LegalProvision → LegalDocument, 근거 원문·시행일",
+   "rows": 48,
+   "status": "PASS",
+   "db_hits": 800,
+   "server_ms_median": 6.5,
+   "server_ms_p95": 42,
+   "client_ms_median": 13.8,
+   "sample_rows": [
+    {
+     "위반코드": "1-가",
+     "조항ID": "7d237411cc7cb62e:A008:P001:I001",
+     "법령명": "식품 등의 표시·광고에 관한 법률",
+     "번호": null,
+     "시행일": null,
+     "시행일근거": null
+    },
+    {
+     "위반코드": "1-가",
+     "조항ID": "426e03491e10c123:B001:R003",
+     "법령명": "식품 등의 표시·광고에 관한 법률 시행령",
+     "번호": null,
+     "시행일": null,
+     "시행일근거": null
+    },
+    {
+     "위반코드": "1-나",
+     "조항ID": "7d237411cc7cb62e:A008:P001:I001",
+     "법령명": "식품 등의 표시·광고에 관한 법률",
+     "번호": null,
+     "시행일": null,
+     "시행일근거": null
+    }
+   ]
+  },
+  {
+   "cq": "rcq_11_enforcement_multihop",
+   "question": "RCQ-11(실데이터) 처분 멀티홉 — 업체 ← 처분 → 근거 조항 → 법령(시행일), 처분 원문 청크",
+   "rows": 40,
+   "status": "PASS",
+   "db_hits": 8128,
+   "server_ms_median": 13.0,
+   "server_ms_p95": 47,
+   "client_ms_median": 21.0,
+   "sample_rows": [
+    {
+     "업체": "(주)주태인성",
+     "처분": "시정명령(「식품 등의 표시ㆍ광고에 관한 법률」제4조제3항 위반)",
+     "근거조항": "b0923ed1253ad031:A021:I007:M001",
+     "법령명": "축산물 위생관리법 시행령",
+     "시행일": "2026-08-11",
+     "처분원문청크": "e25157ee2a78cbf1:R003547"
+    },
+    {
+     "업체": "(주)플러스마켓",
+     "처분": "품목제조정지",
+     "근거조항": "35c6eb7df4669a2b:A031:P001",
+     "법령명": "식품위생법",
+     "시행일": "2026-10-08",
+     "처분원문청크": "e25157ee2a78cbf1:R005000"
+    },
+    {
+     "업체": "골드라인엔에코플러스(주)",
+     "처분": "영업소폐쇄",
+     "근거조항": "0265d6e9e6e846f8:A004",
+     "법령명": "건강기능식품에 관한 법률",
+     "시행일": "2026-10-08",
+     "처분원문청크": "e25157ee2a78cbf1:R003827"
+    }
+   ]
+  },
+  {
+   "cq": "rcq_12_provenance_trace",
+   "question": "RCQ-12(실데이터) 출처 역추적 — 도메인 관계 → Evidence → Chunk → Document (법령명·시행일·인용)",
+   "rows": 16774,
+   "status": "PASS",
+   "db_hits": 291526,
+   "server_ms_median": 242.5,
+   "server_ms_p95": 388,
+   "client_ms_median": 750.4,
+   "sample_rows": [
+    {
+     "주어": "Ingredient",
+     "술어": "HAS_CLAIM",
+     "목적어": "FunctionalClaim",
+     "상태": "CONFIRMED",
+     "문서": "3422fc7d2d8aad23",
+     "문서제목": "건강기능식품 개별인정형 정보",
+     "청크": "3422fc7d2d8aad23:R000391",
+     "법령명": null,
+     "시행일": null,
+     "인용": "{\"WT_UNIT\": \"mg/일\", \"PRIMARY_FNCLTY\": \"(국문) 체지방 감소에 도움을 줄 수 있음\\n(영문) May help to"
+    },
+    {
+     "주어": "Ingredient",
+     "술어": "HAS_CLAIM",
+     "목적어": "FunctionalClaim",
+     "상태": "CONFIRMED",
+     "문서": "3422fc7d2d8aad23",
+     "문서제목": "건강기능식품 개별인정형 정보",
+     "청크": "3422fc7d2d8aad23:R000201",
+     "법령명": null,
+     "시행일": null,
+     "인용": "{\"WT_UNIT\": \"mg/일\", \"PRIMARY_FNCLTY\": \"(국문) 식후혈당 감소에 도움을 줄 수 있음 (영문) May help to"
+    },
+    {
+     "주어": "Ingredient",
+     "술어": "HAS_CLAIM",
+     "목적어": "FunctionalClaim",
+     "상태": "CONFIRMED",
+     "문서": "3422fc7d2d8aad23",
+     "문서제목": "건강기능식품 개별인정형 정보",
+     "청크": "3422fc7d2d8aad23:R000382",
+     "법령명": null,
+     "시행일": null,
+     "인용": "{\"WT_UNIT\": \"CFU/일\", \"PRIMARY_FNCLTY\": \"(국문) 노화로 인해 저하된 인지기능 개선에 도움을 줄 수 있음\\n(영문"
+    }
+   ]
+  }
+ ]
+}

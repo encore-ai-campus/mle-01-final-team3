@@ -7,6 +7,10 @@ from __future__ import annotations
 import json
 import re
 
+from . import source_meta as SM
+
+SOURCE_META_FIELDS = ("law_name", "notice_no", "effective_from", "effective_from_basis")
+
 SCHEMA_VERSION = "0.1.0"
 
 ENTITY_TYPES = {
@@ -22,6 +26,56 @@ PREDICATES = {
     "REVIEWED_AS", "ANALYZES", "PRODUCES", "CONTAINS_EXPRESSION", "CLASSIFIED_AS", "GROUNDED_IN",
 }
 
+# 관계 방향(주어 타입 → 목적어 타입). 기준: 도메인 온톨로지 설계서 v1.1 §5 '관계 정의 및 카디널리티'.
+# 온톨로지와 다른 점(프로젝트 확장, 그래프 스키마 설계서 v1.2 §3.4에 기록):
+#   - CONTAINS_EXPRESSION·GROUNDED_IN·CLASSIFIED_AS 의 주어에 EnforcementAction(식품안전나라 처분 = 사례) 허용
+RELATION_ENDPOINTS: dict[str, tuple[frozenset, frozenset]] = {
+    "MANUFACTURES": (frozenset({"Company"}), frozenset({"Product"})),
+    "CONTAINS": (frozenset({"Product"}), frozenset({"Ingredient"})),
+    "HAS_CLAIM": (frozenset({"Ingredient", "Advertisement"}), frozenset({"FunctionalClaim", "AdvertisementClaim"})),
+    "ALLOWS": (frozenset({"FunctionalClaim"}), frozenset({"AllowedPhrase"})),
+    "ADVERTISED_AS": (frozenset({"Product"}), frozenset({"Advertisement"})),
+    "INDICATES_RISK_OF": (frozenset({"AdvertisementClaim"}), frozenset({"ViolationType"})),
+    "DETERMINES": (frozenset({"ReviewDecision"}), frozenset({"ViolationType"})),
+    "DEFINED_BY": (frozenset({"ViolationType"}), frozenset({"LegalProvision"})),
+    "SUPPORTED_BY": (frozenset({"ReviewDecision"}), frozenset({"Evidence"})),
+    "EVIDENCE_FROM": (frozenset({"Evidence"}), frozenset({"LegalProvision", "LegalDocument"})),
+    "HAS_LEGAL_REVIEW": (frozenset({"ReviewDecision"}), frozenset({"LegalReview"})),
+    "REQUIRES_FOLLOW_UP": (frozenset({"LegalReview"}), frozenset({"FollowUpTask"})),
+    "GENERATES_TASK": (frozenset({"ReviewDecision"}), frozenset({"FollowUpTask"})),
+    "PART_OF": (frozenset({"LegalProvision"}), frozenset({"LegalDocument"})),
+    "ISSUED_FOR": (frozenset({"EnforcementAction"}), frozenset({"Advertisement", "Company"})),
+    "REVIEWED_AS": (frozenset({"Advertisement"}), frozenset({"ReviewDecision"})),
+    "ANALYZES": (frozenset({"ReviewDecision"}), frozenset({"AdvertisementClaim"})),
+    "PRODUCES": (frozenset({"ReviewRun"}), frozenset({"ReviewDecision"})),
+    "CONTAINS_EXPRESSION": (frozenset({"Case", "EnforcementAction"}), frozenset({"AdvertisementClaim"})),
+    "CLASSIFIED_AS": (frozenset({"Case", "EnforcementAction"}), frozenset({"ViolationType"})),
+    "GROUNDED_IN": (frozenset({"Case", "EnforcementAction"}), frozenset({"LegalProvision"})),
+}
+# HAS_CLAIM 은 두 쌍만 허용한다(Ingredient→FunctionalClaim, Advertisement→AdvertisementClaim).
+_PAIR_ONLY = {"HAS_CLAIM": {("Ingredient", "FunctionalClaim"), ("Advertisement", "AdvertisementClaim")}}
+assert set(RELATION_ENDPOINTS) == PREDICATES
+
+
+def endpoint_ok(predicate: str, subject_type: str | None, object_type: str | None) -> bool:
+    """술어의 주어·목적어 타입과 방향이 온톨로지 정의에 맞는지."""
+    if predicate in _PAIR_ONLY:
+        return (subject_type, object_type) in _PAIR_ONLY[predicate]
+    subjects, objects = RELATION_ENDPOINTS[predicate]
+    return subject_type in subjects and object_type in objects
+
+
+def relation_signatures() -> list[str]:
+    """프롬프트·문서용 'PRED: 주어 → 목적어' 목록."""
+    out = []
+    for pred in sorted(RELATION_ENDPOINTS):
+        if pred in _PAIR_ONLY:
+            out.extend(f"{pred}: {s} → {o}" for s, o in sorted(_PAIR_ONLY[pred]))
+        else:
+            s, o = RELATION_ENDPOINTS[pred]
+            out.append(f"{pred}: {' | '.join(sorted(s))} → {' | '.join(sorted(o))}")
+    return out
+
 
 def source_ref(chunk: dict) -> dict:
     """청크에서 스키마 source_ref 를 만든다(R1: chunk_id/span 보존)."""
@@ -36,6 +90,11 @@ def source_ref(chunk: dict) -> dict:
     for k in ("article", "paragraph", "item", "subitem"):
         if chunk.get(k) is not None:
             ref[k] = chunk[k]
+    # 출처 추적: 법령명·고시(공포)번호·시행일(+근거). 법령·고시가 아닌 문서는 모두 null.
+    meta = SM.for_document(chunk["document_id"])
+    if meta:
+        for k in SOURCE_META_FIELDS:
+            ref[k] = meta.get(k)
     return ref
 
 
