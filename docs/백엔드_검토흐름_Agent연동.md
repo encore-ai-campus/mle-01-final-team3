@@ -101,7 +101,7 @@ uv run --no-project --with fastapi --with uvicorn --with python-dotenv uvicorn s
 uv run --no-project --with pydantic --with httpx --with python-dotenv python -m src.supervisor.review_worker <runId>
 ```
 
-완료 통지 전송이 실패하면 동일한 명령으로 저장된 결과를 재전송한다. 저장한 결과가 있으면 판정 모델을 다시 호출하지 않는다. 이 워커에서 보고서가 HTTP 422로 거부되면 `INVALID_MODEL_OUTPUT` 실패 통지를 저장하고 보낸다.
+완료 통지 전송이 실패하면 동일한 명령으로 저장된 결과를 재전송한다. 저장한 결과가 있으면 판정 모델을 다시 호출하지 않는다. 이 워커에서 보고서가 HTTP 422로 거부되면 `INVALID_MODEL_OUTPUT` 실패 통지를 저장하고 보낸다. 실패 통지의 `message`는 아래 '실패 코드' 표 문구 그대로이고, 자세한 원인(파일 이름, 검색 상태, 모델 오류, 422 `fieldErrors`)은 워커 로그에 `심의 실패 runId=… code=… 원인=…` 형식으로만 남긴다. 표 문구와 코드가 같은지는 `tests/test_agent_failure_messages.py`가 확인한다.
 
 ### 필드
 

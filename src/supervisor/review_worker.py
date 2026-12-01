@@ -1,6 +1,7 @@
 """지정된 Agent 심의 작업 한 건을 처리하고 완료 통지를 전송한다."""
 
 import argparse
+import logging
 import os
 from collections.abc import Callable
 from pathlib import Path
@@ -15,6 +16,7 @@ from .review_jobs import ReviewJobStore, job_db_path
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SNAPSHOT = ROOT / "data" / "agent_contract" / "natural_honey_fixed_evidence.json"
+logger = logging.getLogger(__name__)
 
 
 def run_one(store: ReviewJobStore, run_id: str, snapshot: Path, judge: Judge,
@@ -34,7 +36,8 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path, judge: Judge,
     except httpx.HTTPStatusError as exc:
         if exc.response.status_code != 422 or completion["runStatus"] != "SUCCEEDED":
             raise
-        # 백엔드 보고서 검증(422)을 통과하지 못한 결과
+        # 백엔드 보고서 검증(422)을 통과하지 못한 결과. fieldErrors는 로그에만 남긴다
+        logger.warning("심의 실패 runId=%s code=INVALID_MODEL_OUTPUT 원인=백엔드 422 %s", run_id, exc.response.text[:1000])
         rejected = {
             "schemaVersion": completion["schemaVersion"], "reviewId": completion["reviewId"], "runStatus": "FAILED",
             "error": failure("INVALID_MODEL_OUTPUT"),
@@ -53,6 +56,7 @@ def main() -> int:
     parser.add_argument("--snapshot", type=Path, default=DEFAULT_SNAPSHOT)
     parser.add_argument("--env-file", type=Path, default=ROOT / "src" / "backend" / ".env")
     args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     load_dotenv(args.env_file)
 
     token = os.environ.get("AGENT_TOKEN")
