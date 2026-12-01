@@ -192,23 +192,40 @@ def _report(job: ReviewJob, prediction: Prediction, evidence: list[FixedEvidence
     return {"decision": prediction.decision, "summary": prediction.rationale, "improvementNote": None, "findings": [finding]}
 
 
-def evaluate(job: ReviewJob, path: Path, judge: Judge) -> dict:
-    identity = {"schemaVersion": job.schema_version, "reviewId": job.review_id}
+def _fail(job: ReviewJob, code: str, reason: str) -> dict:
+    # 화면 문구는 표 그대로 보내고, 자세한 원인은 runId와 함께 로그에만 남긴다
+    logger.warning("심의 실패 runId=%s code=%s 원인=%s", job.run_id, code, reason)
+    return {"schemaVersion": job.schema_version, "reviewId": job.review_id, "runStatus": "FAILED", "error": failure(code)}
 
-    def fail(code: str, reason: str) -> dict:
-        # 화면 문구는 표 그대로 보내고, 자세한 원인은 runId와 함께 로그에만 남긴다
-        logger.warning("심의 실패 runId=%s code=%s 원인=%s", job.run_id, code, reason)
-        return {**identity, "runStatus": "FAILED", "error": failure(code)}
 
+def _attachments_unsupported(job: ReviewJob) -> dict | None:
     if job.attachments:
-        return fail("INVALID_INPUT", f"고정 근거 심의는 첨부 없는 광고 문구만 받음 (첨부 {len(job.attachments)}개)")
+        return _fail(job, "INVALID_INPUT", f"첨부 파일 판정은 아직 지원하지 않음 (첨부 {len(job.attachments)}개)")
+    return None
+
+
+def evaluate(job: ReviewJob, path: Path, judge: Judge) -> dict:
+    """고정 근거 파일로 판정한다. 파일의 제품명·분류·문구가 요청과 같아야 한다."""
+    if failed := _attachments_unsupported(job):
+        return failed
     try:
         search = FixedSearchResult.model_validate_json(path.read_bytes())
     except (OSError, ValidationError) as exc:
-        return fail("SEARCH_FAILED", f"고정 근거 파일을 읽지 못함 ({path.name}): {type(exc).__name__}")
-    legal_status = search.target_statuses.get("LEGAL_PROVISION")
+        return _fail(job, "SEARCH_FAILED", f"고정 근거 파일을 읽지 못함 ({path.name}): {type(exc).__name__}")
     if (job.title, job.product_category, job.text) != (search.request.title, search.request.product_category, search.request.text):
-        return fail("NO_EVIDENCE", f"고정 근거({path.name})의 제품명·분류·문구가 요청과 다름")
+        return _fail(job, "NO_EVIDENCE", f"고정 근거({path.name})의 제품명·분류·문구가 요청과 다름")
+    return evaluate_search(job, search, judge)
+
+
+def evaluate_search(job: ReviewJob, search: FixedSearchResult, judge: Judge) -> dict:
+    """검색 결과(고정 근거 파일, 또는 retrieval_evidence로 바꾼 검색기 응답)로 판정해 완료 통지 본문을 만든다."""
+    def fail(code: str, reason: str) -> dict:
+        return _fail(job, code, reason)
+
+    if failed := _attachments_unsupported(job):
+        return failed
+    identity = {"schemaVersion": job.schema_version, "reviewId": job.review_id}
+    legal_status = search.target_statuses.get("LEGAL_PROVISION")
     if search.status == "FAILED" or legal_status == "FAILED":
         return fail("SEARCH_FAILED", f"검색 실패 status={search.status} LEGAL_PROVISION={legal_status}")
     evidence = [item for item in search.results if search.target_statuses.get(item.evidence_type) == "FOUND"]
@@ -217,7 +234,7 @@ def evaluate(job: ReviewJob, path: Path, judge: Judge) -> dict:
     ):
         return fail("NO_EVIDENCE", f"조항이 있는 법령 근거 없음 status={search.status} LEGAL_PROVISION={legal_status}")
     if len({item.result_id for item in evidence}) != len(evidence):
-        return fail("SEARCH_FAILED", "고정 근거에 같은 resultId가 여러 번 있음")
+        return fail("SEARCH_FAILED", "검색 결과에 같은 resultId가 여러 번 있음")
 
     try:
         report = _report(job, judge(job, search.model_copy(update={"results": evidence})), evidence)
