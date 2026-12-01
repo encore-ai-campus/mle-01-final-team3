@@ -35,15 +35,14 @@ CASES: list[dict[str, Any]] = [
     {
         "case_id": "Q02", "query": "원재료의 효능을 제품의 효능처럼 광고하면 식품표시광고법상 어떤 조항인가요?",
         "query_type": "법령 조문", "ad_copy": "홍삼 원재료의 효능이 이 제품의 피로회복 효과입니다.",
-        "violation_expression": "원재료의 효능을 제품의 효능처럼", "violation_type_code": "5-나",
+        "violation_expression": "피로회복 효과", "violation_type_code": "5-나",
         "violation_type_name": "원재료 효능을 제품 효능으로 오인시키는 소비자 기만",
         "legal_provision": "「식품 등의 표시·광고에 관한 법률 시행령」 별표 1 제5호 나목(법 제8조제1항제5호 관련)",
-        "document_title": "식품 등의 표시·광고에 관한 법률(현행)",
-        "citation": "5. 소비자를 기만하는 표시 또는 광고",
-        "hold_review": False, "relevant_chunk_ids": ["7d237411cc7cb62e:A008:P001:I005"],
-        "supporting_chunk_ids": ["7d237411cc7cb62e:A008:P001"],
-        "evidence": "법률 본문 제8조제1항제5호의 소비자 기만 표시·광고 금지 문장",
-        "expected": "법률 본문 제8조제1항제5호와 소비자 기만 금지 원문을 상위 5개에 반환",
+        "document_title": "식품 등의 표시·광고에 관한 법률 시행령(현행) 별표 1",
+        "hold_review": False, "relevant_chunk_ids": ["426e03491e10c123:B001:R025"],
+        "supporting_chunk_ids": ["7d237411cc7cb62e:A008:P001:I005", "7d237411cc7cb62e:A008:P001"],
+        "evidence": "시행령 별표 1 제5호 나목이 원재료 효능을 해당 식품의 효능으로 오인하게 하는 표시·광고를 규정한다.",
+        "expected": "시행령 별표 1 제5호 나목 행 청크를 상위 5개에 반환",
     },
     {
         "case_id": "Q03", "query": "건강기능식품이 아닌 제품을 건강기능식품으로 광고하면 시행령 별표의 몇 호인가요?",
@@ -53,10 +52,10 @@ CASES: list[dict[str, Any]] = [
         "legal_provision": "「식품 등의 표시·광고에 관한 법률 시행령」 별표 1 제3호",
         "document_title": "식품 등의 표시·광고에 관한 법률 시행령(현행) 별표 1",
         "citation": "별표 1 부당한 표시 또는 광고의 구체적 내용 제3호(건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고)",
-        "hold_review": False, "relevant_chunk_ids": ["426e03491e10c123:B001"],
-        "supporting_chunk_ids": ["7d237411cc7cb62e:A008:P001:I003"],
+        "hold_review": False, "relevant_chunk_ids": ["426e03491e10c123:B001:R012"],
+        "supporting_chunk_ids": ["426e03491e10c123:B001", "7d237411cc7cb62e:A008:P001:I003"],
         "evidence": "시행령 별표 1은 법 제8조제1항 각 호의 부당광고 유형을 세부 코드로 나눈다.",
-        "expected": "현행 시행령 별표 1 제3호와 해당 유형명이 포함된 별표 청크를 상위 5개에 반환; 별표 분할 후 재평가",
+        "expected": "현행 시행령 별표 1 제3호 행 청크를 상위 5개에 반환",
     },
     {
         "case_id": "Q04", "query": "일반식품에 면역력·피로회복을 표시해 건강기능식품으로 오인하게 한 사례의 근거는 무엇인가요?",
@@ -87,19 +86,19 @@ CASES: list[dict[str, Any]] = [
 ]
 
 # PDF 지침의 표본 형식에 맞춘 10개 표현 표본이다. 한 광고 문구에 표현이
-# 여러 개면 표현마다 한 행으로 분리하고, Q04처럼 OCR·문맥 불충분 사례는
+# 여러 개면 표현마다 한 행으로 분리하고, L10처럼 별표 코드 대응이 불충분하면
 # 유형 코드를 비워 두고 판단 보류 사유를 명시한다.
 LABEL_SAMPLES: list[dict[str, str]] = [
     {"id":"L01","source":"Q01 법률 본문 / 7d237411cc7cb62e:A008:P001:I003","ad":"이 일반식품은 건강기능식품처럼 기능성이 있습니다.","expression":"건강기능식품처럼","code":"3","name":"건강기능식품 오인","quote":"건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고","hold":"아니오","reason":"—"},
-    {"id":"L02","source":"Q02 법률 본문 / 7d237411cc7cb62e:A008:P001:I005","ad":"홍삼 원재료의 효능이 이 제품의 피로회복 효과입니다.","expression":"피로회복 효과","code":"5-나","name":"원재료 효능을 제품 효능으로 오인","quote":"가축이 먹는 사료나 물에 첨가한 성분의 효능ㆍ효과 또는 식품등을 가공할 때 사용한 원재료나 성분의 효능ㆍ효과를 해당 식품등의 효능ㆍ효과로 오인 또는 혼동하게 할 우려가 있는 표시ㆍ광고","hold":"아니오","reason":"—"},
-    {"id":"L03","source":"Q03 시행령 별표 1 / 426e03491e10c123:B001","ad":"건강기능식품 인증 제품처럼 보이는 도안과 문구입니다.","expression":"건강기능식품","code":"3","name":"건강기능식품 오인","quote":"3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고: 「건강기능식품에 관한 법률」 제3조제2호에 따른 기능성이 있는 것으로 표현하는 표시ㆍ광고.","hold":"아니오","reason":"—"},
+    {"id":"L02","source":"Q02 시행령 별표 1 / 426e03491e10c123:B001:R025","ad":"홍삼 원재료의 효능이 이 제품의 피로회복 효과입니다.","expression":"피로회복 효과","code":"5-나","name":"원재료 효능을 제품 효능으로 오인","quote":"가축이 먹는 사료나 물에 첨가한 성분의 효능ㆍ효과 또는 식품등을 가공할 때 사용한 원재료나 성분의 효능ㆍ효과를 해당 식품등의 효능ㆍ효과로 오인 또는 혼동하게 할 우려가 있는 표시ㆍ광고","hold":"아니오","reason":"—"},
+    {"id":"L03","source":"Q03 시행령 별표 1 / 426e03491e10c123:B001:R012","ad":"건강기능식품 인증 제품처럼 보이는 도안과 문구입니다.","expression":"건강기능식품","code":"3","name":"건강기능식품 오인","quote":"3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고: 「건강기능식품에 관한 법률」 제3조제2호에 따른 기능성이 있는 것으로 표현하는 표시ㆍ광고.","hold":"아니오","reason":"—"},
     {"id":"L04","source":"Q04 사례집 / fc1959b68d6d1e90:PG026:S0064","ad":"기타가공품에 면역력·피로회복으로 광고해 일반식품을 건강기능식품으로 만드는 광고","expression":"면역력","code":"3","name":"건강기능식품 오인 사례","quote":"'면역력''피로회복'으로 기타가공품에 과채주스에 '다이어트 체중감량' 등으로 광고해 일반식품을 건강기능식품으로 만드는 광고","hold":"아니오","reason":"—"},
     {"id":"L05","source":"Q04 사례집 / fc1959b68d6d1e90:PG026:S0064","ad":"기타가공품에 면역력·피로회복으로 광고해 일반식품을 건강기능식품으로 만드는 광고","expression":"피로회복","code":"3","name":"건강기능식품 오인 사례","quote":"'면역력''피로회복'으로 기타가공품에 과채주스에 '다이어트 체중감량' 등으로 광고해 일반식품을 건강기능식품으로 만드는 광고","hold":"아니오","reason":"—"},
     {"id":"L06","source":"Q05 처분 사례 / e25157ee2a78cbf1:R005006","ad":"AMAN아만키르기스스탄 천연벌꿀 250g 제품에 면역력 강화, 피로회복을 표시","expression":"면역력 강화","code":"3","name":"건강기능식품 오인 처분","quote":"'AMAN아만키르기스스탄 천연벌꿀 250g' 제품에 대해 인터넷 판매사이트에서   '면역력 강화, 피로회복 ' 등을 표시","hold":"아니오","reason":"—"},
     {"id":"L07","source":"Q05 처분 사례 / e25157ee2a78cbf1:R005006","ad":"AMAN아만키르기스스탄 천연벌꿀 250g 제품에 면역력 강화, 피로회복을 표시","expression":"피로회복","code":"3","name":"건강기능식품 오인 처분","quote":"'AMAN아만키르기스스탄 천연벌꿀 250g' 제품에 대해 인터넷 판매사이트에서   '면역력 강화, 피로회복 ' 등을 표시","hold":"아니오","reason":"—"},
-    {"id":"L08","source":"data/data_chunking_v3 / bb51bc2a5017baec:PG001:S0006","ad":"면류에 보존료 무첨가라고 표시","expression":"보존료 무첨가","code":"5-카","name":"금지된 식품첨가물 부재 강조","quote":"면류, 김치, 만두피, 양념육류 및 포장육에 \"보존료 무첨가\", \"무보존료\" 등의 표시","hold":"아니오","reason":"—"},
-    {"id":"L09","source":"data/data_chunking_v3 / bb51bc2a5017baec:PG003:S0014","ad":"국내 최초 개발, 고객만족도 1위 제품","expression":"고객만족도 1위","code":"7-가","name":"비교대상·기준 불명확 우월성 광고","quote":"조사대상, 조사기관, 기간 등을 명백히 명시하지 않고 \"고객만족도 1위\", \"국내판매 1위\" 등을 표시ㆍ광고하는 경우","hold":"아니오","reason":"—"},
-    {"id":"L10","source":"data/data_chunking_v3 / bb51bc2a5017baec:PG003:S0014","ad":"국내 최초 개발, 고객만족도 1위 제품","expression":"국내 최초","code":"7-가","name":"비교대상·기준 불명확 비교광고","quote":"\"최초\"를 입증할 수 없음에도 불구하고 \"국내 최초로 개발한 ㅇㅇ제품\"","hold":"아니오","reason":"별표 1 제7호 가목의 비교대상·비교기준 불명확 유형으로 판정"},
+    {"id":"L08","source":"data/data_chunking / bb51bc2a5017baec:PG001:S0006","ad":"면류에 보존료 무첨가라고 표시","expression":"보존료 무첨가","code":"5-카","name":"금지된 식품첨가물 부재 강조","quote":"면류, 김치, 만두피, 양념육류 및 포장육에 \"보존료 무첨가\", \"무보존료\" 등의 표시","hold":"아니오","reason":"—"},
+    {"id":"L09","source":"data/data_chunking / bb51bc2a5017baec:PG003:S0014","ad":"국내 최초 개발, 고객만족도 1위 제품","expression":"고객만족도 1위","code":"7-가","name":"비교대상·기준 불명확 우월성 광고","quote":"조사대상, 조사기관, 기간 등을 명백히 명시하지 않고 \"고객만족도 1위\", \"국내판매 1위\" 등을 표시ㆍ광고하는 경우","hold":"아니오","reason":"—"},
+    {"id":"L10","source":"data/data_chunking / bb51bc2a5017baec:PG003:S0014","ad":"국내 최초 개발, 고객만족도 1위 제품","expression":"국내 최초","code":"","name":"유형 미확정","quote":"\"최초\"를 입증할 수 없음에도 불구하고 \"국내 최초로 개발한 ㅇㅇ제품\"","hold":"예","reason":"원문은 과거 고시 제4항 나목의 국내 최초 예시이다. 시행령 별표 1 제7호 가목과의 대응 및 최초 주장의 입증 여부를 현재 자료만으로 확정할 수 없어 코드 부여를 보류한다."},
 ]
 
 
@@ -116,8 +115,8 @@ def parse_args() -> argparse.Namespace:
 
 
 def load_chunks(root: Path) -> dict[str, dict[str, Any]]:
-    """v3 JSONL을 읽어 chunk_id 기준으로 인덱싱하고 중복 ID를 방지한다."""
-    path = root / "data" / "data_chunking_v3" / "text_chunks.jsonl"
+    """실제 청크 JSONL을 읽어 chunk_id 기준으로 인덱싱하고 중복 ID를 방지한다."""
+    path = root / "data" / "data_chunking" / "text_chunks.jsonl"
     index: dict[str, dict[str, Any]] = {}
     with path.open(encoding="utf-8") as stream:
         for line_number, line in enumerate(stream, 1):
@@ -169,8 +168,10 @@ def extract_evidence_excerpt(record_id: str, text: str) -> str:
         return text[start:end] if start >= 0 and end > start else text
     if record_id in {"Q03", "L03"}:
         start = text.find("3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는")
-        end = text.find("4. 거짓ㆍ과장된", start)
-        return text[start:end].rstrip() if start >= 0 and end > start else text
+        # R012에는 제3호 본문과 예외 목록의 도입부가 있다. 판단 근거인 첫 문장을
+        # 인용하고, 예외 각 목을 포함한 전체 제3호는 허용 정답인 부모 청크로 확인한다.
+        end = text.find("표시ㆍ광고.", start) + len("표시ㆍ광고.")
+        return text[start:end] if start >= 0 and end > start else text
     if record_id in {"Q04", "L04", "L05"}:
         start = text.find("'면역력''피로회복'으로")
         end = text.find("20211022", start)
@@ -183,12 +184,13 @@ def extract_evidence_excerpt(record_id: str, text: str) -> str:
             start = text.find("'AMAN아만키르기스스탄 천연벌꿀 250g' 제품에 대해")
         return text[start:end] if start >= 0 and end > start else text
     if record_id == "L08":
-        start = text.find("(예시) 면류, 김치, 만두피")
+        start = text.find("나. 식품의약품안전처장이 고시한")
         end = text.find("다. \"환경호르몬\"", start)
         return text[start:end].rstrip() if start >= 0 and end > start else text
     if record_id == "L09":
-        start = text.find("(예시) 조사대상")
-        end = text.find("경우", start) + len("경우")
+        start = text.find("나. 자기자신이나 자기가 공급하는 식품등이")
+        example = text.find("(예시) 조사대상", start)
+        end = text.find("경우", example) + len("경우")
         return text[start:end] if start >= 0 and end > start else text
     if record_id == "L10":
         start = text.find('나. 자기자신이나 자기가 공급하는 식품등이')
@@ -229,8 +231,7 @@ def build_jsonl_records(chunks: dict[str, dict[str, Any]], source_path: Path) ->
             "answer": {
                 "document_title": case["document_title"],
                 "legal_provision": case["legal_provision"],
-                # Hit 판정에 사용하는 인용문은 요약문이 아니라 정답 청크 본문을
-                # 그대로 보존한다. 청크가 재분할되어도 같은 원문을 다시 찾을 수 있다.
+                # 정답 청크의 근거 구간만 원문 그대로 보존한다.
                 "citation": extract_evidence_excerpt(case["case_id"], chunks[case["relevant_chunk_ids"][0]]["text"]),
                 "source_locations": [
                     {
@@ -257,8 +258,8 @@ def build_jsonl_records(chunks: dict[str, dict[str, Any]], source_path: Path) ->
         {"code": "5-나", "name": "원재료 효능을 제품 효능으로 오인", "definition": "가공에 사용한 원재료·성분의 효능을 해당 식품 자체의 효능으로 오인 또는 혼동하게 하는 표시·광고", "include_examples": ["원재료의 효능이 제품의 피로회복 효과라고 주장"], "exclude_examples": ["원재료가 들어 있다는 사실만 표시"], "hold_rule": "원재료와 제품의 효능 관계가 원문에서 확인되지 않으면 보류"},
         {"code": "5-카", "name": "금지된 식품첨가물 부재 강조", "definition": "사용이 금지된 식품첨가물이 함유되지 않았다는 점을 강조하여 해당 제품만 안전한 것처럼 오인하게 하는 표시·광고", "include_examples": ["보존료 무첨가, 무보존료"], "exclude_examples": ["법령상 허용된 소비자 정보 제공 목적의 성분 표시"], "hold_rule": "해당 식품 유형에서 사용 금지 성분인지 확인되지 않으면 보류"},
         {"code": "7-가", "name": "비교대상·기준 불명확 비교광고", "definition": "비교대상·비교기준 또는 비교방법이 명확하지 않은 우월성 비교 표시·광고", "include_examples": ["조사대상·기관·기간 없는 고객만족도 1위"], "exclude_examples": ["비교대상과 기준을 명확히 제시한 광고"], "hold_rule": "조사 대상·기관·기간·근거가 확인되면 재검토"},
-        {"code": "7-나", "name": "사용하지 않은 원재료·성분 강조 비교오인", "definition": "사용하지 않은 원재료·성분을 강조하여 다른 업소 제품을 간접적으로 다르게 인식하게 하는 표시·광고", "include_examples": ["다른 제품과 달리 특정 성분을 사용하지 않았다고 강조"], "exclude_examples": ["국내 최초처럼 비교기준 문제인 주장"], "hold_rule": "실제로 사용하지 않은 원재료·성분을 강조했는지 확인되지 않으면 보류"},
-        {"code": None, "name": "유형 미확정", "definition": "표현은 원문에서 확인되지만 OCR·문맥·제품 지위가 부족해 코드 미부여", "examples": ["치매예방", "건망증"], "hold_rule": "원문 확인과 법적 근거 대조 전에는 코드 공란"},
+        {"code": "7-나", "name": "사용하지 않은 원재료·성분 강조 비교오인", "definition": "사용하지 않은 원재료·성분을 강조하여 다른 업소 제품을 간접적으로 다르게 인식하게 하는 표시·광고", "include_examples": ["다른 제품과 달리 특정 성분을 사용하지 않았다고 강조"], "exclude_examples": ["원재료·성분 부재 강조와 무관한 국내 최초 주장"], "hold_rule": "실제로 사용하지 않은 원재료·성분을 강조했는지 확인되지 않으면 보류"},
+        {"code": None, "name": "유형 미확정", "definition": "표현은 원문에서 확인되지만 OCR·문맥·제품 지위 또는 별표 코드 대응이 불충분해 코드 미부여", "examples": ["치매예방", "건망증", "국내 최초(별표 대응 미확정)"], "hold_rule": "원문 확인과 법적 근거 대조 전에는 코드 공란"},
     ]
     records.append({
         "record_type": "violation_label_definitions",
@@ -284,7 +285,7 @@ def build_jsonl_records(chunks: dict[str, dict[str, Any]], source_path: Path) ->
             "violation_expression": sample["expression"],
             "violation_type_code": sample["code"] or None,
             "violation_type_name": sample["name"],
-            # 라벨 근거도 임의의 요약문이 아니라 출처 청크의 원문 전체를 기록한다.
+            # 라벨 근거는 출처 청크의 관련 문장만 원문 그대로 기록한다.
             "evidence_quote": extract_evidence_excerpt(sample["id"], source["text"]),
             "hold_review": sample["hold"] == "예",
             "hold_reason": None if sample["reason"] == "—" else sample["reason"],
@@ -316,19 +317,19 @@ def render(cases: list[dict[str, Any]], chunks: dict[str, dict[str, Any]], sourc
     for case in cases:
         for chunk_id in case["relevant_chunk_ids"] + case["supporting_chunk_ids"]:
             if chunk_id not in chunks:
-                raise KeyError(f"평가셋이 참조한 청크가 v3에 없음: {chunk_id}")
-    # 라벨 표본의 출처도 현재 v3 릴리스에 존재하는지 확인한다.
+                raise KeyError(f"평가셋이 참조한 청크가 코퍼스에 없음: {chunk_id}")
+    # 라벨 표본의 출처도 현재 코퍼스에 존재하는지 확인한다.
     for sample in LABEL_SAMPLES:
         sample_chunk_id = sample["source"].rsplit("/", 1)[-1].strip()
         if sample_chunk_id not in chunks:
-            raise KeyError(f"라벨 표본이 참조한 청크가 v3에 없음: {sample_chunk_id}")
+            raise KeyError(f"라벨 표본이 참조한 청크가 코퍼스에 없음: {sample_chunk_id}")
 
     lines = [
         "# 검색 평가셋 5건 및 위반 라벨 기준",
         "",
         f"- 생성 스크립트: `{Path(__file__).as_posix()}`",
         f"- 근거 데이터: `{source_path.as_posix()}`",
-        f"- 생성 시점에 읽은 v3 청크 수: {len(chunks):,}건 (파일 수정 시각: {source_path.stat().st_mtime_ns})",
+        f"- 생성 시점에 읽은 청크 수: {len(chunks):,}건 (파일 수정 시각: {source_path.stat().st_mtime_ns})",
         "- 범위: 검색 평가셋 5건과 위반 표현 라벨 표본 10건",
         "- 구분: 이 문서는 골든셋이 아니다. 개체·관계 골든 라벨은 원문만 보고 별도로 확정한 뒤 평가한다.",
         "",
@@ -339,10 +340,10 @@ def render(cases: list[dict[str, Any]], chunks: dict[str, dict[str, Any]], sourc
         "",
         "- Hit@k: 상위 k개 결과와 정답 근거 청크의 교집합이 하나 이상이면 1, 아니면 0",
         "- Recall@k: 정답 근거 청크 중 상위 k개에 포함된 비율",
-        "- 실제 계산: `--results results.json`을 주면 케이스별 Hit@1/3/5/10 및 Recall@1/3/5/10을 출력",
+        "- 실제 계산: `--results results.json`은 relevant_chunk_ids 기준의 엄격한 Hit@1/3/5/10 및 Recall@1/3/5/10을 출력한다. allowed_answer_chunk_ids와 인용문 일치까지 허용하는 평가는 scripts/run_retrieval_poc.py의 lenient 결과를 사용한다.",
         "- 적중 판정: 정답 조항 청크 또는 청크 본문에 정답 인용문이 있으면 적중. 인용문 비교 시 띄어쓰기는 무시한다.",
-        "- 판 기준: 모든 법령·고시는 현행판을 우선하며, 별표 정답은 별표 분할 후 재평가 대상으로 표시한다.",
-        "- SE-04는 실제 광고 OCR 표현이 포함되어 있으므로 원문 매칭은 확인하되 법적 판단은 `판단 보류`로 평가한다.",
+        "- 판 기준: 모든 법령·고시는 현행판을 우선하며, 별표 정답은 현재 코퍼스의 행 청크를 사용한다. 과거 고시의 예시와 현행 별표의 코드 대응이 불확실하면 판단을 보류한다.",
+        "- L10은 과거 고시의 예시와 시행령 별표 코드의 대응이 불확실하므로 `판단 보류`로 평가한다.",
         "",
         "## 2. 검색 평가셋",
         "",
@@ -350,9 +351,13 @@ def render(cases: list[dict[str, Any]], chunks: dict[str, dict[str, Any]], sourc
         "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for case in cases:
+        excerpt = extract_evidence_excerpt(
+            case["case_id"], chunks[case["relevant_chunk_ids"][0]]["text"]
+        )
+        advertisement = excerpt if case["case_id"] == "Q05" else case["ad_copy"]
         lines.append("| " + " | ".join([
             case["case_id"], case["query_type"], md_escape(case["query"]), md_escape(case["document_title"]),
-            case["legal_provision"], md_escape(case["citation"]), md_escape(case["ad_copy"]),
+            case["legal_provision"], md_escape(excerpt), md_escape(advertisement),
             case["violation_expression"], case["violation_type_code"] or "보류", "예" if case["hold_review"] else "아니오",
             "<br>".join(case["relevant_chunk_ids"]), "<br>".join(case["supporting_chunk_ids"]) or "없음",
             md_escape(case["expected"]),
@@ -374,16 +379,18 @@ def render(cases: list[dict[str, Any]], chunks: dict[str, dict[str, Any]], sourc
         ("5-카", "금지된 식품첨가물 부재 강조", "사용이 금지된 식품첨가물이 함유되지 않았다는 점을 강조하여 해당 제품만 안전한 것처럼 오인하게 하는 표시·광고", "보존료 무첨가, 무보존료", "해당 식품 유형에서 사용 금지 성분인지 확인되지 않으면 보류"),
         ("7-가", "비교대상·기준 불명확 비교광고", "비교대상·비교기준 또는 비교방법이 명확하지 않은 우월성 비교 표시·광고", "고객만족도 1위", "조사 대상·기관·기간·근거가 확인되면 재검토"),
         ("7-나", "사용하지 않은 원재료·성분 강조 비교오인", "사용하지 않은 원재료·성분을 강조하여 다른 업소 제품을 간접적으로 다르게 인식하게 하는 표시·광고", "다른 제품과 달리 특정 성분을 사용하지 않았다는 강조", "실제로 사용하지 않은 원재료·성분인지 확인되지 않으면 보류"),
-        ("보류", "유형 미확정", "표현은 원문에서 확인되지만 OCR·문맥·제품 지위가 부족해 코드 미부여", "치매예방, 건망증(OCR 사례)", "원문 확인과 법적 근거 대조 전에는 코드 공란"),
+        ("보류", "유형 미확정", "표현은 원문에서 확인되지만 OCR·문맥·제품 지위 또는 별표 코드 대응이 불충분해 코드 미부여", "치매예방, 건망증, 국내 최초(별표 대응 미확정)", "원문 확인과 법적 근거 대조 전에는 코드 공란"),
     ]
     for row in definitions:
         lines.append("| " + " | ".join(row) + " |")
 
     lines += ["", "## 4. 소규모 라벨 표본(10건)", "", "표현 단위는 한 문구에 표현이 여러 개면 표현마다 한 행으로 분리한다. 원문 표기는 따옴표·해시태그를 포함해 보존하고, 위반 표현 필드는 따옴표·해시태그를 제거한 표현 하나를 적는다.", "", "| 표본 ID | 출처 문서·위치 | 광고 문구 | 위반 표현 | 유형 코드 | 유형 이름 | 근거 인용문 | 판단 보류 | 보류 사유 |", "|---|---|---|---|---|---|---|---|---|"]
     for sample in LABEL_SAMPLES:
+        source = chunks[sample["source"].rsplit("/", 1)[-1].strip()]
+        excerpt = extract_evidence_excerpt(sample["id"], source["text"])
         lines.append("| " + " | ".join([
-            sample["id"], md_escape(sample["source"]), md_escape(sample["ad"]), md_escape(sample["expression"]),
-            sample["code"] or "보류", md_escape(sample["name"]), md_escape(sample["quote"]), sample["hold"], md_escape(sample["reason"]),
+            sample["id"], md_escape(sample["source"]), md_escape(excerpt if sample["id"] in {"L06", "L07"} else sample["ad"]), md_escape(sample["expression"]),
+            sample["code"] or "보류", md_escape(sample["name"]), md_escape(excerpt), sample["hold"], md_escape(sample["reason"]),
         ]) + " |")
 
     lines += ["", "## 5. 골든셋 운영 원칙", "", "1. 위 검색 평가셋의 기대 검색 결과를 보고 개체·관계를 정답으로 확정하지 않는다.", "2. 골든셋 대상 표본과 라벨 기준을 먼저 고정하고, 원문에서 개체·관계를 독립적으로 라벨링한다.", "3. 추출 결과를 본 뒤 정답을 맞춰 적지 않고, 라벨 확정 후 오류 분석에만 사용한다.", "4. 골든셋 확정 전에는 정밀도·재현율·다건 관계 평가를 산출하지 않는다.", ""]
@@ -393,11 +400,11 @@ def render(cases: list[dict[str, Any]], chunks: dict[str, dict[str, Any]], sourc
 def main() -> None:
     args = parse_args()
     root = args.root.resolve()
-    output = (args.output or root / "docs" / "검색_평가셋_5건.md").resolve()
+    output = (args.output or root / "docs" / "검색평가셋5건, 위반라벨 10건.md").resolve()
     jsonl_output = (args.jsonl_output or root / "data" / "data_evaluation" / "검색_평가셋_5건.jsonl").resolve()
     label_jsonl_output = jsonl_output.with_name("검색_평가셋_위반라벨_10건.jsonl")
     output.parent.mkdir(parents=True, exist_ok=True)
-    source = root / "data" / "data_chunking_v3" / "text_chunks.jsonl"
+    source = root / "data" / "data_chunking" / "text_chunks.jsonl"
     chunks = load_chunks(root)
     output.write_text(render(CASES, chunks, source), encoding="utf-8")
     jsonl_records = build_jsonl_records(chunks, source)
