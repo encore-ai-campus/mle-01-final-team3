@@ -28,6 +28,12 @@ export interface ReviewSource {
   lawText: string | null;
   noticeNo: string | null;
   effectiveDate: string | null;
+  documentId?: string | null;
+  chunkId?: string | null;
+  evidenceId?: string | null;
+  sourcePage?: number | null;
+  sourceSpan?: string | null;
+  documentVersion?: string | null;
 }
 
 export interface ReferenceCase {
@@ -480,6 +486,12 @@ function parseSource(value: unknown, parent: unknown): ReviewSource {
     lawText: readNullableString(record.lawText, "sources[].lawText", parent),
     noticeNo: readNullableString(record.noticeNo, "sources[].noticeNo", parent),
     effectiveDate: readNullableString(record.effectiveDate, "sources[].effectiveDate", parent),
+    documentId: readNullableString(record.documentId ?? null, "sources[].documentId", parent),
+    chunkId: readNullableString(record.chunkId ?? null, "sources[].chunkId", parent),
+    evidenceId: readNullableString(record.evidenceId ?? null, "sources[].evidenceId", parent),
+    sourcePage: readNullableNumber(record.sourcePage ?? null, "sources[].sourcePage", parent),
+    sourceSpan: readNullableString(record.sourceSpan ?? null, "sources[].sourceSpan", parent),
+    documentVersion: readNullableString(record.documentVersion ?? null, "sources[].documentVersion", parent),
   };
 }
 

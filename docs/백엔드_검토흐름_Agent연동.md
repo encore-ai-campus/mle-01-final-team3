@@ -283,6 +283,8 @@ Agent가 보내는 코드와 `message`는 아래 '실패 코드' 표에 정해�
 
 - 빈 값 = 누락, null, 빈 문자열, 공백만 있는 문자열 → REQUIRED.
 - null을 허용하는 필드(improvementNote, alternativeText, sources[].url·lawText·noticeNo·effectiveDate, referenceCases[].caseRef·caseDate·url)에 빈 문자열을 보내면 INVALID다. 값이 없으면 null로 보낸다.
+- `sources[]`의 `documentId`, `chunkId`, `evidenceId`, `sourcePage`, `sourceSpan`, `documentVersion`은 원문 추적용 선택 필드다. 누락 또는 `null`을 허용한다. `sourcePage`는 1 이상의 정수이고, 나머지는 공백만으로 구성되지 않은 문자열이다.
+- Agent는 판정에서 선택한 근거를 실제 검색 결과와 대조한 뒤 후보의 `id`를 `evidenceId`, `source.sourceChunkId`를 `chunkId`로 보낸다. `documentId`, `sourcePage`, `sourceSpan`은 후보의 `source`에서 가져온다. `documentVersion`은 해당 `documentId`의 문서 버전을 사용한다. [문서 레지스트리](../data/document_registry.csv)
 - 422를 받은 실행은 상태가 그대로라서 고쳐서 다시 보내면 저장된다.
 
 ## 7. 오류 처리 규칙

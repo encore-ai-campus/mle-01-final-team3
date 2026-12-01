@@ -3,6 +3,7 @@ import { createRestClient } from "./apiConfig";
 import type { RestClient } from "./restClient";
 import type { CheckDataProvider } from "../types/api";
 import { RestReviewFlowApi, type ReviewFlowApi } from "./reviewFlowApi";
+import { mapReviewFindingToDomain } from "./reviewFlowMappers";
 import { pollReviewRun } from "./runPolling";
 import type { BackendReviewDetail, ReviewChannel, ProductCategory } from "./reviewFlowTypes";
 import type {
@@ -124,18 +125,7 @@ function toReviewChannel(channel: string): ReviewChannel {
 
 function mapDetailToCheckResult(detail: BackendReviewDetail): CheckResult {
   const productType = detail.productCategory === "HEALTH_FUNCTIONAL_FOOD" ? "health-functional-food" : "general-food";
-  const findings = detail.report?.findings.map((finding) => ({
-    id: finding.sentenceId,
-    severity: finding.decision === "UNSUITABLE" ? "violation-suspected" as const : "safe" as const,
-    phrase: finding.text,
-    reason: finding.rationale,
-    allowedCopy: finding.alternativeText,
-    alternatives: finding.alternativeText ? [finding.alternativeText] : [],
-    evidence: finding.sources.map((source) => ({ label: source.title, source: source.reference, href: source.url, lawText: source.lawText, noticeNo: source.noticeNo, effectiveDate: source.effectiveDate })),
-    referenceCases: finding.referenceCases,
-    violationCode: finding.violationCode,
-    alternativeText: finding.alternativeText,
-  })) ?? [];
+  const findings = detail.report?.findings.map(mapReviewFindingToDomain) ?? [];
   const judgment = detail.report?.decision === "SUITABLE" ? "approved" as const : detail.report?.decision === "UNSUITABLE" ? "rejected" as const : undefined;
   return {
     id: detail.reviewId,
