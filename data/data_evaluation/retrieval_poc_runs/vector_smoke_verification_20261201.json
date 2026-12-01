@@ -1,0 +1,967 @@
+{
+  "scope": "500-prefix-chunk functional smoke, not full-corpus performance evaluation",
+  "index_version": "dense-kure-v1-8b418a58-5d3b0860d91a-ctx-v1-noparent-meta-8db8a417154e-cfg-903c9969b549-smoke-500-905d62391627",
+  "manifest": {
+    "index_version": "dense-kure-v1-8b418a58-5d3b0860d91a-ctx-v1-noparent-meta-8db8a417154e-cfg-903c9969b549-smoke-500-905d62391627",
+    "model": {
+      "name": "nlpai-lab/KURE-v1",
+      "revision": "8b418a58414668e75532ed045c22d9ca018ae2b2",
+      "dim": 1024,
+      "max_seq_length": 1024,
+      "pooling": "cls",
+      "normalized": true
+    },
+    "corpus": {
+      "chunk_path": "C:\\Users\\Playdata\\Desktop\\mle-01-final-team3\\data\\data_chunking\\text_chunks.jsonl",
+      "sha256": "5d3b0860d91a4965bb220b984e4602ab16f8f312a6ad4f294026b0b9d49671fe",
+      "chunk_count": 500,
+      "rule": "RETRIEVAL_CHUNK_TYPES and table_role != parent"
+    },
+    "metadata": {
+      "registry_sha256": "6249e18d90cb763e28098920894dd5bd30c57fd5f54fbcf99cff40050104cc3c",
+      "status_sha256": "9b0ba71c90265849f8e486cd74dfc4c262d103cd6cc7b1032bd7d9a66d139fe0"
+    },
+    "index_text_format": "ctx-v1",
+    "selection_sha256": "905d623916272a8741c69080f0eef570625bc6a9975a28dfb3487ff183e5985f",
+    "truncated_count": 0,
+    "truncated_chunk_ids": [],
+    "build": {
+      "started_at": "2026-12-01T05:20:10.154797+00:00",
+      "finished_at": "2026-12-01T05:26:43.235285+00:00",
+      "seconds": 393.0807630000636,
+      "device": "cpu",
+      "batch_size": 32,
+      "num_threads": 8,
+      "shard_size": 128
+    },
+    "embeddings_sha256": "123220488491768a7865127c45ba9d52bd4b595a15f8560120c27bf6bae9e15e",
+    "chunk_ids_sha256": "6d1b78994b729c9c280d9a7aa3ed096cfc2eb3ea70defe287483c3f53ede2153",
+    "retriever": "dense"
+  },
+  "deterministic_repeat": true,
+  "quote_source_text_equal": true,
+  "full_build": "deferred by user",
+  "benchmark": {
+    "index_version": "dense-kure-v1-8b418a58-5d3b0860d91a-ctx-v1-noparent-meta-8db8a417154e-cfg-903c9969b549-smoke-500-905d62391627",
+    "chunks_per_second": 1.2699638317524586,
+    "estimated_full_seconds": 18835.182075218727,
+    "measured_seconds": 393.711999900057,
+    "corpus_sha256": "5d3b0860d91a4965bb220b984e4602ab16f8f312a6ad4f294026b0b9d49671fe",
+    "model": {
+      "name": "nlpai-lab/KURE-v1",
+      "revision": "8b418a58414668e75532ed045c22d9ca018ae2b2",
+      "dim": 1024,
+      "max_seq_length": 1024,
+      "pooling": "cls",
+      "normalized": true
+    },
+    "batch_size": 32,
+    "num_threads": 8
+  },
+  "runs": [
+    {
+      "retriever": "dense",
+      "as_of_date": "2026-12-01",
+      "date_policy": "IN_FORCE",
+      "case_id": "Q01",
+      "query_type": "법령 조문",
+      "query": "일반식품을 건강기능식품으로 인식하게 하는 광고는 어떤 조항 위반인가요?",
+      "query_tokens": null,
+      "expected": {
+        "legal_provision": "「식품 등의 표시·광고에 관한 법률」 제8조제1항제3호",
+        "relevant_chunk_ids": [
+          "7d237411cc7cb62e:A008:P001:I003"
+        ],
+        "allowed_answer_chunk_ids": [
+          "7d237411cc7cb62e:A008:P001"
+        ]
+      },
+      "verdict": {
+        "strict_first_rank": null,
+        "lenient_first_rank": 1,
+        "strict": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "Hit@5": 0,
+          "Hit@10": 0
+        },
+        "lenient": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "Hit@5": 1,
+          "Hit@10": 1
+        },
+        "match_reasons": {
+          "bb51bc2a5017baec:PG001:S0005": [
+            "citation_in_text"
+          ]
+        },
+        "expected_chunk_ranks": {
+          "7d237411cc7cb62e:A008:P001:I003": null,
+          "7d237411cc7cb62e:A008:P001": null
+        }
+      },
+      "search_ms": 166.5,
+      "results": [
+        {
+          "rank": 1,
+          "score": 0.7352,
+          "chunk_id": "bb51bc2a5017baec:PG001:S0005",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2021-89호)",
+          "source_span": "page 1, lines 12-13",
+          "source_page": 1,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json",
+          "doc_status": "past",
+          "snippet": "2. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고 가. \"건강기능식품\" 문구나 도안을 사용한 표시ㆍ광고",
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 2,
+          "score": 0.6659,
+          "chunk_id": "cbfc8683ba236d34:PG002:S0006",
+          "chunk_type": "article",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2025-79호)",
+          "source_span": "page 2, lines 35-102",
+          "source_page": 2,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/현재/★++「식품등의+부당한+표시+또는+광고의+내용+기준」+고시+전문(제2025-79호,+2025.12.4.json",
+          "doc_status": "current",
+          "snippet": "제2조부당한 표시 또는 광고의 내용 식품 식품첨가물기구용기 \"식품등'이라 부당한표시 포장건강기능식품 축산물이하 또는광고내용은 뭉끄 각 같다 혼노[ \"우려가 있는'표시 또는' 광고 1식품등을 의약품으로 - [호 별표1의 명칭을사용한'표 가 처방명 또는 이와 유사한 시:광고 건강기능식품이 아닌 것을 건강기능식품으로 우려가 있는 표시 또는 가\"건강기능식품' 릉공",
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 3,
+          "score": 0.6528,
+          "chunk_id": "bb51bc2a5017baec:PG001:S0004",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2021-89호)",
+          "source_span": "page 1, lines 10-11",
+          "source_page": 1,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json",
+          "doc_status": "past",
+          "snippet": "1. 식품등을 의약품으로 인식할 우려가 있는 표시 또는 광고 가. 한약의 처방명 또는 별표 1의 이와 유사한 명칭을 사용한 표시ㆍ광고",
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 4,
+          "score": 0.6301,
+          "chunk_id": "cbfc8683ba236d34:PG005:S0009",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2025-79호)",
+          "source_span": "page 5, lines 1-22",
+          "source_page": 5,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/현재/★++「식품등의+부당한+표시+또는+광고의+내용+기준」+고시+전문(제2025-79호,+2025.12.4.json",
+          "doc_status": "current",
+          "snippet": "등 기준 및 규격에 적합하다는 사실을 강조하여 다른 제품을 - 상대적으로 적합하지 않다고 인식하게 하는 표시:광고 규정에 다만 [식품의약품분야 시험<검사 법률] 등에",
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 5,
+          "score": 0.6191,
+          "chunk_id": "cbfc8683ba236d34:PG006:S0014",
+          "chunk_type": "article",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2025-79호)",
+          "source_span": "page 6, lines 94-105",
+          "source_page": 6,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/현재/★++「식품등의+부당한+표시+또는+광고의+내용+기준」+고시+전문(제2025-79호,+2025.12.4.json",
+          "doc_status": "current",
+          "snippet": "제2조제1호 및 제3호나목에 따른 건강기능식품제조 업건강기능식품유통전문판매업 및 1수입식품안전관리 '특별 - - 법]",
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 6,
+          "score": 0.6178,
+          "chunk_id": "cbfc8683ba236d34:PG007:S0017",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2025-79호)",
+          "source_span": "page 7, lines 32-56",
+          "source_page": 7,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/현재/★++「식품등의+부당한+표시+또는+광고의+내용+기준」+고시+전문(제2025-79호,+2025.12.4.json",
+          "doc_status": "current",
+          "snippet": "근거가 충 분하지 긍용 를[o용 F오온용[Y 다른 제품 우수한 제품으로 오인혼동시키는 소비자를 표시광고 당지수Glycemic [Y[E] 슈퍼푸드Super food index GD 부하지수Glycemic Load GL 등 표시기준] 하'유전자변형식품등의",
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 7,
+          "score": 0.6135,
+          "chunk_id": "bb51bc2a5017baec:PG002:S0007",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2021-89호)",
+          "source_span": "page 2, lines 1-23",
+          "source_page": 2,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json",
+          "doc_status": "past",
+          "snippet": "식품등의 부당한 표시 또는 광고의 내용 기준 (예시) 아미노산을 함유하고 있는 식물성 단백가수분해물을 사용한 제품에 아미노산의 한 종류인 \"L-글루탐 산나트륨(아미노산) 무첨가\" 표시ㆍ광고 마. 영양성분의 함량을 낮추거나 제거하는 제조ㆍ가공의 과정을 거치지 않은 원래의 식품등에 해당 영양성분 이 전혀 들어 있지 않은 경우 그 영양성분에 대한 강조 표시ㆍ광고",
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 8,
+          "score": 0.6129,
+          "chunk_id": "cbfc8683ba236d34:PG008:S0019",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2025-79호)",
+          "source_span": "page 8, lines 1-50",
+          "source_page": 8,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/현재/★++「식품등의+부당한+표시+또는+광고의+내용+기준」+고시+전문(제2025-79호,+2025.12.4.json",
+          "doc_status": "current",
+          "snippet": "품유형과 용도를 명확하게 표시한 경우 마약류로 더 마약류 관리에 법률 에서 분류되어 식품등 포함되면 성분테트라히드로칸나비놀 칸나비디올 에 아니되는 천연적으로 성분의 등임에도 온[ㄷ는 존재하는 명칭이나 을 나타내는 표시광고 다른 다른 업체의 제품을 업체나 비방하는 표시 또는 운 다른 제품을 비방하거나 비방하는 가 업소의 것으로 의심되는표 시광고 [YI \"다른",
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 9,
+          "score": 0.6084,
+          "chunk_id": "bb51bc2a5017baec:PG001:S0003",
+          "chunk_type": "article",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2021-89호)",
+          "source_span": "page 1, lines 8-9",
+          "source_page": 1,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json",
+          "doc_status": "past",
+          "snippet": "제2조(부당한 표시 또는 광고의 내용) 식품, 식품첨가물, 기구, 용기ㆍ포장, 건강기능식품, 축산물(이하 \"식품등\"이라 한다)의 부당한 표시 또는 광고 내용은 다음 각 호와 같다.",
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 10,
+          "score": 0.6078,
+          "chunk_id": "bb51bc2a5017baec:PG003:S0013",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2021-89호)",
+          "source_span": "page 3, lines 5-18",
+          "source_page": 3,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json",
+          "doc_status": "past",
+          "snippet": "2) 「상표법」에 따른 상표권을 소유한 자가 상표 사용권뿐만 아니라 해당 제품에 안전ㆍ품질에 관한 정보ㆍ 기술을 제조사에게 제공한 경우 파. 정의와 종류(범위)가 명확하지 않고, 객관적ㆍ과학적 근거가 충분하지 않은 용어를 사용하여 다른 제품 보 다 우수한 제품으로 소비자를 오인ㆍ혼동시키는 표시ㆍ광고 (예시) 슈퍼푸드(Super food), 당지수(Glyce",
+          "temporal_status": "UNKNOWN"
+        }
+      ]
+    },
+    {
+      "retriever": "dense",
+      "as_of_date": "2026-12-01",
+      "date_policy": "FUTURE_PRECHECK",
+      "case_id": "Q01",
+      "query_type": "법령 조문",
+      "query": "일반식품을 건강기능식품으로 인식하게 하는 광고는 어떤 조항 위반인가요?",
+      "query_tokens": null,
+      "expected": {
+        "legal_provision": "「식품 등의 표시·광고에 관한 법률」 제8조제1항제3호",
+        "relevant_chunk_ids": [
+          "7d237411cc7cb62e:A008:P001:I003"
+        ],
+        "allowed_answer_chunk_ids": [
+          "7d237411cc7cb62e:A008:P001"
+        ]
+      },
+      "verdict": {
+        "strict_first_rank": null,
+        "lenient_first_rank": 1,
+        "strict": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "Hit@5": 0,
+          "Hit@10": 0
+        },
+        "lenient": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "Hit@5": 1,
+          "Hit@10": 1
+        },
+        "match_reasons": {
+          "bb51bc2a5017baec:PG001:S0005": [
+            "citation_in_text"
+          ]
+        },
+        "expected_chunk_ranks": {
+          "7d237411cc7cb62e:A008:P001:I003": null,
+          "7d237411cc7cb62e:A008:P001": null
+        }
+      },
+      "search_ms": 140.5,
+      "results": [
+        {
+          "rank": 1,
+          "score": 0.7352,
+          "chunk_id": "bb51bc2a5017baec:PG001:S0005",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2021-89호)",
+          "source_span": "page 1, lines 12-13",
+          "source_page": 1,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json",
+          "doc_status": "past",
+          "snippet": "2. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고 가. \"건강기능식품\" 문구나 도안을 사용한 표시ㆍ광고",
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 2,
+          "score": 0.6659,
+          "chunk_id": "cbfc8683ba236d34:PG002:S0006",
+          "chunk_type": "article",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2025-79호)",
+          "source_span": "page 2, lines 35-102",
+          "source_page": 2,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/현재/★++「식품등의+부당한+표시+또는+광고의+내용+기준」+고시+전문(제2025-79호,+2025.12.4.json",
+          "doc_status": "current",
+          "snippet": "제2조부당한 표시 또는 광고의 내용 식품 식품첨가물기구용기 \"식품등'이라 부당한표시 포장건강기능식품 축산물이하 또는광고내용은 뭉끄 각 같다 혼노[ \"우려가 있는'표시 또는' 광고 1식품등을 의약품으로 - [호 별표1의 명칭을사용한'표 가 처방명 또는 이와 유사한 시:광고 건강기능식품이 아닌 것을 건강기능식품으로 우려가 있는 표시 또는 가\"건강기능식품' 릉공",
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 3,
+          "score": 0.6528,
+          "chunk_id": "bb51bc2a5017baec:PG001:S0004",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2021-89호)",
+          "source_span": "page 1, lines 10-11",
+          "source_page": 1,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json",
+          "doc_status": "past",
+          "snippet": "1. 식품등을 의약품으로 인식할 우려가 있는 표시 또는 광고 가. 한약의 처방명 또는 별표 1의 이와 유사한 명칭을 사용한 표시ㆍ광고",
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 4,
+          "score": 0.6301,
+          "chunk_id": "cbfc8683ba236d34:PG005:S0009",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2025-79호)",
+          "source_span": "page 5, lines 1-22",
+          "source_page": 5,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/현재/★++「식품등의+부당한+표시+또는+광고의+내용+기준」+고시+전문(제2025-79호,+2025.12.4.json",
+          "doc_status": "current",
+          "snippet": "등 기준 및 규격에 적합하다는 사실을 강조하여 다른 제품을 - 상대적으로 적합하지 않다고 인식하게 하는 표시:광고 규정에 다만 [식품의약품분야 시험<검사 법률] 등에",
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 5,
+          "score": 0.6191,
+          "chunk_id": "cbfc8683ba236d34:PG006:S0014",
+          "chunk_type": "article",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2025-79호)",
+          "source_span": "page 6, lines 94-105",
+          "source_page": 6,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/현재/★++「식품등의+부당한+표시+또는+광고의+내용+기준」+고시+전문(제2025-79호,+2025.12.4.json",
+          "doc_status": "current",
+          "snippet": "제2조제1호 및 제3호나목에 따른 건강기능식품제조 업건강기능식품유통전문판매업 및 1수입식품안전관리 '특별 - - 법]",
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 6,
+          "score": 0.6178,
+          "chunk_id": "cbfc8683ba236d34:PG007:S0017",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2025-79호)",
+          "source_span": "page 7, lines 32-56",
+          "source_page": 7,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/현재/★++「식품등의+부당한+표시+또는+광고의+내용+기준」+고시+전문(제2025-79호,+2025.12.4.json",
+          "doc_status": "current",
+          "snippet": "근거가 충 분하지 긍용 를[o용 F오온용[Y 다른 제품 우수한 제품으로 오인혼동시키는 소비자를 표시광고 당지수Glycemic [Y[E] 슈퍼푸드Super food index GD 부하지수Glycemic Load GL 등 표시기준] 하'유전자변형식품등의",
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 7,
+          "score": 0.6135,
+          "chunk_id": "bb51bc2a5017baec:PG002:S0007",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2021-89호)",
+          "source_span": "page 2, lines 1-23",
+          "source_page": 2,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json",
+          "doc_status": "past",
+          "snippet": "식품등의 부당한 표시 또는 광고의 내용 기준 (예시) 아미노산을 함유하고 있는 식물성 단백가수분해물을 사용한 제품에 아미노산의 한 종류인 \"L-글루탐 산나트륨(아미노산) 무첨가\" 표시ㆍ광고 마. 영양성분의 함량을 낮추거나 제거하는 제조ㆍ가공의 과정을 거치지 않은 원래의 식품등에 해당 영양성분 이 전혀 들어 있지 않은 경우 그 영양성분에 대한 강조 표시ㆍ광고",
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 8,
+          "score": 0.6129,
+          "chunk_id": "cbfc8683ba236d34:PG008:S0019",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2025-79호)",
+          "source_span": "page 8, lines 1-50",
+          "source_page": 8,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/현재/★++「식품등의+부당한+표시+또는+광고의+내용+기준」+고시+전문(제2025-79호,+2025.12.4.json",
+          "doc_status": "current",
+          "snippet": "품유형과 용도를 명확하게 표시한 경우 마약류로 더 마약류 관리에 법률 에서 분류되어 식품등 포함되면 성분테트라히드로칸나비놀 칸나비디올 에 아니되는 천연적으로 성분의 등임에도 온[ㄷ는 존재하는 명칭이나 을 나타내는 표시광고 다른 다른 업체의 제품을 업체나 비방하는 표시 또는 운 다른 제품을 비방하거나 비방하는 가 업소의 것으로 의심되는표 시광고 [YI \"다른",
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 9,
+          "score": 0.6084,
+          "chunk_id": "bb51bc2a5017baec:PG001:S0003",
+          "chunk_type": "article",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2021-89호)",
+          "source_span": "page 1, lines 8-9",
+          "source_page": 1,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json",
+          "doc_status": "past",
+          "snippet": "제2조(부당한 표시 또는 광고의 내용) 식품, 식품첨가물, 기구, 용기ㆍ포장, 건강기능식품, 축산물(이하 \"식품등\"이라 한다)의 부당한 표시 또는 광고 내용은 다음 각 호와 같다.",
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 10,
+          "score": 0.6078,
+          "chunk_id": "bb51bc2a5017baec:PG003:S0013",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2021-89호)",
+          "source_span": "page 3, lines 5-18",
+          "source_page": 3,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json",
+          "doc_status": "past",
+          "snippet": "2) 「상표법」에 따른 상표권을 소유한 자가 상표 사용권뿐만 아니라 해당 제품에 안전ㆍ품질에 관한 정보ㆍ 기술을 제조사에게 제공한 경우 파. 정의와 종류(범위)가 명확하지 않고, 객관적ㆍ과학적 근거가 충분하지 않은 용어를 사용하여 다른 제품 보 다 우수한 제품으로 소비자를 오인ㆍ혼동시키는 표시ㆍ광고 (예시) 슈퍼푸드(Super food), 당지수(Glyce",
+          "temporal_status": "UNKNOWN"
+        }
+      ]
+    },
+    {
+      "retriever": "fused",
+      "as_of_date": "2026-12-01",
+      "date_policy": "IN_FORCE",
+      "case_id": "Q01",
+      "query_type": "법령 조문",
+      "query": "일반식품을 건강기능식품으로 인식하게 하는 광고는 어떤 조항 위반인가요?",
+      "query_tokens": null,
+      "expected": {
+        "legal_provision": "「식품 등의 표시·광고에 관한 법률」 제8조제1항제3호",
+        "relevant_chunk_ids": [
+          "7d237411cc7cb62e:A008:P001:I003"
+        ],
+        "allowed_answer_chunk_ids": [
+          "7d237411cc7cb62e:A008:P001"
+        ]
+      },
+      "verdict": {
+        "strict_first_rank": null,
+        "lenient_first_rank": 1,
+        "strict": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "Hit@5": 0,
+          "Hit@10": 0
+        },
+        "lenient": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "Hit@5": 1,
+          "Hit@10": 1
+        },
+        "match_reasons": {
+          "bb51bc2a5017baec:PG001:S0005": [
+            "citation_in_text"
+          ]
+        },
+        "expected_chunk_ranks": {
+          "7d237411cc7cb62e:A008:P001:I003": null,
+          "7d237411cc7cb62e:A008:P001": null
+        }
+      },
+      "search_ms": 162.1,
+      "results": [
+        {
+          "rank": 1,
+          "score": 0.0328,
+          "chunk_id": "bb51bc2a5017baec:PG001:S0005",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2021-89호)",
+          "source_span": "page 1, lines 12-13",
+          "source_page": 1,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json",
+          "doc_status": "past",
+          "snippet": "2. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고 가. \"건강기능식품\" 문구나 도안을 사용한 표시ㆍ광고",
+          "components": {
+            "bm25": {
+              "rank": 1,
+              "score": 18.76852577153905
+            },
+            "dense": {
+              "rank": 1,
+              "score": 0.7352116107940674
+            }
+          },
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 2,
+          "score": 0.0315,
+          "chunk_id": "bb51bc2a5017baec:PG001:S0004",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2021-89호)",
+          "source_span": "page 1, lines 10-11",
+          "source_page": 1,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json",
+          "doc_status": "past",
+          "snippet": "1. 식품등을 의약품으로 인식할 우려가 있는 표시 또는 광고 가. 한약의 처방명 또는 별표 1의 이와 유사한 명칭을 사용한 표시ㆍ광고",
+          "components": {
+            "bm25": {
+              "rank": 4,
+              "score": 13.557319918910856
+            },
+            "dense": {
+              "rank": 3,
+              "score": 0.6527609825134277
+            }
+          },
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 3,
+          "score": 0.0308,
+          "chunk_id": "cbfc8683ba236d34:PG002:S0006",
+          "chunk_type": "article",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2025-79호)",
+          "source_span": "page 2, lines 35-102",
+          "source_page": 2,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/현재/★++「식품등의+부당한+표시+또는+광고의+내용+기준」+고시+전문(제2025-79호,+2025.12.4.json",
+          "doc_status": "current",
+          "snippet": "제2조부당한 표시 또는 광고의 내용 식품 식품첨가물기구용기 \"식품등'이라 부당한표시 포장건강기능식품 축산물이하 또는광고내용은 뭉끄 각 같다 혼노[ \"우려가 있는'표시 또는' 광고 1식품등을 의약품으로 - [호 별표1의 명칭을사용한'표 가 처방명 또는 이와 유사한 시:광고 건강기능식품이 아닌 것을 건강기능식품으로 우려가 있는 표시 또는 가\"건강기능식품' 릉공",
+          "components": {
+            "bm25": {
+              "rank": 8,
+              "score": 12.410694038410835
+            },
+            "dense": {
+              "rank": 2,
+              "score": 0.6659270524978638
+            }
+          },
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 4,
+          "score": 0.0308,
+          "chunk_id": "cbfc8683ba236d34:PG005:S0009",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2025-79호)",
+          "source_span": "page 5, lines 1-22",
+          "source_page": 5,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/현재/★++「식품등의+부당한+표시+또는+광고의+내용+기준」+고시+전문(제2025-79호,+2025.12.4.json",
+          "doc_status": "current",
+          "snippet": "등 기준 및 규격에 적합하다는 사실을 강조하여 다른 제품을 - 상대적으로 적합하지 않다고 인식하게 하는 표시:광고 규정에 다만 [식품의약품분야 시험<검사 법률] 등에",
+          "components": {
+            "bm25": {
+              "rank": 6,
+              "score": 13.006745647764232
+            },
+            "dense": {
+              "rank": 4,
+              "score": 0.6301185488700867
+            }
+          },
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 5,
+          "score": 0.0295,
+          "chunk_id": "cbfc8683ba236d34:PG006:S0014",
+          "chunk_type": "article",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2025-79호)",
+          "source_span": "page 6, lines 94-105",
+          "source_page": 6,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/현재/★++「식품등의+부당한+표시+또는+광고의+내용+기준」+고시+전문(제2025-79호,+2025.12.4.json",
+          "doc_status": "current",
+          "snippet": "제2조제1호 및 제3호나목에 따른 건강기능식품제조 업건강기능식품유통전문판매업 및 1수입식품안전관리 '특별 - - 법]",
+          "components": {
+            "bm25": {
+              "rank": 11,
+              "score": 11.00387581323341
+            },
+            "dense": {
+              "rank": 5,
+              "score": 0.6190929412841797
+            }
+          },
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 6,
+          "score": 0.0288,
+          "chunk_id": "bb51bc2a5017baec:PG001:S0003",
+          "chunk_type": "article",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2021-89호)",
+          "source_span": "page 1, lines 8-9",
+          "source_page": 1,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json",
+          "doc_status": "past",
+          "snippet": "제2조(부당한 표시 또는 광고의 내용) 식품, 식품첨가물, 기구, 용기ㆍ포장, 건강기능식품, 축산물(이하 \"식품등\"이라 한다)의 부당한 표시 또는 광고 내용은 다음 각 호와 같다.",
+          "components": {
+            "bm25": {
+              "rank": 10,
+              "score": 11.41157476727589
+            },
+            "dense": {
+              "rank": 9,
+              "score": 0.6084073185920715
+            }
+          },
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 7,
+          "score": 0.0277,
+          "chunk_id": "bb51bc2a5017baec:PG002:S0007",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2021-89호)",
+          "source_span": "page 2, lines 1-23",
+          "source_page": 2,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json",
+          "doc_status": "past",
+          "snippet": "식품등의 부당한 표시 또는 광고의 내용 기준 (예시) 아미노산을 함유하고 있는 식물성 단백가수분해물을 사용한 제품에 아미노산의 한 종류인 \"L-글루탐 산나트륨(아미노산) 무첨가\" 표시ㆍ광고 마. 영양성분의 함량을 낮추거나 제거하는 제조ㆍ가공의 과정을 거치지 않은 원래의 식품등에 해당 영양성분 이 전혀 들어 있지 않은 경우 그 영양성분에 대한 강조 표시ㆍ광고",
+          "components": {
+            "bm25": {
+              "rank": 18,
+              "score": 10.028973662319801
+            },
+            "dense": {
+              "rank": 7,
+              "score": 0.6134577393531799
+            }
+          },
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 8,
+          "score": 0.0271,
+          "chunk_id": "5080265feb5e1e6f:PG001:S0001",
+          "chunk_type": "guide",
+          "document_title": "건강기능식품의 표시기준 (제2026-66호)",
+          "source_span": "page 1, lines 1-4",
+          "source_page": 1,
+          "source_path": "data/data_parsing/01_건강기능식품/법령_고시/원본 데이터/시행예정/2028/건강기능식품의 표시기준(식품의약품안전처고시)(제2026-66호)(20280101).json",
+          "doc_status": "scheduled",
+          "snippet": "건강기능식품의 표시기준 건강기능식품의 표시기준 [시행 2028. 1. 1.] [식품의약품안전처고시 제2026-66호, 2026. 9. 15., 일부개정] 식품의약품안전처(식품표시광고정책과), 043-719-2181",
+          "components": {
+            "bm25": {
+              "rank": 7,
+              "score": 12.422634672211727
+            },
+            "dense": {
+              "rank": 22,
+              "score": 0.5810967087745667
+            }
+          },
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 9,
+          "score": 0.0267,
+          "chunk_id": "5080265feb5e1e6f:PG001:S0002",
+          "chunk_type": "article",
+          "document_title": "건강기능식품의 표시기준 (제2026-66호)",
+          "source_span": "page 1, lines 5-7",
+          "source_page": 1,
+          "source_path": "data/data_parsing/01_건강기능식품/법령_고시/원본 데이터/시행예정/2028/건강기능식품의 표시기준(식품의약품안전처고시)(제2026-66호)(20280101).json",
+          "doc_status": "scheduled",
+          "snippet": "제1조(목적) 이 고시는「식품 등의 표시ㆍ광고에 관한 법률」제4조 및 제5조와 같은 법 시행규칙 제5조제3항 및 제 6조제4항에 따라 건강기능식품에 표시하여야 하는 내용과 방법 등에 관한 기준을 정함으로써 건강기능식품의 품질향상을 도모하고 소비자에게 정확한 정보를 제공함을 목적으로 한다.",
+          "components": {
+            "bm25": {
+              "rank": 15,
+              "score": 10.276622864808026
+            },
+            "dense": {
+              "rank": 15,
+              "score": 0.5925641059875488
+            }
+          },
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 10,
+          "score": 0.0249,
+          "chunk_id": "5080265feb5e1e6f:PG004:S0054",
+          "chunk_type": "guide",
+          "document_title": "건강기능식품의 표시기준 (제2026-66호)",
+          "source_span": "page 4, lines 6-11",
+          "source_page": 4,
+          "source_path": "data/data_parsing/01_건강기능식품/법령_고시/원본 데이터/시행예정/2028/건강기능식품의 표시기준(식품의약품안전처고시)(제2026-66호)(20280101).json",
+          "doc_status": "scheduled",
+          "snippet": "1. 건강기능식품이라는 표시 가. 건강기능식품은 건강기능식품을 나타내는 아래 도안을 주표시면에 15×15㎜ 이상의 크기로 표시하거나, \"건강기능식품\"이라는 문구를 표시하여야 한다. 다만, 제품 포장의 유사한 바탕색으로 인해 가독성 확보가 필요한 경우 다른 색상을 적용할 수 있으며, 포장면적이 150㎠ 이하인 경우에는 도안의 크기도 식별가능한 범위에서 조정할",
+          "components": {
+            "bm25": {
+              "rank": 22,
+              "score": 9.823782141281495
+            },
+            "dense": {
+              "rank": 19,
+              "score": 0.581308901309967
+            }
+          },
+          "temporal_status": "UNKNOWN"
+        }
+      ]
+    },
+    {
+      "retriever": "fused",
+      "as_of_date": "2026-12-01",
+      "date_policy": "FUTURE_PRECHECK",
+      "case_id": "Q01",
+      "query_type": "법령 조문",
+      "query": "일반식품을 건강기능식품으로 인식하게 하는 광고는 어떤 조항 위반인가요?",
+      "query_tokens": null,
+      "expected": {
+        "legal_provision": "「식품 등의 표시·광고에 관한 법률」 제8조제1항제3호",
+        "relevant_chunk_ids": [
+          "7d237411cc7cb62e:A008:P001:I003"
+        ],
+        "allowed_answer_chunk_ids": [
+          "7d237411cc7cb62e:A008:P001"
+        ]
+      },
+      "verdict": {
+        "strict_first_rank": null,
+        "lenient_first_rank": 1,
+        "strict": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "Hit@5": 0,
+          "Hit@10": 0
+        },
+        "lenient": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "Hit@5": 1,
+          "Hit@10": 1
+        },
+        "match_reasons": {
+          "bb51bc2a5017baec:PG001:S0005": [
+            "citation_in_text"
+          ]
+        },
+        "expected_chunk_ranks": {
+          "7d237411cc7cb62e:A008:P001:I003": null,
+          "7d237411cc7cb62e:A008:P001": null
+        }
+      },
+      "search_ms": 176.9,
+      "results": [
+        {
+          "rank": 1,
+          "score": 0.0328,
+          "chunk_id": "bb51bc2a5017baec:PG001:S0005",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2021-89호)",
+          "source_span": "page 1, lines 12-13",
+          "source_page": 1,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json",
+          "doc_status": "past",
+          "snippet": "2. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고 가. \"건강기능식품\" 문구나 도안을 사용한 표시ㆍ광고",
+          "components": {
+            "bm25": {
+              "rank": 1,
+              "score": 18.76852577153905
+            },
+            "dense": {
+              "rank": 1,
+              "score": 0.7352116107940674
+            }
+          },
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 2,
+          "score": 0.0315,
+          "chunk_id": "bb51bc2a5017baec:PG001:S0004",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2021-89호)",
+          "source_span": "page 1, lines 10-11",
+          "source_page": 1,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json",
+          "doc_status": "past",
+          "snippet": "1. 식품등을 의약품으로 인식할 우려가 있는 표시 또는 광고 가. 한약의 처방명 또는 별표 1의 이와 유사한 명칭을 사용한 표시ㆍ광고",
+          "components": {
+            "bm25": {
+              "rank": 4,
+              "score": 13.557319918910856
+            },
+            "dense": {
+              "rank": 3,
+              "score": 0.6527609825134277
+            }
+          },
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 3,
+          "score": 0.0308,
+          "chunk_id": "cbfc8683ba236d34:PG002:S0006",
+          "chunk_type": "article",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2025-79호)",
+          "source_span": "page 2, lines 35-102",
+          "source_page": 2,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/현재/★++「식품등의+부당한+표시+또는+광고의+내용+기준」+고시+전문(제2025-79호,+2025.12.4.json",
+          "doc_status": "current",
+          "snippet": "제2조부당한 표시 또는 광고의 내용 식품 식품첨가물기구용기 \"식품등'이라 부당한표시 포장건강기능식품 축산물이하 또는광고내용은 뭉끄 각 같다 혼노[ \"우려가 있는'표시 또는' 광고 1식품등을 의약품으로 - [호 별표1의 명칭을사용한'표 가 처방명 또는 이와 유사한 시:광고 건강기능식품이 아닌 것을 건강기능식품으로 우려가 있는 표시 또는 가\"건강기능식품' 릉공",
+          "components": {
+            "bm25": {
+              "rank": 8,
+              "score": 12.410694038410835
+            },
+            "dense": {
+              "rank": 2,
+              "score": 0.6659270524978638
+            }
+          },
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 4,
+          "score": 0.0308,
+          "chunk_id": "cbfc8683ba236d34:PG005:S0009",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2025-79호)",
+          "source_span": "page 5, lines 1-22",
+          "source_page": 5,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/현재/★++「식품등의+부당한+표시+또는+광고의+내용+기준」+고시+전문(제2025-79호,+2025.12.4.json",
+          "doc_status": "current",
+          "snippet": "등 기준 및 규격에 적합하다는 사실을 강조하여 다른 제품을 - 상대적으로 적합하지 않다고 인식하게 하는 표시:광고 규정에 다만 [식품의약품분야 시험<검사 법률] 등에",
+          "components": {
+            "bm25": {
+              "rank": 6,
+              "score": 13.006745647764232
+            },
+            "dense": {
+              "rank": 4,
+              "score": 0.6301185488700867
+            }
+          },
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 5,
+          "score": 0.0295,
+          "chunk_id": "cbfc8683ba236d34:PG006:S0014",
+          "chunk_type": "article",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2025-79호)",
+          "source_span": "page 6, lines 94-105",
+          "source_page": 6,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/현재/★++「식품등의+부당한+표시+또는+광고의+내용+기준」+고시+전문(제2025-79호,+2025.12.4.json",
+          "doc_status": "current",
+          "snippet": "제2조제1호 및 제3호나목에 따른 건강기능식품제조 업건강기능식품유통전문판매업 및 1수입식품안전관리 '특별 - - 법]",
+          "components": {
+            "bm25": {
+              "rank": 11,
+              "score": 11.00387581323341
+            },
+            "dense": {
+              "rank": 5,
+              "score": 0.6190929412841797
+            }
+          },
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 6,
+          "score": 0.0288,
+          "chunk_id": "bb51bc2a5017baec:PG001:S0003",
+          "chunk_type": "article",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2021-89호)",
+          "source_span": "page 1, lines 8-9",
+          "source_page": 1,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json",
+          "doc_status": "past",
+          "snippet": "제2조(부당한 표시 또는 광고의 내용) 식품, 식품첨가물, 기구, 용기ㆍ포장, 건강기능식품, 축산물(이하 \"식품등\"이라 한다)의 부당한 표시 또는 광고 내용은 다음 각 호와 같다.",
+          "components": {
+            "bm25": {
+              "rank": 10,
+              "score": 11.41157476727589
+            },
+            "dense": {
+              "rank": 9,
+              "score": 0.6084073185920715
+            }
+          },
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 7,
+          "score": 0.0277,
+          "chunk_id": "bb51bc2a5017baec:PG002:S0007",
+          "chunk_type": "guide",
+          "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준 (제2021-89호)",
+          "source_span": "page 2, lines 1-23",
+          "source_page": 2,
+          "source_path": "data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json",
+          "doc_status": "past",
+          "snippet": "식품등의 부당한 표시 또는 광고의 내용 기준 (예시) 아미노산을 함유하고 있는 식물성 단백가수분해물을 사용한 제품에 아미노산의 한 종류인 \"L-글루탐 산나트륨(아미노산) 무첨가\" 표시ㆍ광고 마. 영양성분의 함량을 낮추거나 제거하는 제조ㆍ가공의 과정을 거치지 않은 원래의 식품등에 해당 영양성분 이 전혀 들어 있지 않은 경우 그 영양성분에 대한 강조 표시ㆍ광고",
+          "components": {
+            "bm25": {
+              "rank": 18,
+              "score": 10.028973662319801
+            },
+            "dense": {
+              "rank": 7,
+              "score": 0.6134577393531799
+            }
+          },
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 8,
+          "score": 0.0271,
+          "chunk_id": "5080265feb5e1e6f:PG001:S0001",
+          "chunk_type": "guide",
+          "document_title": "건강기능식품의 표시기준 (제2026-66호)",
+          "source_span": "page 1, lines 1-4",
+          "source_page": 1,
+          "source_path": "data/data_parsing/01_건강기능식품/법령_고시/원본 데이터/시행예정/2028/건강기능식품의 표시기준(식품의약품안전처고시)(제2026-66호)(20280101).json",
+          "doc_status": "scheduled",
+          "snippet": "건강기능식품의 표시기준 건강기능식품의 표시기준 [시행 2028. 1. 1.] [식품의약품안전처고시 제2026-66호, 2026. 9. 15., 일부개정] 식품의약품안전처(식품표시광고정책과), 043-719-2181",
+          "components": {
+            "bm25": {
+              "rank": 7,
+              "score": 12.422634672211727
+            },
+            "dense": {
+              "rank": 22,
+              "score": 0.5810967087745667
+            }
+          },
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 9,
+          "score": 0.0267,
+          "chunk_id": "5080265feb5e1e6f:PG001:S0002",
+          "chunk_type": "article",
+          "document_title": "건강기능식품의 표시기준 (제2026-66호)",
+          "source_span": "page 1, lines 5-7",
+          "source_page": 1,
+          "source_path": "data/data_parsing/01_건강기능식품/법령_고시/원본 데이터/시행예정/2028/건강기능식품의 표시기준(식품의약품안전처고시)(제2026-66호)(20280101).json",
+          "doc_status": "scheduled",
+          "snippet": "제1조(목적) 이 고시는「식품 등의 표시ㆍ광고에 관한 법률」제4조 및 제5조와 같은 법 시행규칙 제5조제3항 및 제 6조제4항에 따라 건강기능식품에 표시하여야 하는 내용과 방법 등에 관한 기준을 정함으로써 건강기능식품의 품질향상을 도모하고 소비자에게 정확한 정보를 제공함을 목적으로 한다.",
+          "components": {
+            "bm25": {
+              "rank": 15,
+              "score": 10.276622864808026
+            },
+            "dense": {
+              "rank": 15,
+              "score": 0.5925641059875488
+            }
+          },
+          "temporal_status": "UNKNOWN"
+        },
+        {
+          "rank": 10,
+          "score": 0.0249,
+          "chunk_id": "5080265feb5e1e6f:PG004:S0054",
+          "chunk_type": "guide",
+          "document_title": "건강기능식품의 표시기준 (제2026-66호)",
+          "source_span": "page 4, lines 6-11",
+          "source_page": 4,
+          "source_path": "data/data_parsing/01_건강기능식품/법령_고시/원본 데이터/시행예정/2028/건강기능식품의 표시기준(식품의약품안전처고시)(제2026-66호)(20280101).json",
+          "doc_status": "scheduled",
+          "snippet": "1. 건강기능식품이라는 표시 가. 건강기능식품은 건강기능식품을 나타내는 아래 도안을 주표시면에 15×15㎜ 이상의 크기로 표시하거나, \"건강기능식품\"이라는 문구를 표시하여야 한다. 다만, 제품 포장의 유사한 바탕색으로 인해 가독성 확보가 필요한 경우 다른 색상을 적용할 수 있으며, 포장면적이 150㎠ 이하인 경우에는 도안의 크기도 식별가능한 범위에서 조정할",
+          "components": {
+            "bm25": {
+              "rank": 22,
+              "score": 9.823782141281495
+            },
+            "dense": {
+              "rank": 19,
+              "score": 0.581308901309967
+            }
+          },
+          "temporal_status": "UNKNOWN"
+        }
+      ]
+    }
+  ]
+}

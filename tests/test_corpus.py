@@ -15,8 +15,9 @@ def test_index_corpus_excludes_records_and_parents_preserving_store_order(tmp_pa
     ]
     path.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
     monkeypatch.setattr(CS, "TEXT_PATH", path)
-    monkeypatch.setattr(CS, "iter_text_chunks", lambda **kw: iter(rows))
+    monkeypatch.setattr(CS, "is_split", lambda: True)
     assert [r["chunk_id"] for r in load_index_chunks(path)] == ["z", "a"]
+    assert [r["chunk_id"] for r in load_index_chunks(path)] == [r["chunk_id"] for r in CS.iter_retrieval_chunks()]
     assert len(corpus_version(path)) == 12
 
 
