@@ -87,7 +87,7 @@ def source_ref(chunk: dict) -> dict:
         "source_page": chunk.get("source_page"),
         "source_span": chunk.get("source_span"),
     }
-    for k in ("article", "paragraph", "item", "subitem"):
+    for k in ("article", "article_sub", "paragraph", "item", "subitem"):
         if chunk.get(k) is not None:
             ref[k] = chunk[k]
     # 출처 추적: 법령명·고시(공포)번호·시행일(+근거). 법령·고시가 아닌 문서는 모두 null.

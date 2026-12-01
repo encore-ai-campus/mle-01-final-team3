@@ -102,6 +102,7 @@
         "source_page": {"type": ["integer", "null"], "minimum": 1},
         "source_span": {"type": ["string", "null"]},
         "article": {"type": ["integer", "null"], "minimum": 1},
+        "article_sub": {"type": ["integer", "null"], "minimum": 1},
         "paragraph": {"type": ["integer", "null"], "minimum": 1},
         "item": {"type": ["integer", "null"], "minimum": 1},
         "subitem": {"type": ["integer", "null"], "minimum": 1},

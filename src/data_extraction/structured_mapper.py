@@ -118,6 +118,8 @@ AD_LAWS = (
 )
 # 위반 내용(VILTCN)의 광고·표시 신호어. '표시'는 표시기준 위반(식품표시광고법 소관)도 포함한다.
 AD_KEYWORDS = ("광고", "허위", "과대", "기능성", "질병", "표시")
+FOOD_CONTEXT_RE = re.compile(r"식품|식재료|건강기능|영양제|음료")
+FOOD_AD_TARGET_RE = re.compile(r"식품|제품|영양제|음료")
 
 
 def ad_relevance(fields: dict, cited: list[dict]) -> dict:
@@ -125,14 +127,23 @@ def ad_relevance(fields: dict, cited: list[dict]) -> dict:
 
     ad_related        : bool
     ad_related_basis  : law:<법령명> (인용이 표시·광고 법령으로 해석됨) | keyword:<신호어> (위반 내용) | none
-    법령 근거를 키워드보다 우선한다. 키워드 판정은 규칙 기반 후보이므로 사람 검토 대상이다.
+    법령 근거를 키워드보다 우선한다. 키워드는 식품 문맥이 있을 때만 사용하며,
+    '광고' 단독으로는 관련성을 인정하지 않는다. 이 판정은 표현 존재의 근거가 아니다.
     """
-    for res in cited:
-        law = res.get("law_name") or ""
+    laws = [res.get("law_name") or "" for res in cited]
+    laws.append(N.resolve_law_name(str(fields.get("LAWORD_CD_NM") or "").strip()) or "")
+    text = str(fields.get("VILTCN") or "")
+    food_context = bool(FOOD_CONTEXT_RE.search(text) or any(FOOD_CONTEXT_RE.search(law) for law in laws))
+    for law in laws:
+        if law == "표시·광고의 공정화에 관한 법률" and not food_context:
+            continue
         if any(law == ad or law.startswith(ad + " ") for ad in AD_LAWS):
             return {"ad_related": True, "ad_related_basis": f"law:{law}"}
-    text = str(fields.get("VILTCN") or "")
+    if not food_context:
+        return {"ad_related": False, "ad_related_basis": "none"}
     for kw in AD_KEYWORDS:
+        if kw == "광고" and not FOOD_AD_TARGET_RE.search(text):
+            continue
         if kw in text:
             return {"ad_related": True, "ad_related_basis": f"keyword:{kw}"}
     return {"ad_related": False, "ad_related_basis": "none"}
@@ -147,12 +158,14 @@ def viltcn_claims(text: str) -> list[str]:
     """처분 위반 내용에서 인용 부호로 묶인 광고 표현을 뽑는다(규칙).
 
     - 인용 뒤가 '등'(등을/등의/등으로)이면 광고 표현 → 쉼표로 나눠 각각 하나의 표현
-    - 인용 뒤가 '제품'이면 제품명이라 제외
+    - '등 11개 제품'·'등의 제품'처럼 제품을 나열하는 인용은 제품명이라 제외
     """
     claims: list[str] = []
     for m in _QUOTED_RE.finditer(text or ""):
-        tail = text[m.end():m.end() + 6].lstrip()
+        tail = text[m.end():m.end() + 60].lstrip()
         if not tail.startswith("등"):
+            continue
+        if re.match(r"등(?:의)?\s*(?:(?:총\s*)?\d+\s*개\s*)?(?:제품|품목|상품)", tail):
             continue
         for part in m.group(1).split(","):
             part = part.strip()
@@ -164,11 +177,11 @@ def viltcn_claims(text: str) -> list[str]:
 def _enforcement_claims(ea_id, cited, fields, src, ent, rels) -> None:
     """광고 관련 처분: 위반 표현(AdvertisementClaim)과 위반 유형(ViolationType)까지 연결한다.
 
-    ViolationType 은 식품표시광고법 제8조제1항 제N호 인용이 원문 조항으로 해석되고, 그 호의 코드가
-    하나로 정해질 때만 만든다(L.violation_code_for_law_item). 처분은 행정기관의 위반 판단이므로
-    원문에 그대로 있는 표현·조항 연결은 source_confirmed 로 둔다.
+    목이 특정되지 않는 인용은 법8-1-N 호 단위 후보로 연결한다. 광고 표현은
+    원문 인용에서만 추출하고, 기관의 서술형 위반 내용은 처분의 VILTCN 속성에만 둔다.
     """
     text = str(fields.get("VILTCN") or "")
+    from . import claim_classification as CC
     claims = viltcn_claims(text)
     if not claims:
         return
@@ -185,30 +198,18 @@ def _enforcement_claims(ea_id, cited, fields, src, ent, rels) -> None:
             extraction_method="rule_mapping",
             evidence_list=[C.evidence(src, expr, "direct_text", "relationship")]))
         claim_ids.append(cl_id)
+    candidates = CC.classifications(text, context_law=N.resolve_law_name(fields.get("LAWORD_CD_NM")))
     for res in cited:
         if res["resolution"] != "resolved" or res.get("law_name") != N.FOOD_LABEL_LAW:
             continue
         cit = res["citation"]
         if (cit.get("article"), cit.get("paragraph")) != (8, 1):
             continue
-        entry = L.violation_code_for_law_item(cit.get("item"))
-        if not entry:
-            continue
-        vt, prov, defined = L.violation_with_provision(entry["violation_code"], src, text[:300])
-        vt["mention"] = entry["name"]
-        vt["attributes"]["rule_version"] = L.violation_rule_version()
-        if vt["entity_id"] not in {e["entity_id"] for e in ent}:
-            ent.append(vt)
-        if prov is not None and prov["entity_id"] not in {e["entity_id"] for e in ent}:
-            ent.append(prov)
-        if defined is not None:
-            rels.append(defined)
-        for cl_id in claim_ids:
-            rels.append(C.relationship(
-                f"rel:indicates-risk-of:{cl_id}:{vt['entity_id']}", cl_id, "INDICATES_RISK_OF", vt["entity_id"],
-                relationship_status="source_confirmed", evidence_type="direct_text",
-                extraction_method="rule_mapping",
-                evidence_list=[C.evidence(src, text[:500], "direct_text", "relationship")]))
+        candidate = CC.item_classification(cit.get("item"), fields.get("LAWORD_CD_NM") or text)
+        if candidate:
+            candidates.append(candidate)
+    CC.attach(ent, rels, ea_id, claim_ids, src,
+              list({c["code"]: c for c in candidates}.values()), confirmed=True)
 
 
 def _enforcement(chunk, fields, src) -> dict:

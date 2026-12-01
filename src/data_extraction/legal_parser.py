@@ -230,14 +230,16 @@ def citation_attributes(results: list[dict], prefix: str) -> dict:
 
 def from_law_chunk(chunk: dict) -> dict | None:
     """law 문서의 조문 청크 → LegalProvision + LegalDocument + PART_OF(조항 N : 문서 버전 1)."""
-    if chunk.get("article") is None:
+    from src.data_chunking.law_positions import normalize_positions
+    chunk = next(normalize_positions([chunk]))
+    if chunk.get("article") is None or chunk.get("chunk_type") not in PI.LEGAL_CHUNK_TYPES:
         return None
     src = C.source_ref(chunk)
     text = chunk.get("text", "")
     doc_key = chunk["document_id"]
     law_name = law_name_for_document(doc_key)
     cit = {
-        "law_name": law_name, "law_name_trusted": True, "article": chunk["article"], "article_sub": None,
+        "law_name": law_name, "law_name_trusted": True, "article": chunk["article"], "article_sub": chunk.get("article_sub"),
         "paragraph": chunk.get("paragraph"), "item": chunk.get("item"),
         "subitem": chunk.get("subitem"),
     }

@@ -204,3 +204,11 @@ def test_functional_ingredient_without_claim_text_has_no_placeholder_claim():
                                  "APLC_RAWMTRL_NM": "두충우슬추출복합물(KGC08EA)"}, ensure_ascii=False)}
     out = SM.extract(chunk)
     assert [e["entity_type"] for e in out["entities"]] == ["Ingredient"] and out["relationships"] == []
+
+
+def test_mock_verify_keeps_spaced_expressions_and_drops_ocr_garbage():
+    from src.data_extraction import llm_verify as LV
+    for ok in ("당뇨에 좋은 차", "목 염증을 가라앉힘", "인간 성장 호르몬(HGH)의 방출을 자극", "멜라토닌 효능·효과", "다이어트"):
+        assert not LV._looks_garbled(ok), ok
+    for bad in ("롤印", "Ilo곰88", "|o을", "abc"):
+        assert LV._looks_garbled(bad), bad
