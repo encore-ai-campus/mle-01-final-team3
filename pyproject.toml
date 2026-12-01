@@ -163,3 +163,5 @@ required-environments = ["sys_platform == 'win32' and platform_machine == 'AMD64
 pythonpath = ["."]
 testpaths = ["tests", "src/streamlit/tests"]
 asyncio_default_fixture_loop_scope = "function"
+markers = ["slow: 실제 임베딩 모델을 불러오는 테스트(기본 실행에서 제외)"]
+addopts = "-m 'not slow'"

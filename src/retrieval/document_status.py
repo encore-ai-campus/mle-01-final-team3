@@ -32,7 +32,8 @@ from src.retrieval.bm25_retriever import ROOT, is_law_chunk
 
 REGISTRY_PATH = ROOT / "data" / "document_registry.csv"
 STATUS_PATH = ROOT / "data" / "document_status.csv"
-FIELDS = ["document_id", "status", "basis", "effective_date", "superseded_by", "as_of", "note", "source_path"]
+TEMPORAL_FIELDS = ["effective_from", "effective_to", "validity_verified"]
+FIELDS = ["document_id", "status", "basis", "effective_date", "superseded_by", "as_of", "note", "source_path", *TEMPORAL_FIELDS]
 FILTERED_OUT_BY_CURRENT = frozenset({"past", "scheduled"})
 
 # 경로·메타데이터로 판단할 수 없거나 틀리는 문서. 사유를 note 에 남긴다.
@@ -76,8 +77,14 @@ def read_api_meta(source_path: str) -> dict:
 
 
 def _fmt(yyyymmdd: str | None) -> str:
-    if yyyymmdd and len(yyyymmdd) == 8 and yyyymmdd.isdigit():
-        return f"{yyyymmdd[:4]}-{yyyymmdd[4:6]}-{yyyymmdd[6:]}"
+    if yyyymmdd:
+        value = str(yyyymmdd)
+        if len(value) == 8 and value.isdigit():
+            value = f"{value[:4]}-{value[4:6]}-{value[6:]}"
+        try:
+            return parse_date(value).isoformat()
+        except ValueError:
+            pass
     return ""
 
 
@@ -85,6 +92,11 @@ def classify(document_id: str, source_path: str, as_of: date, meta: dict | None 
     row = {"document_id": document_id, "source_path": source_path, "status": "", "basis": "",
            "effective_date": "", "superseded_by": "", "as_of": as_of.isoformat(), "note": ""}
     path = source_path.replace("\\", "/")
+    # Capture API dates before legacy path/manual branches. Legacy status is
+    # deliberately retained for old evaluation runs, never used as period proof.
+    meta = read_api_meta(path) if meta is None else meta
+    row.update(effective_from=_fmt(meta.get("시행일자")), effective_to="", validity_verified=False)
+    row["effective_date"] = row["effective_from"]
 
     if document_id in MANUAL_OVERRIDES:
         row.update(MANUAL_OVERRIDES[document_id], basis="manual")
@@ -97,7 +109,6 @@ def classify(document_id: str, source_path: str, as_of: date, meta: dict | None 
             row.update(status=status, basis=f"path:{marker.strip('/')}")
             return row
     if "data/data_parsing/law/" in path:
-        meta = read_api_meta(path) if meta is None else meta
         eff = meta.get("시행일자")
         row["effective_date"] = _fmt(eff)
         if meta.get("현행여부") == "N":
@@ -112,6 +123,53 @@ def classify(document_id: str, source_path: str, as_of: date, meta: dict | None 
         return row
     row.update(status="unknown", basis="no_marker")
     return row
+
+
+def parse_date(value: str) -> date:
+    if not isinstance(value, str) or len(value) != 10:
+        raise ValueError("date must be YYYY-MM-DD")
+    parsed = date.fromisoformat(value)
+    if parsed.isoformat() != value:
+        raise ValueError("date must be YYYY-MM-DD")
+    return parsed
+
+
+def temporal_status(metadata: dict, as_of_date: str) -> str:
+    """Classify a verified half-open period at the requested date.
+
+    An absent end date is open-ended only with explicit validity proof. API
+    current flags and folder names cannot establish historical applicability.
+    """
+    day = parse_date(as_of_date)
+    start = parse_date(metadata["effective_from"]) if metadata.get("effective_from") else None
+    end = parse_date(metadata["effective_to"]) if metadata.get("effective_to") else None
+    if start and end and end <= start:
+        raise ValueError("effective_to must be after effective_from")
+    if metadata.get("temporal_conflict"):
+        return "UNKNOWN"
+    if start and day < start:
+        return "SCHEDULED"
+    if end and day >= end:
+        return "EXPIRED"
+    verified = metadata.get("validity_verified") in (True, "true", "True", "1")
+    if verified and start and start <= day:
+        return "IN_FORCE"
+    return "UNKNOWN"
+
+
+def load_temporal_metadata(path: Path = STATUS_PATH) -> dict[str, dict]:
+    with path.open(encoding="utf-8-sig", newline="") as fh:
+        reader = csv.DictReader(fh)
+        required = {"document_id", *TEMPORAL_FIELDS}
+        if not required.issubset(reader.fieldnames or []):
+            raise ValueError(f"temporal metadata requires {sorted(required)}")
+        out = {}
+        for row in reader:
+            temporal_status(row, "2000-01-01")  # Validate periods, without freezing their status.
+            if row["document_id"] in out:
+                raise ValueError("duplicate document_id in temporal metadata")
+            out[row["document_id"]] = row
+        return out
 
 
 def build(as_of: date, registry: Path = REGISTRY_PATH, out: Path = STATUS_PATH) -> list[dict]:

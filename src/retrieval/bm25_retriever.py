@@ -22,11 +22,11 @@ from rank_bm25 import BM25Okapi
 from src.data_chunking import chunk_store as CS
 
 ROOT = CS.ROOT
-REGISTRY_PATH = CS.CHUNK_DIR / "document_registry.csv"
+REGISTRY_PATH = ROOT / "data" / "document_registry.csv"
 CACHE_DIR = ROOT / "tmp" / "retrieval"
 
 KEEP_TAG_PREFIXES = ("NN", "VV", "VA", "XR", "SL", "SH", "SN")
-TOKENIZER_VERSION = "kiwi-0.23.2:" + ",".join(KEEP_TAG_PREFIXES) + ":ctx-v1"
+TOKENIZER_VERSION = "kiwi-0.23.2:" + ",".join(KEEP_TAG_PREFIXES) + ":ctx-v1:noparent"
 SNIPPET_CHARS = 200
 
 _ARTICLE_ID = re.compile(r"^(?P<doc>[^:]+):(?P<art>A\d+)")
@@ -50,6 +50,77 @@ def in_scope(chunk: dict, scope: str) -> bool:
     if scope == "reference":
         return not is_law_chunk(chunk)
     raise ValueError(f"알 수 없는 scope: {scope} (가능: {SCOPES})")
+
+
+def candidate_indices(chunks, statuses, scope, current_only=False, *, temporal_metadata=None,
+                      as_of_date=None, date_policy=None, filters=None) -> list[int]:
+    from src.retrieval.document_status import FILTERED_OUT_BY_CURRENT, parse_date, temporal_status
+
+    if scope not in SCOPES:
+        raise ValueError(f"알 수 없는 scope: {scope}")
+    dated = as_of_date is not None or date_policy is not None
+    if dated:
+        if as_of_date is None or date_policy not in ("IN_FORCE", "FUTURE_PRECHECK"):
+            raise ValueError("as_of_date and valid date_policy must be provided together")
+        parse_date(as_of_date)
+        if current_only:
+            raise ValueError("current_only conflicts with date_policy")
+        if temporal_metadata is None:
+            raise ValueError("date_policy requires temporal metadata")
+    if current_only and not statuses:
+        raise ValueError("current_only requires document_status metadata")
+    if filters is not None and not isinstance(filters, dict):
+        raise ValueError("filters must be an object")
+    filters = filters or {}
+    if set(filters) - {"chunkTypes"}:
+        raise ValueError("UNSUPPORTED_FILTER: only chunkTypes is supported")
+    types = filters.get("chunkTypes", [])
+    if not isinstance(types, list) or any(t not in CS.RETRIEVAL_CHUNK_TYPES for t in types):
+        raise ValueError("invalid filters.chunkTypes")
+    allowed = {"IN_FORCE", "UNKNOWN"}
+    if date_policy == "FUTURE_PRECHECK":
+        allowed.add("SCHEDULED")
+    out = []
+    for i, c in enumerate(chunks):
+        if not in_scope(c, scope) or (types and c.get("chunk_type") not in types):
+            continue
+        doc_id = c.get("document_id", "")
+        if current_only and statuses.get(doc_id) in FILTERED_OUT_BY_CURRENT:
+            continue
+        if dated:
+            metadata = temporal_metadata.get(doc_id, {})
+            # Explicit chunk periods/conflicts override a document-wide period.
+            if any(key in c for key in ("effective_from", "effective_to", "temporal_conflict")):
+                metadata = {**metadata, **{key: c[key] for key in (
+                    "effective_from", "effective_to", "validity_verified", "temporal_conflict") if key in c}}
+            if temporal_status(metadata, as_of_date) not in allowed:
+                continue
+        out.append(i)
+    return out
+
+
+def validate_k(k: int) -> None:
+    if isinstance(k, bool) or not isinstance(k, int) or k <= 0:
+        raise ValueError("k must be a positive integer")
+
+
+def make_hit(chunk, rank, score, titles, statuses, temporal_metadata=None, as_of_date=None):
+    from src.retrieval.document_status import temporal_status
+
+    text = chunk.get("text") or ""
+    metadata = (temporal_metadata or {}).get(chunk.get("document_id", ""), {})
+    if any(key in chunk for key in ("effective_from", "effective_to", "temporal_conflict")):
+        metadata = {**metadata, **{key: chunk[key] for key in (
+            "effective_from", "effective_to", "validity_verified", "temporal_conflict") if key in chunk}}
+    return SearchHit(
+        rank=rank, score=float(score), chunk_id=chunk["chunk_id"], chunk_type=chunk.get("chunk_type", ""),
+        document_title=document_title(chunk, titles), source_span=chunk.get("source_span"),
+        source_path=chunk.get("source_path"), source_page=chunk.get("source_page"), text=text,
+        snippet=re.sub(r"\s+", " ", text)[:SNIPPET_CHARS],
+        doc_status=statuses.get(chunk.get("document_id", "")),
+        temporal_status=temporal_status(metadata, as_of_date) if as_of_date is not None else None,
+        effective_from=metadata.get("effective_from") or None if as_of_date is not None else None,
+        effective_to=metadata.get("effective_to") or None if as_of_date is not None else None)
 
 
 # ---------------------------------------------------------------- 토큰화
@@ -125,6 +196,10 @@ class SearchHit:
     text: str
     snippet: str = field(default="")
     doc_status: str | None = None
+    components: dict | None = None
+    temporal_status: str | None = None
+    effective_from: str | None = None
+    effective_to: str | None = None
 
     def to_dict(self, *, with_text: bool = False) -> dict:
         d = {
@@ -141,6 +216,9 @@ class SearchHit:
         }
         if with_text:
             d["text"] = self.text
+        for key in ("components", "temporal_status", "effective_from", "effective_to"):
+            if getattr(self, key) is not None:
+                d[key] = getattr(self, key)
         return d
 
 
@@ -148,7 +226,8 @@ class SearchHit:
 class BM25Retriever:
     def __init__(self, chunks: list[dict], tokens: list[list[str]], titles: dict[str, str],
                  tokenizer: KiwiTokenizer, meta: dict | None = None,
-                 statuses: dict[str, str] | None = None) -> None:
+                 statuses: dict[str, str] | None = None,
+                 temporal_metadata: dict[str, dict] | None = None) -> None:
         if len(chunks) != len(tokens):
             raise ValueError("chunks 와 tokens 길이가 다르다")
         self.chunks = chunks
@@ -160,6 +239,7 @@ class BM25Retriever:
         self._scope_idx = {s: [i for i, c in enumerate(chunks) if in_scope(c, s)] for s in SCOPES}
         # document_id → 효력 상태(document_status.csv). current_only 필터에 쓴다
         self.statuses = statuses or {}
+        self.temporal_metadata = temporal_metadata
         self._current_idx: dict[str, list[int]] = {}
         self.bm25 = BM25Okapi(tokens)
 
@@ -167,38 +247,50 @@ class BM25Retriever:
     @classmethod
     def from_chunks(cls, chunks: list[dict], *, titles: dict[str, str] | None = None,
                     tokenizer: KiwiTokenizer | None = None, meta: dict | None = None,
-                    statuses: dict[str, str] | None = None) -> "BM25Retriever":
+                    statuses: dict[str, str] | None = None,
+                    temporal_metadata: dict[str, dict] | None = None,
+                    article_headings: dict[str, str] | None = None) -> "BM25Retriever":
         titles = titles if titles is not None else {}
         tokenizer = tokenizer or KiwiTokenizer()
-        headings = {c["chunk_id"]: c.get("text") or "" for c in chunks if c.get("chunk_type") == "article"}
+        headings = article_headings if article_headings is not None else {
+            c["chunk_id"]: c.get("text") or "" for c in chunks if c.get("chunk_type") == "article"}
         texts = [index_text(c, titles, headings) for c in chunks]
-        return cls(chunks, tokenizer.batch(texts), titles, tokenizer, meta, statuses)
+        return cls(chunks, tokenizer.batch(texts), titles, tokenizer, meta, statuses, temporal_metadata)
 
     @classmethod
     def from_store(cls, *, chunk_path: Path = CS.TEXT_PATH, use_cache: bool = True,
                    cache_dir: Path = CACHE_DIR) -> "BM25Retriever":
         """text_chunks.jsonl 전체로 색인. 토큰은 (파일 sha256, 토크나이저 설정) 기준으로 캐시."""
         sha = file_sha256(chunk_path)
-        chunks = list(CS.iter_chunks(chunk_types=CS.RETRIEVAL_CHUNK_TYPES, source=chunk_path))
-        from src.retrieval.document_status import STATUS_PATH, load_status  # 순환 import 회피
+        from src.retrieval.corpus import load_index_chunks
+        chunks = load_index_chunks(chunk_path)
+        from src.retrieval.document_status import STATUS_PATH, TEMPORAL_FIELDS, load_status, load_temporal_metadata
 
         titles = load_titles()
         statuses = load_status()
+        temporal_metadata = None
+        if STATUS_PATH.exists():
+            with STATUS_PATH.open(encoding="utf-8-sig", newline="") as fh:
+                if set(TEMPORAL_FIELDS).issubset(csv.DictReader(fh).fieldnames or []):
+                    temporal_metadata = load_temporal_metadata()
         tokenizer = KiwiTokenizer()
         meta = {"chunk_path": _rel(chunk_path), "chunk_sha256": sha, "chunk_count": len(chunks),
                 "tokenizer": TOKENIZER_VERSION, "cache_hit": False,
                 "document_status": {"path": _rel(STATUS_PATH), "sha256": file_sha256(STATUS_PATH)}
                 if STATUS_PATH.exists() else None}
 
-        cache = cache_dir / f"bm25_tokens_{sha[:16]}_{hashlib.sha1(TOKENIZER_VERSION.encode()).hexdigest()[:8]}.pkl"
+        registry_sha = file_sha256(REGISTRY_PATH) if REGISTRY_PATH.exists() else ""
+        meta["registry_sha256"] = registry_sha
+        cache_key = hashlib.sha256((TOKENIZER_VERSION + registry_sha).encode()).hexdigest()[:12]
+        cache = cache_dir / f"bm25_tokens_{sha[:16]}_{cache_key}.pkl"
         if use_cache and cache.exists():
             with cache.open("rb") as fh:
                 saved = pickle.load(fh)
             if saved.get("chunk_ids") == [c["chunk_id"] for c in chunks]:
                 meta["cache_hit"] = True
-                return cls(chunks, saved["tokens"], titles, tokenizer, meta, statuses)
+                return cls(chunks, saved["tokens"], titles, tokenizer, meta, statuses, temporal_metadata)
 
-        retriever = cls.from_chunks(chunks, titles=titles, tokenizer=tokenizer, meta=meta, statuses=statuses)
+        retriever = cls.from_chunks(chunks, titles=titles, tokenizer=tokenizer, meta=meta, statuses=statuses, temporal_metadata=temporal_metadata)
         if use_cache:
             cache.parent.mkdir(parents=True, exist_ok=True)
             with cache.open("wb") as fh:
@@ -212,65 +304,46 @@ class BM25Retriever:
         return self._tokens
 
     # ---- 검색
-    def _candidates(self, scope: str, current_only: bool) -> list[int]:
-        if scope not in self._scope_idx:
-            raise ValueError(f"알 수 없는 scope: {scope} (가능: {SCOPES})")
-        if not current_only:
-            return self._scope_idx[scope]
-        if not self.statuses:
-            raise ValueError("current_only 를 쓰려면 문서 상태표가 필요하다: "
-                             "python -m src.retrieval.document_status build")
-        if scope not in self._current_idx:
-            from src.retrieval.document_status import FILTERED_OUT_BY_CURRENT
+    def _candidates(self, scope: str, current_only: bool, **kw) -> list[int]:
+        return candidate_indices(self.chunks, self.statuses, scope, current_only,
+                                 temporal_metadata=self.temporal_metadata, **kw)
 
-            self._current_idx[scope] = [
-                i for i in self._scope_idx[scope]
-                if self.statuses.get(self.chunks[i].get("document_id", "")) not in FILTERED_OUT_BY_CURRENT]
-        return self._current_idx[scope]
+    def _ranked(self, scores, scope: str, current_only: bool = False, **kw) -> list[int]:
+        return sorted(self._candidates(scope, current_only, **kw),
+                      key=lambda i: (-scores[i], self.chunks[i]["chunk_id"]))
 
-    def _ranked(self, scores, scope: str, current_only: bool = False) -> list[int]:
-        return sorted(self._candidates(scope, current_only), key=lambda i: (-scores[i], i))
-
-    def scope_size(self, scope: str, current_only: bool = False) -> int:
-        return len(self._candidates(scope, current_only))
+    def scope_size(self, scope: str, current_only: bool = False, *, as_of_date=None,
+                   date_policy=None, filters=None) -> int:
+        return len(self._candidates(scope, current_only, as_of_date=as_of_date,
+                                   date_policy=date_policy, filters=filters))
 
     def rank_of(self, query: str, chunk_ids: Iterable[str], scope: str = "all",
-                current_only: bool = False) -> dict[str, dict | None]:
-        """범위 내 전체 순위에서 지정 청크의 순위·점수(top-k 밖 진단용). 범위 밖·없는 chunk_id 는 None."""
-        scores = self.bm25.get_scores(self.tokenizer(query))
-        order = self._ranked(scores, scope, current_only)
-        pos = {self.chunks[i]["chunk_id"]: (n, i) for n, i in enumerate(order, start=1)}
-        out: dict[str, dict | None] = {}
-        for cid in chunk_ids:
-            if cid in pos:
-                n, i = pos[cid]
-                out[cid] = {"rank": n, "score": round(float(scores[i]), 4)}
-            else:
-                out[cid] = None
-        return out
+                current_only: bool = False, *, as_of_date=None, date_policy=None, filters=None) -> dict:
+        self._candidates(scope, current_only, as_of_date=as_of_date, date_policy=date_policy, filters=filters)
+        tokens = self.tokenizer(query)
+        if not tokens:
+            return {cid: None for cid in chunk_ids}
+        scores = self.bm25.get_scores(tokens)
+        order = self._ranked(scores, scope, current_only, as_of_date=as_of_date,
+                             date_policy=date_policy, filters=filters)
+        pos = {self.chunks[i]["chunk_id"]: {"rank": n, "score": round(float(scores[i]), 4)}
+               for n, i in enumerate(order, start=1)}
+        return {cid: pos.get(cid) for cid in chunk_ids}
 
-    def search(self, query: str, k: int = 10, scope: str = "all", current_only: bool = False) -> list[SearchHit]:
-        """scope: all(전체) | law(법률·시행령·시행규칙·고시 원문) | reference(해설서·사례 등).
-
-        current_only: 문서 상태가 past(과거)·scheduled(시행예정)인 청크를 뺀다. 참고자료·unknown 은 남긴다.
-        """
+    def search(self, query: str, k: int = 10, scope: str = "all", current_only: bool = False,
+               *, as_of_date=None, date_policy=None, filters=None) -> list[SearchHit]:
+        validate_k(k)
+        candidates = self._candidates(scope, current_only, as_of_date=as_of_date,
+                                      date_policy=date_policy, filters=filters)
         q_tokens = self.tokenizer(query)
         if not q_tokens:
             return []
         scores = self.bm25.get_scores(q_tokens)
-        # 점수 0(질의 토큰이 하나도 안 겹침)은 근거가 아니므로 돌려주지 않는다
-        order = [i for i in self._ranked(scores, scope, current_only)[:k] if scores[i] > 0]
-        hits = []
-        for rank, i in enumerate(order, start=1):
-            c = self.chunks[i]
-            text = c.get("text") or ""
-            hits.append(SearchHit(
-                rank=rank, score=float(scores[i]), chunk_id=c["chunk_id"], chunk_type=c.get("chunk_type", ""),
-                document_title=document_title(c, self.titles), source_span=c.get("source_span"),
-                source_path=c.get("source_path"), source_page=c.get("source_page"), text=text,
-                snippet=re.sub(r"\s+", " ", text)[:SNIPPET_CHARS],
-                doc_status=self.statuses.get(c.get("document_id", ""))))
-        return hits
+        order = sorted(candidates, key=lambda i: (-scores[i], self.chunks[i]["chunk_id"]))
+        order = [i for i in order[:k] if scores[i] > 0]
+        return [make_hit(self.chunks[i], rank, scores[i], self.titles, self.statuses,
+                         self.temporal_metadata, as_of_date)
+                for rank, i in enumerate(order, start=1)]
 
 
 # ---------------------------------------------------------------- 유틸

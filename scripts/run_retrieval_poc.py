@@ -95,20 +95,25 @@ def variant_label(scope: str, current_only: bool) -> str:
     return f"{scope}+current" if current_only else scope
 
 
-def run_case(retriever: BM25Retriever, case: dict, *, k: int, scope: str, current_only: bool) -> dict:
+def run_case(retriever, case: dict, *, k: int, scope: str, current_only: bool,
+             as_of_date=None, date_policy=None) -> dict:
     t = time.perf_counter()
-    hits = retriever.search(case["query"], k=max(k, max(K_VALUES)), scope=scope, current_only=current_only)
+    filters = dict(scope=scope, current_only=current_only, as_of_date=as_of_date, date_policy=date_policy)
+    hits = retriever.search(case["query"], k=max(k, max(K_VALUES)), **filters)
     elapsed = time.perf_counter() - t
     verdict = judge(hits, case)
     ans = case["answer"]
     verdict["expected_chunk_ranks"] = retriever.rank_of(
         case["query"], [*(ans.get("relevant_chunk_ids") or []), *(ans.get("allowed_answer_chunk_ids") or [])],
-        scope=scope, current_only=current_only)
+        **filters)
+    diagnostics = {"Q02": "426e03491e10c123:B001:R025", "Q03": "426e03491e10c123:B001:R012"}
+    if case["case_id"] in diagnostics:
+        verdict["diagnostic_chunk_ranks"] = retriever.rank_of(case["query"], [diagnostics[case["case_id"]]], **filters)
     return {
         "case_id": case["case_id"],
         "query_type": case.get("query_type"),
         "query": case["query"],
-        "query_tokens": retriever.tokenizer(case["query"]),
+        "query_tokens": retriever.tokenizer(case["query"]) if isinstance(retriever, BM25Retriever) else None,
         "expected": {
             "legal_provision": ans.get("legal_provision"),
             "relevant_chunk_ids": ans.get("relevant_chunk_ids"),
@@ -149,79 +154,112 @@ def _fmt_hits(h: dict) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from src.retrieval.dense_index import DenseRetriever
+    from src.retrieval.fusion import FusedRetriever
+    from src.retrieval.document_status import temporal_status, parse_date
+
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--case", default="Q01", help="case_id 또는 all")
     ap.add_argument("--k", type=int, default=10)
     ap.add_argument("--eval-path", type=Path, default=EVAL_PATH)
     ap.add_argument("--out-dir", type=Path, default=RUN_DIR)
     ap.add_argument("--no-cache", action="store_true")
-    ap.add_argument("--scope", default="all", help=f"쉼표 구분: {', '.join(SCOPES)}")
-    ap.add_argument("--current", choices=sorted(CURRENT_CHOICES), default="off")
+    ap.add_argument("--scope", default="all")
+    ap.add_argument("--current", choices=sorted(CURRENT_CHOICES), default=None)
+    ap.add_argument("--retriever", default=None, help="bm25,dense,fused (default bm25)")
+    ap.add_argument("--dense-index", type=Path)
+    ap.add_argument("--as-of-date")
+    ap.add_argument("--date-policy", choices=["IN_FORCE", "FUTURE_PRECHECK"])
     args = ap.parse_args(argv)
-    sys.stdout.reconfigure(encoding="utf-8")
-
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    if args.k <= 0:
+        ap.error("k must be positive")
+    if bool(args.as_of_date) != bool(args.date_policy):
+        ap.error("--as-of-date and --date-policy must be provided together")
+    if args.date_policy and args.current is not None:
+        ap.error("--current cannot be combined with date policy")
+    if args.as_of_date:
+        try:
+            parse_date(args.as_of_date)
+        except ValueError as exc:
+            ap.error(str(exc))
     scopes = [s.strip() for s in args.scope.split(",") if s.strip()]
-    bad = [s for s in scopes if s not in SCOPES]
-    if bad:
-        raise SystemExit(f"알 수 없는 scope: {bad} (가능: {SCOPES})")
-    variants = [(s, c) for s in scopes for c in CURRENT_CHOICES[args.current]]
+    names = [s.strip() for s in (args.retriever or "bm25").split(",") if s.strip()]
+    if not scopes or any(s not in SCOPES for s in scopes):
+        ap.error(f"invalid scope: {scopes}")
+    if not names or len(set(names)) != len(names) or any(n not in ("bm25", "dense", "fused") for n in names):
+        ap.error(f"invalid retriever selection: {names}")
     cases = load_cases(args.case, args.eval_path)
-
+    variants = [(name, scope, current) for name in names for scope in scopes
+                for current in CURRENT_CHOICES[args.current or "off"]]
     t0 = time.perf_counter()
-    retriever = BM25Retriever.from_store(use_cache=not args.no_cache)
-    t_index = time.perf_counter() - t0
-    retriever.tokenizer("워밍업")  # Kiwi 모델 지연 로딩이 검색 시간에 섞이지 않게
-
+    retrievers = {}
+    # Whenever Dense is involved, all compared indexes use its exact snapshot.
+    if args.dense_index is not None or any(n in ("dense", "fused") for n in names):
+        dense = DenseRetriever.load(args.dense_index) if args.dense_index is not None else DenseRetriever.latest()
+        retrievers["dense"] = dense
+        if "bm25" in names or "fused" in names:
+            fused = FusedRetriever.from_dense(dense)
+            retrievers.update(bm25=fused.bm25, fused=fused)
+    else:
+        retrievers["bm25"] = BM25Retriever.from_store(use_cache=not args.no_cache)
+    if "bm25" in retrievers:
+        retrievers["bm25"].tokenizer("워밍업")
+    t_index = time.perf_counter()-t0
     detail = len(cases) == 1 and len(variants) == 1
-    print(f"평가셋 {_rel(args.eval_path)} · 문항 {len(cases)}건 · 조건 {len(variants)}개 · "
-          f"색인 {retriever.meta['chunk_count']}건 ({t_index:.1f}s, cache_hit={retriever.meta['cache_hit']})")
-
+    print(f"평가셋 {_rel(args.eval_path)} · 문항 {len(cases)}건 · 조건 {len(variants)}개 · 적재 {t_index:.1f}s")
     variant_records = []
-    for scope, current_only in variants:
-        label = variant_label(scope, current_only)
-        size = retriever.scope_size(scope, current_only)
-        print(f"\n== {label} (후보 {size}건)")
+    for name, scope, current_only in variants:
+        retriever = retrievers[name]
+        if args.date_policy:
+            label = f"{name}:{scope}+{args.date_policy}@{args.as_of_date}"
+        else:
+            label = variant_label(scope, current_only)
+            if args.retriever is not None:
+                label = f"{name}:{label}"
+        kw = dict(as_of_date=args.as_of_date, date_policy=args.date_policy)
+        size = retriever.scope_size(scope, current_only, **kw)
+        unknown = None
+        if args.date_policy:
+            from src.retrieval.bm25_retriever import candidate_indices
+            indices = candidate_indices(retriever.chunks, retriever.statuses, scope, current_only,
+                                        temporal_metadata=retriever.temporal_metadata, **kw)
+            unknown = sum(temporal_status({**retriever.temporal_metadata.get(retriever.chunks[i].get("document_id", ""), {}),
+                                          **{k: retriever.chunks[i][k] for k in ("effective_from", "effective_to", "validity_verified", "temporal_conflict")
+                                             if k in retriever.chunks[i]}}, args.as_of_date) == "UNKNOWN" for i in indices)
+        print(f"\n== {label} (후보 {size}건, UNKNOWN={unknown})")
         runs = []
         for case in cases:
-            run = run_case(retriever, case, k=args.k, scope=scope, current_only=current_only)
+            run = run_case(retriever, case, k=args.k, scope=scope, current_only=current_only, **kw)
             runs.append(run)
-            v = run["verdict"]
-            print(f"[{case['case_id']}] {case['query']}  ({run['search_ms']:.0f}ms)")
             if detail:
+                print(f"[{case['case_id']}] {case['query']}")
                 _print_detail(run)
             else:
-                ranks = {cid: (r or {}).get("rank") for cid, r in v["expected_chunk_ranks"].items()}
-                print(f"  strict 순위={v['strict_first_rank']}  lenient 순위={v['lenient_first_rank']}"
-                      f"  기대 청크 순위={ranks}")
-        summary = summarize(runs)
-        variant_records.append({"variant": label, "scope": scope, "current_only": current_only,
-                                "candidate_chunk_count": size, "summary": summary,
-                                "cases": [{k: v for k, v in r.items() if k != "_hits"} for r in runs]})
-
+                ranks = {cid: (r or {}).get("rank") for cid, r in run["verdict"]["expected_chunk_ranks"].items()}
+                print(f"[{case['case_id']}] strict={run['verdict']['strict_first_rank']} expected={ranks}")
+        variant_records.append({"variant": label, "retriever": name, "scope": scope, "current_only": current_only,
+                                "as_of_date": args.as_of_date, "date_policy": args.date_policy,
+                                "unknown_candidate_count": unknown, "candidate_chunk_count": size,
+                                "summary": summarize(runs),
+                                "cases": [{k:v for k,v in run.items() if k != "_hits"} for run in runs]})
     print("\n== 요약 (평균 Hit@k)")
-    print(f"  {'조건':<14} {'n':>2}  {'strict':<28} lenient")
     for vr in variant_records:
-        s = vr["summary"]
-        print(f"  {vr['variant']:<14} {s['n']:>2}  {_fmt_hits(s['strict']):<28} {_fmt_hits(s['lenient'])}")
-
+        print(f"  {vr['variant']:<24} strict {_fmt_hits(vr['summary']['strict'])} lenient {_fmt_hits(vr['summary']['lenient'])}")
     now = datetime.now(timezone.utc)
-    record = {
-        "run_type": "retrieval_poc",
-        "run_at": now.isoformat(timespec="seconds"),
-        "retriever": "BM25Okapi(rank_bm25) + Kiwi",
-        "index": retriever.meta,
-        "eval_set": {"path": _rel(args.eval_path),
-                     "sha256": hashlib.sha256(args.eval_path.read_bytes()).hexdigest(),
-                     "case_ids": [c["case_id"] for c in cases]},
-        "k": max(args.k, max(K_VALUES)),
-        "timing_sec": {"index": round(t_index, 2)},
-        "summary": {vr["variant"]: vr["summary"] for vr in variant_records},
-        "variants": variant_records,
-    }
+    record = {"run_type": "retrieval_poc", "run_at": now.isoformat(timespec="seconds"), "retriever": names,
+              "index": {n: retrievers[n].meta for n in names},
+              "eval_set": {"path": _rel(args.eval_path), "sha256": hashlib.sha256(args.eval_path.read_bytes()).hexdigest(),
+                           "case_ids": [c["case_id"] for c in cases]},
+              "k": max(args.k, max(K_VALUES)), "timing_sec": {"index": round(t_index, 2)},
+              "summary": {vr["variant"]: vr["summary"] for vr in variant_records}, "variants": variant_records}
     args.out_dir.mkdir(parents=True, exist_ok=True)
     case_part = cases[0]["case_id"] if len(cases) == 1 else "all"
     var_part = variant_records[0]["variant"] if len(variants) == 1 else "multi"
-    out = args.out_dir / f"{case_part}_{var_part}_{now.strftime('%Y%m%dT%H%M%SZ')}.json"
+    # Colons are illegal in Windows filenames, while labels in JSON retain them.
+    var_part = re.sub(r'[<>:"/\\|?*]', "-", var_part)
+    out = args.out_dir / f"{case_part}_{var_part}_{now.strftime('%Y%m%dT%H%M%S%fZ')}.json"
     out.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\n실행 기록: {_rel(out)}")
     return 0

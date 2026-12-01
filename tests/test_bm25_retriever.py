@@ -120,3 +120,8 @@ def test_no_overlap_returns_nothing():
     r = BM25Retriever.from_chunks(CHUNKS, titles=TITLES)
     assert r.search("?! ...", k=3) == []          # 남는 토큰 없음
     assert r.search("우주선 발사", k=3) == []      # 겹치는 토큰 없음(점수 0)
+
+
+def test_empty_query_has_no_diagnostic_rank():
+    r = BM25Retriever.from_chunks(CHUNKS, titles=TITLES)
+    assert r.rank_of("", ["law:A008"]) == {"law:A008": None}
