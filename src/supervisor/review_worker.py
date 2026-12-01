@@ -11,6 +11,7 @@ import httpx
 from dotenv import load_dotenv
 
 from .fixed_review import Judge, ModelUnavailable, evaluate, failure, judge_with_http
+from .retrieval_evidence import Search, evaluate_with_search
 from .review_jobs import ReviewJobStore, job_database_url
 
 
@@ -19,15 +20,16 @@ DEFAULT_SNAPSHOT = ROOT / "data" / "agent_contract" / "natural_honey_fixed_evide
 logger = logging.getLogger(__name__)
 
 
-def run_one(store: ReviewJobStore, run_id: str, snapshot: Path, judge: Judge,
-            notify: Callable[[str, dict], None]) -> bool:
+def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Judge,
+            notify: Callable[[str, dict], None], search: Search | None = None) -> bool:
+    """search(검색기 함수)를 주면 검색기로, 아니면 snapshot 고정 근거 파일로 판정한다."""
     completion = store.pending_completion(run_id)
     if completion is None:
         job = store.claim_review(run_id)
         if job is None:
             return False
 
-        completion = evaluate(job, snapshot, judge)
+        completion = evaluate_with_search(job, search, judge) if search else evaluate(job, snapshot, judge)
         if not store.mark_completed(run_id, completion["runStatus"], completion):
             raise RuntimeError("심의 실행 결과를 저장하지 못했습니다.")
 
@@ -53,7 +55,10 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path, judge: Judge,
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_id")
+    parser.add_argument("--search", choices=("fixed", "live"), default="fixed",
+                        help="fixed: --snapshot 고정 근거 파일로 판정, live: 검색기 search_evidence()로 근거를 찾아 판정")
     parser.add_argument("--snapshot", type=Path, default=DEFAULT_SNAPSHOT)
+    parser.add_argument("--index-version", help="live에서 쓸 색인 버전. 없으면 검색기가 완성된 전체 색인 중 최신을 고른다")
     parser.add_argument("--env-file", type=Path, default=ROOT / ".env")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -64,6 +69,21 @@ def main() -> int:
         parser.error("AGENT_TOKEN이 필요합니다.")
     if not os.environ.get("AGENT_DATABASE_URL"):
         parser.error("AGENT_DATABASE_URL이 필요합니다. 접수 서버와 같은 Agent 전용 DB를 지정하세요.")
+
+    search: Search | None = None
+    if args.search == "live":
+        # 검색기는 모델·색인 의존성이 커서 live에서만 불러온다. 준비 실패는 작업을 건드리기 전에 알린다
+        try:
+            from src.retrieval.search_evidence import initialize_search, search_evidence
+        except ImportError as exc:
+            parser.error(f"검색기 의존성이 없습니다({exc.name}). 루트 환경에서 `uv run python -m src.supervisor.review_worker`로 실행하세요.")
+        try:
+            initialize_search(args.index_version)
+        except Exception as exc:  # noqa: BLE001 - SearchFailure, 모델 미설치(OSError) 등
+            code = getattr(getattr(exc, "error", None), "code", type(exc).__name__)
+            print(f"검색기를 준비하지 못했습니다 ({code}): {exc}. 작업은 처리하지 않았습니다.")
+            return 1
+        search = search_evidence
     backend_url = os.environ.get("AGENT_BACKEND_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
     model_url = os.environ.get("AGENT_MODEL_BASE_URL")
     model_name = os.environ.get("AGENT_MODEL_NAME")
@@ -85,7 +105,7 @@ def main() -> int:
                 raise httpx.HTTPStatusError("Backend did not acknowledge the result.", request=response.request, response=response)
 
         try:
-            sent = run_one(ReviewJobStore(job_database_url()), args.run_id, args.snapshot, judge, notify)
+            sent = run_one(ReviewJobStore(job_database_url()), args.run_id, args.snapshot, judge, notify, search)
         except (httpx.HTTPError, httpx.InvalidURL) as exc:
             status = f" HTTP {exc.response.status_code}" if isinstance(exc, httpx.HTTPStatusError) else ""
             print(f"완료 통지 전송에 실패했습니다.{status} 저장한 결과는 같은 runId로 다시 전송할 수 있습니다.")
