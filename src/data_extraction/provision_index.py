@@ -5,7 +5,8 @@ Neo4j 스키마 설계서 v1.1: LegalProvision 키 = provision_id(document_id:ch
 (PART_OF LegalProvision N : LegalDocument 1).
 
 처분 사례·위반유형 코드처럼 "식품위생법 제36조" 형태로만 조항을 아는 인용은 이 색인으로 원문 조항을 찾는다.
-- 후보 순서(앞이 우선): 문서 상태 현재 > 미표기 > 시행예정 > 과거, 같은 상태면 고시 번호(제YYYY-NN호) 최신 우선,
+- 후보 순서(앞이 우선): 문서 상태(data/document_status.csv 우선, 없으면 경로 폴더)
+  현재 > 미표기 > 시행예정 > 과거, 같은 상태면 고시 번호(제YYYY-NN호) 최신 우선,
   그다음 document_id. 같은 문서 안에서 키가 겹치면(부칙의 조 번호 재시작 등) 먼저 나온 청크(본칙)를 쓴다.
 - 코퍼스에 원문이 없는 법(예: 식품위생법)은 색인에 없다 → 조항 노드를 만들지 않는다.
 
@@ -47,7 +48,23 @@ def provision_id_for_chunk(document_id: str, chunk_id: str) -> str:
     return chunk_id if chunk_id.startswith(f"{document_id}:") else f"{document_id}:{chunk_id}"
 
 
-def document_status(source_path: str) -> str:
+STATUS_PATH = ROOT / "data" / "document_status.csv"
+# document_status.csv 상태 → 색인 상태. 상태표에 없거나 판단 불가면 경로로 판단한다.
+_STATUS_FROM_TABLE = {"current": "current", "past": "past", "scheduled": "scheduled"}
+
+
+def _status_table() -> dict[str, str]:
+    if not STATUS_PATH.exists():
+        return {}
+    with STATUS_PATH.open(encoding="utf-8-sig", newline="") as fh:
+        return {r["document_id"]: r["status"] for r in csv.DictReader(fh)}
+
+
+def document_status(source_path: str, table_status: str | None = None) -> str:
+    """상태표(document_status.csv, API 시행일·수동 확인 포함)를 우선하고, 없으면 경로 폴더로 판단한다.
+    경로만 보면 법령 API 폴더(law/) 문서는 판 구분이 안 돼 과거 판이 고시 번호로 앞설 수 있다."""
+    if table_status in _STATUS_FROM_TABLE:
+        return _STATUS_FROM_TABLE[table_status]
     if "/과거/" in source_path:
         return "past"
     if "시행예정" in source_path:
@@ -75,6 +92,7 @@ def default_chunks_path() -> Path:
 def build(chunks_path: Path | None = None, out_path: Path = INDEX_PATH) -> dict:
     chunks_path = chunks_path or default_chunks_path()
     registry = _registry()
+    statuses = _status_table()
     documents: dict[str, dict] = {}
     per_doc: dict[str, dict[str, str]] = {}   # document_id → {citation_key: provision_id} (첫 청크)
     in_doc_dups = Counter()
@@ -92,7 +110,8 @@ def build(chunks_path: Path | None = None, out_path: Path = INDEX_PATH) -> dict:
                 continue
             if doc_id not in documents:
                 documents[doc_id] = {"law_name": law_name, "version": reg.get("version") or None,
-                                     "status": document_status(reg.get("source_path") or chunk.get("source_path") or "")}
+                                     "status": document_status(reg.get("source_path") or chunk.get("source_path") or "",
+                                                               statuses.get(doc_id))}
             key = N.citation_key({"law_name": law_name, "law_name_trusted": True, "article": chunk["article"],
                                   "paragraph": chunk.get("paragraph"), "item": chunk.get("item"),
                                   "subitem": chunk.get("subitem")})

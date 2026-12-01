@@ -7,47 +7,47 @@
   "00574f5e3233450c": {
    "law_name": "식품위생법 시행규칙",
    "version": "총리령 제2150호",
-   "status": "unspecified"
+   "status": "current"
   },
   "0265d6e9e6e846f8": {
    "law_name": "건강기능식품에 관한 법률",
    "version": null,
-   "status": "unspecified"
+   "status": "current"
   },
   "2462dada5452960e": {
    "law_name": "어린이 식생활안전관리 특별법",
    "version": null,
-   "status": "unspecified"
+   "status": "current"
   },
   "296150b7d07cdce2": {
    "law_name": "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙",
    "version": null,
-   "status": "unspecified"
+   "status": "current"
   },
   "3190e5dbd6aefd6a": {
    "law_name": "어린이 식생활안전관리 특별법 시행규칙",
    "version": null,
-   "status": "unspecified"
+   "status": "current"
   },
   "35c6eb7df4669a2b": {
    "law_name": "식품위생법",
    "version": "법률 제21525호",
-   "status": "unspecified"
+   "status": "current"
   },
   "3fdb96cdeaac6ef0": {
    "law_name": "축산물 위생관리법",
    "version": "법률 제21525호",
-   "status": "unspecified"
+   "status": "current"
   },
   "41d87c15dc0db197": {
    "law_name": "어린이 식생활안전관리 특별법 시행령",
    "version": null,
-   "status": "unspecified"
+   "status": "current"
   },
   "426e03491e10c123": {
    "law_name": "식품 등의 표시·광고에 관한 법률 시행령",
    "version": null,
-   "status": "unspecified"
+   "status": "current"
   },
   "459be586daf265c7": {
    "law_name": "식품등의 표시기준",
@@ -57,17 +57,17 @@
   "4875117b2d645c67": {
    "law_name": "건강기능식품의 기준 및 규격",
    "version": "제2026-43호",
-   "status": "unspecified"
+   "status": "current"
   },
   "4b2f1b9f022f5d8d": {
    "law_name": "표시·광고의 공정화에 관한 법률 시행령",
    "version": null,
-   "status": "unspecified"
+   "status": "current"
   },
   "4c74f0c78b46fb75": {
    "law_name": "방문판매 등에 관한 법률",
    "version": null,
-   "status": "unspecified"
+   "status": "current"
   },
   "5080265feb5e1e6f": {
    "law_name": "건강기능식품의 표시기준",
@@ -87,7 +87,7 @@
   "61e69650dda6b19d": {
    "law_name": "표시·광고의 공정화에 관한 법률",
    "version": null,
-   "status": "unspecified"
+   "status": "current"
   },
   "6a65a41e5979de6c": {
    "law_name": "건강기능식품의 표시기준 고시전문",
@@ -97,7 +97,7 @@
   "6f78edebfe4eb8c9": {
    "law_name": "해양수산부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙",
    "version": null,
-   "status": "unspecified"
+   "status": "current"
   },
   "7721de8f3c4fa1a9": {
    "law_name": "건강기능식품의 기준 및 규격",
@@ -107,12 +107,12 @@
   "7bef278a65d4e45a": {
    "law_name": "방문판매 등에 관한 법률 시행규칙",
    "version": null,
-   "status": "unspecified"
+   "status": "current"
   },
   "7d237411cc7cb62e": {
    "law_name": "식품 등의 표시·광고에 관한 법률",
    "version": null,
-   "status": "unspecified"
+   "status": "current"
   },
   "8a4e6fdff547c70c": {
    "law_name": "광고 제한 및 금지 대상 고열량·저영양 식품과 고카페인 함유 식품",
@@ -127,17 +127,17 @@
   "DOC_표시·광고의 공정화에 관한 법": {
    "law_name": "표시·광고의 공정화에 관한 법률 위반사업자등에 대한 과징금부과 세부기준 등에 관한 고시",
    "version": null,
-   "status": "unspecified"
+   "status": "current"
   },
   "a8849fd047eb965b": {
    "law_name": "건강기능식품에 관한 법률 시행령",
    "version": null,
-   "status": "unspecified"
+   "status": "current"
   },
   "b0923ed1253ad031": {
    "law_name": "축산물 위생관리법 시행령",
    "version": "대통령령 제36575호",
-   "status": "unspecified"
+   "status": "current"
   },
   "b0936351581da6bb": {
    "law_name": "부당한 표시 또는 광고로 보지 아니하는 식품등의 기능성 표시 또는 광고에 관한 규정",
@@ -157,16 +157,11 @@
   "bc579008458506dd": {
    "law_name": "식품등의 부당한 표시 또는 광고의 내용 기준",
    "version": null,
-   "status": "unspecified"
+   "status": "current"
   },
   "be14415baee3a8af": {
    "law_name": "정서저해 식품 등의 판매 등 금지에 관한 규정",
    "version": "제2014-38호",
-   "status": "current"
-  },
-  "c171926547d88962": {
-   "law_name": "어린이 식생활안전관리 특별법",
-   "version": "제19622호",
    "status": "current"
   },
   "c6e1f86dbab0f4c7": {
@@ -177,22 +172,17 @@
   "c7db9cc3644c38da": {
    "law_name": "건강기능식품에 관한 법률 시행규칙",
    "version": null,
-   "status": "unspecified"
+   "status": "current"
   },
   "caa14f8565f4921f": {
    "law_name": "부당한 표시 또는 광고로 보지 아니하는 식품등의 기능성 표시 또는 광고에 관한 규정",
    "version": "제2023-20호",
    "status": "current"
   },
-  "cbfc8683ba236d34": {
-   "law_name": "식품등의 부당한 표시 또는 광고의 내용 기준",
-   "version": "제2025-79호",
-   "status": "current"
-  },
   "cf7ed93b4c3a165f": {
    "law_name": "수입식품안전관리 특별법",
    "version": "법률 제21525호",
-   "status": "unspecified"
+   "status": "current"
   },
   "cf8d6313492fa1c6": {
    "law_name": "어린이 기호식품 등의 영양성분과 고카페인 함유 식품 표시기준 및 방법에 관한 규정",
@@ -204,25 +194,20 @@
    "version": "제2023-58호",
    "status": "past"
   },
-  "daeaaa1caba60934": {
-   "law_name": "어린이 식생활안전관리 특별법 시행령",
-   "version": "제36292호",
-   "status": "current"
-  },
   "db4a52405f29b6c2": {
    "law_name": "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행령",
    "version": null,
-   "status": "unspecified"
+   "status": "current"
   },
   "e106ae6d4dc75efa": {
    "law_name": "방문판매 등에 관한 법률 시행령",
    "version": null,
-   "status": "unspecified"
+   "status": "current"
   },
   "e5b90c83fe342dd5": {
    "law_name": "식품등의 부당한 표시 또는 광고의 내용 기준",
    "version": "제2024-23호",
-   "status": "unspecified"
+   "status": "past"
   },
   "f32c7bd98edadb61": {
    "law_name": "식품 등 부당한 광고 판단 안내서",
@@ -252,15 +237,12 @@
   "b0923ed1253ad031": 104,
   "b0936351581da6bb": 4,
   "bb51bc2a5017baec": 3,
-  "c171926547d88962": 9,
   "c6e1f86dbab0f4c7": 116,
   "c7db9cc3644c38da": 58,
   "caa14f8565f4921f": 23,
-  "cbfc8683ba236d34": 7,
   "cf7ed93b4c3a165f": 49,
   "cf8d6313492fa1c6": 4,
   "d7d6aa742889bf9d": 11,
-  "daeaaa1caba60934": 54,
   "e106ae6d4dc75efa": 35,
   "e5b90c83fe342dd5": 8,
   "f32c7bd98edadb61": 192
@@ -4576,15 +4558,19 @@
   ],
   "건강기능식품의 기준 및 규격|1||||": [
    {
-    "provision_id": "c6e1f86dbab0f4c7:PG003:S0004",
-    "document_id": "c6e1f86dbab0f4c7"
-   },
-   {
     "provision_id": "4875117b2d645c67:PG011:S0032",
     "document_id": "4875117b2d645c67"
+   },
+   {
+    "provision_id": "c6e1f86dbab0f4c7:PG003:S0004",
+    "document_id": "c6e1f86dbab0f4c7"
    }
   ],
   "건강기능식품의 기준 및 규격|2||||": [
+   {
+    "provision_id": "4875117b2d645c67:PG011:S0033",
+    "document_id": "4875117b2d645c67"
+   },
    {
     "provision_id": "7721de8f3c4fa1a9:PG065:S0167",
     "document_id": "7721de8f3c4fa1a9"
@@ -4592,20 +4578,16 @@
    {
     "provision_id": "c6e1f86dbab0f4c7:PG003:S0005",
     "document_id": "c6e1f86dbab0f4c7"
-   },
-   {
-    "provision_id": "4875117b2d645c67:PG011:S0033",
-    "document_id": "4875117b2d645c67"
    }
   ],
   "건강기능식품의 기준 및 규격|3||||": [
    {
-    "provision_id": "c6e1f86dbab0f4c7:PG004:S0007",
-    "document_id": "c6e1f86dbab0f4c7"
-   },
-   {
     "provision_id": "4875117b2d645c67:PG011:S0034",
     "document_id": "4875117b2d645c67"
+   },
+   {
+    "provision_id": "c6e1f86dbab0f4c7:PG004:S0007",
+    "document_id": "c6e1f86dbab0f4c7"
    }
   ],
   "건강기능식품의 기준 및 규격|4||||": [
@@ -17752,26 +17734,18 @@
   ],
   "식품등의 부당한 표시 또는 광고의 내용 기준|18||||": [
    {
-    "provision_id": "cbfc8683ba236d34:PG006:S0015",
-    "document_id": "cbfc8683ba236d34"
-   },
-   {
     "provision_id": "e5b90c83fe342dd5:PG006:S0015",
     "document_id": "e5b90c83fe342dd5"
    }
   ],
   "식품등의 부당한 표시 또는 광고의 내용 기준|1||||": [
    {
-    "provision_id": "cbfc8683ba236d34:PG002:S0003",
-    "document_id": "cbfc8683ba236d34"
+    "provision_id": "bc579008458506dd:A001",
+    "document_id": "bc579008458506dd"
    },
    {
     "provision_id": "e5b90c83fe342dd5:PG002:S0003",
     "document_id": "e5b90c83fe342dd5"
-   },
-   {
-    "provision_id": "bc579008458506dd:A001",
-    "document_id": "bc579008458506dd"
    },
    {
     "provision_id": "bb51bc2a5017baec:PG001:S0002",
@@ -17780,26 +17754,18 @@
   ],
   "식품등의 부당한 표시 또는 광고의 내용 기준|21||||": [
    {
-    "provision_id": "cbfc8683ba236d34:PG006:S0012",
-    "document_id": "cbfc8683ba236d34"
-   },
-   {
     "provision_id": "e5b90c83fe342dd5:PG006:S0012",
     "document_id": "e5b90c83fe342dd5"
    }
   ],
   "식품등의 부당한 표시 또는 광고의 내용 기준|2||||": [
    {
-    "provision_id": "cbfc8683ba236d34:PG002:S0006",
-    "document_id": "cbfc8683ba236d34"
+    "provision_id": "bc579008458506dd:A002",
+    "document_id": "bc579008458506dd"
    },
    {
     "provision_id": "e5b90c83fe342dd5:PG002:S0006",
     "document_id": "e5b90c83fe342dd5"
-   },
-   {
-    "provision_id": "bc579008458506dd:A002",
-    "document_id": "bc579008458506dd"
    },
    {
     "provision_id": "bb51bc2a5017baec:PG001:S0003",
@@ -17808,16 +17774,12 @@
   ],
   "식품등의 부당한 표시 또는 광고의 내용 기준|3||||": [
    {
-    "provision_id": "cbfc8683ba236d34:PG002:S0005",
-    "document_id": "cbfc8683ba236d34"
+    "provision_id": "bc579008458506dd:A003",
+    "document_id": "bc579008458506dd"
    },
    {
     "provision_id": "e5b90c83fe342dd5:PG002:S0005",
     "document_id": "e5b90c83fe342dd5"
-   },
-   {
-    "provision_id": "bc579008458506dd:A003",
-    "document_id": "bc579008458506dd"
    },
    {
     "provision_id": "bb51bc2a5017baec:PG003:S0016",
@@ -17826,29 +17788,17 @@
   ],
   "식품등의 부당한 표시 또는 광고의 내용 기준|6||||": [
    {
-    "provision_id": "cbfc8683ba236d34:PG005:S0010",
-    "document_id": "cbfc8683ba236d34"
-   },
-   {
     "provision_id": "e5b90c83fe342dd5:PG005:S0010",
     "document_id": "e5b90c83fe342dd5"
    }
   ],
   "식품등의 부당한 표시 또는 광고의 내용 기준|7||||": [
    {
-    "provision_id": "cbfc8683ba236d34:PG009:S0024",
-    "document_id": "cbfc8683ba236d34"
-   },
-   {
     "provision_id": "e5b90c83fe342dd5:PG009:S0024",
     "document_id": "e5b90c83fe342dd5"
    }
   ],
   "식품등의 부당한 표시 또는 광고의 내용 기준|8||||": [
-   {
-    "provision_id": "cbfc8683ba236d34:PG002:S0004",
-    "document_id": "cbfc8683ba236d34"
-   },
    {
     "provision_id": "e5b90c83fe342dd5:PG002:S0004",
     "document_id": "e5b90c83fe342dd5"
@@ -27354,19 +27304,11 @@
   ],
   "어린이 식생활안전관리 특별법 시행령|10||||": [
    {
-    "provision_id": "daeaaa1caba60934:PG002:S0032",
-    "document_id": "daeaaa1caba60934"
-   },
-   {
     "provision_id": "41d87c15dc0db197:A010",
     "document_id": "41d87c15dc0db197"
    }
   ],
   "어린이 식생활안전관리 특별법 시행령|11||||": [
-   {
-    "provision_id": "daeaaa1caba60934:PG003:S0038",
-    "document_id": "daeaaa1caba60934"
-   },
    {
     "provision_id": "41d87c15dc0db197:A011",
     "document_id": "41d87c15dc0db197"
@@ -27409,10 +27351,6 @@
    }
   ],
   "어린이 식생활안전관리 특별법 시행령|12||||": [
-   {
-    "provision_id": "daeaaa1caba60934:PG003:S0039",
-    "document_id": "daeaaa1caba60934"
-   },
    {
     "provision_id": "41d87c15dc0db197:A012",
     "document_id": "41d87c15dc0db197"
@@ -27522,10 +27460,6 @@
   ],
   "어린이 식생활안전관리 특별법 시행령|13||||": [
    {
-    "provision_id": "daeaaa1caba60934:PG003:S0049",
-    "document_id": "daeaaa1caba60934"
-   },
-   {
     "provision_id": "41d87c15dc0db197:A013",
     "document_id": "41d87c15dc0db197"
    }
@@ -27568,19 +27502,11 @@
   ],
   "어린이 식생활안전관리 특별법 시행령|14||||": [
    {
-    "provision_id": "daeaaa1caba60934:PG004:S0056",
-    "document_id": "daeaaa1caba60934"
-   },
-   {
     "provision_id": "41d87c15dc0db197:A014",
     "document_id": "41d87c15dc0db197"
    }
   ],
   "어린이 식생활안전관리 특별법 시행령|15||||": [
-   {
-    "provision_id": "daeaaa1caba60934:PG004:S0063",
-    "document_id": "daeaaa1caba60934"
-   },
    {
     "provision_id": "41d87c15dc0db197:A015",
     "document_id": "41d87c15dc0db197"
@@ -27624,10 +27550,6 @@
   ],
   "어린이 식생활안전관리 특별법 시행령|16||||": [
    {
-    "provision_id": "daeaaa1caba60934:PG004:S0064",
-    "document_id": "daeaaa1caba60934"
-   },
-   {
     "provision_id": "41d87c15dc0db197:A016",
     "document_id": "41d87c15dc0db197"
    }
@@ -27657,10 +27579,6 @@
    }
   ],
   "어린이 식생활안전관리 특별법 시행령|17||||": [
-   {
-    "provision_id": "daeaaa1caba60934:PG004:S0070",
-    "document_id": "daeaaa1caba60934"
-   },
    {
     "provision_id": "41d87c15dc0db197:A017",
     "document_id": "41d87c15dc0db197"
@@ -27704,10 +27622,6 @@
   ],
   "어린이 식생활안전관리 특별법 시행령|18||||": [
    {
-    "provision_id": "daeaaa1caba60934:PG005:S0077",
-    "document_id": "daeaaa1caba60934"
-   },
-   {
     "provision_id": "41d87c15dc0db197:A018",
     "document_id": "41d87c15dc0db197"
    }
@@ -27726,19 +27640,11 @@
   ],
   "어린이 식생활안전관리 특별법 시행령|19||||": [
    {
-    "provision_id": "daeaaa1caba60934:PG005:S0078",
-    "document_id": "daeaaa1caba60934"
-   },
-   {
     "provision_id": "41d87c15dc0db197:A019",
     "document_id": "41d87c15dc0db197"
    }
   ],
   "어린이 식생활안전관리 특별법 시행령|1||||": [
-   {
-    "provision_id": "daeaaa1caba60934:PG001:S0002",
-    "document_id": "daeaaa1caba60934"
-   },
    {
     "provision_id": "41d87c15dc0db197:A001",
     "document_id": "41d87c15dc0db197"
@@ -27746,19 +27652,11 @@
   ],
   "어린이 식생활안전관리 특별법 시행령|20||||": [
    {
-    "provision_id": "daeaaa1caba60934:PG005:S0079",
-    "document_id": "daeaaa1caba60934"
-   },
-   {
     "provision_id": "41d87c15dc0db197:A020",
     "document_id": "41d87c15dc0db197"
    }
   ],
   "어린이 식생활안전관리 특별법 시행령|21||||": [
-   {
-    "provision_id": "daeaaa1caba60934:PG005:S0080",
-    "document_id": "daeaaa1caba60934"
-   },
    {
     "provision_id": "41d87c15dc0db197:A021",
     "document_id": "41d87c15dc0db197"
@@ -27778,10 +27676,6 @@
   ],
   "어린이 식생활안전관리 특별법 시행령|22||||": [
    {
-    "provision_id": "daeaaa1caba60934:PG005:S0081",
-    "document_id": "daeaaa1caba60934"
-   },
-   {
     "provision_id": "41d87c15dc0db197:A022",
     "document_id": "41d87c15dc0db197"
    }
@@ -27800,29 +27694,17 @@
   ],
   "어린이 식생활안전관리 특별법 시행령|23||||": [
    {
-    "provision_id": "daeaaa1caba60934:PG005:S0082",
-    "document_id": "daeaaa1caba60934"
-   },
-   {
     "provision_id": "41d87c15dc0db197:A023",
     "document_id": "41d87c15dc0db197"
    }
   ],
   "어린이 식생활안전관리 특별법 시행령|24||||": [
    {
-    "provision_id": "daeaaa1caba60934:PG006:S0086",
-    "document_id": "daeaaa1caba60934"
-   },
-   {
     "provision_id": "41d87c15dc0db197:A024",
     "document_id": "41d87c15dc0db197"
    }
   ],
   "어린이 식생활안전관리 특별법 시행령|2||||": [
-   {
-    "provision_id": "daeaaa1caba60934:PG001:S0003",
-    "document_id": "daeaaa1caba60934"
-   },
    {
     "provision_id": "41d87c15dc0db197:A002",
     "document_id": "41d87c15dc0db197"
@@ -27878,19 +27760,11 @@
   ],
   "어린이 식생활안전관리 특별법 시행령|3||||": [
    {
-    "provision_id": "daeaaa1caba60934:PG001:S0004",
-    "document_id": "daeaaa1caba60934"
-   },
-   {
     "provision_id": "41d87c15dc0db197:A003",
     "document_id": "41d87c15dc0db197"
    }
   ],
   "어린이 식생활안전관리 특별법 시행령|4||||": [
-   {
-    "provision_id": "daeaaa1caba60934:PG001:S0011",
-    "document_id": "daeaaa1caba60934"
-   },
    {
     "provision_id": "41d87c15dc0db197:A004",
     "document_id": "41d87c15dc0db197"
@@ -27909,10 +27783,6 @@
    }
   ],
   "어린이 식생활안전관리 특별법 시행령|5||||": [
-   {
-    "provision_id": "daeaaa1caba60934:PG001:S0013",
-    "document_id": "daeaaa1caba60934"
-   },
    {
     "provision_id": "41d87c15dc0db197:A005",
     "document_id": "41d87c15dc0db197"
@@ -27980,10 +27850,6 @@
   ],
   "어린이 식생활안전관리 특별법 시행령|6||||": [
    {
-    "provision_id": "daeaaa1caba60934:PG001:S0016",
-    "document_id": "daeaaa1caba60934"
-   },
-   {
     "provision_id": "41d87c15dc0db197:A006",
     "document_id": "41d87c15dc0db197"
    }
@@ -28020,29 +27886,17 @@
   ],
   "어린이 식생활안전관리 특별법 시행령|7||||": [
    {
-    "provision_id": "daeaaa1caba60934:PG002:S0028",
-    "document_id": "daeaaa1caba60934"
-   },
-   {
     "provision_id": "41d87c15dc0db197:A007",
     "document_id": "41d87c15dc0db197"
    }
   ],
   "어린이 식생활안전관리 특별법 시행령|8||||": [
    {
-    "provision_id": "daeaaa1caba60934:PG002:S0030",
-    "document_id": "daeaaa1caba60934"
-   },
-   {
     "provision_id": "41d87c15dc0db197:A008",
     "document_id": "41d87c15dc0db197"
    }
   ],
   "어린이 식생활안전관리 특별법 시행령|9||||": [
-   {
-    "provision_id": "daeaaa1caba60934:PG002:S0031",
-    "document_id": "daeaaa1caba60934"
-   },
    {
     "provision_id": "41d87c15dc0db197:A009",
     "document_id": "41d87c15dc0db197"
@@ -28074,10 +27928,6 @@
   ],
   "어린이 식생활안전관리 특별법|10||||": [
    {
-    "provision_id": "c171926547d88962:PG003:S0030",
-    "document_id": "c171926547d88962"
-   },
-   {
     "provision_id": "2462dada5452960e:A010",
     "document_id": "2462dada5452960e"
    }
@@ -28095,10 +27945,6 @@
    }
   ],
   "어린이 식생활안전관리 특별법|11||||": [
-   {
-    "provision_id": "c171926547d88962:PG003:S0031",
-    "document_id": "c171926547d88962"
-   },
    {
     "provision_id": "2462dada5452960e:A011",
     "document_id": "2462dada5452960e"
@@ -28124,10 +27970,6 @@
   ],
   "어린이 식생활안전관리 특별법|12||||": [
    {
-    "provision_id": "c171926547d88962:PG003:S0033",
-    "document_id": "c171926547d88962"
-   },
-   {
     "provision_id": "2462dada5452960e:A012",
     "document_id": "2462dada5452960e"
    }
@@ -28151,10 +27993,6 @@
    }
   ],
   "어린이 식생활안전관리 특별법|13||||": [
-   {
-    "provision_id": "c171926547d88962:PG004:S0037",
-    "document_id": "c171926547d88962"
-   },
    {
     "provision_id": "2462dada5452960e:A013",
     "document_id": "2462dada5452960e"
@@ -28185,10 +28023,6 @@
    }
   ],
   "어린이 식생활안전관리 특별법|14||||": [
-   {
-    "provision_id": "c171926547d88962:PG004:S0039",
-    "document_id": "c171926547d88962"
-   },
    {
     "provision_id": "2462dada5452960e:A014",
     "document_id": "2462dada5452960e"
@@ -28238,10 +28072,6 @@
   ],
   "어린이 식생활안전관리 특별법|15||||": [
    {
-    "provision_id": "c171926547d88962:PG004:S0043",
-    "document_id": "c171926547d88962"
-   },
-   {
     "provision_id": "2462dada5452960e:A015",
     "document_id": "2462dada5452960e"
    }
@@ -28259,10 +28089,6 @@
    }
   ],
   "어린이 식생활안전관리 특별법|16||||": [
-   {
-    "provision_id": "c171926547d88962:PG004:S0044",
-    "document_id": "c171926547d88962"
-   },
    {
     "provision_id": "2462dada5452960e:A016",
     "document_id": "2462dada5452960e"
@@ -28287,10 +28113,6 @@
    }
   ],
   "어린이 식생활안전관리 특별법|17||||": [
-   {
-    "provision_id": "c171926547d88962:PG004:S0045",
-    "document_id": "c171926547d88962"
-   },
    {
     "provision_id": "2462dada5452960e:A017",
     "document_id": "2462dada5452960e"
@@ -28352,19 +28174,11 @@
   ],
   "어린이 식생활안전관리 특별법|18||||": [
    {
-    "provision_id": "c171926547d88962:PG005:S0050",
-    "document_id": "c171926547d88962"
-   },
-   {
     "provision_id": "2462dada5452960e:A018",
     "document_id": "2462dada5452960e"
    }
   ],
   "어린이 식생활안전관리 특별법|19||||": [
-   {
-    "provision_id": "c171926547d88962:PG005:S0060",
-    "document_id": "c171926547d88962"
-   },
    {
     "provision_id": "2462dada5452960e:A019",
     "document_id": "2462dada5452960e"
@@ -28372,19 +28186,11 @@
   ],
   "어린이 식생활안전관리 특별법|1||||": [
    {
-    "provision_id": "c171926547d88962:PG001:S0002",
-    "document_id": "c171926547d88962"
-   },
-   {
     "provision_id": "2462dada5452960e:A001",
     "document_id": "2462dada5452960e"
    }
   ],
   "어린이 식생활안전관리 특별법|20||||": [
-   {
-    "provision_id": "c171926547d88962:PG005:S0061",
-    "document_id": "c171926547d88962"
-   },
    {
     "provision_id": "2462dada5452960e:A020",
     "document_id": "2462dada5452960e"
@@ -28476,10 +28282,6 @@
   ],
   "어린이 식생활안전관리 특별법|21||||": [
    {
-    "provision_id": "c171926547d88962:PG005:S0062",
-    "document_id": "c171926547d88962"
-   },
-   {
     "provision_id": "2462dada5452960e:A021",
     "document_id": "2462dada5452960e"
    }
@@ -28497,10 +28299,6 @@
    }
   ],
   "어린이 식생활안전관리 특별법|22||||": [
-   {
-    "provision_id": "c171926547d88962:PG006:S0082",
-    "document_id": "c171926547d88962"
-   },
    {
     "provision_id": "2462dada5452960e:A022",
     "document_id": "2462dada5452960e"
@@ -28526,10 +28324,6 @@
   ],
   "어린이 식생활안전관리 특별법|23||||": [
    {
-    "provision_id": "c171926547d88962:PG007:S0084",
-    "document_id": "c171926547d88962"
-   },
-   {
     "provision_id": "2462dada5452960e:A023",
     "document_id": "2462dada5452960e"
    }
@@ -28547,10 +28341,6 @@
    }
   ],
   "어린이 식생활안전관리 특별법|24||||": [
-   {
-    "provision_id": "c171926547d88962:PG007:S0086",
-    "document_id": "c171926547d88962"
-   },
    {
     "provision_id": "2462dada5452960e:A024",
     "document_id": "2462dada5452960e"
@@ -28672,10 +28462,6 @@
   ],
   "어린이 식생활안전관리 특별법|25||||": [
    {
-    "provision_id": "c171926547d88962:PG007:S0087",
-    "document_id": "c171926547d88962"
-   },
-   {
     "provision_id": "2462dada5452960e:A025",
     "document_id": "2462dada5452960e"
    }
@@ -28748,10 +28534,6 @@
   ],
   "어린이 식생활안전관리 특별법|26||||": [
    {
-    "provision_id": "c171926547d88962:PG008:S0102",
-    "document_id": "c171926547d88962"
-   },
-   {
     "provision_id": "2462dada5452960e:A026",
     "document_id": "2462dada5452960e"
    }
@@ -28770,19 +28552,11 @@
   ],
   "어린이 식생활안전관리 특별법|27||||": [
    {
-    "provision_id": "c171926547d88962:PG008:S0111",
-    "document_id": "c171926547d88962"
-   },
-   {
     "provision_id": "2462dada5452960e:A027",
     "document_id": "2462dada5452960e"
    }
   ],
   "어린이 식생활안전관리 특별법|28||||": [
-   {
-    "provision_id": "c171926547d88962:PG008:S0114",
-    "document_id": "c171926547d88962"
-   },
    {
     "provision_id": "2462dada5452960e:A028",
     "document_id": "2462dada5452960e"
@@ -28868,10 +28642,6 @@
   ],
   "어린이 식생활안전관리 특별법|29||||": [
    {
-    "provision_id": "c171926547d88962:PG008:S0115",
-    "document_id": "c171926547d88962"
-   },
-   {
     "provision_id": "2462dada5452960e:A029",
     "document_id": "2462dada5452960e"
    }
@@ -28914,10 +28684,6 @@
   ],
   "어린이 식생활안전관리 특별법|2||||": [
    {
-    "provision_id": "c171926547d88962:PG001:S0003",
-    "document_id": "c171926547d88962"
-   },
-   {
     "provision_id": "2462dada5452960e:A002",
     "document_id": "2462dada5452960e"
    }
@@ -28942,19 +28708,11 @@
   ],
   "어린이 식생활안전관리 특별법|3||||": [
    {
-    "provision_id": "c171926547d88962:PG001:S0011",
-    "document_id": "c171926547d88962"
-   },
-   {
     "provision_id": "2462dada5452960e:A003",
     "document_id": "2462dada5452960e"
    }
   ],
   "어린이 식생활안전관리 특별법|4||||": [
-   {
-    "provision_id": "c171926547d88962:PG001:S0012",
-    "document_id": "c171926547d88962"
-   },
    {
     "provision_id": "2462dada5452960e:A004",
     "document_id": "2462dada5452960e"
@@ -28973,10 +28731,6 @@
    }
   ],
   "어린이 식생활안전관리 특별법|5||||": [
-   {
-    "provision_id": "c171926547d88962:PG001:S0013",
-    "document_id": "c171926547d88962"
-   },
    {
     "provision_id": "2462dada5452960e:A005",
     "document_id": "2462dada5452960e"
@@ -29007,10 +28761,6 @@
    }
   ],
   "어린이 식생활안전관리 특별법|6||||": [
-   {
-    "provision_id": "c171926547d88962:PG001:S0014",
-    "document_id": "c171926547d88962"
-   },
    {
     "provision_id": "2462dada5452960e:A006",
     "document_id": "2462dada5452960e"
@@ -29054,10 +28804,6 @@
   ],
   "어린이 식생활안전관리 특별법|7||||": [
    {
-    "provision_id": "c171926547d88962:PG002:S0017",
-    "document_id": "c171926547d88962"
-   },
-   {
     "provision_id": "2462dada5452960e:A007",
     "document_id": "2462dada5452960e"
    }
@@ -29087,10 +28833,6 @@
    }
   ],
   "어린이 식생활안전관리 특별법|8||||": [
-   {
-    "provision_id": "c171926547d88962:PG002:S0021",
-    "document_id": "c171926547d88962"
-   },
    {
     "provision_id": "2462dada5452960e:A008",
     "document_id": "2462dada5452960e"
@@ -29133,10 +28875,6 @@
    }
   ],
   "어린이 식생활안전관리 특별법|9||||": [
-   {
-    "provision_id": "c171926547d88962:PG002:S0024",
-    "document_id": "c171926547d88962"
-   },
    {
     "provision_id": "2462dada5452960e:A009",
     "document_id": "2462dada5452960e"
