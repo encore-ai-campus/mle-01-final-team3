@@ -75,4 +75,6 @@ PDF 원본 재파싱은 `scripts/reparse_affected_pdfs.py`, 통합 재생성은 
 - **검색 색인**: `iter_retrieval_chunks()`는 기본적으로 텍스트 청크만 내보낸다. 레코드를 포함하면(`include_records=True`) 같은 품목제조보고번호는 한 번만 넣는다(우선순위 I1250 > C002). 원천 레코드 파일은 둘 다 그대로 두고, C002 원재료는 그래프의 `CONTAINS`로 연결한다.
 - **층화 샘플**: `chunk_store sample` 또는 `pipeline --stratified N`을 쓴다. chunk_type마다 N건을 뽑고, record는 문서별로 나눠 한 데이터셋이 독차지하지 않게 한다. `--limit` 무작위 실행은 거의 전부 record가 된다.
 - **공유**: 분리 파일을 Drive에 올린 뒤 `python -m src.data_chunking.chunk_store split --storage-base <Drive 기준 경로>`로 다시 실행하면 파일마다 `storage_uri`가 채워진다. 공유 위치가 아직 정해지지 않아 지금은 `null`이다.
+- **원본 삭제 후(2026-12-01)**: 원본 `structured_chunks.jsonl`은 별도로 백업하고 작업 폴더에서 지웠다. 청크를 읽는 모든 스크립트(추출 파이프라인, 패턴 추출기, 조항 색인, 평가 샘플 적재, `audit_chunking_samples.py`, `verify_chunking_release.py`)가 분리 파일을 읽는다. `data/document_registry.csv`의 `chunk_path`도 분리 파일 기준으로 맞췄다(텍스트 443건 → `text_chunks.jsonl`, 레코드 10건 → `records/<document_id>.jsonl`). 청크를 다시 생성하면(`reconcile_chunking_release.py`) 원본이 새로 만들어지므로, 그 뒤에 `chunk_store split`을 다시 실행한다.
+- **법령 원문 추가**: 코퍼스에 없는 법령은 `python -m src.data_chunking.add_law_documents <법령 JSON>`으로 넣는다. 입력은 국가법령정보센터 Open API의 법령 본문 JSON(최상위 키 `법령`)이다. 텍스트 청크·레지스트리·매니페스트·조항 색인을 한 번에 갱신하고, 같은 파일을 다시 넣으면 그 문서의 청크를 교체한다.
 
