@@ -93,10 +93,10 @@ class TestGlobalIds(unittest.TestCase):
         self.assertEqual(PI.resolve(key)["document_id"], "cbfc8683ba236d34")  # 제2025-79호(현재)
 
     def test_citation_outside_corpus_creates_no_provision(self):
-        prov, res = L.cited_provision_entity({"law_name": "식품위생법", "article": 36}, _src(), "q")
+        prov, res = L.cited_provision_entity({"law_name": "위생용품 관리법", "article": 36}, _src(), "q")
         self.assertIsNone(prov)
         self.assertEqual(res["resolution"], "not_in_corpus")
-        self.assertEqual(res["citation_key"], "식품위생법|36||||")
+        self.assertEqual(res["citation_key"], "위생용품 관리법|36||||")
 
     def test_unresolvable_law_name_creates_no_provision(self):
         prov, res = L.cited_provision_entity({"law_name": "동법", "article": 7}, _src(), "q")
@@ -107,13 +107,13 @@ class TestGlobalIds(unittest.TestCase):
     def test_enforcement_keeps_unresolved_citations_as_attributes(self):
         chunk = {"document_id": "e25157ee2a78cbf1", "chunk_id": "e25157ee2a78cbf1:R1", "chunk_type": "record",
                  "original_fields": {"DSPSDTLS_SEQ": "1", "DSPS_TYPECD_NM": "영업정지", "BSSH_NM": "테스트식당",
-                                     "LCNS_NO": "123", "LAWORD_CD_NM": "식품위생법 제36조, 건강기능식품에 관한 법률 제18조"}}
+                                     "LCNS_NO": "123", "LAWORD_CD_NM": "위생용품 관리법 제36조, 건강기능식품에 관한 법률 제18조"}}
         rec = SM.extract(chunk)
         ea = next(e for e in rec["entities"] if e["entity_type"] == "EnforcementAction")
         a = ea["attributes"]
         status = dict(zip(a["cited_provision_refs"].split(L.CITATION_SEP),
                           a["cited_provision_resolutions"].split(L.CITATION_SEP)))
-        self.assertEqual(status, {"식품위생법|36||||": "not_in_corpus", "건강기능식품에 관한 법률|18||||": "resolved"})
+        self.assertEqual(status, {"위생용품 관리법|36||||": "not_in_corpus", "건강기능식품에 관한 법률|18||||": "resolved"})
         provs = [e["entity_id"] for e in rec["entities"] if e["entity_type"] == "LegalProvision"]
         self.assertEqual(provs, ["legalprovision:0265d6e9e6e846f8:A018"])
         grounded = [r for r in rec["relationships"] if r["predicate"] == "GROUNDED_IN"]
@@ -156,11 +156,11 @@ class TestCitationContext(unittest.TestCase):
         self.assertTrue(N.is_law_referent("호 및 동법"))
 
     def test_parent_fallback_when_unit_chunk_missing(self):
-        # 식품표시광고법 제4조제1항제3호 다목 청크는 없다 → 상위 조항 청크에 연결
+        # 식품표시광고법 제4조제1항제3호 하목 청크는 없다 → 상위 조항 청크에 연결(목은 번호로 키를 만든다: 하=14)
         res = L.resolve_citation({"law_name": "식품 등의 표시·광고에 관한 법률", "article": 4,
-                                  "paragraph": 1, "item": 3, "subitem": "다"})
+                                  "paragraph": 1, "item": 3, "subitem": "하"})  # 3호에 하목은 없다
         self.assertEqual(res["resolution"], "resolved_parent")
-        self.assertEqual(res["citation_key"], "식품 등의 표시·광고에 관한 법률|4||1|3|다")
+        self.assertEqual(res["citation_key"], "식품 등의 표시·광고에 관한 법률|4||1|3|14")
         self.assertTrue(res["provision_id"].startswith("7d237411cc7cb62e:A004"))
         prov = L.provision_entity_for(res, _src(), "q")
         self.assertIsNone(prov["attributes"].get("subitem"))

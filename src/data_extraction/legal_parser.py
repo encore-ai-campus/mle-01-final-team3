@@ -21,11 +21,17 @@ from . import normalization as N
 from . import provision_index as PI
 
 # 법령명: 「...」 또는 조문 앞의 '...법/시행령/시행규칙/고시' 명칭
-LAW_NAME_RE = re.compile(r"(?:「([^」]+)」|([가-힣·\s]+?(?:법|법률|시행령|시행규칙|고시|규정|기준)))(?=\s*제?\s*\d+\s*조)")
+# 법령명 뒤에 '[별표 N] 제목(제M조 관련)'이 끼어도 그 별표가 딸린 조(제M조)의 법령명으로 본다
+LAW_NAME_RE = re.compile(r"(?:「([^」]+)」|([가-힣·\s]+?(?:법|법률|시행령|시행규칙|고시|규정|기준)))"
+                         r"(?=\s*(?:\[별표\s*\d+[^\]]*\][^()]{0,40}\()?\s*제?\s*\d+\s*조)")
+# 조 뒤 항·호를 찾을 구간: 조 제목 괄호를 건너뛰고, 다른 인용이 시작되는 곳(및·또는·쉼표·별표·「)에서 자른다
+_TITLE_PAREN_RE = re.compile(r"^\s*\([^)]*\)")
+_WINDOW_STOP_RE = re.compile(r"별표|「|\s및\s|\s또는\s|,|;|이\s*규칙|이\s*영|같은\s*법")
 ARTICLE_RE = re.compile(r"제\s*(\d+)\s*조(?:의\s*(\d+))?")
 PARA_RE = re.compile(r"(?:제\s*)?(\d+)\s*항")
 ITEM_RE = re.compile(r"(?:제\s*)?(\d+)\s*호")
-SUBITEM_RE = re.compile(r"([가-힣])\s*목")
+# 목 글자(가~하)만, 앞이 한글이면 호(…호가목)일 때만 — "품목"·"항목"·"조사목적"을 목으로 읽지 않는다
+SUBITEM_RE = re.compile(r"(?:(?<=호)|(?<![가-힣]))([가나다라마바사아자차카타파하])\s*목")
 
 
 def parse_citations(text: str) -> list[dict]:
@@ -33,7 +39,9 @@ def parse_citations(text: str) -> list[dict]:
     citations = []
     for m in ARTICLE_RE.finditer(text):
         start, end = m.span()
-        window = text[end:end + 25]  # 조 뒤 짧은 구간에서 항/호를 찾는다
+        window = _TITLE_PAREN_RE.sub("", text[end:end + 120])
+        stop = _WINDOW_STOP_RE.search(window)
+        window = (window[:stop.start()] if stop else window)[:25]  # 조 뒤 짧은 구간에서 항/호를 찾는다
         # 법령명: 조 앞쪽에서 가장 가까운 매치(전체 텍스트에서 end<=start 중 마지막)
         law = None
         for lm in LAW_NAME_RE.finditer(text):
@@ -134,14 +142,15 @@ def resolve_citation(cit: dict, *, context_law: str | None = None) -> dict:
       resolved_parent  그 단위(목·호·항) 청크가 없어 원문의 상위 조항에 연결(matched_key 에 실제 키)
       not_in_corpus    법령명은 알지만 원문 코퍼스에 그 법의 조항이 없음
       law_unresolved   법령명 판독 불가('법'·'동법' 등인데 앞 문맥에 법령명도 없음)
-    law_source: explicit(인용에 법령명 있음) | inherited(지시어 → 같은 텍스트 앞 인용의 법령명)
+    law_source: explicit(인용에 법령명 있음) | inherited(법령명 없음·지시어 → 앞 인용 또는 context_law 의 법령명)
 
     context_law: 같은 텍스트에서 앞서 해석된 법령명. '법'·'같은 법'·'동법' 은 이 법령(하위 법령이면 모법)으로 본다.
     """
     raw_law = cit.get("law_name")
     law = N.canonical_law_name(raw_law) if cit.get("law_name_trusted") else N.resolve_law_name(raw_law)
     law_source = "explicit"
-    if not law and context_law and N.is_law_referent(raw_law):
+    # 법령명이 아예 없거나('제75조') 지시어('법'·'같은 법')면 앞에서 확인된 법령을 이어받는다
+    if not law and context_law and (not raw_law or N.is_law_referent(raw_law)):
         law, law_source = N.base_law_name(context_law), "inherited"
     norm = {**cit, "law_name": law, "law_name_trusted": True}
     out = {"label": _provision_label(norm), "law_name": law, "citation_key": N.citation_key(norm),
@@ -166,9 +175,12 @@ def resolve_citation(cit: dict, *, context_law: str | None = None) -> dict:
     return {**out, "resolution": "not_in_corpus", "citation": norm}
 
 
-def resolve_citations(cits: list[dict]) -> list[dict]:
-    """같은 텍스트의 인용들을 순서대로 해석한다. 지시어('법' 등)는 바로 앞에서 법령명이 확인된 인용을 이어받는다."""
-    results, context_law = [], None
+def resolve_citations(cits: list[dict], context_law: str | None = None) -> list[dict]:
+    """같은 텍스트의 인용들을 순서대로 해석한다. 지시어('법' 등)는 바로 앞에서 법령명이 확인된 인용을 이어받는다.
+
+    context_law: 텍스트 밖에서 이미 아는 법령(예: 처분 레코드의 위반 법령 필드). 첫 지시어가 이어받는다.
+    """
+    results = []
     for cit in cits:
         res = resolve_citation(cit, context_law=context_law)
         if res.get("law_name"):

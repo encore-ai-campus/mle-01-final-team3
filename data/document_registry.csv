@@ -452,3 +452,8 @@ bb1dc11e08c909cb,"data/data_parsing/해설서, 사례/230216_식품·의약품�
 a2947897a2a8b301,"data/data_parsing/해설서, 사례/광고심의 기준 및 가이드라인.json",[건강기능식품 표시·광고 심의] 심의 신청 전 꼭! 봐야하는 영상,,data/data_chunking/records/a2947897a2a8b301.jsonl,기존 청크 ID 유지
 e25157ee2a78cbf1,"data/data_parsing/해설서, 사례/식품관련법 위반사례_식품안전나라.json",식품관련법 위반사례_식품안전나라,,data/data_chunking/text_chunks.jsonl,기존 청크 ID 유지
 fdb75433e5ba9e14,"data/data_parsing/해설서, 사례/합본_식품_등_온라인_부당광고_사례집.json",식품 등 온라인 부당광고 사례집,,data/data_chunking/text_chunks.jsonl,기존 청크 ID 유지
+35c6eb7df4669a2b,data/data_parsing/law/식품위생법.json,식품위생법,법률 제21525호,data/data_chunking/text_chunks.jsonl,법령 원문 추가(처분 인용 연결용)
+00574f5e3233450c,data/data_parsing/law/식품위생법 시행규칙.json,식품위생법 시행규칙,총리령 제2150호,data/data_chunking/text_chunks.jsonl,법령 원문 추가(처분 인용 연결용)
+cf7ed93b4c3a165f,data/data_parsing/law/수입식품안전관리 특별법.json,수입식품안전관리 특별법,법률 제21525호,data/data_chunking/text_chunks.jsonl,법령 원문 추가(처분 인용 연결용)
+b0923ed1253ad031,data/data_parsing/law/축산물 위생관리법 시행령.json,축산물 위생관리법 시행령,대통령령 제36575호,data/data_chunking/text_chunks.jsonl,법령 원문 추가(처분 인용 연결용)
+3fdb96cdeaac6ef0,data/data_parsing/law/축산물 위생관리법.json,축산물 위생관리법,법률 제21525호,data/data_chunking/text_chunks.jsonl,법령 원문 추가(처분 인용 연결용)

@@ -209,7 +209,15 @@ def _enforcement(chunk, fields, src) -> dict:
         ))
     law_text = " ".join(str(fields.get(k, "")) for k in ("LAWORD_CD_NM", "VILTCN"))
     # 지시어('법'·'같은 법')가 앞 인용의 법령명을 이어받도록 텍스트 순서대로 한꺼번에 해석한다
-    cited = L.resolve_citations(L.dedupe_citations(L.parse_citations(law_text))[:3])
+    # 위반 법령 필드(LAWORD_CD_NM)가 조 없이 법령명만 줄 때도 있다 → 위반 내용의 '법 제N조'가 이어받을 법령
+    record_law = N.resolve_law_name(str(fields.get("LAWORD_CD_NM") or "").strip())
+    # 두 필드를 따로 파싱해 항·호 탐색 구간이 필드 경계를 넘지 않게 한다(순서는 위반 법령 → 위반 내용)
+    parsed = [c for k in ("LAWORD_CD_NM", "VILTCN") for c in L.parse_citations(str(fields.get(k) or ""))]
+    cited = L.resolve_citations(L.dedupe_citations(parsed)[:3], context_law=record_law)
+    # 법령명을 이어받은 뒤 같은 조항이 된 인용(위반 법령 필드와 위반 내용이 같은 조를 가리킴)은 한 번만
+    seen_keys: set = set()
+    cited = [r for r in cited if not (r.get("citation_key") and (r["citation_key"] in seen_keys
+                                                                   or seen_keys.add(r["citation_key"])))]
     for res in cited:
         prov = L.provision_entity_for(res, src, law_text[:300])
         if prov is None:

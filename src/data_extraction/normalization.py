@@ -197,6 +197,20 @@ def global_id(entity_type: str, official_key) -> tuple[str, str]:
     return f"{entity_type.lower()}:{_WS.sub(' ', key)}", "official"
 
 
+_MOK_ORDER = "가나다라마바사아자차카타파하"
+
+
+def subitem_number(value):
+    """목 표기 → 번호(가=1, 나=2 …). 조항 청크의 subitem 이 번호이므로 인용 키도 번호로 맞춘다."""
+    if isinstance(value, str):
+        v = value.strip().rstrip(".목")
+        if len(v) == 1 and v in _MOK_ORDER:
+            return _MOK_ORDER.index(v) + 1
+        if v.isdigit():
+            return int(v)
+    return value
+
+
 def citation_key(cit: dict) -> str | None:
     """법조항 인용 키(버전 무관): 표준 법령명|조|조의|항|호|목. 법령명이 없으면 None(어느 법인지 불명).
 
@@ -208,7 +222,8 @@ def citation_key(cit: dict) -> str | None:
            else resolve_law_name(cit.get("law_name")))
     if not law or cit.get("article") is None:
         return None
-    parts = [law] + ["" if cit.get(k) is None else str(cit[k])
+    values = dict(cit, subitem=subitem_number(cit.get("subitem")))
+    parts = [law] + ["" if values.get(k) is None else str(values[k])
                      for k in ("article", "article_sub", "paragraph", "item", "subitem")]
     return "|".join(parts)
 

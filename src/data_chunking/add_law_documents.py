@@ -1,4 +1,9 @@
-"""법령 원문을 코퍼스에 추가한다(국가법령정보센터 Open API 법령 본문 JSON, 최상위 키 '법령').
+"""법령 원문을 코퍼스에 추가한다.
+
+입력 세 가지:
+  - 국가법령정보센터 Open API 법령 본문 JSON(최상위 키 '법령') → reconcile_chunking_release.chunk_additional_law
+  - 국가법령정보센터 법령 PDF → law_pdf_parser 로 구조 JSON 을 data/data_parsing/law/<법령명>.json 에 쓰고 그것을 청킹
+  - law_pdf_parser 가 만든 구조 JSON → law_pdf_parser.chunks
 
 처분 사례가 인용하지만 코퍼스에 없던 법(식품위생법 등)을 넣어 인용 → 원문 조항(LegalProvision) 연결이
 되게 하는 용도다. 청크는 팀 청커(reconcile_chunking_release.chunk_additional_law — 등록된 법령 API
@@ -14,6 +19,7 @@
 
 사용:
   python -m src.data_chunking.add_law_documents "data/data_parsing/law/식품위생법.json" ... [--dry-run]
+  python -m src.data_chunking.add_law_documents "C:/…/식품위생법(법률)(제21525호)(20261008).pdf" ...
   python -m src.data_chunking.add_law_documents --sync-registry   # 레지스트리 chunk_path 를 분리 파일 기준으로
 """
 from __future__ import annotations
@@ -31,6 +37,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from src.data_chunking import chunk_store as CS  # noqa: E402
 from src.data_chunking import reconcile_chunking_release as RC  # noqa: E402
+from src.data_chunking import law_pdf_parser as LP  # noqa: E402
+
+LAW_DIR = ROOT / "data" / "data_parsing" / "law"
 
 REGISTRY_PATH = ROOT / "data" / "document_registry.csv"
 REGISTRY_COPY = ROOT / "data" / "data_chunking" / "document_registry.csv"
@@ -42,6 +51,10 @@ def _rel(path: Path) -> str:
 
 
 def law_meta(data: dict) -> dict:
+    if LP.is_parsed_law(data):
+        d = data["document"]
+        return {"title": d["title"], "version": d["notice_number"], "promulgated": d["promulgated_date"],
+                "effective": d["effective_date"]}
     info = data.get("법령", data).get("기본정보", {})
     kind = info.get("법종구분", {})
     kind = kind.get("content") if isinstance(kind, dict) else kind
@@ -77,8 +90,20 @@ def document_id_for(source_path: str, rows: list[dict]) -> str:
     return hashlib.sha256(source_path.encode("utf-8")).hexdigest()[:16]
 
 
+def prepare(path: Path) -> Path:
+    """PDF 면 구조 JSON 으로 변환해 law 폴더에 쓰고 그 경로를, JSON 이면 그대로 돌려준다."""
+    if path.suffix.lower() != ".pdf":
+        return path
+    parsed = LP.parse(path)
+    out = LAW_DIR / f"{parsed['document']['title']}.json"
+    out.write_text(json.dumps(parsed, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return out
+
+
 def chunk_law(path: Path, doc_id: str) -> list[dict]:
     data = json.loads(path.read_text(encoding="utf-8"))
+    if LP.is_parsed_law(data):
+        return LP.chunks(data, doc_id, _rel(path))
     if "법령" not in data:
         raise ValueError(f"국가법령정보센터 법령 본문 JSON(최상위 '법령')이 아님: {path}")
     return RC.chunk_additional_law(doc_id, _rel(path))   # 빈 본문은 청커가 건너뛴다
@@ -120,6 +145,10 @@ def add(paths: list[Path], dry_run: bool = False) -> list[dict]:
     report, new_rows, docs = [], [], set()
     for path in paths:
         path = path if path.is_absolute() else ROOT / path
+        if not dry_run:
+            path = prepare(path)
+        elif path.suffix.lower() == ".pdf":
+            raise ValueError("--dry-run 은 JSON 입력만 지원(PDF 는 변환 후 실행)")
         src = _rel(path)
         doc_id = document_id_for(src, rows)
         chunks = chunk_law(path, doc_id)
