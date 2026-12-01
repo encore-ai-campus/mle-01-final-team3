@@ -26,7 +26,7 @@
 | `GRAPH` | 제품·원료·인정된 기능성·허용 문구·위반 유형·법령 사이의 확인된 관계를 탐색하고, 그 관계를 뒷받침하는 원문 청크를 함께 찾는다. |
 | `HYBRID` | 유사한 문구와 제품·원료의 적용 관계가 모두 필요할 때 두 경로를 호출해 하나의 근거 후보 배열로 합친다. |
 
-예를 들어 질병 치료를 주장하는 광고와 유사한 법령·사례를 찾을 때는 `VECTOR`를 사용한다. 특정 원료의 인정 기능성과 해당 제품에 적용되는 허용 문구를 확인할 때는 `GRAPH`를 사용한다. [Neo4j 규정 그래프](Neo4j_그래프_스키마_설계서v1.1.md#4-규정-그래프)
+예를 들어 질병 치료를 주장하는 광고와 유사한 법령·사례를 찾을 때는 `VECTOR`를 사용한다. 특정 원료의 인정 기능성과 해당 제품에 적용되는 허용 문구를 확인할 때는 `GRAPH`를 사용한다. [Neo4j 규정 그래프](Neo4j_그래프_스키마_설계서v1.2.md#4-규정-그래프)
 
 | 요청 필드 | 값 |
 | --- | --- |
@@ -74,7 +74,7 @@
 | `source` | `documentId`, `sourceChunkId`, `sourcePage`, `sourceSpan`, `documentVersion`. 처음 네 필드는 청킹의 `document_id`, `source_chunk_id`, `source_page`, `source_span`에서 매핑한다. `documentVersion`은 문서 레지스트리의 `version`이다. 페이지·범위·문서 버전이 없으면 `null`을 사용한다. GraphRAG는 `Evidence.source_chunk_id`로 원문을 역참조한다. |
 | `matchedBy` | 이 후보를 반환한 경로. `VECTOR`·`GRAPH`를 중복 없이 기록하고, 사람 검수 근거에는 `[]`를 사용한다. |
 
-검증을 통과한 출처만 반환한다. 그래프의 `CANDIDATE`·`UNVERIFIED` 관계는 판정 근거에서 제외한다. Agent는 판정의 `evidenceIds`·`caseIds`를 이번 요청의 후보에서 검증한다. 부적합 결과에는 선택한 위반 코드와 연결된 `LAW` 근거가 필요하다. 해당 근거의 `title`, `reference`, `url`, `noticeNo`, `effectiveDate`와 같은 버전의 `lawText`로 `findings[].sources`를 조립한다. `CASE` 후보의 `excerpt`는 `referenceCases[].summary`, `reference`는 `caseRef`로 옮긴다. [Neo4j 근거 구조](Neo4j_그래프_스키마_설계서v1.1.md#33-evidence-관련-엣지) · [백엔드 보고서 검증](백엔드_검토흐름_Agent연동.md#6-완료-통지-검증-규칙)
+검증을 통과한 출처만 반환한다. 그래프의 `CANDIDATE`·`UNVERIFIED` 관계는 판정 근거에서 제외한다. Agent는 판정의 `evidenceIds`·`caseIds`를 이번 요청의 후보에서 검증한다. 부적합 결과에는 선택한 위반 코드와 연결된 `LAW` 근거가 필요하다. 해당 근거의 `title`, `reference`, `url`, `noticeNo`, `effectiveDate`와 같은 버전의 `lawText`로 `findings[].sources`를 조립한다. `CASE` 후보의 `excerpt`는 `referenceCases[].summary`, `reference`는 `caseRef`로 옮긴다. [Neo4j 근거 구조](Neo4j_그래프_스키마_설계서v1.2.md#33-evidence-관련-엣지) · [백엔드 보고서 검증](백엔드_검토흐름_Agent연동.md#6-완료-통지-검증-규칙)
 
 Agent는 검증된 후보의 `id`를 `sources[].evidenceId`로, `source.sourceChunkId`를 `sources[].chunkId`로 옮긴다. `source`의 `documentId`, `sourcePage`, `sourceSpan`, `documentVersion`은 같은 이름의 보고서 필드에 복사한다. `documentVersion`은 인용한 문서의 버전이며, 검색용 원문 묶음의 버전은 `corpusVersion`에 기록한다.
 

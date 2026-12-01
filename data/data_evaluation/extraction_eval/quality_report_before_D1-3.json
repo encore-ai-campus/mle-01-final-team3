@@ -1,0 +1,1376 @@
+{
+ "gold_file": "data\\data_evaluation\\extraction_candidates_v1.jsonl",
+ "gold_scored_by_status": {
+  "DRAFT": 36
+ },
+ "gold_hold_excluded": [
+  "E0031",
+  "E0036",
+  "E0037",
+  "E0038"
+ ],
+ "by_route": {
+  "legal": {
+   "chunks": 10,
+   "entity": {
+    "tp": 17,
+    "pred": 20,
+    "gold": 18,
+    "precision": 0.85,
+    "recall": 0.944,
+    "f1": 0.895
+   },
+   "relation": {
+    "tp": 8,
+    "pred": 10,
+    "gold": 9,
+    "precision": 0.8,
+    "recall": 0.889,
+    "f1": 0.842
+   },
+   "hallucination": {
+    "entity_quote_not_in_source": 0,
+    "entity_rate": 0.0,
+    "relation_quote_not_in_source": 0,
+    "relation_rate": 0.0
+   },
+   "duplicates": {
+    "entity": 0,
+    "relation": 0
+   },
+   "direction_violations": 0,
+   "traceability": {
+    "evidence_total": 30,
+    "chunk_resolved_rate": 1.0,
+    "quote_in_chunk_rate": 1.0,
+    "legal_evidence": 30,
+    "legal_with_law_name_rate": 1.0,
+    "legal_with_effective_from_rate": 0.9
+   }
+  },
+  "llm_nerre": {
+   "chunks": 10,
+   "entity": {
+    "tp": 5,
+    "pred": 20,
+    "gold": 8,
+    "precision": 0.25,
+    "recall": 0.625,
+    "f1": 0.357
+   },
+   "relation": {
+    "tp": 0,
+    "pred": 1,
+    "gold": 0,
+    "precision": 0.0,
+    "recall": null,
+    "f1": null
+   },
+   "hallucination": {
+    "entity_quote_not_in_source": 0,
+    "entity_rate": 0.0,
+    "relation_quote_not_in_source": 0,
+    "relation_rate": 0.0
+   },
+   "duplicates": {
+    "entity": 0,
+    "relation": 0
+   },
+   "direction_violations": 0,
+   "traceability": {
+    "evidence_total": 21,
+    "chunk_resolved_rate": 1.0,
+    "quote_in_chunk_rate": 1.0,
+    "legal_evidence": 6,
+    "legal_with_law_name_rate": 1.0,
+    "legal_with_effective_from_rate": 1.0
+   }
+  },
+  "ocr_caption": {
+   "chunks": 6,
+   "entity": {
+    "tp": 24,
+    "pred": 24,
+    "gold": 57,
+    "precision": 1.0,
+    "recall": 0.421,
+    "f1": 0.593
+   },
+   "relation": {
+    "tp": 18,
+    "pred": 18,
+    "gold": 51,
+    "precision": 1.0,
+    "recall": 0.353,
+    "f1": 0.522
+   },
+   "hallucination": {
+    "entity_quote_not_in_source": 0,
+    "entity_rate": 0.0,
+    "relation_quote_not_in_source": 0,
+    "relation_rate": 0.0
+   },
+   "duplicates": {
+    "entity": 0,
+    "relation": 0
+   },
+   "direction_violations": 0,
+   "traceability": {
+    "evidence_total": 42,
+    "chunk_resolved_rate": 1.0,
+    "quote_in_chunk_rate": 1.0,
+    "legal_evidence": 0,
+    "legal_with_law_name_rate": null,
+    "legal_with_effective_from_rate": null
+   }
+  },
+  "structured": {
+   "chunks": 10,
+   "entity": {
+    "tp": 20,
+    "pred": 22,
+    "gold": 29,
+    "precision": 0.909,
+    "recall": 0.69,
+    "f1": 0.784
+   },
+   "relation": {
+    "tp": 10,
+    "pred": 12,
+    "gold": 19,
+    "precision": 0.833,
+    "recall": 0.526,
+    "f1": 0.645
+   },
+   "hallucination": {
+    "entity_quote_not_in_source": 0,
+    "entity_rate": 0.0,
+    "relation_quote_not_in_source": 0,
+    "relation_rate": 0.0
+   },
+   "duplicates": {
+    "entity": 0,
+    "relation": 0
+   },
+   "direction_violations": 0,
+   "traceability": {
+    "evidence_total": 34,
+    "chunk_resolved_rate": 1.0,
+    "quote_in_chunk_rate": 1.0,
+    "legal_evidence": 0,
+    "legal_with_law_name_rate": null,
+    "legal_with_effective_from_rate": null
+   }
+  }
+ },
+ "overall": {
+  "chunks": 36,
+  "entity": {
+   "tp": 66,
+   "pred": 86,
+   "gold": 112,
+   "precision": 0.767,
+   "recall": 0.589,
+   "f1": 0.667
+  },
+  "relation": {
+   "tp": 36,
+   "pred": 41,
+   "gold": 79,
+   "precision": 0.878,
+   "recall": 0.456,
+   "f1": 0.6
+  },
+  "hallucination": {
+   "entity_quote_not_in_source": 0,
+   "entity_rate": 0.0,
+   "relation_quote_not_in_source": 0,
+   "relation_rate": 0.0
+  },
+  "duplicates": {
+   "entity": 0,
+   "relation": 0
+  },
+  "direction_violations": 0,
+  "traceability": {
+   "evidence_total": 127,
+   "chunk_resolved_rate": 1.0,
+   "quote_in_chunk_rate": 1.0,
+   "legal_evidence": 36,
+   "legal_with_law_name_rate": 1.0,
+   "legal_with_effective_from_rate": 0.917
+  }
+ },
+ "errors": [
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:20040019002130",
+   "route": "structured",
+   "kind": "entity_false_positive",
+   "item": [
+    "Ingredient",
+    "홍삼제품"
+   ]
+  },
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:20040019002130",
+   "route": "structured",
+   "kind": "entity_missed",
+   "item": [
+    "Ingredient",
+    "홍삼추출농축액|홍삼추출농축액"
+   ]
+  },
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:20040019002130",
+   "route": "structured",
+   "kind": "relation_false_positive",
+   "item": [
+    "Product",
+    "홍삼추출농축액2.5",
+    "CONTAINS",
+    "Ingredient",
+    "홍삼제품"
+   ]
+  },
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:20040019002130",
+   "route": "structured",
+   "kind": "relation_missed",
+   "item": [
+    "Product",
+    "홍삼추출농축액2.5|홍삼추출농축액2.5",
+    "CONTAINS",
+    "Ingredient",
+    "홍삼추출농축액|홍삼추출농축액"
+   ]
+  },
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:2004001704921",
+   "route": "structured",
+   "kind": "entity_false_positive",
+   "item": [
+    "Ingredient",
+    "프로바이오틱스 제품"
+   ]
+  },
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:2004001704921",
+   "route": "structured",
+   "kind": "entity_missed",
+   "item": [
+    "Ingredient",
+    "프로바이오틱스|프로바이오틱스"
+   ]
+  },
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:2004001704921",
+   "route": "structured",
+   "kind": "entity_missed",
+   "item": [
+    "Ingredient",
+    "혼합유당|혼합유당"
+   ]
+  },
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:2004001704921",
+   "route": "structured",
+   "kind": "entity_missed",
+   "item": [
+    "Ingredient",
+    "자일리톨|자일리톨"
+   ]
+  },
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:2004001704921",
+   "route": "structured",
+   "kind": "entity_missed",
+   "item": [
+    "Ingredient",
+    "자당지방산에스테르|자당지방산에스테르"
+   ]
+  },
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:2004001704921",
+   "route": "structured",
+   "kind": "entity_missed",
+   "item": [
+    "Ingredient",
+    "레몬향분말|레몬향분말"
+   ]
+  },
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:2004001704921",
+   "route": "structured",
+   "kind": "entity_missed",
+   "item": [
+    "Ingredient",
+    "비타민 C|비타민 C"
+   ]
+  },
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:2004001704921",
+   "route": "structured",
+   "kind": "entity_missed",
+   "item": [
+    "Ingredient",
+    "갈락토올리고당|갈락토올리고당"
+   ]
+  },
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:2004001704921",
+   "route": "structured",
+   "kind": "entity_missed",
+   "item": [
+    "Ingredient",
+    "맥아당|맥아당"
+   ]
+  },
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:2004001704921",
+   "route": "structured",
+   "kind": "relation_false_positive",
+   "item": [
+    "Product",
+    "우리대장 뉴비피더스",
+    "CONTAINS",
+    "Ingredient",
+    "프로바이오틱스 제품"
+   ]
+  },
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:2004001704921",
+   "route": "structured",
+   "kind": "relation_missed",
+   "item": [
+    "Product",
+    "우리대장 뉴비피더스|우리대장 뉴비피더스",
+    "CONTAINS",
+    "Ingredient",
+    "프로바이오틱스|프로바이오틱스"
+   ]
+  },
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:2004001704921",
+   "route": "structured",
+   "kind": "relation_missed",
+   "item": [
+    "Product",
+    "우리대장 뉴비피더스|우리대장 뉴비피더스",
+    "CONTAINS",
+    "Ingredient",
+    "혼합유당|혼합유당"
+   ]
+  },
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:2004001704921",
+   "route": "structured",
+   "kind": "relation_missed",
+   "item": [
+    "Product",
+    "우리대장 뉴비피더스|우리대장 뉴비피더스",
+    "CONTAINS",
+    "Ingredient",
+    "자일리톨|자일리톨"
+   ]
+  },
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:2004001704921",
+   "route": "structured",
+   "kind": "relation_missed",
+   "item": [
+    "Product",
+    "우리대장 뉴비피더스|우리대장 뉴비피더스",
+    "CONTAINS",
+    "Ingredient",
+    "자당지방산에스테르|자당지방산에스테르"
+   ]
+  },
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:2004001704921",
+   "route": "structured",
+   "kind": "relation_missed",
+   "item": [
+    "Product",
+    "우리대장 뉴비피더스|우리대장 뉴비피더스",
+    "CONTAINS",
+    "Ingredient",
+    "레몬향분말|레몬향분말"
+   ]
+  },
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:2004001704921",
+   "route": "structured",
+   "kind": "relation_missed",
+   "item": [
+    "Product",
+    "우리대장 뉴비피더스|우리대장 뉴비피더스",
+    "CONTAINS",
+    "Ingredient",
+    "비타민 C|비타민 C"
+   ]
+  },
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:2004001704921",
+   "route": "structured",
+   "kind": "relation_missed",
+   "item": [
+    "Product",
+    "우리대장 뉴비피더스|우리대장 뉴비피더스",
+    "CONTAINS",
+    "Ingredient",
+    "갈락토올리고당|갈락토올리고당"
+   ]
+  },
+  {
+   "chunk_id": "DOC-6A72EB6512:PRODUCT:2004001704921",
+   "route": "structured",
+   "kind": "relation_missed",
+   "item": [
+    "Product",
+    "우리대장 뉴비피더스|우리대장 뉴비피더스",
+    "CONTAINS",
+    "Ingredient",
+    "맥아당|맥아당"
+   ]
+  },
+  {
+   "chunk_id": "4c74f0c78b46fb75:A005",
+   "route": "legal",
+   "kind": "entity_false_positive",
+   "item": [
+    "LegalProvision",
+    "제5조"
+   ]
+  },
+  {
+   "chunk_id": "4c74f0c78b46fb75:A005",
+   "route": "legal",
+   "kind": "entity_false_positive",
+   "item": [
+    "LegalDocument",
+    "방문판매 등에 관한 법률"
+   ]
+  },
+  {
+   "chunk_id": "4c74f0c78b46fb75:A005",
+   "route": "legal",
+   "kind": "relation_false_positive",
+   "item": [
+    "LegalProvision",
+    "제5조",
+    "PART_OF",
+    "LegalDocument",
+    "방문판매 등에 관한 법률"
+   ]
+  },
+  {
+   "chunk_id": "35c6eb7df4669a2b:A041:V002",
+   "route": "legal",
+   "kind": "entity_false_positive",
+   "item": [
+    "LegalProvision",
+    "제41조"
+   ]
+  },
+  {
+   "chunk_id": "35c6eb7df4669a2b:A041:V002",
+   "route": "legal",
+   "kind": "entity_missed",
+   "item": [
+    "LegalProvision",
+    "제41조의2|제41조의2"
+   ]
+  },
+  {
+   "chunk_id": "35c6eb7df4669a2b:A041:V002",
+   "route": "legal",
+   "kind": "relation_false_positive",
+   "item": [
+    "LegalProvision",
+    "제41조",
+    "PART_OF",
+    "LegalDocument",
+    "식품위생법"
+   ]
+  },
+  {
+   "chunk_id": "35c6eb7df4669a2b:A041:V002",
+   "route": "legal",
+   "kind": "relation_missed",
+   "item": [
+    "LegalProvision",
+    "제41조의2|제41조의2",
+    "PART_OF",
+    "LegalDocument",
+    "식품위생법|식품위생법"
+   ]
+  },
+  {
+   "chunk_id": "4c438eec7b9c3e5b:PG001:S0001",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "Product",
+    "구기자나무뿌리껍질추출분말"
+   ]
+  },
+  {
+   "chunk_id": "4c438eec7b9c3e5b:PG001:S0001",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "LegalProvision",
+    "고시되지 않은 원료"
+   ]
+  },
+  {
+   "chunk_id": "4c438eec7b9c3e5b:PG001:S0001",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "LegalProvision",
+    "고시된 원료의 기능성 추가 섭취량 및 제조기준 변경"
+   ]
+  },
+  {
+   "chunk_id": "4c438eec7b9c3e5b:PG001:S0001",
+   "route": "llm_nerre",
+   "kind": "entity_missed",
+   "item": [
+    "Ingredient",
+    "구기자나무뿌리껍질추출분말|구기자나무뿌리껍질추출분말"
+   ]
+  },
+  {
+   "chunk_id": "16d66499eb8bd77e:PG001:S0005",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "Product",
+    "Lactobacillus plantarum C29 프로바이오틱스와 발효대두분말의 복합물(DW2009)"
+   ]
+  },
+  {
+   "chunk_id": "16d66499eb8bd77e:PG001:S0005",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "Ingredient",
+    "800 mg/일"
+   ]
+  },
+  {
+   "chunk_id": "16d66499eb8bd77e:PG001:S0005",
+   "route": "llm_nerre",
+   "kind": "entity_missed",
+   "item": [
+    "Ingredient",
+    "Lactobacillus plantarum C29 프로바이오틱스와 발효대두분말의 복합물(DW2009)|Lactobacillus plantarum C29 프로바이오틱스와 발효대두분말의 복합물(DW2009)"
+   ]
+  },
+  {
+   "chunk_id": "16d66499eb8bd77e:PG001:S0005",
+   "route": "llm_nerre",
+   "kind": "relation_false_positive",
+   "item": [
+    "Product",
+    "Lactobacillus plantarum C29 프로바이오틱스와 발효대두분말의 복합물(DW2009)",
+    "CONTAINS",
+    "Ingredient",
+    "800 mg/일"
+   ]
+  },
+  {
+   "chunk_id": "c7db9cc3644c38da:B005:R010",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "ViolationType",
+    "위해요소"
+   ]
+  },
+  {
+   "chunk_id": "c7db9cc3644c38da:B005:R010",
+   "route": "llm_nerre",
+   "kind": "entity_missed",
+   "item": [
+    "LegalProvision",
+    "「축산물 위생관        \n  리법」 제33조|축산물 위생관리법 제33조"
+   ]
+  },
+  {
+   "chunk_id": "2c8872f643a09a1d:PG001:S0006",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "AdvertisementClaim",
+    "섭취 시 주의사항"
+   ]
+  },
+  {
+   "chunk_id": "2c8872f643a09a1d:PG001:S0006",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "AdvertisementClaim",
+    "영 유아 어린이 임산부 및 수유부는 섭취에 주의"
+   ]
+  },
+  {
+   "chunk_id": "2c8872f643a09a1d:PG001:S0006",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "AdvertisementClaim",
+    "특정질환 알레르기 체질 등 이 있는 분은 섭취에 주의"
+   ]
+  },
+  {
+   "chunk_id": "2c8872f643a09a1d:PG001:S0006",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "AdvertisementClaim",
+    "이상사례 발생 시 섭취를 중단하고 전문가와 상담할 것"
+   ]
+  },
+  {
+   "chunk_id": "2c8872f643a09a1d:PG001:S0006",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "AdvertisementClaim",
+    "질환이 있거나 의약품 복용 시 전문가와 상담할 것"
+   ]
+  },
+  {
+   "chunk_id": "c7db9cc3644c38da:B056:R002",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "Company",
+    "제조업자"
+   ]
+  },
+  {
+   "chunk_id": "296150b7d07cdce2:B001:R021",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "Ingredient",
+    "구아노"
+   ]
+  },
+  {
+   "chunk_id": "22b975efcc64fc59:PG001:S0006",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "AdvertisementClaim",
+    "영 유아 어린이 임산부 및 수유부는 섭취를 피할 것"
+   ]
+  },
+  {
+   "chunk_id": "22b975efcc64fc59:PG001:S0006",
+   "route": "llm_nerre",
+   "kind": "entity_false_positive",
+   "item": [
+    "AdvertisementClaim",
+    "이상사례 발생 시 섭취를 중단하고 전문가와 상담할 것"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG029:S0094",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "삭센다|삭센다"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG029:S0094",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "위고비|위고비"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG029:S0094",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "카리토\n포텐|카리토 포텐"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG029:S0094",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "카베진|카베진"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG029:S0094",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "공진단|공진단"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG029:S0094",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "총명탕|총명탕"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG029:S0094",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "십전대보탕|십전대보탕"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG029:S0094",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "삭센다|삭센다"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG029:S0094",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "위고비|위고비"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG029:S0094",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "카리토\n포텐|카리토 포텐"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG029:S0094",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "카베진|카베진"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG029:S0094",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "공진단|공진단"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG029:S0094",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "총명탕|총명탕"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG029:S0094",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "십전대보탕|십전대보탕"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG046:S0111",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "수면|수면"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG046:S0111",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "숙면|숙면"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG046:S0111",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "다이어트|다이어트"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG046:S0111",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "장건강|장건강"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG046:S0111",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "키성장|키성장"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG046:S0111",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "혈당|혈당"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG046:S0111",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "콜레스테롤|콜레스테롤"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG046:S0111",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "중성\n지방|중성 지방"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG046:S0111",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "수면|수면"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG046:S0111",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "숙면|숙면"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG046:S0111",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "다이어트|다이어트"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG046:S0111",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "장건강|장건강"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG046:S0111",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "키성장|키성장"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG046:S0111",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "혈당|혈당"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG046:S0111",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "콜레스테롤|콜레스테롤"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG046:S0111",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "중성\n지방|중성 지방"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "치매예방|치매예방"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "당뇨|당뇨"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "안구건조증|안구건조증"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "탈모 예방|탈모 예방"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "탈모에 좋은|탈모에 좋은"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "탈모 개선|탈모 개선"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "변비개선도움|변비개선도움"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "감기예방|감기예방"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "변비|변비"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "난임|난임"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "염증치료|염증치료"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "암예방|암예방"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "항염증에 도움|항염증에 도움"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "성조숙증|성조숙증"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "방광염 완치|방광염 완치"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "전립선 비대증 회복|전립선 비대증 회복"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "뇌경색 치료|뇌경색 치료"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "entity_missed",
+   "item": [
+    "AdvertisementClaim",
+    "감기 증상 예방과 완화|감기 증상 예방과 완화"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "치매예방|치매예방"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "당뇨|당뇨"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "안구건조증|안구건조증"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "탈모 예방|탈모 예방"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "탈모에 좋은|탈모에 좋은"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "탈모 개선|탈모 개선"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "변비개선도움|변비개선도움"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "감기예방|감기예방"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "변비|변비"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "난임|난임"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "염증치료|염증치료"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "암예방|암예방"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "항염증에 도움|항염증에 도움"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "성조숙증|성조숙증"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "방광염 완치|방광염 완치"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "전립선 비대증 회복|전립선 비대증 회복"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "뇌경색 치료|뇌경색 치료"
+   ]
+  },
+  {
+   "chunk_id": "fdb75433e5ba9e14:PG020:S0085",
+   "route": "ocr_caption",
+   "kind": "relation_missed",
+   "item": [
+    "Case",
+    "*",
+    "CONTAINS_EXPRESSION",
+    "AdvertisementClaim",
+    "감기 증상 예방과 완화|감기 증상 예방과 완화"
+   ]
+  }
+ ]
+}

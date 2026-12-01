@@ -2,7 +2,7 @@
  "schemaVersion": "1.0",
  "source": {
   "chunkPath": "data/data_chunking/text_chunks.jsonl",
-  "sha256": "5d3b0860d91a4965bb220b984e4602ab16f8f312a6ad4f294026b0b9d49671fe",
+  "sha256": "3fd9d9c810dab4daec18de629d5d81ea091abd66a2785486964022dc3c60e253",
   "documentIds": [
    "426e03491e10c123",
    "bc579008458506dd"

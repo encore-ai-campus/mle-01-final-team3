@@ -39,7 +39,7 @@ FILTERED_OUT_BY_CURRENT = frozenset({"past", "scheduled"})
 # 경로·메타데이터로 판단할 수 없거나 틀리는 문서. 사유를 note 에 남긴다.
 MANUAL_OVERRIDES: dict[str, dict] = {
     "e5b90c83fe342dd5": {
-        "status": "past", "superseded_by": "bc579008458506dd;cbfc8683ba236d34",
+        "status": "past", "superseded_by": "bc579008458506dd",
         "note": "「식품등의 부당한 표시 또는 광고의 내용 기준」 제2024-23호. 제2025-79호(2025.12.4.)로 대체",
     },
     "4875117b2d645c67": {

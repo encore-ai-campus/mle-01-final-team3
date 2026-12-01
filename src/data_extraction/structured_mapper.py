@@ -41,14 +41,40 @@ def detect_kind(chunk: dict, fields: dict) -> str | None:
     return None
 
 
-def _split_ingredients(raw: str) -> list[str]:
-    parts = re.split(r"[,;/]", raw or "")
+def _split_ingredients(raw: str, max_len: int = 40) -> list[str]:
+    """원재료 문자열을 쉼표·세미콜론·슬래시로 나눈다. 괄호 안 구분자(배합비 '대추60%,구기자12%')는 나누지 않는다.
+    같은 이름이 반복되면 한 번만 둔다."""
+    parts, buf, depth = [], [], 0
+    for ch in raw or "":
+        if ch in "([":
+            depth += 1
+        elif ch in ")]" and depth:
+            depth -= 1
+        if ch in ",;/" and depth == 0:
+            parts.append("".join(buf)); buf = []
+        else:
+            buf.append(ch)
+    parts.append("".join(buf))
     out = []
     for p in parts:
-        p = p.strip().strip("()")
-        if p and len(p) <= 40:
+        p = p.strip()
+        if p.startswith("(") and p.endswith(")"):
+            p = p[1:-1].strip()
+        if p and len(p) <= max_len and p not in out:
             out.append(p)
     return out
+
+
+# 건강기능식품 품목제조신고(I0030) 원재료 필드. RAWMTRL_NM 은 이 데이터셋에서 '기능성 원료 분류'(예: 홍삼제품,
+# 프로바이오틱스 제품)라 원재료가 아니다 → 제품 속성(functional_raw_material_category)으로만 둔다.
+HF_INGREDIENT_FIELDS = (("INDIV_RAWMTRL_NM", "functional"), ("ETC_RAWMTRL_NM", "other"), ("CAP_RAWMTRL_NM", "capsule"))
+
+
+def product_ingredient_fields(fields: dict) -> list[tuple[str, str]]:
+    """(필드명, 원재료 역할) 목록. I0030 이면 개별·기타·캡슐 원재료, 아니면 RAWMTRL_NM 하나."""
+    if "INDIV_RAWMTRL_NM" in fields:
+        return [(k, role) for k, role in HF_INGREDIENT_FIELDS if fields.get(k)]
+    return [("RAWMTRL_NM", "unspecified")] if fields.get("RAWMTRL_NM") else []
 
 
 def _company_entity(fields, src, quote, doc_id, cid):
@@ -71,12 +97,13 @@ def _company_entity(fields, src, quote, doc_id, cid):
                     evidence_list=[C.evidence(src, quote, "structured_field", "entity_mention")]), comp_id
 
 
-def _ingredient_entity(name, src, idx, report, quote_field):
+def _ingredient_entity(name, src, idx, report, quote_field, role: str = "unspecified", source_field: str = "RAWMTRL_NM"):
     norm = N.clean_text(name)
     scope_key = N.source_scope_key(src["document_id"], src["chunk_id"], f"ingredient:{idx:02d}")
     ing_id, scope = N.canonical_id("Ingredient", source_scope_key=scope_key)
     attrs = {"identity_scope": scope, "identity_basis": "product_record_mention",
-             "merge_candidate_key": N.merge_candidate_key("Ingredient", norm)}
+             "merge_candidate_key": N.merge_candidate_key("Ingredient", norm),
+             "ingredient_role": role, "source_field": source_field}
     return C.entity(ing_id, "Ingredient", name, normalized_value=norm, attributes=attrs,
                     evidence_list=[C.evidence(src, quote_field, "structured_field", "entity_mention")]), ing_id
 
@@ -252,7 +279,9 @@ def _product(chunk, fields, src) -> dict:
     ent = [C.entity(
         prod_id, "Product", fields.get("PRDLST_NM") or "(제품)",
         normalized_value=N.clean_text(fields.get("PRDLST_NM")), official_id=report,
-        attributes={"identity_scope": prod_scope, **{k: fields[k] for k in ("PRDLST_DCNM", "PRDLST_CDNM", "PRIMARY_FNCLTY", "PRDT_SHAP_CD_NM") if fields.get(k)}},
+        attributes={"identity_scope": prod_scope, **{k: fields[k] for k in ("PRDLST_DCNM", "PRDLST_CDNM", "PRIMARY_FNCLTY", "PRDT_SHAP_CD_NM") if fields.get(k)},
+                    **({"functional_raw_material_category": fields["RAWMTRL_NM"]}
+                       if "INDIV_RAWMTRL_NM" in fields and fields.get("RAWMTRL_NM") else {})},
         evidence_list=[C.evidence(src, quote, "structured_field", "entity_mention")],
     )]
     rels = []
@@ -267,18 +296,22 @@ def _product(chunk, fields, src) -> dict:
             extraction_method="structured_field_mapping", review_status="pending", confidence=0.6,
             evidence_list=[C.evidence(src, quote, "structured_field", "relationship")],
         ))
-    raw = fields.get("RAWMTRL_NM") or ""
-    quote_field = f'"RAWMTRL_NM": "{raw[:200]}"'
-    for idx, name in enumerate(_split_ingredients(raw), start=1):
-        ing_ent, ing_id = _ingredient_entity(name, src, idx, report, quote_field)
-        ent.append(ing_ent)
-        rels.append(C.relationship(
-            f"rel:contains:{prod_id}:{ing_id}", prod_id, "CONTAINS", ing_id,
-            relationship_status="source_confirmed" if confirmed else "system_candidate",
-            evidence_type="structured_field", extraction_method="structured_field_mapping",
-            review_status="not_reviewed" if confirmed else "pending",
-            evidence_list=[C.evidence(src, quote_field, "structured_field", "relationship")],
-        ))
+    idx = 0
+    max_len = 80 if "INDIV_RAWMTRL_NM" in fields else 40  # I0030 개별원재료는 균주·함량 표기가 길다
+    for field, role in product_ingredient_fields(fields):
+        raw = fields.get(field) or ""
+        quote_field = f'"{field}": "{raw[:200]}"'
+        for name in _split_ingredients(raw, max_len=max_len):
+            idx += 1
+            ing_ent, ing_id = _ingredient_entity(name, src, idx, report, quote_field, role, field)
+            ent.append(ing_ent)
+            rels.append(C.relationship(
+                f"rel:contains:{prod_id}:{ing_id}", prod_id, "CONTAINS", ing_id,
+                relationship_status="source_confirmed" if confirmed else "system_candidate",
+                evidence_type="structured_field", extraction_method="structured_field_mapping",
+                review_status="not_reviewed" if confirmed else "pending",
+                evidence_list=[C.evidence(src, quote_field, "structured_field", "relationship")],
+            ))
     return C.result(chunk, f"ex-product-{cid}", ent, rels)
 
 
@@ -333,20 +366,23 @@ def _functional_ingredient(chunk, fields, src) -> dict:
         C.entity(ing_id, "Ingredient", name, normalized_value=N.clean_text(name), official_id=recog or None,
                  attributes=ing_attrs,
                  evidence_list=[C.evidence(src, quote, "structured_field", "entity_mention")]),
-        C.entity(fc_id, "FunctionalClaim", (fnclty or "(기능성)")[:120],
-                 normalized_value=(fnclty or None), official_id=recog or None,
+    ]
+    rels = []
+    # 기능성 내용 필드가 비어 있으면 FunctionalClaim 을 만들지 않는다(자리표시 '(기능성)' 노드는 근거 없는 개체).
+    if fnclty:
+        ent.append(C.entity(fc_id, "FunctionalClaim", fnclty[:120],
+                 normalized_value=fnclty, official_id=recog or None,
                  attributes={"identity_scope": fc_scope,
                              **({"recognition_no": recog, "recognition_no_raw": recog_raw} if recog else {}),
                              **({"fnclty_raw": str(fields.get("PRIMARY_FNCLTY") or fields.get("FNCLTY_CN"))[:1000]}
                                 if (fields.get("PRIMARY_FNCLTY") or fields.get("FNCLTY_CN")) else {})},
-                 evidence_list=[C.evidence(src, quote, "structured_field", "entity_mention")]),
-    ]
-    rels = [C.relationship(
-        f"rel:has-claim:{ing_id}:{fc_id}", ing_id, "HAS_CLAIM", fc_id,
-        relationship_status="source_confirmed", evidence_type="structured_field",
-        extraction_method="structured_field_mapping",
-        evidence_list=[C.evidence(src, quote, "structured_field", "relationship")],
-    )]
+                 evidence_list=[C.evidence(src, quote, "structured_field", "entity_mention")]))
+        rels.append(C.relationship(
+            f"rel:has-claim:{ing_id}:{fc_id}", ing_id, "HAS_CLAIM", fc_id,
+            relationship_status="source_confirmed", evidence_type="structured_field",
+            extraction_method="structured_field_mapping",
+            evidence_list=[C.evidence(src, quote, "structured_field", "relationship")],
+        ))
     return C.result(chunk, f"ex-funcing-{cid}", ent, rels)
 
 

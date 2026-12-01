@@ -90,7 +90,8 @@ class TestGlobalIds(unittest.TestCase):
         key = "식품등의 부당한 표시 또는 광고의 내용 기준|2||||"
         candidates = PI.load()["provisions"][key]
         self.assertGreater(len({c["document_id"] for c in candidates}), 1)
-        self.assertEqual(PI.resolve(key)["document_id"], "cbfc8683ba236d34")  # 제2025-79호(현재)
+        # 제2025-79호(현행). 같은 판 PDF 사본 cbfc8683ba236d34 는 중복 제거됨 → 법령 API 판
+        self.assertEqual(PI.resolve(key)["document_id"], "bc579008458506dd")
 
     def test_citation_outside_corpus_creates_no_provision(self):
         prov, res = L.cited_provision_entity({"law_name": "위생용품 관리법", "article": 36}, _src(), "q")

@@ -71,6 +71,34 @@ def test_fixed_honey_case_reaches_the_backend_report(mkt, agent, agent_http, age
     assert finding["referenceCases"][0]["caseRef"] == "e25157ee2a78cbf1:R005006"
 
 
+ADAPTER_RECORD = Path(__file__).resolve().parents[3] / "data/data_evaluation/retrieval_poc_runs/search_evidence_adapter_Q01_20261201.json"
+
+
+def test_live_search_result_reaches_the_backend_report(mkt, agent, agent_http, agent_db):
+    """워커 --search live 경로: 검색기 응답(§11) → 판정 → 백엔드 보고서. 검색기는 실제 어댑터 응답 기록으로 대신한다."""
+    review_id, run_id, store = enqueue(mkt, agent, agent_db)
+    recorded = json.loads(ADAPTER_RECORD.read_text(encoding="utf-8"))["response"]
+
+    def search(request):
+        assert request["claim"]["text"] == "면역력 강화, 피로회복"
+        assert request["searchTargets"] == ["LEGAL_PROVISION", "REFERENCE_CASE"]
+        return recorded
+
+    def judge(job, evidence):
+        assert evidence.results[0].allowed_codes == ["3"]  # 법 제8조제1항제3호 → Agent가 붙인 코드 후보
+        return Prediction(sentenceId="s1", decision="UNSUITABLE", violationCode="3", rationale="기능성 표현",
+                          evidenceIds=[evidence.results[0].result_id], caseIds=[])
+
+    def notify(identifier, payload):
+        assert agent_http.post(f"{INTERNAL}/review-runs/{identifier}/completion", json=payload).status_code == 200
+
+    assert run_one(store, run_id, None, judge, notify, search)
+    finding = detail(mkt, review_id)["report"]["findings"][0]
+    assert finding["violationCode"] == "3"
+    assert finding["sources"][0]["chunkId"] == "7d237411cc7cb62e:A008:P001:I003"
+    assert finding["sources"][0]["evidenceId"] == "law:7d237411cc7cb62e:A008:P001:I003"
+
+
 @pytest.mark.parametrize(("mode", "error_code"), [
     ("missing_file", "SEARCH_FAILED"),
     ("no_match", "NO_EVIDENCE"),

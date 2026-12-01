@@ -1,0 +1,4134 @@
+{
+ "description": "document_id → 법령명·번호·시행일(출처 메타). src/data_extraction/source_meta.py 가 생성.",
+ "basis_order": [
+  "api",
+  "parsed_json",
+  "text_header",
+  "filename",
+  "addendum_on_promulgation"
+ ],
+ "documents": {
+  "000c83d2a5dbf3b7": {
+   "document_title": "1092809_건강기능식품 기능성 원료 소비자 리포트_Bacillus coagulans Unique IS-2 프로바이오틱스(제2022-45호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "00574f5e3233450c": {
+   "document_title": "식품위생법 시행규칙",
+   "law_name": "식품위생법 시행규칙",
+   "notice_no": "총리령 제2150호",
+   "effective_from": "2026-09-01",
+   "effective_from_basis": "parsed_json",
+   "promulgated_date": "2026-09-01",
+   "document_status": "current"
+  },
+  "00607d4824a9b236": {
+   "document_title": "1048700_1-19 구리",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "0087451fd9295025": {
+   "document_title": "1108063_제2025-62호 건강기능식품 기능성 원료 소비자 리포트_어린도두꼬투리추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "0265d6e9e6e846f8": {
+   "document_title": "건강기능식품에 관한 법률",
+   "law_name": "건강기능식품에 관한 법률",
+   "notice_no": null,
+   "effective_from": "2026-10-08",
+   "effective_from_basis": "api",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "02832356997cf46e": {
+   "document_title": "1049386_2-35 귀리식이섬유",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "038a5b6c1375ddca": {
+   "document_title": "1083323_건강기능식품 기능성 원료 소비자 리포트제2021-2호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "04ac9baf3e658048": {
+   "document_title": "1048719_2-6 녹차추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "0502d017673bc056": {
+   "document_title": "1100995_제2024-21호 건강기능식품 기능성 원료 소비자 리포트_황해쑥추출분말",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "058c92660f83e35b": {
+   "document_title": "1049375_2-24 공액리놀레산",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "062d7e93bbf6779c": {
+   "document_title": "1091758_건강기능식품 기능성 원료 소비자 리포트_아쉬아간다 추출물(제2022-27호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "06f32094a4e35be2": {
+   "document_title": "1107236_제2025-42호 건강기능식품 기능성원료 소비자 리포트_연어코연골추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "088c0a787f907de1": {
+   "document_title": "1049381_2-30 글루코사민",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "092be85164e4c4c5": {
+   "document_title": "1089157_건강기능식품 기능성 원료 소비자 리포트(제2022-15호)_유산균복합물(AB-LIFEⓇ)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "0a79f06358d272c8": {
+   "document_title": "1110573_제2026-7호 건강기능식품 기능성 원료 소비자 리포트_파비플로라생강뿌리추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "0ba686683f473c2c": {
+   "document_title": "1094001_건강기능식품 기능성 원료 소비자 리포트_다이크로스타키스 글로메라타 추출물(Dyglomera)(제2023-9호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "0bc0c317599574e5": {
+   "document_title": "1047338_제2015-18호 건강기능식품 기능성 원료 소비자 리포트_밀배유추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "0cc3143cfbc87bfe": {
+   "document_title": "1088683_건강기능식품 기능성 원료 소비자 리포트(제2021-23호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "0d38a14d55f34f8a": {
+   "document_title": "1075369_건강기능식품 기능성 원료 심사 보고서_댕댕이나무열매추출분말",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "0e0f9e9b95fbbcd2": {
+   "document_title": "1108064_제2025-63호 건강기능식품 기능성 원료 소비자 리포트_콘드로이친황산염",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "0edb10676620f04a": {
+   "document_title": "1103329_제2025-5호 건강기능식품 기능성 원료 소비자 리포트_Latilactobacillus curvatus LB-P9 프로바이오틱스",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "0ee03fd2e716d58e": {
+   "document_title": "1094000_건강기능식품 기능성 원료 소비자 리포트_옥수수수염·레몬밤추출복합물(CL-5MoA)(제2023-8호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "0f7f9441f79c6f23": {
+   "document_title": "1089920_건강기능식품 기능성 원료 소비자 리포트_Bacillus coagulans Unique IS-2 프로바이오틱스(제2022-16호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "103642d92fe3bc0b": {
+   "document_title": "1096888_건강기능식품 기능성 원료 소비자 리포트_유청단백지질추출물(제2023-30호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "105253bc781d9972": {
+   "document_title": "1152596_제2026-31호 건강기능식품 기능성 원료 소비자 리포트_황칠나무잎추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "117e47c914dfd3d8": {
+   "document_title": "1097021_건강기능식품 기능성 원료 소비자리포트_삼백초추출물(LHF618)(제2023-31호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "11915dc37ff87a80": {
+   "document_title": "1077375_건강기능식품 기능성 원료 심사 보고서_포도과피 효소발효추출물(KL-GEFE)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "13368b50ff0aade9": {
+   "document_title": "1093542_건강기능식품 기능성 원료 소비자 리포트_에키네시아 추출물(제2023-1호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "1386090e924b52fb": {
+   "document_title": "1049396_2-45 폴리덱스트로스",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "1402831ac4f7fe08": {
+   "document_title": "1107634_제2025-51호 건강기능식품 기능성 원료 소비자 리포트_강황추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "155e341b04cc1aa0": {
+   "document_title": "1104952_제2025-19호 건강기능식품 기능성원료 소비자 리포트_사탕수수왁스알코올(폴리코사놀)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "157a279671f744c1": {
+   "document_title": "1090448_건강기능식품 기능성 원료 소비자 리포트_Weissella cibaria JW15 프로바이오틱스(제2022-20호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "169c144c69e24895": {
+   "document_title": "1077379_건강기능식품 기능성 원료 심사 보고서_포도블루베리추출혼합분말_제2019-30호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "16d66499eb8bd77e": {
+   "document_title": "1092807_건강기능식품 기능성 원료 소비자 리포트_Lactobacillus plantarum C29 프로바이오틱스와 발효대두분말의 복합물(DW2009)(제2022-43호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "178a00067766bb1e": {
+   "document_title": "1088094_건강기능식품 기능성 원료 소비자 리포트 제2021-16호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "187af3048831d149": {
+   "document_title": "1102286_건강기능식품 기능성 원료 소비자 리포트_유산균발효대두분말(제2024-38호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "19d0b7f9ccc1d11f": {
+   "document_title": "1103331_건강기능식품 기능성 원료 소비자 리포트_마리골드꽃추출물(지아잔틴함유)(제2025-7호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "1a249d019743279b": {
+   "document_title": "1091753_건강기능식품 기능성 원료 소비자 리포트_전호잎추출물(제2022-25호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "1aaba43ff5c2da91": {
+   "document_title": "1093543_제2023-2호 건강기능식품 기능성 원료 소비자 리포트_Bifidobacterium breve B-3 프로바이오틱스",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "1ab388a3ca05c85e": {
+   "document_title": "1104301_건강기능식품 기능성 원료 소비자 리포트_보스웰리아추출물(FJH-BS)(제2025-14호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "1ae6edb472d76773": {
+   "document_title": "1089154_제2022-12호 건강기능식품 기능성 원료 소비자 리포트_가자추출물(AyuFlexⓇ)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "1b70dfb85153210a": {
+   "document_title": "1099402_건강기능식품 기능성 원료 소비자 리포트_목천료추출분말(제2024-10호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "1c16305ad79954b5": {
+   "document_title": "1110577_제2026-11호 건강기능식품 기능성 원료 소비자리포트_오미자추출대두복합물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "1c4fd2709ab03b14": {
+   "document_title": "1048686_1-12 비타민 B12",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "1deda229aed21bf9": {
+   "document_title": "1077376_건강기능식품 기능성 원료 심사 보고서_L. plantarum IM76과 B. longum IM55 복합물(제2019-28호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "1e02fbfa182bf523": {
+   "document_title": "1077372_건강기능식품 기능성 원료 심사 보고서_로즈마리자몽추출복합물(제2019-25호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "1e7dc461d86d8b66": {
+   "document_title": "1048710_2-1 인삼",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "1f2715145b044113": {
+   "document_title": "1092808_건강기능식품 기능성 원료 소비자 리포트_복분자동결건조분말(제2022-44호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "1f29fd75bcf68cd2": {
+   "document_title": "1080848_건강기능식품 기능성 원료 소비자 리포트제2020-10호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "20609ce03bbc2c64": {
+   "document_title": "1048731_2-18 레시틴",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "22b975efcc64fc59": {
+   "document_title": "1110822_제2026-19호 건강기능식품 기능성 원료 소비자 리포트_프로바이오틱스(Lactiplantibacillus plantarum Q180) 등",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "22da797dd55b29a8": {
+   "document_title": "1097690_건강기능식품 기능성 원료 소비자 리포트_다이크로스타키스 글로메라타 추출물(DyglomeraⓇ)(제2023-36호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "23016c82da2bf961": {
+   "document_title": "1075136_건강기능식품 기능성 원료 심사 보고서_피쉬 콜라겐펩타이드(제2019-12호와 통합된 제2019-23호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "2462dada5452960e": {
+   "document_title": "어린이 식생활안전관리 특별법",
+   "law_name": "어린이 식생활안전관리 특별법",
+   "notice_no": null,
+   "effective_from": "2023-08-08",
+   "effective_from_basis": "api",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "24812f4a58003c06": {
+   "document_title": "1110575_제2026-9호 건강기능식품 기능성 원료 소비자 리포트_마리골드꽃추출물(지아잔틴함유)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "24e9beb43f31465b": {
+   "document_title": "1102285_건강기능식품 기능성 원료 소비자 리포트_털부처꽃추출물(제2024-37호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "25f7d42ee3b22148": {
+   "document_title": "1098082_건강기능식품 기능성 원료 소비자 리포트_발효굴추출물(제2023-41호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "27dcf0b59e0d3521": {
+   "document_title": "1095702_건강기능식품 기능성 원료 소비자 리포트_와사비잎추출물(NCWL01)(제2023-17호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "28afb198bca701a6": {
+   "document_title": "1107237_제2025-43호_건강기능식품 기능성 원료 소비자 리포트_L. paracasei subsp. paracasei 327(K-1) 열처리배양건조물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "296150b7d07cdce2": {
+   "document_title": "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리ㆍ지원에 관한 법률 시행규칙",
+   "law_name": "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리ㆍ지원에 관한 법률 시행규칙",
+   "notice_no": null,
+   "effective_from": "2026-06-29",
+   "effective_from_basis": "api",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "2974304a992aa5c0": {
+   "document_title": "1088912_건강기능식품_기능성_원료_소비자_리포트(제2022-2호)_타히보추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "29cdb981e89087bd": {
+   "document_title": "1049376_2-25 가르시니아캄보지아 추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "2a0bf2bac352891d": {
+   "document_title": "1085101_건강기능식품 기능성 원료 소비자 리포트_제2021-4호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "2c36aa9c22f8ba0b": {
+   "document_title": "1090016_건강기능식품 기능성 원료 소비자 리포트(2022-19호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "2c8872f643a09a1d": {
+   "document_title": "1092804_제2022-41호 건강기능식품 기능성 원료 소비자 리포트_크릴오일(FJH-KO)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "2e0484e6cad93c95": {
+   "document_title": "1110581_제2026-15호 건강기능식품 기능성 원료 소비자 리포트_해바라기종자추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "2e386abb603ac556": {
+   "document_title": "1049402_2-51 프로바이오틱스",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "2e94ff6b41e1ec1c": {
+   "document_title": "1048706_1-25 크롬",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "2e9a85044a776822": {
+   "document_title": "1048716_2-3 엽록소 함유 식물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "2f5c0d2879272e59": {
+   "document_title": "1097022_건강기능식품 기능성 원료 소비자리포트_당조고추건조분말(제2023-32호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "2f9f9d4e48778712": {
+   "document_title": "1065352_건강기능식품_기능성원료_심사_보고서_호로파종자 등 추출복합물(제2017-5호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "3190e5dbd6aefd6a": {
+   "document_title": "어린이 식생활안전관리 특별법 시행규칙",
+   "law_name": "어린이 식생활안전관리 특별법 시행규칙",
+   "notice_no": null,
+   "effective_from": "2024-02-26",
+   "effective_from_basis": "api",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "31b10c2fe54fd861": {
+   "document_title": "1101888_건강기능식품 기능성 원료 소비자 리포트_참당귀항기추출복합물(SHPro®(제2024-28호))",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "328036e22928542d": {
+   "document_title": "21571_제2011-7호_건강기능식품 기능성 원료 소비자 리포트_마카 젤라틴화 분말",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "32bec21b43b4b3b4": {
+   "document_title": "1062820_2-17 감마리놀렌산 함유 유지",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "33b441c9c8ddf536": {
+   "document_title": "1070099_건강기능식품 기능성원료 심사보고서_그린커피빈주정추출물_제2018-6호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "33c26d00f17cf152": {
+   "document_title": "1075135_건강기능식품 기능성 원료 심사 보고서_오가피열매추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "3422fc7d2d8aad23": {
+   "document_title": "건강기능식품 개별인정형 정보",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "35c6eb7df4669a2b": {
+   "document_title": "식품위생법",
+   "law_name": "식품위생법",
+   "notice_no": "법률 제21525호",
+   "effective_from": "2026-10-08",
+   "effective_from_basis": "parsed_json",
+   "promulgated_date": "2026-04-07",
+   "document_status": "current"
+  },
+  "35cb68d81361f5bc": {
+   "document_title": "1109245_제2026-6호 건강기능식품 기능성 원료 소비자 리포트_Weissella confusa WIKIM51 프로바이오틱스(Wilac D001)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "35f66b7470c8d89d": {
+   "document_title": "1102281_건강기능식품 기능성 원료 소비자 리포트(제2024-34호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "361a6ffa2823e892": {
+   "document_title": "1049389_2-38 목이버섯식이섬유",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "36221fabd5440bc2": {
+   "document_title": "1048704_1-23 몰리브덴",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "37e517aa202bd326": {
+   "document_title": "1105989_제2025-31호 건강기능식품 기능성 원료 소비자 리포트_오미자박추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "3824401490421e90": {
+   "document_title": "1088911_건강기능식품 기능성 원료 소비자 리포트_들쭉열매추출분말(제2022-1호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "388834804e1b86b8": {
+   "document_title": "1049408_2-57 히알루론산",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "389128677e1eb090": {
+   "document_title": "건강기능식품 기능성 원료인정현황",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "38920e861d0faa93": {
+   "document_title": "1108653_제2025-68호 건강기능식품 기능성 원료 소비자 리포트_라임카카오추출복합물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "39a88c66fd9688fa": {
+   "document_title": "1096144_건강기능식품 기능성 원료 소비자 리포트_저분자 피쉬 콜라겐 펩타이드 (Naticol BPMG) (제2023-24호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "3a2825fa0853b26c": {
+   "document_title": "1110574_제2026-8호_건강기능식품 기능성 원료 소비자 리포트_삽주추출분말",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "3c87f623bcbb90bf": {
+   "document_title": "1100092_건강기능식품 기능성 원료 소비자 리포트_보스웰리아추출물(제2024-15호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "3ca251d3a283989e": {
+   "document_title": "1097996_2-69 콜레우스포스콜리 추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "3cf885d936548869": {
+   "document_title": "1092687_건강기능식품 기능성 원료 소비자 리포트_열처리녹차추출물(제2022-34호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "3db7ea9da69c2fa0": {
+   "document_title": "1108652_제2025-67호 건강기능식품 기능성 원료 소비자 리포트_아쉬아간다추출물(KSM-66®)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "3dcc550c76aa1af3": {
+   "document_title": "1152060_제2026-27호 건강기능식품 기능성원료 소비자 리포트_블랙라즈베리한속단추출복합분말",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "3e56bebf2341398a": {
+   "document_title": "1091754_건강기능식품 기능성 원료 소비자 리포트_산수유추출물등복합물(제2022-26호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "3e85ebc3edc60881": {
+   "document_title": "food_raw_material",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "3eaa938538ff7d3e": {
+   "document_title": "1049404_2-53 대두단백",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "3fdb96cdeaac6ef0": {
+   "document_title": "축산물 위생관리법",
+   "law_name": "축산물 위생관리법",
+   "notice_no": "법률 제21525호",
+   "effective_from": "2026-10-08",
+   "effective_from_basis": "parsed_json",
+   "promulgated_date": "2026-04-07",
+   "document_status": "current"
+  },
+  "406c6bafbb0377d0": {
+   "document_title": "1108058_제2025-57호_건강기능식품 기능성 원료 소비자 리포트_서목태추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "40db623f9e1db20e": {
+   "document_title": "1049411_2-60 마늘",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "40e2771b6b878bc8": {
+   "document_title": "1095706_건강기능식품 기능성 원료 소비자 리포트_새싹보리추출물(Rexcliver®)(제2023-20호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "40f364d534fc12ca": {
+   "document_title": "1105995_제2025-37호_건강기능식품 기능성 원료 소비자 리포트_병풀추출분말",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "40fb2a83c3ce0f49": {
+   "document_title": "1101891_제2024-31호 건강기능식품 기능성 원료 소비자 리포트_Lactiplantibacillus plantarum PBS067 등 프로바이오틱스 복합물(PBS)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "4168c49f798f492f": {
+   "document_title": "1100091_건강기능식품 기능성 원료 소비자 리포트_파비플로라생강뿌리추출(제2024-14호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "41ac553d3437765a": {
+   "document_title": "1088676_건강기능식품 기능성 원료 소비자 리포트_제2021-20호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "41d87c15dc0db197": {
+   "document_title": "어린이 식생활안전관리 특별법 시행령",
+   "law_name": "어린이 식생활안전관리 특별법 시행령",
+   "notice_no": null,
+   "effective_from": "2026-05-12",
+   "effective_from_basis": "api",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "426e03491e10c123": {
+   "document_title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+   "law_name": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+   "notice_no": null,
+   "effective_from": "2025-09-19",
+   "effective_from_basis": "api",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "4324b2a633000bd1": {
+   "document_title": "1049399_2-48 영지버섯 자실체 추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "437986902b3dbc0e": {
+   "document_title": "1088916_건강기능식품 기능성 원료 소비자 리포트_저분자콜라겐펩타이드SH(제2022-5호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "43eb05fe096d3513": {
+   "document_title": "1048677_1-5 비타민 K",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "44abc74d46916a69": {
+   "document_title": "1099399_건강기능식품 기능성 원료 소비자 리포트_난각막가수분해분말(제2024-9호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "452090aa9a650033": {
+   "document_title": "1077377_건강기능식품 기능성 원료 심사 보고서_대두추출물등 복합물(제2019-29호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "453cf5d873abcebf": {
+   "document_title": "1094534_건강기능식품 기능성 원료 소비자 리포트_맥아구절초추출복합물(제2023-11호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "459be586daf265c7": {
+   "document_title": "식품등의 표시기준",
+   "law_name": "식품등의 표시기준",
+   "notice_no": "고시 제2026-37호",
+   "effective_from": "2028-01-01",
+   "effective_from_basis": "text_header",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "46bc51d7810050a2": {
+   "document_title": "1109244_제2026-5호 건강기능식품 기능성 원료 소비자 리포트_Bacillus coagulans BC99 프로바이오틱스",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "46cb5e2f9c73f6af": {
+   "document_title": "1096145_건강기능식품 기능성 원료 소비자 리포트_저분자 피쉬 콜라겐 펩타이드 (Naticol BPMG) (제2023-25호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "47f94a57042d29de": {
+   "document_title": "1100096_건강기능식품 기능성 원료 소비자 리포트_팔밋올레산 함유 명태(알래스카폴락)유래 정제어유(제2024-18호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "4875117b2d645c67": {
+   "document_title": "건강기능식품의 기준 및 규격",
+   "law_name": "건강기능식품의 기준 및 규격",
+   "notice_no": "고시 제2026-43호",
+   "effective_from": "2026-06-11",
+   "effective_from_basis": "addendum_on_promulgation",
+   "promulgated_date": "2026-06-11",
+   "document_status": "current"
+  },
+  "48e02a10ea7ebbad": {
+   "document_title": "1101886_건강기능식품 기능성 원료 소비자 리포트_유산균발효굴추출물(제2024-26호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "491a48ef40f63307": {
+   "document_title": "1048728_2-15 달맞이꽃종자 추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "49320b2ecd0096dd": {
+   "document_title": "1048724_2-11 구아바잎 추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "4ad97b4483e5a3e2": {
+   "document_title": "21523_건강기능식품 기능성 원료 소비자 리포트_저분자콜라겐펩타이드(제2013-30호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "4aea425010905a6d": {
+   "document_title": "1088674_건강기능식품 기능성 원료 소비자 리포트 제2021-19호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "4af33abf62136bed": {
+   "document_title": "1098325_건강기능식품 기능성 원료 소비자 리포트_황해쑥추출분말(제2024-1호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "4b2c3b3ef5925e09": {
+   "document_title": "1152597_제2026-32호 건강기능식품 기능성 원료 소비자 리포트_황칠나무잎추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "4b2f1b9f022f5d8d": {
+   "document_title": "표시ㆍ광고의 공정화에 관한 법률 시행령",
+   "law_name": "표시ㆍ광고의 공정화에 관한 법률 시행령",
+   "notice_no": null,
+   "effective_from": "2026-07-01",
+   "effective_from_basis": "api",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "4bc7d9e1db2ca6ec": {
+   "document_title": "1101890_건강기능식품 기능성 원료 소비자 리포트_아쉬아간다추출물(Sensoril®) (제2024-30호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "4c438eec7b9c3e5b": {
+   "document_title": "1110578_제2026-12호 건강기능식품 기능성 원료 소비자 리포트_구기자나무뿌리추출분말",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "4c47591484614a7a": {
+   "document_title": "1067904_건강기능식품 기능성원료 심사보고서(쌀겨주정추출물)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "4c74f0c78b46fb75": {
+   "document_title": "방문판매 등에 관한 법률",
+   "law_name": "방문판매 등에 관한 법률",
+   "notice_no": null,
+   "effective_from": "2026-10-02",
+   "effective_from_basis": "api",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "4dd2c2882c2abd5e": {
+   "document_title": "1099403_건강기능식품 기능성 원료 소비자 리포트_목천료추출분말(제2024-11호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "4dd39dc4466960da": {
+   "document_title": "1048696_1-15 칼슘",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "4dd5fdc8667f444b": {
+   "document_title": "1049391_2-40 보리식이섬유",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "4dd7c61017933e17": {
+   "document_title": "1107637_제2025-54호 건강기능식품 기능성 원료 소비자 리포트_강황추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "4e23be6747263362": {
+   "document_title": "1105986_제2025-28호 건강기능식품 기능성 원료 소비자 리포트_녹각효소분해추출물HP(NP-2007)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "4f1f82080004a176": {
+   "document_title": "1080849_건강기능식품 기능성 원료 소비자 리포트제2020-11호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "4f4a7f43a25d28c3": {
+   "document_title": "1085385_건강기능식품 기능성 원료 소비자 리포트 제2021-9호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "4f5b3eefa585b169": {
+   "document_title": "1074156_건강기능식품 기능성 원료 심사 보고서_스페인감초추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "5080265feb5e1e6f": {
+   "document_title": "건강기능식품의 표시기준",
+   "law_name": "건강기능식품의 표시기준",
+   "notice_no": "고시 제2026-66호",
+   "effective_from": "2028-01-01",
+   "effective_from_basis": "text_header",
+   "promulgated_date": null,
+   "document_status": "scheduled"
+  },
+  "5228aee312279af0": {
+   "document_title": "1152058_제2026-25호 건강기능식품 기능성원료 소비자 리포트_고소애가수분해물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "522c4f97a3182a0a": {
+   "document_title": "1096884_건강기능식품 기능성 원료 소비자 리포트_CaHMB(Calcium β-Hydroxy-β-methylbutyrate)(제2023-26호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "5355b5ba1495e906": {
+   "document_title": "1096886_제2023-28호 건강기능식품 기능성 원료 소비자 리포트_풋사과추출물 애플페논(Applephenon)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "53f18a03480f9bc7": {
+   "document_title": "1049393_2-42 옥수수겨식이섬유",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "54600bf89051df7a": {
+   "document_title": "1104958_제2025-25호 건강기능식품 기능성 원료 소비자 리포트_모로오렌지추출분말(Morosil®)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "5550e4b108c6b8fd": {
+   "document_title": "1048725_2-12 바나바잎 추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "556bd371161ca66c": {
+   "document_title": "1067907_제2018-4호 건강기능식품 기능성 원료 소비자 리포트_루테인지아잔틴복합추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "558a0271d8e88b16": {
+   "document_title": "1107242_제2025-47호 건강기능식품 기능성 원료 소비자 리포트_Akkermansia muciniphila EB-AMDK19 열처리배양건조물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "56d1074e7b5e9e9f": {
+   "document_title": "1058358_2-63 크레아틴",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "57f4e3de5e3500c8": {
+   "document_title": "1108655_제2025-70호 건강기능식품 기능성 원료 소비자 리포트_마리골드꽃주정추출물(지아잔틴함유)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "5840bab5b8cfa0a8": {
+   "document_title": "식품등의 표시기준",
+   "law_name": "식품등의 표시기준",
+   "notice_no": "고시 제2026-37호",
+   "effective_from": "2028-01-01",
+   "effective_from_basis": "text_header",
+   "promulgated_date": null,
+   "document_status": "scheduled"
+  },
+  "58e97a4f943bf727": {
+   "document_title": "1088678_건강기능식품 기능성 원료 소비자 리포트 제2021-21호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "5939c60fc4f2f91c": {
+   "document_title": "1048707_1-26 식이섬유",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "594040fbb7bd3dd2": {
+   "document_title": "1048721_2-8 프로폴리스추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "5ab8ad4fc095d74d": {
+   "document_title": "1104960_제2025-27호 건강기능식품 기능성 원료 소비자 리포트_히알루론산",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "5bdadd05a908ba05": {
+   "document_title": "1101887_건강기능식품 기능성 원료 소비자 리포트_유산균발효굴추출물(제2024-27호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "5c0660a2f1f90015": {
+   "document_title": "1077380_건강기능식품 기능성 원료 심사 보고서_돈태반발효추출물(제2019-31호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "5cb7a07457420cad": {
+   "document_title": "1049397_2-46 호로파종자식이섬유",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "5d80ac03c1dba7b4": {
+   "document_title": "어린이 기호식품 등의 영양성분 표시기준 및 방법에 관한 규정",
+   "law_name": "어린이 기호식품 등의 영양성분 표시기준 및 방법에 관한 규정",
+   "notice_no": "고시 제2011-16호",
+   "effective_from": "2011-03-29",
+   "effective_from_basis": "text_header",
+   "promulgated_date": null,
+   "document_status": "past"
+  },
+  "5d911e014016e4f8": {
+   "document_title": "1048723_2-10 대두이소플라본",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "5db455796b7ee9a1": {
+   "document_title": "1048732_2-19 스쿠알렌",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "5e964b6c05164131": {
+   "document_title": "1049406_2-55 엠에스엠",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "5ea406e2cb72202b": {
+   "document_title": "1109242_제2026-3호 건강기능식품 기능성 원료 소비자 리포트_포도블루베리추출혼합분말",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "5fb1ddc210a84c29": {
+   "document_title": "1048718_2-5 스피루리나",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "5fcfa5a7bb593ecb": {
+   "document_title": "1107238_제2025-44호 건강기능식품 기능성 원료 소비자 리포트_백출양춘사추출복합물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "611d931881969a1a": {
+   "document_title": "1049374_2-23 매실추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "61e69650dda6b19d": {
+   "document_title": "표시ㆍ광고의 공정화에 관한 법률",
+   "law_name": "표시ㆍ광고의 공정화에 관한 법률",
+   "notice_no": null,
+   "effective_from": "2025-01-21",
+   "effective_from_basis": "api",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "61eb0c98c2f6c8dd": {
+   "document_title": "1048668_1-2 베타카로틴",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "62a505a1272dae92": {
+   "document_title": "1048697_1-16 마그네슘",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "6332001adcf168fa": {
+   "document_title": "1098084_건강기능식품 기능성 원료 소비자 리포트_유크림농축분말(제2023-42호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "63b18f9c8f5fa00d": {
+   "document_title": "1108057_제2025-56호 건강기능식품 기능성 원료 소비자 리포트_피롤로퀴놀린퀴논이나트륨염(NOVAQ®)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "63c6c04038715f00": {
+   "document_title": "1085384_건강기능식품 기능성 원료 소비자 리포트_제2021-8호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "64f1300fa130d973": {
+   "document_title": "1092688_건강기능식품 기능성 원료 소비자 리포트_Weissella cibaria JW15 프로바이오틱스(제2022-35호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "65f8a9858d411479": {
+   "document_title": "1087732_건강기능식품 기능성 원료 소비자 리포트(제2021-12호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "66437eb81c3c15a5": {
+   "document_title": "1049380_2-29 포스파티딜세린",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "66748b18b12ce666": {
+   "document_title": "1106421_제2025-38호 건강기능식품 기능성 원료 소비자 리포트_해바라기종자추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "675bb979bd4d529c": {
+   "document_title": "1049398_2-47 알로에 겔",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "6846590278537c49": {
+   "document_title": "1062823_2-31 NAG",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "68ab2aa9390f8011": {
+   "document_title": "1102282_건강기능식품 기능성 원료 소비자 리포트(제2024-35호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "6a0a5567039f1ee5": {
+   "document_title": "1049400_2-49 키토산／키토올리고당",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "6a23a13d2cd7b5ed": {
+   "document_title": "1071777_건강기능식품 기능성원료 심사 보고서(시서스추출물)_제2018-14호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "6a65a41e5979de6c": {
+   "document_title": "건강기능식품의 표시기준 고시전문",
+   "law_name": "건강기능식품의 표시기준 고시전문",
+   "notice_no": "고시 제2025-61호",
+   "effective_from": "2025-08-29",
+   "effective_from_basis": "addendum_on_promulgation",
+   "promulgated_date": "2025-08-29",
+   "document_status": "current"
+  },
+  "6b081d09579c71f0": {
+   "document_title": "1098080_건강기능식품 기능성 원료 소비자 리포트_발효굴추출물(제2023-39호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "6b116ae71f49df52": {
+   "document_title": "1101893_건강기능식품 기능성 원료 소비자 리포트_홍삼추출효소처리분말(제2024-33호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "6cf430575c5b3a21": {
+   "document_title": "어린이 기호식품 품질인증기준(제3조 관련)",
+   "law_name": "어린이 기호식품 품질인증기준(제3조 관련)",
+   "notice_no": "고시 제2026-61호",
+   "effective_from": null,
+   "effective_from_basis": "unknown",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "6d8f30ee757453de": {
+   "document_title": "1088600_건강기능식품 기능성 원료 소비자 리포트 제2021-18호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "6e4408a7dd973529": {
+   "document_title": "1095704_건강기능식품 기능성 원료 소비자 리포트_와사비잎추출물(NCWL01)(제2023-18호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "6f78edebfe4eb8c9": {
+   "document_title": "해양수산부 소관 친환경농어업 육성 및 유기식품 등의 관리ㆍ지원에 관한 법률 시행규칙",
+   "law_name": "해양수산부 소관 친환경농어업 육성 및 유기식품 등의 관리ㆍ지원에 관한 법률 시행규칙",
+   "notice_no": null,
+   "effective_from": "2025-04-28",
+   "effective_from_basis": "api",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "6fa773c7481f2b31": {
+   "document_title": "1102288_건강기능식품 기능성 원료 소비자 리포트_황칠나무잎·줄기추출물(제2024-40호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "6fc3c0ca3cedb36e": {
+   "document_title": "1098999_건강기능식품 기능성 원료 소비자 리포트_백편두추출분말(제2024-6호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "70143d75ecf9e985": {
+   "document_title": "1105994_제2025-36호 건강기능식품 기능성 원료 소비자 리포트_파비플로라생강뿌리추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "703c5c4b9be25569": {
+   "document_title": "1099404_건강기능식품 기능성 원료 소비자 리포트_타마린드강황주정추출복합물(TamaFlexⓇ)(제2024-12호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "7106cd2e40ebe668": {
+   "document_title": "1093997_건강기능식품 기능성 원료 소비자 리포트_강황추출물(제2023-5호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "7145b970eaf64655": {
+   "document_title": "1058362_2-67 곤약감자추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "7154310190cdc138": {
+   "document_title": "1106423_제2025-40호 건강기능식품 기능성 원료 소비자 리포트_인디안구스베리·새싹보리추출복합물(IB Complex)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "71cedc4530de1b2e": {
+   "document_title": "1058356_2-61 라피노스",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "73e00c4d07e9e2cf": {
+   "document_title": "1075619_건강기능식품 기능성 원료 심사 보고서_락토바실러스 애시도필러스 YT1 (제2019-22호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "7411aa2060b998ac": {
+   "document_title": "1071333_건강기능식품 기능성원료 심사보고서L. rhamnosus IDCC3201열처리배양건조물_제2018-12호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "7522af03aa2e6d53": {
+   "document_title": "1097023_제2023-33호 건강기능식품 기능성 원료 소비자 리포트_저분자콜라겐펩타이드",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "7569f566a825646a": {
+   "document_title": "1048684_1-10 비타민 B6",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "768d647860874559": {
+   "document_title": "1048709_1-28 필수 지방산",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "7721de8f3c4fa1a9": {
+   "document_title": "건강기능식품의 기준 및 규격",
+   "law_name": "건강기능식품의 기준 및 규격",
+   "notice_no": "고시 제2026-43호",
+   "effective_from": null,
+   "effective_from_basis": "unknown",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "77f856c5a630671a": {
+   "document_title": "1048726_2-13 은행잎 추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "788ad487621163f0": {
+   "document_title": "1108062_제2025-61호 건강기능식품 기능성 원료 소비자 리포트_어린도두꼬투리추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "78b2045b8664feb4": {
+   "document_title": "1098081_건강기능식품 기능성 원료 소비자 리포트_두충우슬추출복합물(KGC08EA)(제2023-40호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "7a149930f3318120": {
+   "document_title": "1106424_제2025-41호 건강기능식품 기능성 원료 소비자 리포트_한삼덩굴추출분말(HSy2)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "7a27b06c65c9d7e4": {
+   "document_title": "1048703_1-22 망간",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "7bef278a65d4e45a": {
+   "document_title": "방문판매 등에 관한 법률 시행규칙",
+   "law_name": "방문판매 등에 관한 법률 시행규칙",
+   "notice_no": null,
+   "effective_from": "2026-03-17",
+   "effective_from_basis": "api",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "7c4753b07c677251": {
+   "document_title": "1107243_제2025-48호 건강기능식품 기능성 원료 소비자 리포트_테르라셀미스추이건조분말",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "7c71eac905ba8c0f": {
+   "document_title": "1049394_2-43 이눌린／치커리추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "7cd93ccf0c999ff0": {
+   "document_title": "1105991_제2025-33호 건강기능식품 기능성 원료 소비자 리포트_감국감태추출복합물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "7cf783cd02e08466": {
+   "document_title": "1093546_건강기능식품 기능성 원료 소비자 리포트_단삼주정추출분말(제2023-3호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "7d237411cc7cb62e": {
+   "document_title": "식품 등의 표시ㆍ광고에 관한 법률",
+   "law_name": "식품 등의 표시ㆍ광고에 관한 법률",
+   "notice_no": null,
+   "effective_from": "2025-09-19",
+   "effective_from_basis": "api",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "7debf1f9e5557687": {
+   "document_title": "1048727_2-14 밀크씨슬(카르두스 마리아누스) 추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "7ded79150a27eb95": {
+   "document_title": "1049377_2-26 마리골드꽃추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "7e40833de96e284e": {
+   "document_title": "1071334_건강기능식품 기능성원료 심사 보고서(석류 등 복합물(HL-Joint100))_제2018-13호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "7e4dc90c94d3c86d": {
+   "document_title": "1093999_건강기능식품 기능성 원료 소비자 리포트_옥수수수염·레몬밤추출복합물(CL-5MoA)(제2023-7호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "7e717ab18a3273cc": {
+   "document_title": "1049405_2-54 테아닌",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "7ed3eec196267a20": {
+   "document_title": "1096887_건강기능식품 기능성 원료 소비자 리포트_유청단백지질추출물 (제2023-29호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "7fb5ccbcdeb8eb9b": {
+   "document_title": "1099301_건강기능식품 기능성 원료 소비자 리포트_영지버섯균사체추출분말(제2024-8호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "80c72fc1f3c617a8": {
+   "document_title": "1089156_건강기능식품 기능성 원료 소비자 리포트(제2022-14호)_유산균복합물(AB-LIFEⓇ)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "81170f86f88c0edf": {
+   "document_title": "1048722_2-9 코엔자임Q10",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "819e0a00bed79d25": {
+   "document_title": "1107638_제2025-55호 건강기능식품 기능성 원료 소비자 리포트_Latilactobacillus sakei LB-P12 프로바이오틱스",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "830fc8d58ad42314": {
+   "document_title": "1066528_건강기능식품_기능성원료_심사_보고서_Lactobacillus gasseri BNR17",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "831b9e593efe027e": {
+   "document_title": "1048699_1-18 아연",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "833c2e74f8d22486": {
+   "document_title": "1080850_건강기능식품 기능성 원료 소비자 리포트_제2020-12호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "850b9974d27f6a52": {
+   "document_title": "1048705_1-24 칼륨",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "860cde27a9ead585": {
+   "document_title": "1088917_건강기능식품 기능성 원료 소비자 리포트_저분자콜라겐펩타이드GT(제2022-6호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "886df8e649ed021e": {
+   "document_title": "1098085_건강기능식품 기능성 원료 소비자 리포트_참나리추출분말(제2023-43호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "88a9e23c3e30571d": {
+   "document_title": "1092801_건강기능식품 기능성 원료 소비자 리포트_가다랑어 엘라스틴 펩타이드(제2022-38호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "88b78e365e8a5ace": {
+   "document_title": "1093547_제2023-4호 건강기능식품 기능성 원료 소비자 리포트_CJ저분자콜라겐펩타이드",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "89bc81b582c367fa": {
+   "document_title": "1049379_2-28 쏘팔메토 열매 추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "8a0d14122b803bb9": {
+   "document_title": "1084466_건강기능식품 기능성 원료 소비자 리포트_제2021-3호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "8a46d6bba069fa6b": {
+   "document_title": "1048678_1-6 비타민 B1",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "8a4e6fdff547c70c": {
+   "document_title": "광고 제한 및 금지 대상 고열량·저영양 식품과 고카페인 함유 식품",
+   "law_name": "광고 제한 및 금지 대상 고열량·저영양 식품과 고카페인 함유 식품",
+   "notice_no": "고시 제2019-24호",
+   "effective_from": "2019-03-22",
+   "effective_from_basis": "text_header",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "8acc230aa8cc0368": {
+   "document_title": "1074153_건강기능식품 기능성 원료 심사 보고서_연어이리추출물(제2019-5호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "8bcd53e52f3d86fc": {
+   "document_title": "1093998_건강기능식품 기능성 원료 소비자 리포트_양춘사추출물(제2023-6호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "8beddd917de081dd": {
+   "document_title": "어린이 기호식품 품질인증기준",
+   "law_name": "어린이 기호식품 품질인증기준",
+   "notice_no": "고시 제2026-61호",
+   "effective_from": "2026-08-14",
+   "effective_from_basis": "text_header",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "8c265ea35f10b50e": {
+   "document_title": "1152598_제2026-33호 건강기능식품 기능성 원료 소비자 리포트_Lacticaseibacillus paracasei subsp. paracasei ABF21013 프로바이오틱스(ACE-01)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "8c3173afc8702061": {
+   "document_title": "1058357_2-62 분말한천",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "8dba4b7c4e002222": {
+   "document_title": "1048675_1-4 비타민 E",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "8f184ca5abf2b989": {
+   "document_title": "1107239_제2025-45호_건강기능식품 기능성 원료 소비자 리포트_녹용유산균발효분말",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "8f6aade683c3e3b4": {
+   "document_title": "1049383_2-32 뮤코다당·단백",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "90490e6614d4ad61": {
+   "document_title": "1091402_건강기능식품 기능성 원료 소비자 리포트_증숙생강추출분말(제2022-24호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "914cbecc68ebd77f": {
+   "document_title": "1092690_건강기능식품 기능성 원료 소비자 리포트_천심련추출물(제2022-37호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "917a6b07b526e8d5": {
+   "document_title": "1103327_건강기능식품 기능성 원료 소비자 리포트_블랙커민추출분말(BCS-001F®)(제2025-3호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "92de841c84fd9e9f": {
+   "document_title": "1097691_건강기능식품 기능성 원료 소비자 리포트_루테인지아잔틴추출복합물(제2023-37호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "92f7d9893a1f49db": {
+   "document_title": "1082175_2-68 회화나무열매추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "944fc8e28978a9c9": {
+   "document_title": "1088921_건강기능식품 기능성 원료 소비자 리포트_블랙라즈베리추출물(제2022-10호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "9480d442cc311bf4": {
+   "document_title": "1107635_제2025-52호 건강기능식품 기능성 원료 소비자 리포트_지초추출분말",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "953d8632c92520ea": {
+   "document_title": "1104299_건강기능식품 기능성 원료 소비자 리포트_헛개나무과병･오미자박추출복합물(제2025-12호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "95c8bde77918152b": {
+   "document_title": "1104957_제2025-24호 건강기능식품 기능성 원료 소비자 리포트_덖음귤피추출분말(JRC)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "9613e20216725ed6": {
+   "document_title": "1075139_건강기능식품 기능성 원료 심사 보고서_인동덩굴꽃봉오리추출물그린세라-F",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "965fb83f874c408e": {
+   "document_title": "1103330_제2025-6호 건강기능식품 기능성 원료 소비자 리포트_Latilactobacillus curvatus LB-P9 프로바이오틱스",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "967bde0ec20db026": {
+   "document_title": "1048687_1-13 비오틴",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "97c7ffe87a464a5e": {
+   "document_title": "1049403_2-52 홍국",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "9859015649601bb7": {
+   "document_title": "1104303_건강기능식품 기능성 원료 소비자 리포트_L. mucosae NK41과 B. longum NK46의 프로바이오틱스 복합물(NVP-2106)(제2025-15호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "99a464a4af34abe0": {
+   "document_title": "1092802_건강기능식품 기능성 원료 소비자 리포트_크릴오일등복합물(제2022-39호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "99e9ca00b513f1fd": {
+   "document_title": "1096143_건강기능식품 기능성 원료 소비자리포트_참당귀·녹용·황기 복합추출물(제2023-23호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "99f6a27f0b252dec": {
+   "document_title": "1074157_건강기능식품 기능성 원료 심사 보고서_상황버섯등 추출복합물(제2019-8호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "9a264f6c38132b5a": {
+   "document_title": "1104953_제2025-20호 건강기능식품 기능성 원료 소비자 리포트_대두배아유산균발효물(SE5-OH)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "9c42b433848b7356": {
+   "document_title": "1088918_건강기능식품 기능성 원료 소비자 리포트_사삼추출물(제2022-7호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "9cdef3b7cd5c2b90": {
+   "document_title": "1062821_2-4 클로렐라",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "9d0e50591715b860": {
+   "document_title": "1049390_2-39 밀식이섬유",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "9da9334bac995dec": {
+   "document_title": "1102287_건강기능식품 기능성 원료 소비자 리포트_유산균발효대두분말(제2024-39호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "9e33ec27536fd5a6": {
+   "document_title": "1104305_건강기능식품 기능성 원료 소비자 리포트_호로파종자추출물(제2025-17호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "9ef6cbdbcba8d661": {
+   "document_title": "1062819_2-16 EPA 및 DHA 함유 유지",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "9efd180435608999": {
+   "document_title": "1085383_건강기능식품 기능성 원료 소비자 리포트_제2021-7호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "9f5c0d31b690cfd8": {
+   "document_title": "1062822_1-27 단백질",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "DOC-6A72EB6512": {
+   "document_title": "건강기능식품 품목제조 신고사항 현황",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "DOC-8E5CFCD60A": {
+   "document_title": "식품(첨가물) 품목제조보고",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "DOC-D1DABDE9E3": {
+   "document_title": "식품(첨가물) 품목제조보고 원재료",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "DOC_표시·광고의 공정화에 관한 법": {
+   "document_title": "표시·광고의 공정화에 관한 법률 위반사업자등에 대한 과징금부과 세부기준 등에 관한 고시",
+   "law_name": "표시·광고의 공정화에 관한 법률 위반사업자등에 대한 과징금부과 세부기준 등에 관한 고시",
+   "notice_no": null,
+   "effective_from": "2026-07-01",
+   "effective_from_basis": "api",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "a049cf379ef680b9": {
+   "document_title": "1088914_건강기능식품 기능성 원료 소비자 리포트 제2022-3호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "a0b2bf5cf3bcc506": {
+   "document_title": "1049387_2-36 난소화성말토덱스트린",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "a1e95fbd9dce4441": {
+   "document_title": "1090451_건강기능식품 기능성 원료 소비자 리포트(레몬밤민들레추출복합물_제2022-22호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "a1ecfa10f55f1f1f": {
+   "document_title": "1104956_제2025-23호 건강기능식품 기능성 원료 소비자 리포트_덖음귤피추출분말(JRC)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "a2947897a2a8b301": {
+   "document_title": "[건강기능식품 표시·광고 심의] 심의 신청 전 꼭! 봐야하는 영상",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "a2b1f320df937fb0": {
+   "document_title": "1102284_건강기능식품 기능성 원료 소비자 리포트_산딸기·왕느릅나무·치자추출복합물(제2024-36호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "a31ef458f396ff08": {
+   "document_title": "1108650_제2025-65호 건강기능식품 기능성 원료 소비자 리포트_사프란추출물(AffronⓇ)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "a4b26702cd1030e2": {
+   "document_title": "1107636_제2025-53호 건강기능식품 기능성 원료 소비자 리포트_강황추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "a5071100dd3e4de0": {
+   "document_title": "1095140_건강기능식품 기능성 원료 소비자 리포트_스피루리나추출물(SM70EE)(제2023-15호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "a5a4be23e802d98c": {
+   "document_title": "1049373_2-22 옥타코사놀 함유 유지",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "a6119d118780664f": {
+   "document_title": "1092685_건강기능식품 기능성 원료 소비자 리포트_Lactobacillus plantarum TWK10 프로바이오틱스(제2022-32호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "a73cc3bbdd7f3b8b": {
+   "document_title": "1100260_건강기능식품 기능성 원료 소비자 리포트_천마추출물(제2024-19호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "a74061bd54442a12": {
+   "document_title": "1072382_건강기능식품 기능성 원료 심사 보고서_옻나무추출분말(제2019-1호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "a7ba8f6263ee4755": {
+   "document_title": "21590_건강기능식품 기능성 원료 소비자 리포트_비즈왁스알코올(제2010-1호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "a7efec9e515e3926": {
+   "document_title": "1049410_2-59 빌베리 추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "a8385a79f2974b41": {
+   "document_title": "1058361_2-66 토마토추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "a8849fd047eb965b": {
+   "document_title": "건강기능식품에 관한 법률 시행령",
+   "law_name": "건강기능식품에 관한 법률 시행령",
+   "notice_no": null,
+   "effective_from": "2025-01-03",
+   "effective_from_basis": "api",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "a928b4ada5bca49e": {
+   "document_title": "1094544_건강기능식품 기능성 원료 소비자 리포트_맥아구절초추출복합물(제2023-12호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "a979e07309e651c3": {
+   "document_title": "1090453_건강기능식품 기능성 원료 소비자 리포트(레몬밤민들레추출복합물_제2022-23호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "ac13ab102e578f4b": {
+   "document_title": "1048679_1-7 비타민 B2",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "acfce8ef72144478": {
+   "document_title": "1108065_제2025-64호_건강기능식품 기능성 원료 소비자 리포트_마르멜로추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "ae4fb3cf7bbfc64f": {
+   "document_title": "1100094_건강기능식품 기능성 원료 소비자 리포트_루바브뿌리추출물(ERr731Ⓡ)(제2024-17호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "aea068d07fa505df": {
+   "document_title": "1110582_제2026-16호 건강기능식품 기능성 원료 소비자 리포트_콘드로이친황산염",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "af8d4067d6a913f0": {
+   "document_title": "1063466_건강기능식품_기능성원료_심사_보고서_허니부쉬추출발효분말(제2017-3호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b0096b1f1a7b88b4": {
+   "document_title": "1099472_건강기능식품 기능성 원료 소비자 리포트_오미자두충구기자추출복합물(제2024-13호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b01576c5d4edd4e7": {
+   "document_title": "1103325_건강기능식품 기능성 원료 소비자 리포트_제2025-1호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b015d0e1afc34399": {
+   "document_title": "고열량·저영양 식품 영양성분 기준(제3조 관련)",
+   "law_name": "고열량·저영양 식품 영양성분 기준(제3조 관련)",
+   "notice_no": "고시 제2023-59호",
+   "effective_from": null,
+   "effective_from_basis": "unknown",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "b0221376a2f33bd6": {
+   "document_title": "1048685_1-11 엽산",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b0923ed1253ad031": {
+   "document_title": "축산물 위생관리법 시행령",
+   "law_name": "축산물 위생관리법 시행령",
+   "notice_no": "대통령령 제36575호",
+   "effective_from": "2026-08-11",
+   "effective_from_basis": "parsed_json",
+   "promulgated_date": "2026-08-11",
+   "document_status": "current"
+  },
+  "b0936351581da6bb": {
+   "document_title": "부당한 표시 또는 광고로 보지 아니하는 식품등의 기능성 표시 또는 광고에 관한 규정",
+   "law_name": "부당한 표시 또는 광고로 보지 아니하는 식품등의 기능성 표시 또는 광고에 관한 규정",
+   "notice_no": "고시 제2026-70호",
+   "effective_from": "2028-01-01",
+   "effective_from_basis": "text_header",
+   "promulgated_date": null,
+   "document_status": "scheduled"
+  },
+  "b0a72beb2c544806": {
+   "document_title": "1049372_2-21 알콕시글리세롤 함유 상어간유",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b13423ab98723cc4": {
+   "document_title": "1103326_건강기능식품 기능성 원료 소비자 리포트_장미꽃잎추출물(NOVAROSE®)(제2025-2호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b39d59a37f47c5fd": {
+   "document_title": "1110820_제2026-17호 건강기능식품 기능성 원료 소비자 리포트_찔레나무뿌리추출물(RosaFlora®)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b3b352f1dc2316ad": {
+   "document_title": "1088920_건강기능식품 기능성 원료 소비자 리포트_블랙라즈베리추출물(제2022-9호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b3d748279965b19c": {
+   "document_title": "1075371_건강기능식품 기능성 원료 심사 보고서안_저분자콜라겐펩타이드NS 2019-20",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b3fc7f65ab1568ca": {
+   "document_title": "1095707_건강기능식품 기능성 원료 소비자 리포트_저분자유청단백가수분해물(제2023-21호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b41677faa554f16d": {
+   "document_title": "1049395_2-44 차전자피식이섬유",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b4d3ca1adab440b2": {
+   "document_title": "1104306_건강기능식품 기능성 원료 소비자 리포트_헛개나무과병･오미자박추출복합물(제2025-18호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b4da39253a6ef4eb": {
+   "document_title": "1078255_건강기능식품 기능성 원료 소비자 리포트(제2020-3호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b54a2b09659a2d9c": {
+   "document_title": "1108657_제2025-72호 건강기능식품 기능성 원료 소비자 리포트_Akkermansia muciniphila HB05 열처리배양건조물(HB05P)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b553956022947851": {
+   "document_title": "1049378_2-27 헤마토코쿠스 추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b588b336ac01b3a0": {
+   "document_title": "1048698_1-17 철",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b5bfa31dc2a33388": {
+   "document_title": "1089922_건강기능식품 기능성 원료 소비자 리포트(제2022-18호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b638c85e9344c947": {
+   "document_title": "1094002_건강기능식품 기능성 원료 소비자 리포트_저분자콜라겐펩타이드 AG(제2023-10호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b71fa612541db3fe": {
+   "document_title": "1075138_건강기능식품 기능성 원료 심사 보고서_쑥부쟁이추출분말제2019-13호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b846141d0a375efc": {
+   "document_title": "1095705_건강기능식품 기능성 원료 소비자 리포트_L. plantarum LC27과 B. longum LC67의 프로바이오틱스 복합물(NVP-1702)(제2023-19호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b87dc0804b342a3a": {
+   "document_title": "1108061_제2025-60호 건강기능식품 기능성 원료 소비자 리포트_어린도두꼬투리추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b89aa49fefd5df24": {
+   "document_title": "1075136_건강기능식품 기능성 원료 심사 보고서_피쉬 콜라겐펩타이드제2019-12호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b8b60d58aec78e64": {
+   "document_title": "1079548_건강기능식품 기능성 원료 소비자 리포트_제2020-4호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b8f74c3c6d2f3c96": {
+   "document_title": "1075136_건강기능식품 기능성 원료 소비자 리포트_피쉬콜라겐펩타이드(제2019-12호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b9166a15bb2f7eec": {
+   "document_title": "1048688_1-14 비타민 C",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "b931adafec753266": {
+   "document_title": "1101611_건강기능식품 기능성 원료 소비자 리포트_나한과박추출분말(제2024-22호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "ba949b2c218fad3c": {
+   "document_title": "1152057_제2026-24호 건강기능식품 기능성 원료 소비자 리포트_돼지뇌효소가수분해물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "badf81ad11d6799e": {
+   "document_title": "1098087_건강기능식품 기능성 원료 소비자 리포트_당귤농축분말(ROCH)(제2023-44호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "bb1dc11e08c909cb": {
+   "document_title": "식품·의약품등의 온라인 자율관리 가이드라인(부당광고·불법유통)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "bb51bc2a5017baec": {
+   "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준",
+   "law_name": "식품등의 부당한 표시 또는 광고의 내용 기준",
+   "notice_no": "제2021-89호",
+   "effective_from": "2021-11-10",
+   "effective_from_basis": "text_header",
+   "promulgated_date": null,
+   "document_status": "past"
+  },
+  "bb6a6ac9d498e8c1": {
+   "document_title": "1075367_제2019-18호 건강기능식품 기능성 원료 소비자 리포트_쇠비름주정추출분말(KDC16-2)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "bb9cc40724ba5b74": {
+   "document_title": "1097024_건강기능식품 기능성 원료 소비자 리포트_Bacillus coagulans SNZ 1969 프로바이오틱스(제2023-34호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "bc579008458506dd": {
+   "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준",
+   "law_name": "식품등의 부당한 표시 또는 광고의 내용 기준",
+   "notice_no": null,
+   "effective_from": "2025-12-04",
+   "effective_from_basis": "api",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "bcfcee5bd43bcc19": {
+   "document_title": "1104955_제2025-22호 건강기능식품 기능성 원료 소비자 리포트_골드키위유산균발효물(Kiwibiotics®)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "bd13c9d77f16a4aa": {
+   "document_title": "1098997_건강기능식품 기능성 원료 소비자 리포트_풋사과 농축분말(제2024-4호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "bdb023871a45d4c5": {
+   "document_title": "1049407_2-56 폴리감마글루탐산",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "be14415baee3a8af": {
+   "document_title": "정서저해 식품 등의 판매 등 금지에 관한 규정",
+   "law_name": "정서저해 식품 등의 판매 등 금지에 관한 규정",
+   "notice_no": "고시 제2014-38호",
+   "effective_from": "2014-02-12",
+   "effective_from_basis": "text_header",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "be8f4f33fc93a11a": {
+   "document_title": "1092686_건강기능식품 기능성 원료 소비자 리포트_홍삼오일(제2022-33호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "bf625c0c2a0beecc": {
+   "document_title": "1110580_제2026-14호 건강기능식품 기능성 원료 소비자 리포트_Lactobacillus delbrueckii subsp. lactis CKDB001 프로바이오틱스",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "bf6bd2a472ea2fab": {
+   "document_title": "1075365_제2019-16호 건강기능식품 기능성 원료 소비자 리포트_루테인지아잔틴복합추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "bfa96e1e3182d55d": {
+   "document_title": "1047339_제2015-19호 건강기능식품 기능성원료 소비자 리포트_L-아르기닌",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "bfac2743442f51d4": {
+   "document_title": "1049384_2-33 구아검／구아검가수분해물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "c0790727b050c22d": {
+   "document_title": "1104295_건강기능식품 기능성 원료 소비자 리포트_마키베리추출물(제2025-8호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "c0e43799a06163eb": {
+   "document_title": "1105990_제2025-32호 건강기능식품 기능성 원료 소비자 리포트_Lactiplantibacillus plantarum LMT1-48 프로바이오틱스",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "c11cfb7e67464452": {
+   "document_title": "1096885_건강기능식품 기능성 원료 소비자리포트_새싹인삼추출분말(제2023-27호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "c139a6384c352c8d": {
+   "document_title": "1101620_건강기능식품 기능성 원료 소비자 리포트_마리골드꽃추출물(지아잔틴함유)(제2024-25호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "c171926547d88962": {
+   "document_title": "어린이 식생활안전관리 특별법",
+   "law_name": "어린이 식생활안전관리 특별법",
+   "notice_no": "법률 제19622호",
+   "effective_from": "2024-02-09",
+   "effective_from_basis": "filename",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "c17c4e1f1ad97197": {
+   "document_title": "1107246_제2025-50호 건강기능식품 기능성 원료 소비자 리포트_홀리바질추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "c29e2f91d477c327": {
+   "document_title": "1079552_건강기능식품 기능성 원료 소비자 리포트_수국잎열수추출물(리세린지Ⓡ)(제2020-7호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "c2b65826d338302d": {
+   "document_title": "1103328_건강기능식품 기능성 원료 소비자 리포트_블랙커민추출분말(BCS-001F®)(제2025-4호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "c34cf818ac18ac96": {
+   "document_title": "1152595_제2026-30호 건강기능식품 기능성 원료 소비자 리포트_무청추출분말(RGE)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "c5a83e238c2f578f": {
+   "document_title": "1079551_건강기능식품 기능성 원료 소비자 리포트_제2020-6호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "c6e1f86dbab0f4c7": {
+   "document_title": "건강기능식품의 기준 및 규격",
+   "law_name": "건강기능식품의 기준 및 규격",
+   "notice_no": "고시 제2026-43호",
+   "effective_from": null,
+   "effective_from_basis": "unknown",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "c7db9cc3644c38da": {
+   "document_title": "건강기능식품에 관한 법률 시행규칙",
+   "law_name": "건강기능식품에 관한 법률 시행규칙",
+   "notice_no": null,
+   "effective_from": "2026-06-02",
+   "effective_from_basis": "api",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "c8b934be30d4447a": {
+   "document_title": "1088915_건강기능식품 기능성 원료 소비자 리포트(제2022-4호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "c8e42509e89badab": {
+   "document_title": "건강기능식품의 기준 및 규격",
+   "law_name": "건강기능식품의 기준 및 규격",
+   "notice_no": "고시 제2026-43호",
+   "effective_from": "2026-06-11",
+   "effective_from_basis": "text_header",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "c91df130db1e3e56": {
+   "document_title": "1092689_건강기능식품 기능성 원료 소비자 리포트_해국추출물(제2022-36호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "c98cd806d8903c51": {
+   "document_title": "1104300_건강기능식품 기능성 원료 소비자 리포트_프로폴리스망고스틴껍질복합물(제2025-13호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "c9a4fc62baad3dce": {
+   "document_title": "1095701_건강기능식품 기능성 원료 소비자리포트_녹용당귀등 복합추출물(제2023-16호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "c9b11d37c2bcdfd4": {
+   "document_title": "1049385_2-34 글루코만난",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "c9e1a74657cf2333": {
+   "document_title": "1104297_건강기능식품 기능성 원료 소비자 리포트_밀배유추출물(제2025-10호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "caa14f8565f4921f": {
+   "document_title": "부당한 표시 또는 광고로 보지 아니하는 식품등의 기능성 표시 또는 광고에 관한 규정",
+   "law_name": "부당한 표시 또는 광고로 보지 아니하는 식품등의 기능성 표시 또는 광고에 관한 규정",
+   "notice_no": "고시 제2023-20호",
+   "effective_from": "2023-03-08",
+   "effective_from_basis": "filename",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "cb0a019537c7ffe1": {
+   "document_title": "1088684_건강기능식품 기능성 원료 소비자 리포트_제2021-24호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "cbfc8683ba236d34": {
+   "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준",
+   "law_name": "식품등의 부당한 표시 또는 광고의 내용 기준",
+   "notice_no": "제2025-79호",
+   "effective_from": null,
+   "effective_from_basis": "unknown",
+   "promulgated_date": "2025-12-04",
+   "document_status": "current"
+  },
+  "ccb21ee852a2ed89": {
+   "document_title": "건강기능식품의 기준 및 규격",
+   "law_name": "건강기능식품의 기준 및 규격",
+   "notice_no": "고시 제2026-43호",
+   "effective_from": null,
+   "effective_from_basis": "unknown",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "cce2901878334a2f": {
+   "document_title": "1101892_건강기능식품 기능성 원료 소비자 리포트_보스웰리아추출물(제2024-32호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "ce3436546efd7899": {
+   "document_title": "1104959_제2025-26호_건강기능식품 기능성 원료 소비자 리포트_라임과피추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "ce35589080dda839": {
+   "document_title": "1108060_제2025-59호_건강기능식품 기능성 원료 소비자 리포트_보리수나무열매추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "ce3ef75a3a61f22c": {
+   "document_title": "1049371_2-20 식물성스테롤／식물스테롤에스테르",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "cf7ed93b4c3a165f": {
+   "document_title": "수입식품안전관리 특별법",
+   "law_name": "수입식품안전관리 특별법",
+   "notice_no": "법률 제21525호",
+   "effective_from": "2026-10-08",
+   "effective_from_basis": "parsed_json",
+   "promulgated_date": "2026-04-07",
+   "document_status": "current"
+  },
+  "cf8d6313492fa1c6": {
+   "document_title": "어린이 기호식품 등의 영양성분과 고카페인 함유 식품 표시기준 및 방법에 관한 규정",
+   "law_name": "어린이 기호식품 등의 영양성분과 고카페인 함유 식품 표시기준 및 방법에 관한 규정",
+   "notice_no": "고시 제2023-77호",
+   "effective_from": "2023-12-15",
+   "effective_from_basis": "text_header",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "cf92c32764a8c36b": {
+   "document_title": "1105993_제2025-35호 건강기능식품 기능성 원료 소비자 리포트_루테인지아잔틴추출복합물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "cfa6172265ad0e5f": {
+   "document_title": "1100093_건강기능식품 기능성 원료 소비자 리포트_기장밀추출복합물(KeranatTM)(제2024-16호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "d0619682eb6a0356": {
+   "document_title": "1098079_건강기능식품 기능성 원료 소비자 리포트_락토페린(우유유래정제단백질)(제2023-38호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "d064517a12e8bdc4": {
+   "document_title": "1109243_제2026-4호 건강기능식품 기능성 원료 소비자 리포트_레몬버베나추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "d14470e55dc3da4c": {
+   "document_title": "1095710_건강기능식품 기능성 원료 소비자 리포트_저분자유청단백가수분해물(제2023-22호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "d251e31fd9de275c": {
+   "document_title": "1049409_2-58 홍경천 추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "d2629011a2dcd703": {
+   "document_title": "1048701_1-20 셀레늄(또는 셀렌)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "d478b9e2bb747deb": {
+   "document_title": "1105992_제2025-34호 건강기능식품 기능성 원료 소비자 리포트_복분자추출물(RE-20)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "d480bc36d517bbc6": {
+   "document_title": "1094546_제2023-14호 건강기능식품 기능성 원료 소비자 리포트_저분자콜라겐펩타이드",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "d4bea937cd1849f7": {
+   "document_title": "1077373_건강기능식품 기능성 원료 심사 보고서_리스펙타(Respecta)프로바이오틱스(제2019-26호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "d55e7f3f54860ad8": {
+   "document_title": "1075369_건강기능식품 기능성 원료 소비자 리포트_댕댕이나무열매(허니베리)추출분말(제2019-19호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "d5de46c63314d48d": {
+   "document_title": "food_raw_material_metadata",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "d6325ff738de20b1": {
+   "document_title": "1089155_건강기능식품_기능성_원료_소비자_리포트(2022-13호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "d7d6aa742889bf9d": {
+   "document_title": "어린이 기호식품 품질인증기준",
+   "law_name": "어린이 기호식품 품질인증기준",
+   "notice_no": "고시 제2023-58호",
+   "effective_from": null,
+   "effective_from_basis": "unknown",
+   "promulgated_date": null,
+   "document_status": "past"
+  },
+  "d7f695e169db8216": {
+   "document_title": "1058360_2-65 상황버섯추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "d81583f9ada1f26c": {
+   "document_title": "21651_건강기능식품 기능성 원료 소비자 리포트_폴리코사놀 사탕수수(제2006-4호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "d85fd5fe2bc0da22": {
+   "document_title": "1092683_건강기능식품 기능성 원료 소비자 리포트_포도잎추출물(HP-01)(제2022-31호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "d88c1b6e3877bd9f": {
+   "document_title": "1048682_1-8 나이아신",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "da0811fba533b377": {
+   "document_title": "1104298_건강기능식품 기능성 원료 소비자 리포트_밀배유추출물(제2025-11호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "da33481d93528400": {
+   "document_title": "1110576_제2026-10호 건강기능식품 기능성 원료 소비자 리포트_Latilactobacillus sakei K040706 열처리배양건조물(노바사케이)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "daae435e82e4b893": {
+   "document_title": "1074154_건강기능식품 기능성 원료 심사 보고서안_루바브뿌리추출물제(제2019-6호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "daeaaa1caba60934": {
+   "document_title": "어린이 식생활안전관리 특별법 시행령",
+   "law_name": "어린이 식생활안전관리 특별법 시행령",
+   "notice_no": "대통령령 제36292호",
+   "effective_from": "2026-05-12",
+   "effective_from_basis": "filename",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "db4a52405f29b6c2": {
+   "document_title": "친환경농어업 육성 및 유기식품 등의 관리ㆍ지원에 관한 법률 시행령",
+   "law_name": "친환경농어업 육성 및 유기식품 등의 관리ㆍ지원에 관한 법률 시행령",
+   "notice_no": null,
+   "effective_from": "2023-12-12",
+   "effective_from_basis": "api",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "dbab1ed4455187bd": {
+   "document_title": "1049392_2-41 아라비아검",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "dbe734c104854e3d": {
+   "document_title": "1088919_건강기능식품 기능성 원료 소비자 리포트(제2022-8호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "dc6f622780c369b9": {
+   "document_title": "1075366_건강기능식품 기능성 원료 심사 보고서_차즈기추출물(제2019-17호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "dc88611667da10f7": {
+   "document_title": "1070042_건강기능식품 기능성원료 심사보고서석류농축분말_제2018-7호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "dcd11b677a3ad34d": {
+   "document_title": "1152594_제2026-29호 건강기능식품 기능성 원료 소비자리포트_목련꽃봉오리추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "de473b32691e14fb": {
+   "document_title": "1088681_건강기능식품 기능성 원료 소비자 리포트 제2021-22호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "de8ce21485926bd4": {
+   "document_title": "1104304_건강기능식품 기능성 원료 소비자 리포트_단삼주정추출분말(SAGX)(제2025-16호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "df71ee26b065bf5b": {
+   "document_title": "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리ㆍ지원에 관한 법률 시행규칙",
+   "law_name": "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리ㆍ지원에 관한 법률 시행규칙",
+   "notice_no": null,
+   "effective_from": "2026-06-29",
+   "effective_from_basis": "api",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "dfdd2d059919246f": {
+   "document_title": "1106422_제2025-39호 건강기능식품 기능성 원료 소비자 리포트_살라시아레티큘라타추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "e0921998e50b39d6": {
+   "document_title": "1097689_건강기능식품 기능성 원료 소비자 리포트_난각막분말(제2023-35호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "e0ad346fe3473e3e": {
+   "document_title": "1107240_제2025-46호 건강기능식품 기능성 원료 소비자 리포트_Akkermansia muciniphila EB-AMDK19 열처리배양건조물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "e0f8eb26cb217e2e": {
+   "document_title": "1105987_제2025-29호 건강기능식품 기능성 원료 소비자 리포트_저분자돈태반펩타이드",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "e106ae6d4dc75efa": {
+   "document_title": "방문판매 등에 관한 법률 시행령",
+   "law_name": "방문판매 등에 관한 법률 시행령",
+   "notice_no": null,
+   "effective_from": "2026-07-01",
+   "effective_from_basis": "api",
+   "promulgated_date": null,
+   "document_status": "current"
+  },
+  "e136c60a48e7ea42": {
+   "document_title": "1101889_제2024-29호 건강기능식품 기능성 원료 소비자 리포트_저분자유청펩타이드",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "e25157ee2a78cbf1": {
+   "document_title": "식품관련법 위반사례_식품안전나라",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "e3214225e5a0b98b": {
+   "document_title": "1088093_건강기능식품 기능성 원료 소비자 리포트 제2021-15호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "e401bd1de9e21e02": {
+   "document_title": "1108656_제2025-71호 건강기능식품 기능성 원료 소비자 리포트_Akkermansia muciniphila HB05 열처리배양건조물(HB05P)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "e45b195ea3c13228": {
+   "document_title": "1090449_건강기능식품 기능성 원료 소비자 리포트_Lactobacillus plantarum HAC01 프로바이오틱스(제2022-21호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "e4ad27532169cb5a": {
+   "document_title": "1048702_1-21 요오드",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "e5062e4f96659540": {
+   "document_title": "1087731_건강기능식품 기능성 원료 소비자 리포트 제2021-11호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "e58f39c0fd9c05e8": {
+   "document_title": "1108654_제2025-69호 건강기능식품 기능성 원료 소비자 리포트_Lacticaseibacillus paracasei HY7017 프로바이오틱스",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "e59ba1dc98172327": {
+   "document_title": "1092803_건강기능식품 기능성 원료 소비자 리포트_비수리추출분말(제2022-40호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "e5b90c83fe342dd5": {
+   "document_title": "식품등의 부당한 표시 또는 광고의 내용 기준",
+   "law_name": "식품등의 부당한 표시 또는 광고의 내용 기준",
+   "notice_no": "제2024-23호",
+   "effective_from": null,
+   "effective_from_basis": "unknown",
+   "promulgated_date": "2024-06-11",
+   "document_status": "past"
+  },
+  "e66be869dfdbeb4f": {
+   "document_title": "1074159_건강기능식품 기능성 원료 심사 보고서안_우뭇가사리추출물(제2019-9호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "e6c936b4b5bfc72c": {
+   "document_title": "1075140_건강기능식품 기능성 원료 심사 보고서_호로파종자추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "e7a944e9de44608c": {
+   "document_title": "1049401_2-50 프락토올리고당",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "e914776f02a0bc69": {
+   "document_title": "1110579_제2026-13호 건강기능식품 기능성 원료 소비자 리포트_Lactobacillus delbrueckii subsp. lactis CKDB001 프로바이오틱스",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "ea9f386cdeeeb5b7": {
+   "document_title": "1105988_제2025-30호 건강기능식품 기능성 원료 소비자 리포트_오미자박추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "eb60e571bfb22152": {
+   "document_title": "1108059_제2025-58호 건강기능식품 기능성 원료 소비자 리포트_Lactiplantibacillus plantarum ATG-K2 프로바이오틱스",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "eb85c6443b96fc5a": {
+   "document_title": "1151042_제2026-21호 건강기능식품 기능성 원료 소비자 리포트_하고초추출분말",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "ebb611465aa981a1": {
+   "document_title": "1048667_1-1 비타민 A",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "ec463c08a0350247": {
+   "document_title": "1098554_건강기능식품 기능성 원료 소비자 리포트_에키네시아 추출물(제2024-3호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "ecd746012a570104": {
+   "document_title": "1083322_건강기능식품 기능성 원료 소비자 리포트 제2021-1호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "eddba0d57e76ffc3": {
+   "document_title": "1089921_건강기능식품 기능성 원료 소비자 리포트_보스웰리아추출물(SERRATRIN)(제2022-17호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "ee19170edac28663": {
+   "document_title": "1092682_건강기능식품 기능성 원료 소비자 리포트_흰목이버섯추출분말(제2022-30호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "ef4b83ea4a5a8f68": {
+   "document_title": "건강기능식품 품목분류정보",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "efb8d738b75afd6c": {
+   "document_title": "1101613_건강기능식품 기능성 원료 소비자 리포트_배초향고지베리무화과복합추출물(제2024-23호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "efc628018cf02292": {
+   "document_title": "1049388_2-37 대두식이섬유",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "eff1fc92a02ea52a": {
+   "document_title": "1107245_제2025-49호 건강기능식품 기능성 원료 소비자 리포트_홍어껍질콜라겐펩타이드",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "f019dc7361265441": {
+   "document_title": "1073370_건강기능식품 기능성원료 심사 보고서(Lactobacillus 복합물 HY7601+KY1032)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "f01e11dacb16404f": {
+   "document_title": "1094545_건강기능식품 기능성 원료 소비자 리포트_크릴오일(SuperbaTM Boost)(제2023-13호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "f0332a4a35852e35": {
+   "document_title": "1104296_건강기능식품 기능성 원료 소비자 리포트_티아이소크라이시스루테아분말(제2025-9호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "f16e6c2d0a1e6431": {
+   "document_title": "1048683_1-9 판토텐산",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "f1a631023822f533": {
+   "document_title": "1075621_건강기능식품 기능성 원료 심사 보고서_자몽추출물등 복합물(Sinetrol)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "f28725ac7ec13e3a": {
+   "document_title": "1108651_제2025-66호 건강기능식품 기능성 원료 소비자 리포트_미배아발효분말",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "f2c75f4ba7f31495": {
+   "document_title": "1098553_건강기능식품 기능성 원료 소비자 리포트_녹용효소분해추출물(HENKIVⓇ)(제2024-2호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "f31aea9ef2a904e2": {
+   "document_title": "건강기능식품 영양DB",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "f323e7b43c2637b9": {
+   "document_title": "1058359_2-64 유단백가수분해물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "f32c7bd98edadb61": {
+   "document_title": "식품 등 부당한 광고 판단 안내서",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "f3463901553ef570": {
+   "document_title": "1152056_제2026-23호 건강기능식품 기능성원료 소비자 리포트_연어코연골추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "f413026ea7717daa": {
+   "document_title": "1078249_건강기능식품 기능성 원료 소비자 리포트_콘드로이친황산염(제2020-1호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "f64d31b37561fbe2": {
+   "document_title": "1109241_제2026-2호 건강기능식품 기능성 원료 소비자 리포트_Weissella cibaria CMU 프로바이오틱스",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "f749f97a6a56257f": {
+   "document_title": "1067315_건강기능식품 기능성 원료 심사 보고서(곰피추출물)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "f884ef672fe4bd9b": {
+   "document_title": "1048672_1-3 비타민 D",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "fa82590223f54b53": {
+   "document_title": "1109240_제2026-1호 건강기능식품 기능성 원료 소비자 리포트_Lactococcus lactis subsp. lactis CAB701 프로바이오틱스",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "fc1959b68d6d1e90": {
+   "document_title": "온라인 식품·건강기능식품·의약외품·화장품 분야 부당광고 사례집",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "fd2a6e85e5bf7d29": {
+   "document_title": "1070043_건강기능식품 기능성원료 심사보고서석류농축분말_제2018-8호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "fd3e88c376fbe9b8": {
+   "document_title": "1104954_건강기능식품 기능성 원료 소비자 리포트(제2025-21호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "fd3fa83cd542f4ec": {
+   "document_title": "1152593_제2026-28호 건강기능식품 기능성 원료 소비자 리포트_차즈기추출물",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "fdb75433e5ba9e14": {
+   "document_title": "식품 등 온라인 부당광고 사례집",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "fdc200a43e0f576b": {
+   "document_title": "1062817_2-2 홍삼",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "feffdba83b7fed17": {
+   "document_title": "1085103_건강기능식품 기능성 원료 소비자 리포트 제2021-5호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "ff468c1407bc79ad": {
+   "document_title": "1070895_건강기능식품 기능성원료 심사보고서_루테인지아잔틴복합추출물_제2018-11호",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "ffa64ea730b5d0b9": {
+   "document_title": "1070097_건강기능식품 기능성 원료 소비자 리포트_오미자추출물(제2018-9호)",
+   "law_name": null,
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "not_applicable",
+   "promulgated_date": null,
+   "document_status": "not_applicable"
+  },
+  "fffc5d1bca919a24": {
+   "document_title": "어린이 기호식품 품질인증 현황",
+   "law_name": "어린이 기호식품 품질인증 현황",
+   "notice_no": null,
+   "effective_from": null,
+   "effective_from_basis": "unknown",
+   "promulgated_date": null,
+   "document_status": "unknown"
+  }
+ }
+}
