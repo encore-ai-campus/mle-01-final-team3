@@ -220,6 +220,7 @@ def detail_view(db: DbSession, state: ReviewState, user: User) -> dict:
         "productCategory": review.product_category,
         "channel": review.channel,
         "mainIngredients": review.main_ingredients or [],
+        "recognitionNo": review.recognition_no,
         "text": review.text,
         "author": user_ref(state.author),
         "createdAt": to_kst(review.created_at),

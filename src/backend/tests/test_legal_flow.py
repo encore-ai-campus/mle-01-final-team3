@@ -58,6 +58,7 @@ def test_full_legal_flow(mkt, legal, legal_b, agent_http, db):
     assert d["legalStatus"] == "PENDING" and d["reviewer"] is None and d["allowedActions"] == []
     assert d["reportRunId"] == run_id and d["decision"] == "SUITABLE" and d["stage"] == "AI_SCREENING"
     assert d["channel"] == "DETAIL_PAGE" and d["mainIngredients"] == [] and d["sender"]["userId"] == mkt.user_id
+    assert d["recognitionNo"] is None
     assert d["text"] == d["report"]["reviewedText"] and d["report"]["version"] == 1
     assert "REPORT_VIEWED" in operations(db, legal.user_id)
 
