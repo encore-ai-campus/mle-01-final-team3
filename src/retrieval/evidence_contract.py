@@ -100,6 +100,12 @@ class Source(ContractModel):
     span: Text | None
 
 
+class SupportingSource(ContractModel):
+    documentId: Text
+    chunkId: Text
+    source: Source
+
+
 class Score(ContractModel):
     retrieval: float = Field(allow_inf_nan=False)
     rerank: float | None = Field(default=None, allow_inf_nan=False)
@@ -120,9 +126,11 @@ class Evidence(ContractModel):
     effectiveFrom: str | None
     effectiveTo: str | None
     temporalStatus: Literal["IN_FORCE", "SCHEDULED", "EXPIRED", "UNKNOWN"]
-    applicability: Literal["CANDIDATE", "UNVERIFIED"]
+    applicability: Literal["CANDIDATE", "UNVERIFIED", "CONFIRMED"]
     conditions: list[str]
     score: Score
+    factText: str | None = None
+    supportingSources: list[SupportingSource] = Field(default_factory=list)
 
 
 class SearchResult(ContractModel):

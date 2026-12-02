@@ -70,7 +70,7 @@ def test_found_preserves_contract_quote_offsets_and_source(adapter, caplog):
     assert any(getattr(r, "run_id", None) == "run-1" for r in caplog.records)
 
 
-def test_no_match_is_explicit_and_unsupported_targets_are_partial(adapter):
+def test_no_match_is_explicit_and_product_fact_without_number_is_empty(adapter):
     service, out, _, _ = adapter
     req = request(out.name)
     req["filters"] = {"chunkTypes": ["table"]}
@@ -78,20 +78,19 @@ def test_no_match_is_explicit_and_unsupported_targets_are_partial(adapter):
     assert result.status == "NO_MATCH" and result.results == [] and result.failure is None
     req = request(out.name, ["LEGAL_PROVISION", "PRODUCT_FACT"])
     result = service.search_evidence(req)
-    assert result.status == "PARTIAL" and len(result.results) == 1
-    assert result.targetStatuses["PRODUCT_FACT"].status == "FAILED"
-    assert result.failure.failures[0].code == "UNSUPPORTED_TARGET"
-    assert result.failure.failures[0].retryable is False
+    assert result.status == "FOUND" and len(result.results) == 1
+    assert result.targetStatuses["PRODUCT_FACT"].status == "NO_MATCH"
+    assert result.failure is None
 
 
 @pytest.mark.parametrize("targets,want", [
-    (["PRODUCT_FACT"], "FAILED"),
-    (["ALLOWED_PHRASE", "PRODUCT_FACT"], "FAILED"),
+    (["PRODUCT_FACT"], "NO_MATCH"),
+    (["ALLOWED_PHRASE", "PRODUCT_FACT"], "PARTIAL"),
 ])
-def test_unsupported_only_never_loads_model(adapter, targets, want):
+def test_product_fact_without_number_never_loads_model(adapter, targets, want):
     service, out, _, loads = adapter
     result = service.search_evidence(request(out.name, targets))
-    assert result.status == want and result.indexVersion is None
+    assert result.status == want and result.indexVersion == "structured-recognition-v1"
     assert result.results == [] and loads == []
 
 

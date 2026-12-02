@@ -27,6 +27,7 @@ from src.retrieval.evidence_contract import (
 from src.retrieval.fusion import FusedRetriever, rrf_fuse
 from src.retrieval.legal_query_expansion import STRATEGY_VERSION, legal_queries
 from src.retrieval.product_applicability import RERANK_DEPTH, prioritize, scope_conditions
+from src.retrieval.product_fact_lookup import ProductFactIndex
 
 logger = logging.getLogger(__name__)
 _SCOPES = {"LEGAL_PROVISION": "law", "REFERENCE_CASE": "reference"}
@@ -74,6 +75,7 @@ class EvidenceSearchService:
         self._bundles: dict[str, _Bundle] = {}
         self._encoders: dict[str, tuple[object, threading.RLock]] = {}
         self._default_version: str | None = None
+        self._product_facts: ProductFactIndex | None = None
 
     def initialize(self, index_version: str | None = None) -> "EvidenceSearchService":
         """Prewarm and pin the default; repeated initialization reuses caches."""
@@ -224,6 +226,18 @@ class EvidenceSearchService:
         query = parsed.claim.text + ("\n" + parsed.claim.context if parsed.claim.context else "")
         for target in parsed.searchTargets:
             try:
+                if target == "PRODUCT_FACT":
+                    recognition_no = (parsed.product.identifiers or {}).get("recognitionNo")
+                    if parsed.product.productCategory == "HEALTH_FUNCTIONAL_FOOD" and recognition_no:
+                        with self._lock:
+                            if self._product_facts is None:
+                                self._product_facts = ProductFactIndex(self.source_root)
+                            facts = self._product_facts.lookup(recognition_no, limit=parsed.topK[target])
+                    else:
+                        facts = []
+                    statuses[target] = TargetStatus(status="FOUND" if facts else "NO_MATCH", count=len(facts), failure=None)
+                    results.extend(facts)
+                    continue
                 if target not in _SCOPES:
                     raise SearchFailure("UNSUPPORTED_TARGET", f"This provider does not support {target}")
                 hits = self._search_target(bundle, parsed, target, query)
@@ -247,7 +261,8 @@ class EvidenceSearchService:
         else:
             status = "FOUND" if results else "NO_MATCH"
         response = SearchResult(requestId=parsed.requestId, sentenceId=parsed.claim.sentenceId,
-            asOfDate=parsed.asOfDate, datePolicy=parsed.datePolicy, indexVersion=bundle.version if bundle else None,
+            asOfDate=parsed.asOfDate, datePolicy=parsed.datePolicy,
+            indexVersion=bundle.version if bundle else ("structured-recognition-v1" if "PRODUCT_FACT" in parsed.searchTargets else None),
             status=status, targetStatuses=statuses, results=results,
             failure=Failure(code="TARGET_FAILURE", failures=failures) if failures else None)
         logger.info("evidence search completed", extra={"run_id": parsed.runId, "request_id": parsed.requestId,

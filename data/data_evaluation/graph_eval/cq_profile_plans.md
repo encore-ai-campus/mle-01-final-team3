@@ -4,18 +4,18 @@
 ### rcq_01_claim_violation.cypher — CQ-01(실데이터) 광고 표현에 적용되는 위반 유형 — 처분·사례 원문의 표현과 위반 유형, 근거 원문
 ProduceResults@kgeval  rows=75 dbHits=0  표현, 위반코드, 상태, 출처청크, 근거인용
   Projection@kgeval  rows=75 dbHits=0  cache[r.source_chunk_id] AS 출처청크, cache[ev.quote] AS 근거인용, cache[r.status] AS 상태
-    Sort@kgeval  rows=75 dbHits=0  위반코드 ASC, 표현 ASC
-      Projection@kgeval  rows=75 dbHits=0  cache[v.code] AS 위반코드, cache[c.text] AS 표현
-        Apply@kgeval  rows=75 dbHits=0  
+    Apply@kgeval  rows=75 dbHits=0  
+      Sort@kgeval  rows=75 dbHits=0  위반코드 ASC, 표현 ASC
+        Projection@kgeval  rows=75 dbHits=150  cache[v.code] AS 위반코드, c.text AS 표현
           Filter@kgeval  rows=75 dbHits=150  c:AdvertisementClaim
             Expand(All)@kgeval  rows=75 dbHits=75  (v)<-[r:INDICATES_RISK_OF]-(c)
               CacheProperties@kgeval  rows=29 dbHits=29  cache[v.code]
                 NodeByLabelScan@kgeval  rows=29 dbHits=30  v:ViolationType
-          Optional@kgeval  rows=75 dbHits=0  v, r, c
-            CacheProperties@kgeval  rows=75 dbHits=598  cache[c.text], cache[r.source_chunk_id], cache[r.status], cache[ev.quote]
-              Filter@kgeval  rows=75 dbHits=150  ch:Chunk
-                Expand(All)@kgeval  rows=75 dbHits=75  (ev)-[:CITES]->(ch)
-                  NodeUniqueIndexSeek@kgeval  rows=75 dbHits=152  UNIQUE ev:Evidence(evidence_id) WHERE evidence_id = r.evidence_id
+      Optional@kgeval  rows=75 dbHits=0  표현, r, 위반코드, c, v
+        Filter@kgeval  rows=75 dbHits=150  ch:Chunk
+          Expand(All)@kgeval  rows=75 dbHits=75  (ev)-[:CITES]->(ch)
+            CacheProperties@kgeval  rows=75 dbHits=448  cache[r.source_chunk_id], cache[r.status], cache[ev.quote]
+              NodeUniqueIndexSeek@kgeval  rows=75 dbHits=152  UNIQUE ev:Evidence(evidence_id) WHERE evidence_id = r.evidence_id
 ```
 
 ```text
@@ -32,26 +32,26 @@ ProduceResults@kgeval  rows=24 dbHits=0  출처유형, 처분_사례, 표현, �
 
 ```text
 ### rcq_03_claim_vs_functional.cypher — CQ-03/04(실데이터) 광고 표현과 인정 기능성 문구 비교 — 광고 표현 문자열이 인정 기능성 문구에 들어 있는가
-ProduceResults@kgeval  rows=1174 dbHits=0  광고표현, 인정원료, 인정기능성, 인정출처
-  Projection@kgeval  rows=1174 dbHits=0  cache[i.name] AS 인정원료, cache[fc.text] AS 인정기능성, cache[fc.source_chunk_id] AS 인정출처
-    Sort@kgeval  rows=1174 dbHits=0  광고표현 ASC
-      Projection@kgeval  rows=1174 dbHits=0  cache[c.text] AS 광고표현
-        Filter@kgeval  rows=1174 dbHits=0  cache[fc.text] CONTAINS cache[c.text]
-          CartesianProduct@kgeval  rows=272084 dbHits=0  
+ProduceResults@kgeval  rows=1196 dbHits=0  광고표현, 인정원료, 인정기능성, 인정출처
+  Projection@kgeval  rows=1196 dbHits=0  cache[i.name] AS 인정원료, cache[fc.text] AS 인정기능성, cache[fc.source_chunk_id] AS 인정출처
+    Sort@kgeval  rows=1196 dbHits=0  광고표현 ASC
+      Projection@kgeval  rows=1196 dbHits=0  cache[c.text] AS 광고표현
+        Filter@kgeval  rows=1196 dbHits=0  cache[fc.text] CONTAINS cache[c.text]
+          CartesianProduct@kgeval  rows=278610 dbHits=0  
             Filter@kgeval  rows=502 dbHits=507  size(cache[c.text]) >= $autoint_0
               NodeByLabelScan@kgeval  rows=507 dbHits=508  c:AdvertisementClaim
-            CacheProperties@kgeval  rows=542 dbHits=2168  cache[fc.text], cache[i.name], cache[fc.source_chunk_id]
-              Filter@kgeval  rows=542 dbHits=1084  i:Ingredient
-                Expand(All)@kgeval  rows=542 dbHits=542  (fc)<-[:HAS_CLAIM]-(i)
-                  NodeByLabelScan@kgeval  rows=542 dbHits=543  fc:FunctionalClaim
+            CacheProperties@kgeval  rows=555 dbHits=2220  cache[fc.text], cache[i.name], cache[fc.source_chunk_id]
+              Filter@kgeval  rows=555 dbHits=1110  i:Ingredient
+                Expand(All)@kgeval  rows=555 dbHits=555  (fc)<-[:HAS_CLAIM]-(i)
+                  NodeByLabelScan@kgeval  rows=555 dbHits=556  fc:FunctionalClaim
 ```
 
 ```text
 ### rcq_05_product_ingredients.cypher — CQ-05(실데이터) 제품의 원재료와 제조 업체 — Product → ProductIngredient, Company → Product
 ProduceResults@kgeval  rows=603 dbHits=0  제품, 품목보고번호, 업체, 원재료
-  Projection@kgeval  rows=603 dbHits=0  anon_6[..$autoint_0] AS 원재료
+  Projection@kgeval  rows=603 dbHits=0  anon_2[..$autoint_0] AS 원재료
     Sort@kgeval  rows=603 dbHits=0  제품 ASC
-      EagerAggregation@kgeval  rows=603 dbHits=26388  cache[p.name] AS 제품, cache[p.report_no] AS 품목보고번호, co.name AS 업체, collect(pi.name) AS anon_6
+      EagerAggregation@kgeval  rows=603 dbHits=26388  cache[p.name] AS 제품, cache[p.report_no] AS 품목보고번호, co.name AS 업체, collect(pi.name) AS anon_2
         OptionalExpand(All)@kgeval  rows=6597 dbHits=19791  (p)<-[:MANUFACTURES]-(co) WHERE co:Company
           Filter@kgeval  rows=6597 dbHits=13194  pi:ProductIngredient
             Expand(All)@kgeval  rows=6597 dbHits=6597  (p)-[:CONTAINS]->(pi)
@@ -61,13 +61,13 @@ ProduceResults@kgeval  rows=603 dbHits=0  제품, 품목보고번호, 업체, �
 
 ```text
 ### rcq_05b_ingredient_function.cypher — CQ-05b(실데이터) 원료의 인정 기능성 — Ingredient → FunctionalClaim
-ProduceResults@kgeval  rows=542 dbHits=0  원료, 인정번호, 기능성, 출처청크
-  Projection@kgeval  rows=542 dbHits=3252  i.official_id AS 인정번호, fc.text AS 기능성, r.source_chunk_id AS 출처청크
-    Sort@kgeval  rows=542 dbHits=0  원료 ASC
-      Projection@kgeval  rows=542 dbHits=1084  i.name AS 원료
-        Filter@kgeval  rows=542 dbHits=1084  i:Ingredient
-          Expand(All)@kgeval  rows=542 dbHits=542  (fc)<-[r:HAS_CLAIM]-(i)
-            NodeByLabelScan@kgeval  rows=542 dbHits=543  fc:FunctionalClaim
+ProduceResults@kgeval  rows=555 dbHits=0  원료, 인정번호, 기능성, 출처청크
+  Projection@kgeval  rows=555 dbHits=3330  i.official_id AS 인정번호, fc.text AS 기능성, r.source_chunk_id AS 출처청크
+    Sort@kgeval  rows=555 dbHits=0  원료 ASC
+      Projection@kgeval  rows=555 dbHits=1110  i.name AS 원료
+        Filter@kgeval  rows=555 dbHits=1110  i:Ingredient
+          Expand(All)@kgeval  rows=555 dbHits=555  (fc)<-[r:HAS_CLAIM]-(i)
+            NodeByLabelScan@kgeval  rows=555 dbHits=556  fc:FunctionalClaim
 ```
 
 ```text
@@ -108,16 +108,16 @@ ProduceResults@kgeval  rows=2300 dbHits=0  업체, 처분, 근거조항, 법령�
 
 ```text
 ### rcq_12_provenance_trace.cypher — RCQ-12(실데이터) 출처 역추적 — 도메인 관계 → Evidence → Chunk → Document (법령명·시행일·인용)
-ProduceResults@kgeval  rows=20131 dbHits=0  주어, 술어, 목적어, 상태, 문서, 문서제목, 청크, 법령명, 시행일, 인용
-  Projection@kgeval  rows=20131 dbHits=53625  labels(s)[$autoint_0] AS 주어, cache[ch.effective_from] AS 시행일, cache[ev.predicate] AS 술어, left(cache[ev.quote], $autoint_2) AS 인용, cache[ch.law_name] AS 법령명, cache[ev.verification_status] AS 상태, cache[ch.chunk_id] AS 청크, cache[d.document_id] AS 문서, cache[d.title] AS 문서제목, labels(o)[$autoint_1] AS 목적어
-    CacheProperties@kgeval  rows=20131 dbHits=80524  cache[ev.predicate], cache[ev.verification_status], cache[ev.quote]
-      Expand(All)@kgeval  rows=20131 dbHits=40262  (ev)<-[:ASSERTS]-(s)
-        Expand(All)@kgeval  rows=20131 dbHits=40310  (ev)-[:OBJECT]->(o)
-          Filter@kgeval  rows=20179 dbHits=40358  ev:Evidence
-            Expand(All)@kgeval  rows=20179 dbHits=29938  (ch)<-[:CITES]-(ev)
-              CacheProperties@kgeval  rows=9759 dbHits=22849  cache[ch.law_name], cache[ch.chunk_id], cache[ch.effective_from]
-                Filter@kgeval  rows=9759 dbHits=19550  ch:Chunk
-                  Expand(All)@kgeval  rows=9759 dbHits=9759  (d)-[:HAS_CHUNK]->(ch)
-                    CacheProperties@kgeval  rows=161 dbHits=362  cache[d.document_id], cache[d.title]
+ProduceResults@kgeval  rows=23260 dbHits=0  주어, 술어, 목적어, 상태, 문서, 문서제목, 청크, 법령명, 시행일, 인용
+  Projection@kgeval  rows=23260 dbHits=61125  labels(s)[$autoint_0] AS 주어, cache[ch.effective_from] AS 시행일, cache[ev.predicate] AS 술어, left(cache[ev.quote], $autoint_2) AS 인용, cache[ch.law_name] AS 법령명, cache[ev.verification_status] AS 상태, cache[ch.chunk_id] AS 청크, cache[d.document_id] AS 문서, cache[d.title] AS 문서제목, labels(o)[$autoint_1] AS 목적어
+    CacheProperties@kgeval  rows=23260 dbHits=93040  cache[ev.predicate], cache[ev.verification_status], cache[ev.quote]
+      Expand(All)@kgeval  rows=23260 dbHits=46520  (ev)<-[:ASSERTS]-(s)
+        Expand(All)@kgeval  rows=23260 dbHits=46568  (ev)-[:OBJECT]->(o)
+          Filter@kgeval  rows=23308 dbHits=46616  ev:Evidence
+            Expand(All)@kgeval  rows=23308 dbHits=33677  (ch)<-[:CITES]-(ev)
+              CacheProperties@kgeval  rows=10369 dbHits=24067  cache[ch.law_name], cache[ch.chunk_id], cache[ch.effective_from]
+                Filter@kgeval  rows=10369 dbHits=20768  ch:Chunk
+                  Expand(All)@kgeval  rows=10369 dbHits=10369  (d)-[:HAS_CHUNK]->(ch)
+                    CacheProperties@kgeval  rows=161 dbHits=368  cache[d.document_id], cache[d.title]
                       NodeByLabelScan@kgeval  rows=161 dbHits=162  d:Document
 ```

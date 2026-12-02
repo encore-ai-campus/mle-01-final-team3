@@ -41,7 +41,10 @@ ENTITY_GUIDE = """개체 유형 정의(정의에 맞지 않으면 뽑지 않는�
 - ViolationType: 부당 표시·광고의 유형(예: 질병의 예방·치료에 효능이 있는 것으로 인식할 우려가 있는 광고).
   아님) 일반 용어나 개념의 정의(예: 위해요소, 영양성분).
 - LegalDocument: 법령·고시·규정의 이름. 예) 식품위생법, 건강기능식품의 기준 및 규격.
-- LegalProvision: 조항 인용(제N조, 제N조제M항, 별표 N). 예) 식품위생법 제4조, 법 제23조. 아님) 조항 번호가 없는 일반 문구.
+- LegalProvision: 조항 번호(제N조, 제N조제M항, 별표 N). 아님) 조항 번호가 없는 일반 문구.
+  본문 조항 인용은 법령명과 조항 번호를 나눠 적는다(팀 결정 2026-12-02): "「식품위생법」 제4조" →
+  LegalDocument "식품위생법" + LegalProvision "제4조" + 관계 LegalProvision -PART_OF-> LegalDocument.
+  '법 제23조'·'같은 법 제5조'처럼 법령명 없이 지시어로 가리키면 LegalProvision 만 둔다(mention 은 원문 그대로).
 - Case: 위반·처분 사례 자체. EnforcementAction: 행정기관의 처분(영업정지·과징금 등).
 수수료표·서식·일정 안내처럼 위 정의에 맞는 개체가 없는 텍스트는 entities 와 relationships 를 빈 배열로 둔다.
 """
@@ -96,19 +99,90 @@ def _call_llm(client, model: str, text: str) -> LLMExtraction:
     return LLMExtraction.model_validate_json(resp.choices[0].message.content or "{}")
 
 
+def provision_label(c: dict) -> str:
+    """인용 dict → 조항 번호 표기(제N조의M제P항제I호X목)."""
+    out = f"제{c['article']}조" + (f"의{c['article_sub']}" if c.get("article_sub") else "")
+    out += f"제{c['paragraph']}항" if c.get("paragraph") else ""
+    out += f"제{c['item']}호" if c.get("item") else ""
+    return out + (f"{c['subitem']}목" if c.get("subitem") else "")
+
+
+def citation_structure(text: str, src: dict, cid: str) -> tuple[list, list, dict, dict]:
+    """본문 조항 인용 → LegalDocument + LegalProvision + PART_OF(팀 결정 2026-12-02, 라벨링 기준 v2 §4.1-6).
+
+    LLM 은 법령명과 조항을 엉뚱하게 잇는 일이 있어(품질 검증 2026-12-02) 인용 구조는 규칙 파서로 만든다.
+    법령명이 '법'·'같은 법' 같은 지시어면 LegalProvision 만 둔다(mention '법 제23조').
+    반환: (개체, 관계, 조 번호(article, article_sub) → 조항 ID, 법령명 키 → 문서 ID)
+    """
+    from . import legal_parser as L
+    entities, rels, by_article, by_law = [], [], {}, {}
+    for k, c in enumerate(L.dedupe_citations(L.parse_citations(text)), start=1):
+        raw = c.get("law_name") or ""
+        law = N.resolve_law_name(raw) if raw else None
+        label = provision_label(c)
+        if law is None and N.is_law_referent(raw):
+            label = f"{raw.split()[-1]} {label}"
+        elif law is None:
+            continue    # 법령명을 판독할 수 없는 인용은 LLM 결과에 맡긴다
+        pid = N.canonical_id("LegalProvision", source_scope_key=N.source_scope_key(
+            src["document_id"], cid, f"citation:{k:02d}"))[0]
+        entities.append(C.entity(pid, "LegalProvision", label, normalized_value=label,
+                                 attributes={"law_name_raw": N.clean_text(raw), "law_name": law,
+                                             **{f"citation_{x}": c.get(x) for x in
+                                                ("article", "article_sub", "paragraph", "item", "subitem")}},
+                                 extraction_status="uncertain", review_status="pending",
+                                 evidence_list=[C.evidence(src, label, "direct_text", "entity_mention")]))
+        by_article.setdefault((c["article"], c.get("article_sub")), pid)
+        if law is None:
+            continue
+        key = law
+        if key not in by_law:
+            did = N.canonical_id("LegalDocument", source_scope_key=N.source_scope_key(
+                src["document_id"], cid, f"citation-law:{len(by_law) + 1:02d}"))[0]
+            by_law[key] = did
+            entities.append(C.entity(did, "LegalDocument", law, normalized_value=law,
+                                     attributes={"law_name_raw": N.clean_text(raw)},
+                                     extraction_status="uncertain", review_status="pending",
+                                     evidence_list=[C.evidence(src, law, "direct_text", "entity_mention")]))
+        rels.append(C.relationship(
+            f"rel:part_of:{cid}:c{k:02d}", pid, "PART_OF", by_law[key],
+            relationship_status="system_candidate", evidence_type="direct_text",
+            extraction_method="rule_mapping", review_status="pending",
+            evidence_list=[C.evidence(src, f"{law} {label}", "direct_text", "relationship")]))
+    return entities, rels, by_article, by_law
+
+
 def _to_result(chunk: dict, llm: LLMExtraction) -> dict:
-    """LLM 출력 → 스키마 레코드. 환각 가드: quote 가 원문에 없으면 버린다."""
+    """LLM 출력 → 스키마 레코드. 환각 가드: quote 가 원문에 없으면 버린다.
+
+    본문 조항 인용은 규칙 파서(citation_structure)가 만든 개체로 대신한다. LLM 이 낸 같은 조·법령 개체는
+    규칙 개체로 바꿔 잇고, LLM 의 PART_OF 는 버린다.
+    """
+    from . import legal_parser as L
     text = chunk.get("text", "")
     src = C.source_ref(chunk)
     cid = chunk["chunk_id"]
+    cit_ents, cit_rels, by_article, by_law = citation_structure(text, src, cid)
     temp_to_id: dict[str, str] = {}
     temp_to_type: dict[str, str] = {}
-    entities = []
+    entities = list(cit_ents)
     for i, e in enumerate(llm.entities, start=1):
         if e.entity_type not in LLM_ENTITY_TYPES:
             continue
         if e.evidence_quote and e.evidence_quote[:30] not in text:
             continue  # 근거가 원문에 없음 → 환각으로 버림
+        replaced = None
+        if e.entity_type == "LegalProvision":
+            m = L.ARTICLE_RE.search(e.mention or "")
+            if m:
+                replaced = by_article.get((int(m.group(1)), int(m.group(2)) if m.group(2) else None))
+        elif e.entity_type == "LegalDocument":
+            law = N.resolve_law_name(e.mention)
+            replaced = by_law.get(law) if law else None
+        if replaced:
+            temp_to_id[e.temp_id] = replaced
+            temp_to_type[e.temp_id] = e.entity_type
+            continue
         eid = N.canonical_id(e.entity_type, source_scope_key=N.source_scope_key(
             src["document_id"], cid, f"entity:{i:02d}"))[0]
         temp_to_id[e.temp_id] = eid
@@ -118,10 +192,12 @@ def _to_result(chunk: dict, llm: LLMExtraction) -> dict:
             extraction_status="uncertain", review_status="pending",
             evidence_list=[C.evidence(src, e.evidence_quote or e.mention, "direct_text", "entity_mention")],
         ))
-    relationships = []
+    relationships = list(cit_rels)
     for j, r in enumerate(llm.relationships, start=1):
         if r.predicate not in C.PREDICATES:
             continue
+        if r.predicate == "PART_OF" and cit_rels:
+            continue  # 인용 구조는 규칙 파서 결과를 쓴다
         if r.subject not in temp_to_id or r.object not in temp_to_id:
             continue
         if not C.endpoint_ok(r.predicate, temp_to_type[r.subject], temp_to_type[r.object]):

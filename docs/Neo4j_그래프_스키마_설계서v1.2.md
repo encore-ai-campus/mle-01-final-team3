@@ -60,7 +60,7 @@
 | `Product -[:SAME_REPORT_NO]-> Product` | 동일 `PRDLST_REPORT_NO` | `join_status`, 좌·우 자료원 | 확정 |
 | `Company -[:MANUFACTURES]-> Product` | `Company.LCNS_NO = Product.LCNS_NO` | `role`, `join_status`, `source_field` | 키 일치분 확정 |
 | `Product -[:CONTAINS]-> ProductIngredient` | 제품 원본의 원재료 행/문구(온톨로지 `Product→Ingredient`를 교차 노드로 구현, 온톨로지 권장안) | `sequence`, `amount`, `source_chunk_id` | 확정(적재 로더 구현) |
-| `ProductIngredient -[:REFERS_TO]-> Ingredient` | 원재료 문구를 표준 원료에 매핑(그래프 확장 관계, 추출 술어 아님) | `mapping_status`, `source_chunk_id`, `verification_status` | 검증 후; 미확정이면 생성 금지 |
+| `ProductIngredient -[:REFERS_TO]-> Ingredient` | 원재료 문구를 표준 원료에 매핑(그래프 확장 관계, 추출 술어 아님) | `mapping_status`, `source_chunk_id`, `verification_status` | 원료 마스터 한 건에만 규칙 일치할 때만 생성(`status=CANDIDATE`, `verification_status=RULE_MATCHED`, 검수 대상). 애매·불일치는 생성 금지, 검토 보고서로(2026-12-02, `ingredient_mapping.py`) |
 | `Ingredient -[:HAS_CLAIM]-> FunctionalClaim` | 기능성 문구·인정자료 대조 | `recognition_no`, `source_chunk_id` | 검증 후 |
 | `FunctionalClaim -[:ALLOWS]-> AllowedPhrase` | 허용 원문·조건 대조 | 조건, 유효기간, `evidence_id` | 검증 후 |
 | `Advertisement -[:HAS_CLAIM]-> AdvertisementClaim` | 광고 원문 추출 | offset, `source_chunk_id` | 검증 후 |
@@ -108,7 +108,7 @@
 |---|---|---|---|---|---|
 | MANUFACTURES | Company → Product | 같음 | 같음 | 같음 | 같음 |
 | CONTAINS | Product → Ingredient (교차 노드 ProductIngredient 권장) | Product → ProductIngredient | Product → Ingredient(출처 단위) | Product → ProductIngredient | Product → ProductIngredient (v1.2 수정, 이전: → Ingredient) |
-| REFERS_TO | — | ProductIngredient → Ingredient (확장) | 추출 안 함 | 추출 안 함 | 픽스처에만 가상 매핑 |
+| REFERS_TO | — | ProductIngredient → Ingredient (확장) | 추출 안 함 | 적재 로더 `--map-ingredients`가 규칙 매핑으로 생성 | 실데이터 1,558개(kgeval) |
 | HAS_CLAIM | Ingredient → FunctionalClaim, Advertisement → AdvertisementClaim | 같음 | 같음(두 쌍만 허용) | 같음 | 같음 |
 | ALLOWS | FunctionalClaim → AllowedPhrase | 같음 | 같음 | 같음 | 같음 |
 | ADVERTISED_AS | Product → Advertisement | 같음 | 같음 | 같음 | Product → Advertisement (v1.2 수정, 이전: Advertisement → Product) |
@@ -141,7 +141,7 @@
 가상 샘플 구조도(`output/ontology_diagram.*`, 2026-11-26)를 대체한다. 아래 구조도는 **실제로 적재한 측정 그래프(로컬 Neo4j `kgeval`, 2026-12-02)**에서 라벨·관계 개수를 직접 세어 그린 것이다(`scripts/export_graph_structure.py`). 관계 이름·방향은 §3.4 대조표(= `common.RELATION_ENDPOINTS`)와 같고, 측정 그래프의 실제 관계 31종(주어·관계·목적어 조합)이 모두 이 표 안에 있다(표 밖 관계 0).
 
 - 실선: 측정 그래프에 실제로 있는 관계(개수 표시)
-- 점선: 스키마에는 있으나 측정 그래프에 없는 관계 — 백엔드 원장 참조(심의 4종), 검증 후 생성(`REFERS_TO`·`ALLOWS`), 광고 원문(`Advertisement`, 평가 샘플은 Aura에 따로 적재), 사례집 조항 근거(`Case -GROUNDED_IN->`, 사례집 원문에 조항 표기가 거의 없음)
+- 점선: 스키마에는 있으나 측정 그래프에 없는 관계 — 백엔드 원장 참조(심의 4종), 검증 후 생성(`ALLOWS`; `REFERS_TO`는 2026-12-02 규칙 매핑으로 생성되어 실선으로 바뀜), 광고 원문(`Advertisement`, 평가 샘플은 Aura에 따로 적재), 사례집 조항 근거(`Case -GROUNDED_IN->`, 사례집 원문에 조항 표기가 거의 없음)
 - `ASSERTS`·`OBJECT`(도메인 노드 ↔ `Evidence`)는 모든 라벨에 걸려 `Evidence` 상자에 합계로 적었다: `(주어)-[:ASSERTS]->(Evidence)-[:OBJECT]->(목적어)`.
 
 ![실제 그래프 구조도](./images/graph_structure_kgeval.png)
@@ -180,7 +180,7 @@ flowchart LR
   end
   Company -->|"MANUFACTURES 904"| Product
   Product -->|"CONTAINS 6,597"| ProductIngredient
-  ProductIngredient -.->|REFERS_TO| Ingredient
+  ProductIngredient -->|"REFERS_TO 1,558"| Ingredient
   Ingredient -->|"HAS_CLAIM 542"| FunctionalClaim
   FunctionalClaim -.->|ALLOWS| AllowedPhrase
   Product -.->|ADVERTISED_AS| Advertisement
@@ -320,6 +320,6 @@ RETURN a.advertisement_id, e.text, v.code, v.name, p.provision_id,
 - 기능성 인정번호 중복 원인 확인 후 복합키 결정.
 - 의미 관계 추출·법무 검수와 `verification_status` 전이 확정.
 - 백엔드 `Review`·`ReviewRun`·`Report`·`LegalOpinion` 중복 적재 여부 결정.
-- 표준 원료 매핑 `ProductIngredient -REFERS_TO-> Ingredient` 생성 규칙(결함 D6, 고립 노드 331개의 원인)과 공식 인정번호가 있는 원재료 처리(D8).
+- ~~표준 원료 매핑 생성 규칙(D6)~~ 구현 완료(2026-12-02, [품질검증 보고서 §3.8](./지식추출_그래프_품질검증_보고서_v0.1.md)). 남은 일: 매핑 1,558건 검수, 애매 160건 해소 규칙, 공식 인정번호가 있는 원재료 처리(D8).
 - 팀 Aura 운영 DB 전수 적재와 그곳에서의 CQ 재실행.
-- 벡터 인덱스: 임베딩 모델 KURE-v1(1024차원, 코사인)은 [벡터 검색 설계 v0.2](./벡터_검색_설계_v0.2.md)에서 확정했다. 전체 재색인과 에이전트 연동은 팀원이 GPU 서버에서 진행한다(2026-12-02 합의). 그래프 쪽 작업 범위가 아니다.
+- 벡터 인덱스: **Neo4j 벡터 인덱스는 만들지 않는다. 벡터 검색은 pgvector로 한다**(팀 결정 2026-12-02). 임베딩 모델 KURE-v1(1024차원, 코사인)은 [벡터 검색 설계 v0.2](./벡터_검색_설계_v0.2.md)에서 확정했고, pgvector 컬럼은 `vector(1024)`·코사인 거리로 맞춘다. 공유 DB 구성은 [공유DB_GCP_VM_pgvector](./공유DB_GCP_VM_pgvector.md). 그래프와 벡터 검색 결과는 `chunk_id`로 잇는다(`Chunk.chunk_id` 유일 제약). 전체 재색인과 에이전트 연동은 팀원이 GPU 서버에서 진행한다.
