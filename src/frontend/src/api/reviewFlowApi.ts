@@ -50,6 +50,7 @@ export interface ReviewFlowApi {
   listLegalSubmissions(query?: LegalSubmissionListQuery): Promise<LegalSubmissionListResponse>;
   getDashboard(): Promise<BackendDashboard>;
   getReview(reviewId: string): Promise<BackendReviewDetail>;
+  downloadReport(reviewId: string, submissionId?: string): Promise<Blob>;
   getLegalSubmission(submissionId: string): Promise<LegalSubmissionDetail>;
   getRun(runId: string): Promise<ReviewRun>;
   retryRun(runId: string, idempotencyKey?: string): Promise<ReviewAccepted>;
@@ -106,6 +107,13 @@ export class RestReviewFlowApi implements ReviewFlowApi {
 
   public async getReview(reviewId: string): Promise<BackendReviewDetail> {
     return parseBackendReviewDetail((await this.client.request<unknown>(`reviews/${encodeURIComponent(reviewId)}`)).data);
+  }
+
+  public async downloadReport(reviewId: string, submissionId?: string): Promise<Blob> {
+    const path = submissionId
+      ? `legal-submissions/${encodeURIComponent(submissionId)}/report.pdf`
+      : `reviews/${encodeURIComponent(reviewId)}/report.pdf`;
+    return (await this.client.requestBlob(path)).data;
   }
 
   public async getLegalSubmission(submissionId: string): Promise<LegalSubmissionDetail> {
