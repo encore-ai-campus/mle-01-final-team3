@@ -2,6 +2,7 @@ import { ContractApiClient } from "./client";
 import { createApiError, toApiError, type ApiError } from "./errors";
 import { mapBackendDashboardToDomain, mapLegalSubmissionDetailToDomain, mapReviewDetailToDomain, mapReviewListResponseToTasks } from "./reviewFlowMappers";
 import type { RestClient } from "./restClient";
+import type { NotificationListResponse } from "./reviewFlowTypes";
 import type { ApiProviderOptions, DataProvider, ReviewQuery } from "../types/api";
 import type {
   Account,
@@ -97,6 +98,9 @@ export class ApiProvider implements DataProvider {
   }
 
   public listNotifications(): Promise<DataState<NotificationFeed>> {
+    if (this.reviewFlow) {
+      return this.run("listNotifications", () => this.reviewFlow?.listNotifications(), mapBackendNotifications, true);
+    }
     return this.run(
       "listNotifications",
       () => this.client?.listNotifications(),
@@ -105,6 +109,13 @@ export class ApiProvider implements DataProvider {
   }
 
   public markNotificationsRead(): Promise<DataState<NotificationFeed>> {
+    if (this.reviewFlow) {
+      const reviewFlow = this.reviewFlow;
+      return this.run("markNotificationsRead", async () => {
+        await reviewFlow.markNotificationsRead();
+        return reviewFlow.listNotifications();
+      }, mapBackendNotifications, true);
+    }
     return this.run(
       "markNotificationsRead",
       () => this.client?.markNotificationsRead(),
@@ -329,6 +340,25 @@ function parseNotificationFeed(payload: unknown): NotificationFeed {
   });
 
   return { notifications };
+}
+
+function mapBackendNotifications(payload: NotificationListResponse): NotificationFeed {
+  const titles: Record<string, string> = {
+    SUBMISSION_RECEIVED: "검토 요청 접수",
+    LEGAL_OPINION_SENT: "법무 의견 도착",
+    RA_SUGGESTED: "AI 추천 문구 도착",
+    RA_COMPLETED: "재심의 완료",
+    LEGAL_REASSIGN_NEEDED: "법무 담당자 재지정 필요",
+    RUN_RETRIED: "검토 재시도",
+    REVIEW_CLOSED: "검토 종료",
+  };
+  return { notifications: payload.items.map((item) => ({
+    id: item.notificationId,
+    title: titles[item.type] ?? item.type,
+    message: item.message,
+    createdAt: item.createdAt,
+    read: item.readAt !== null,
+  })) };
 }
 
 function parseReviewArray(payload: unknown[]): ReviewTask[] {
