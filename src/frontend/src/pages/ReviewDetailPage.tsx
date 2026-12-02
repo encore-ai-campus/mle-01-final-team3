@@ -31,7 +31,7 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
   const load = useCallback(() => { setBackendError(null); setState({ status: "loading" }); void provider.getReviewDetail(reviewId).then(setState); }, [provider, reviewId]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
-    if (state.status !== "ready" || workflowRole !== "legal" || state.data.status !== "legal-pending" || startRequested.current) return;
+    if (provider.reviewFlow || state.status !== "ready" || workflowRole !== "legal" || state.data.status !== "legal-pending" || startRequested.current) return;
     startRequested.current = true;
     setMutation({ status: "loading" });
     void provider.performReviewAction({ reviewId, action: "start-legal-review", role: workflowRole }).then((result) => { setMutation(result); if (result.status === "ready") setState(result); });

@@ -10,6 +10,7 @@ import { Button } from "../components/ui/Button";
 import { StateView } from "../components/ui/StateView";
 import { ReviewEvidencePanel } from "../components/domain/ReviewEvidencePanel";
 import { ReviewWorkflowActions } from "../components/domain/ReviewWorkflowActions";
+import { PdfAction } from "../components/domain/PdfAction";
 
 export function LegalSubmissionsPage({ provider }: { provider: DataProvider }) {
   const { submissionId } = useParams();
@@ -72,5 +73,5 @@ function LegalSubmissionDetailPage({ provider, submissionId }: { provider: DataP
     catch (reason) { setError(reason instanceof Error ? reason.message : "법무 검토 처리에 실패했습니다."); }
     finally { setPending(false); }
   };
-  return <div className="page-stack"><PageHeader eyebrow="LEGAL REVIEW" title="법무 검토 상세" actions={<Link className="button button--secondary" to="/legal-submissions">목록으로</Link>} />{state.status !== "ready" ? <StateView state={state} onRetry={load} /> : <><Card><h2>{state.data.title}</h2><p className="report-copy">{state.data.copy}</p></Card><ReviewEvidencePanel detail={state.data} />{error ? <div className="inline-error" role="alert">{error}</div> : null}<ReviewWorkflowActions reviewId={state.data.id} status={state.data.status} judgment={state.data.judgment} role="legal" allowedActions={state.data.allowedActions} onAllowedAction={(next, opinion) => { if (next === "START_LEGAL_REVIEW" || next === "SEND_OPINION") void action(next, opinion); }} onAction={() => undefined} onClose={() => navigate("/legal-submissions")} pending={pending} /></>}</div>;
+  return <div className="page-stack"><PageHeader eyebrow="LEGAL REVIEW" title="법무 검토 상세" actions={<><Link className="button button--secondary" to="/legal-submissions">목록으로</Link>{state.status === "ready" && provider.reviewFlow ? <PdfAction pdfUrl={null} download={() => provider.reviewFlow!.downloadReport(state.data.id, state.data.id)} filename={`legal-report-${state.data.id}.pdf`} /> : null}</>} />{state.status !== "ready" ? <StateView state={state} onRetry={load} /> : <><Card><h2>{state.data.title}</h2><p className="report-copy">{state.data.copy}</p></Card><ReviewEvidencePanel detail={state.data} />{error ? <div className="inline-error" role="alert">{error}</div> : null}<ReviewWorkflowActions reviewId={state.data.id} status={state.data.status} judgment={state.data.judgment} role="legal" allowedActions={state.data.allowedActions} onAllowedAction={(next, opinion) => { if (next === "START_LEGAL_REVIEW" || next === "SEND_OPINION") void action(next, opinion); }} onAction={() => undefined} onClose={() => navigate("/legal-submissions")} pending={pending} /></>}</div>;
 }

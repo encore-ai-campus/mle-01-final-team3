@@ -34,21 +34,23 @@ describe("data providers", () => {
 
   it("starts a pending legal submission through the backend action", async () => {
     const startLegalReview = vi.fn(async () => ({ submissionId: "sub_001", legalStatus: "IN_REVIEW" }));
+    const getReview = vi.fn();
     const reviewFlow = {
-      getReview: async () => ({
-        reviewId: "revw_001", title: "광고", productCategory: "GENERAL_FOOD", channel: "DETAIL_PAGE", mainIngredients: [], text: "문구",
-        author: { userId: "usr_001", name: "담당자" }, createdAt: "2026-12-01T09:00:00+09:00", runStatus: "SUCCEEDED", latestRunId: "run_001",
-        report: null, previousReport: null, suggestion: null,
-        legal: { submissionId: "sub_001", legalStatus: "PENDING", reviewer: null, sentAt: "2026-12-01T09:00:00+09:00", decidedAt: null, reason: null },
-        closeType: null, closedAt: null, allowedActions: ["START_LEGAL_REVIEW"],
+      getReview,
+      getLegalSubmission: async () => ({
+        submissionId: "sub_001", reviewId: "revw_001", title: "광고", productCategory: "GENERAL_FOOD", channel: "DETAIL_PAGE", mainIngredients: [], text: "문구",
+        sender: { userId: "usr_001", name: "담당자" }, sentAt: "2026-12-01T09:00:00+09:00", reportRunId: "run_001", stage: "AI_SCREENING", decision: "SUITABLE",
+        report: { runId: "run_001", stage: "AI_SCREENING", version: 1, reviewedText: "문구", decision: "SUITABLE", summary: "적합", improvementNote: null, findings: [] },
+        legalStatus: "IN_REVIEW", reviewer: null, startedAt: "2026-12-01T09:00:00+09:00", decidedAt: null, reason: null, allowedActions: ["SEND_OPINION"],
       }),
       startLegalReview,
     } as unknown as ReviewFlowApi;
 
-    const result = await new ApiProvider({ reviewFlow }).performReviewAction({ reviewId: "revw_001", action: "start-legal-review", role: "legal" });
+    const result = await new ApiProvider({ reviewFlow }).performReviewAction({ reviewId: "sub_001", action: "start-legal-review", role: "legal" });
 
     expect(startLegalReview).toHaveBeenCalledWith("sub_001");
-    expect(result).toMatchObject({ status: "ready", data: { id: "revw_001", legal: { submissionId: "sub_001" } } });
+    expect(getReview).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ status: "ready", data: { id: "sub_001", legal: { submissionId: "sub_001" } } });
   });
 
 

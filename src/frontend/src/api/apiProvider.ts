@@ -1,6 +1,6 @@
 import { ContractApiClient } from "./client";
 import { createApiError, toApiError, type ApiError } from "./errors";
-import { mapBackendDashboardToDomain, mapReviewDetailToDomain, mapReviewListResponseToTasks } from "./reviewFlowMappers";
+import { mapBackendDashboardToDomain, mapLegalSubmissionDetailToDomain, mapReviewDetailToDomain, mapReviewListResponseToTasks } from "./reviewFlowMappers";
 import type { RestClient } from "./restClient";
 import type { ApiProviderOptions, DataProvider, ReviewQuery } from "../types/api";
 import type {
@@ -131,11 +131,9 @@ export class ApiProvider implements DataProvider {
   public performReviewAction(input: ReviewWorkflowActionInput): Promise<DataState<ReviewDetail>> {
     if (this.reviewFlow && input.action === "start-legal-review") {
       return this.run("performReviewAction", async () => {
-        const detail = await this.reviewFlow!.getReview(input.reviewId);
-        if (!detail.legal?.submissionId) throw new Error("법무 검토 요청을 찾을 수 없습니다.");
-        await this.reviewFlow!.startLegalReview(detail.legal.submissionId);
-        return this.reviewFlow!.getReview(input.reviewId);
-      }, mapReviewDetailToDomain, true);
+        await this.reviewFlow!.startLegalReview(input.reviewId);
+        return this.reviewFlow!.getLegalSubmission(input.reviewId);
+      }, mapLegalSubmissionDetailToDomain, true);
     }
     return this.run("performReviewAction", () => this.client?.performReviewAction(input), parseReviewDetail);
   }
