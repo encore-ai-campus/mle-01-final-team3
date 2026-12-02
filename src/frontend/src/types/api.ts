@@ -25,6 +25,7 @@ import type {
 import type { RestClient } from "../api/restClient";
 import type { ReviewFlowApi } from "../api/reviewFlowApi";
 import type { AuthApi } from "../auth/authApi";
+import type { AdminUsersApi } from "../api/adminUsersApi";
 import type { AllowedAction, ProductCategory, ReviewListItem, ReviewStage } from "../api/reviewFlowTypes";
 
 export interface ReviewQuery {
@@ -64,10 +65,12 @@ export interface ApiProviderOptions {
   restClient?: RestClient | null;
   reviewFlow?: ReviewFlowApi | null;
   authApi?: AuthApi | null;
+  adminUsers?: AdminUsersApi | null;
 }
 
 export interface DataProvider {
   reviewFlow?: ReviewFlowApi;
+  adminUsers?: AdminUsersApi;
   getDashboard(): Promise<import("./domain").DataState<DashboardSummary>>;
   listReviews(query: ReviewQuery): Promise<import("./domain").DataState<ReviewTask[]>>;
   getReviewDetail(reviewId: string): Promise<import("./domain").DataState<ReviewDetail>>;

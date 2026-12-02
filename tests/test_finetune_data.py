@@ -1,0 +1,231 @@
+"""골든셋 → 판정 모델 JSONL 변환: 운영 입력과 같은 prompt, 정답 형식, 라벨 검사."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from src.model import build_finetune_data as B
+from src.supervisor.fixed_review import model_messages
+
+ACT = "식품 등의 표시ㆍ광고에 관한 법률"
+LAW_CHUNK = "7d237411cc7cb62e:A008:P001:I003"
+LAW_TEXT = "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고"
+HFF_CHUNK = "aaaaaaaaaaaaaaaa:A001"
+
+
+@pytest.fixture
+def files(tmp_path: Path):
+    chunks = [
+        {"chunk_id": LAW_CHUNK, "document_id": "7d237411cc7cb62e", "text": LAW_TEXT, "source_span": "제8조 제1항 제3호",
+         "source_page": None, "source_path": "data/data_parsing/law/식품등의표시광고에관한법률_본문.json"},
+        {"chunk_id": HFF_CHUNK, "document_id": "aaaaaaaaaaaaaaaa", "text": "건강기능식품의 기준", "source_span": None,
+         "source_page": 3, "source_path": "data/data_parsing/law/건강기능식품의 기준 및 규격.json"},
+    ]
+    chunk_path = tmp_path / "chunks.jsonl"
+    chunk_path.write_text("".join(json.dumps(c, ensure_ascii=False) + "\n" for c in chunks), encoding="utf-8")
+    registry = tmp_path / "registry.csv"
+    registry.write_text(f"document_id,source_path,title,version\n7d237411cc7cb62e,x,{ACT},\naaaaaaaaaaaaaaaa,y,건강기능식품의 기준 및 규격,\n",
+                        encoding="utf-8")
+    return chunk_path, registry, tmp_path
+
+
+def gold_row(row_id="M1", **override):
+    row = {"id": row_id, "reviewStatus": "DRAFT", "text": "이 일반식품은 건강기능식품처럼 기능성이 있습니다.",
+           "productCategory": "GENERAL_FOOD", "asOfDate": "2026-12-02", "productFacts": [{"fact": "일반식품이다"}],
+           "decision": "UNSUITABLE", "violationCode": "3", "rationale": "건강기능식품으로 오인한다.",
+           "evidenceIds": [f"law:{LAW_CHUNK}", "fact:3422fc7d2d8aad23:R000001"], "caseIds": []}
+    return {**row, **override}
+
+
+def write_gold(tmp_path, *rows):
+    path = tmp_path / "gold.jsonl"
+    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    return path
+
+
+def convert(files, *rows, mode="oracle", allow_draft=True, search_fn=None):
+    chunk_path, registry, tmp_path = files
+    return B.build(write_gold(tmp_path, *rows), chunk_path, registry, mode, allow_draft, search_fn)
+
+
+def test_oracle_prompt_is_the_production_prompt_with_full_chunk_text(files):
+    examples, manifest = convert(files, gold_row())
+    user = json.loads(examples[0]["prompt"][1]["content"])
+    assert examples[0]["prompt"][0]["role"] == "system" and user["sentenceId"] == "s1"
+    assert user["productFacts"] == ["일반식품이다"]
+    assert user["evidence"] == [{"id": f"law:{LAW_CHUNK}", "kind": "LAW", "reference": "제8조 제1항 제3호",
+                                 "excerpt": LAW_TEXT, "conditions": [], "allowedCodes": ["3"]}]
+    same = B.search_result(gold_row(), [B.evidence_from_chunk(f"law:{LAW_CHUNK}", json.loads(files[0].read_text(encoding="utf-8").splitlines()[0]),
+                                                              B.load_registry(files[1]), {"x": []})])
+    assert examples[0]["prompt"] == model_messages(gold_row()["text"], "GENERAL_FOOD", same)
+    assert manifest["ids"] == ["M1"] and manifest["chunkSha256"]
+
+
+def test_completion_has_the_model_output_fields_and_drops_fact_ids(files):
+    examples, _ = convert(files, gold_row())
+    label = json.loads(examples[0]["completion"][0]["content"])
+    assert list(label) == ["sentenceId", "decision", "violationCode", "rationale", "evidenceIds", "caseIds"]
+    assert label["evidenceIds"] == [f"law:{LAW_CHUNK}"] and label["caseIds"] == []
+
+
+def test_suitable_example_has_no_code_and_no_evidence(files):
+    row = gold_row("M2", decision="SUITABLE", violationCode=None, evidenceIds=["fact:3422fc7d2d8aad23:R000001"])
+    examples, _ = convert(files, row)
+    user = json.loads(examples[0]["prompt"][1]["content"])
+    label = json.loads(examples[0]["completion"][0]["content"])
+    assert user["evidence"] == [] and label["violationCode"] is None and label["evidenceIds"] == []
+
+
+def test_hff_only_document_gets_the_category_condition(files):
+    chunk = {"chunk_id": HFF_CHUNK, "document_id": "aaaaaaaaaaaaaaaa", "text": "건강기능식품의 기준", "source_span": None,
+             "source_page": 3, "source_path": "data/data_parsing/law/건강기능식품의 기준 및 규격.json"}
+    evidence = B.evidence_from_chunk(f"law:{HFF_CHUNK}", chunk, B.load_registry(files[1]), {})
+    assert evidence.conditions == ["productCategory=HEALTH_FUNCTIONAL_FOOD"] and evidence.citation is None and evidence.allowed_codes == []
+
+
+def test_unfinished_labels_are_skipped_or_rejected(files):
+    hold = gold_row("M3", reviewStatus="HOLD", decision=None, violationCode=None)
+    examples, manifest = convert(files, gold_row(), hold)
+    assert manifest["ids"] == ["M1"] and manifest["skipped"][0]["id"] == "M3"
+    examples, manifest = convert(files, gold_row(), allow_draft=False)
+    assert examples == [] and "승인 전" in manifest["skipped"][0]["reason"]
+    examples, _ = convert(files, gold_row(reviewStatus="APPROVED"), allow_draft=False)
+    assert len(examples) == 1
+
+
+def test_gold_code_must_be_allowed_by_the_cited_law(files):
+    with pytest.raises(B.DataError, match="allowedCodes"):
+        convert(files, gold_row(violationCode="5-나"))
+    with pytest.raises(B.DataError, match="코드 목록"):
+        convert(files, gold_row(violationCode="99"))
+    with pytest.raises(B.DataError, match="청크 파일에 없는 근거"):
+        convert(files, gold_row(evidenceIds=["law:ffffffffffffffff:A001"]))
+    with pytest.raises(B.DataError, match="rationale"):
+        convert(files, gold_row(rationale=" "))
+    with pytest.raises(B.DataError, match="violationCode가 있다"):
+        convert(files, gold_row(decision="SUITABLE"))
+
+
+def test_retrieved_mode_uses_the_search_result_and_gold_facts(files):
+    seen = {}
+
+    def fake_search(request):
+        seen["request"] = request
+        return {
+            "schemaVersion": "1.0", "status": "FOUND", "asOfDate": "2026-12-02",
+            "targetStatuses": {"LEGAL_PROVISION": {"status": "FOUND", "count": 1, "failure": None}},
+            "results": [{"evidenceType": "LEGAL_PROVISION", "documentId": "7d237411cc7cb62e", "chunkId": LAW_CHUNK,
+                         "documentTitle": ACT, "citation": "제8조 제1항 제3호", "quote": LAW_TEXT,
+                         "source": {"path": "p", "page": None, "span": "제8조 제1항 제3호"}, "temporalStatus": "IN_FORCE", "conditions": []}],
+        }
+
+    examples, _ = convert(files, gold_row(), mode="retrieved", search_fn=fake_search)
+    user = json.loads(examples[0]["prompt"][1]["content"])
+    assert seen["request"]["claim"]["text"] == gold_row()["text"] and seen["request"]["asOfDate"] == "2026-12-02"
+    assert user["evidence"][0]["id"] == f"law:{LAW_CHUNK}" and user["evidence"][0]["allowedCodes"] == ["3"]
+    assert user["productFacts"] == ["일반식품이다"]
+
+
+def test_retrieved_mode_keeps_samples_whose_gold_evidence_was_not_retrieved(files):
+    def other_result(request):
+        return {"schemaVersion": "1.0", "status": "FOUND", "asOfDate": "2026-12-02",
+                "targetStatuses": {"LEGAL_PROVISION": {"status": "FOUND", "count": 1, "failure": None}},
+                "results": [{"evidenceType": "LEGAL_PROVISION", "documentId": "aaaaaaaaaaaaaaaa", "chunkId": HFF_CHUNK,
+                             "documentTitle": "건강기능식품의 기준 및 규격", "citation": None, "quote": "건강기능식품의 기준",
+                             "source": {"path": "p", "page": 3, "span": None}, "temporalStatus": "IN_FORCE", "conditions": []}]}
+
+    examples, manifest = convert(files, gold_row(), mode="retrieved", search_fn=other_result)
+    label = json.loads(examples[0]["completion"][0]["content"])
+    assert label["evidenceIds"] == [f"law:{LAW_CHUNK}"] and label["violationCode"] == "3"
+    assert manifest["goldEvidenceMissingFromPrompt"] == ["M1"]
+
+
+def test_citation_rule_matches_the_search_adapter():
+    search_evidence = pytest.importorskip("src.retrieval.search_evidence")
+    for span in ("제8조 제1항 제3호", "별표 1 / 원본 줄 35-38", "부칙", "PG104:S0446", None, ""):
+        assert B.citation_of({"source_span": span}) == search_evidence._legal_citation(span or None)
+
+
+# --- RunPod 실행 파일: 가이드 본문과 같은 코드인지, 한도가 4096인지, 스크립트 문법 ---
+
+import re
+import shutil
+import subprocess
+
+GUIDE = Path(B.ROOT) / "src" / "model" / "파인튜파인튜닝_구현_가이드.md"
+RUNPOD = Path(B.ROOT) / "src" / "model" / "runpod"
+
+
+def guide_block(marker: str) -> str:
+    blocks = re.findall(r"```python\n(.*?)```", GUIDE.read_text(encoding="utf-8"), flags=re.S)
+    return next(block for block in blocks if marker in block)
+
+
+def test_runpod_scripts_match_the_guide_code_and_use_the_4096_limit():
+    assert (RUNPOD / "train_judge.py").read_text(encoding="utf-8") == guide_block("SFTTrainer(")
+    assert (RUNPOD / "eval_judge.py").read_text(encoding="utf-8") == guide_block("def valid_prediction")
+    assert "max_length = 4096" in (RUNPOD / "train_judge.py").read_text(encoding="utf-8")
+    assert "MAX_PROMPT_TOKENS = 4096" in (RUNPOD / "eval_judge.py").read_text(encoding="utf-8")
+    assert "3072" not in GUIDE.read_text(encoding="utf-8")
+
+
+def test_run_script_has_valid_bash_syntax_and_lists_every_command():
+    script = (RUNPOD / "run.sh").read_text(encoding="utf-8")
+    assert "\r" not in script
+    for command in ("setup)", "model)", "baseline)", "smoke)", "train)", "eval-adapter)"):
+        assert command in script
+    bash = shutil.which("bash")
+    if bash:
+        assert subprocess.run([bash, "-n", str(RUNPOD / "run.sh")], capture_output=True).returncode == 0
+
+
+def test_prepare_upload_collects_files_with_lf_and_checksums(tmp_path):
+    from src.model.runpod import prepare_upload as U
+
+    data = tmp_path / "finetune"
+    data.mkdir()
+    (data / "eval-oracle.jsonl").write_text('{"prompt": [], "completion": []}\n', encoding="utf-8")
+    (data / "eval-oracle.manifest.json").write_text("{}\n", encoding="utf-8")
+    files = U.prepare(tmp_path / "upload", data)
+    names = {path.name for path in files}
+    assert {"run.sh", "train_judge.py", "eval_judge.py", "codes.py", "source-commit.txt", "eval-oracle.jsonl",
+            "SHA256SUMS"} <= names
+    assert b"\r" not in (tmp_path / "upload" / "run.sh").read_bytes()
+    sums = (tmp_path / "upload" / "SHA256SUMS").read_text(encoding="utf-8")
+    assert "eval-oracle.jsonl" in sums and "run.sh" in sums
+    assert "VIOLATION_CODES" in (tmp_path / "upload" / "codes.py").read_text(encoding="utf-8")
+
+
+def test_split_filter_and_token_limit(files):
+    rows = [gold_row("M1", split="train"), gold_row("M2", split="validation")]
+    chunk_path, registry, tmp_path = files
+    gold = write_gold(tmp_path, *rows)
+    examples, manifest = B.build(gold, chunk_path, registry, "oracle", True, split="validation")
+    assert manifest["ids"] == ["M2"] and manifest["split"] == "validation"
+    examples, manifest = B.build(gold, chunk_path, registry, "oracle", True, counter=lambda e: 300, max_tokens=4096)
+    assert manifest["tokens"] == {"max": 300, "limit": 4096}
+    with pytest.raises(B.DataError, match="한도 4096"):
+        B.build(gold, chunk_path, registry, "oracle", True, counter=lambda e: 5000, max_tokens=4096)
+
+
+def test_training_split_skips_samples_whose_gold_evidence_was_not_retrieved(files):
+    def other(request):
+        return {"schemaVersion": "1.0", "status": "FOUND", "asOfDate": "2026-12-02",
+                "targetStatuses": {"LEGAL_PROVISION": {"status": "FOUND", "count": 1, "failure": None}},
+                "results": [{"evidenceType": "LEGAL_PROVISION", "documentId": "aaaaaaaaaaaaaaaa", "chunkId": HFF_CHUNK,
+                             "documentTitle": "x", "citation": None, "quote": "건강기능식품의 기준",
+                             "source": {"path": "p", "page": 3, "span": None}, "temporalStatus": "IN_FORCE", "conditions": []}]}
+
+    chunk_path, registry, tmp_path = files
+    gold = write_gold(tmp_path, gold_row("M1", split="train"))
+    examples, manifest = B.build(gold, chunk_path, registry, "retrieved", True, other, split="train")
+    assert examples == [] and "정답 근거가 검색 결과에 없음" in manifest["skipped"][0]["reason"]
+
+
+def test_default_output_names_follow_the_guide():
+    assert B.default_outputs("train", "retrieved") == ["train.jsonl"]
+    assert B.default_outputs("validation", "retrieved") == ["validation.jsonl", "eval-retrieved.jsonl"]
+    assert B.default_outputs("validation", "oracle") == ["eval-oracle.jsonl"]
+    assert B.default_outputs("test", "retrieved") == ["test-retrieved.jsonl"]
+    assert B.default_outputs(None, "oracle") == ["eval-oracle.jsonl"]

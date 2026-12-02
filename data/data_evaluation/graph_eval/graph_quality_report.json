@@ -1,18 +1,18 @@
 {
  "database": "kgeval",
  "neo4j_version": "2026.10.2",
- "measured_at": "2026-12-02T09:26:12+0900",
+ "measured_at": "2026-12-02T11:57:17+0900",
  "repeat": 20,
  "nodes_by_label": {
-  "Evidence": 20174,
-  "Chunk": 9759,
+  "Evidence": 21745,
+  "Chunk": 10369,
   "ProductIngredient": 6597,
   "Company": 5673,
   "EnforcementAction": 5060,
+  "Ingredient": 1391,
   "LegalProvision": 1293,
   "Product": 904,
-  "Ingredient": 785,
-  "FunctionalClaim": 542,
+  "FunctionalClaim": 555,
   "AdvertisementClaim": 507,
   "Document": 161,
   "Case": 98,
@@ -20,16 +20,17 @@
   "ViolationType": 29
  },
  "relationships_by_type": {
-  "CITES": 20179,
-  "OBJECT": 20126,
-  "ASSERTS": 20126,
-  "HAS_CHUNK": 9759,
+  "CITES": 23308,
+  "OBJECT": 21697,
+  "ASSERTS": 21697,
+  "HAS_CHUNK": 10369,
   "CONTAINS": 6597,
   "GROUNDED_IN": 5224,
   "ISSUED_FOR": 5060,
+  "REFERS_TO": 1558,
   "PART_OF": 1233,
   "MANUFACTURES": 904,
-  "HAS_CLAIM": 542,
+  "HAS_CLAIM": 555,
   "CONTAINS_EXPRESSION": 507,
   "INDICATES_RISK_OF": 75,
   "DEFINED_BY": 52,
@@ -74,24 +75,24 @@
   "violationtype_code_rule_version (RANGE)"
  ],
  "isolated_nodes": {
-  "total": 332,
-  "rate": 0.0064,
+  "total": 318,
+  "rate": 0.0058,
   "by_label": {
-   "Ingredient": 331,
+   "Ingredient": 317,
    "Company": 1
   }
  },
  "traceability": {
-  "domain_relationships": 20205,
-  "domain_relationships_traced": 20205,
+  "domain_relationships": 21776,
+  "domain_relationships_traced": 21776,
   "relationship_rate": 1.0,
-  "domain_nodes": 21524,
-  "domain_nodes_traced": 21524,
+  "domain_nodes": 22143,
+  "domain_nodes_traced": 22143,
   "node_rate": 1.0,
   "untraced_nodes_by_label": {},
-  "evidence": 20174,
+  "evidence": 21745,
   "evidence_cites_chunk_rate": 1.0,
-  "chunks": 9759,
+  "chunks": 10369,
   "chunk_has_document_rate": 1.0,
   "legal_chunks": 1713,
   "legal_chunk_effective_from_rate": 0.9259
@@ -103,9 +104,9 @@
    "rows": 75,
    "status": "PASS",
    "db_hits": 1259,
-   "server_ms_median": 6.0,
-   "server_ms_p95": 13,
-   "client_ms_median": 16.6,
+   "server_ms_median": 10.0,
+   "server_ms_p95": 16,
+   "client_ms_median": 16.0,
    "sample_rows": [
     {
      "표현": "내장지방빼는약",
@@ -136,9 +137,9 @@
    "rows": 24,
    "status": "PASS",
    "db_hits": 323,
-   "server_ms_median": 2.0,
+   "server_ms_median": 4.0,
    "server_ms_p95": 6,
-   "client_ms_median": 8.7,
+   "client_ms_median": 8.9,
    "sample_rows": [
     {
      "출처유형": "Case",
@@ -163,12 +164,12 @@
   {
    "cq": "rcq_03_claim_vs_functional",
    "question": "CQ-03/04(실데이터) 광고 표현과 인정 기능성 문구 비교 — 광고 표현 문자열이 인정 기능성 문구에 들어 있는가",
-   "rows": 1174,
+   "rows": 1196,
    "status": "PASS",
-   "db_hits": 5352,
-   "server_ms_median": 146.5,
-   "server_ms_p95": 159,
-   "client_ms_median": 250.3,
+   "db_hits": 5456,
+   "server_ms_median": 151.5,
+   "server_ms_p95": 184,
+   "client_ms_median": 202.9,
    "sample_rows": [
     {
      "광고표현": "건강기능식품",
@@ -184,9 +185,9 @@
     },
     {
      "광고표현": "건강기능식품",
-     "인정원료": "마리골드꽃주정추출물(지아잔틴함유)",
+     "인정원료": "마리골드꽃추출물(지아잔틴함유)(제2026-9호)",
      "인정기능성": "「건강기능식품의 기준 및 규격」제3.2.2-26 마리골드꽃추출물에 따름",
-     "인정출처": "3422fc7d2d8aad23:R000431"
+     "인정출처": "3422fc7d2d8aad23:R000457"
     }
    ]
   },
@@ -196,9 +197,9 @@
    "rows": 603,
    "status": "PASS",
    "db_hits": 68695,
-   "server_ms_median": 27.5,
-   "server_ms_p95": 37,
-   "client_ms_median": 85.9,
+   "server_ms_median": 36.0,
+   "server_ms_p95": 45,
+   "client_ms_median": 78.0,
    "sample_rows": [
     {
      "제품": "(태국전량수출용)비타500 데일리스틱",
@@ -247,12 +248,12 @@
   {
    "cq": "rcq_05b_ingredient_function",
    "question": "CQ-05b(실데이터) 원료의 인정 기능성 — Ingredient → FunctionalClaim",
-   "rows": 542,
+   "rows": 555,
    "status": "PASS",
-   "db_hits": 6505,
-   "server_ms_median": 6.5,
-   "server_ms_p95": 9,
-   "client_ms_median": 51.7,
+   "db_hits": 6661,
+   "server_ms_median": 11.0,
+   "server_ms_p95": 17,
+   "client_ms_median": 24.4,
    "sample_rows": [
     {
      "원료": "Akkermansia muciniphila EB-AMDK19 열처리배양건조물(제2025-47호)",
@@ -280,9 +281,9 @@
    "rows": 52,
    "status": "PASS",
    "db_hits": 1076,
-   "server_ms_median": 4.0,
-   "server_ms_p95": 5,
-   "client_ms_median": 11.4,
+   "server_ms_median": 6.0,
+   "server_ms_p95": 9,
+   "client_ms_median": 14.1,
    "sample_rows": [
     {
      "위반코드": "1-가",
@@ -316,9 +317,9 @@
    "rows": 2300,
    "status": "PASS",
    "db_hits": 48843,
-   "server_ms_median": 55.0,
-   "server_ms_p95": 73,
-   "client_ms_median": 248.6,
+   "server_ms_median": 53.5,
+   "server_ms_p95": 93,
+   "client_ms_median": 176.8,
    "sample_rows": [
     {
      "업체": "(사)미역다시마전략식품사업단",
@@ -349,12 +350,12 @@
   {
    "cq": "rcq_12_provenance_trace",
    "question": "RCQ-12(실데이터) 출처 역추적 — 도메인 관계 → Evidence → Chunk → Document (법령명·시행일·인용)",
-   "rows": 20131,
+   "rows": 23260,
    "status": "PASS",
-   "db_hits": 337699,
-   "server_ms_median": 227.0,
-   "server_ms_p95": 259,
-   "client_ms_median": 2241.1,
+   "db_hits": 383280,
+   "server_ms_median": 188.5,
+   "server_ms_p95": 242,
+   "client_ms_median": 886.7,
    "sample_rows": [
     {
      "주어": "Ingredient",

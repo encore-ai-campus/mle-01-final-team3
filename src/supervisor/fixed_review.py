@@ -16,8 +16,17 @@ from .review_jobs import ReviewJob, Text
 
 class SourceLocation(BaseModel):
     url: Text | None = None
+    path: Text | None = None
     page: int | None = Field(default=None, ge=1)
     span: Text | None = None
+
+
+class SupportingFactSource(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel)
+
+    document_id: Text
+    chunk_id: Text
+    source: SourceLocation
 
 
 class FixedEvidence(BaseModel):
@@ -37,6 +46,8 @@ class FixedEvidence(BaseModel):
     case_date: Text | None = None
     allowed_codes: list[Text] = Field(default_factory=list)
     conditions: list[Text] = Field(default_factory=list)
+    fact_text: Text | None = None
+    supporting_sources: list[SupportingFactSource] = Field(default_factory=list)
 
 
 class FixedRequest(BaseModel):
@@ -115,7 +126,7 @@ def model_messages(text: str, product_category: str, search: FixedSearchResult) 
         "productFacts": search.product_facts,
         "evidence": [
             {"id": item.result_id, "kind": MODEL_KINDS[item.evidence_type], "reference": item.citation,
-             "excerpt": item.quote, "conditions": item.conditions, "allowedCodes": item.allowed_codes}
+             "excerpt": item.fact_text or item.quote, "conditions": item.conditions, "allowedCodes": item.allowed_codes}
             for item in search.results
         ],
     }

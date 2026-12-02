@@ -312,6 +312,7 @@ p {
 
 .table-scroll { overflow-x: auto; }
 .data-table { width: 100%; border-collapse: collapse; min-width: 40rem; }
+.sidebar__badge { width: 0.5rem; height: 0.5rem; margin-left: auto; border-radius: 50%; background: #3b82f6; }
 .data-table th, .data-table td { padding: var(--space-3); border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: middle; }
 .data-table th { color: var(--color-muted); font-size: 0.8125rem; }
 .table-empty, .state-view { padding: var(--space-8); border: 1px dashed var(--color-border); border-radius: var(--radius-md); text-align: center; }

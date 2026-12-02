@@ -1,7 +1,8 @@
 import { ContractApiClient } from "./client";
 import { createApiError, toApiError, type ApiError } from "./errors";
-import { mapBackendDashboardToDomain, mapReviewDetailToDomain, mapReviewListResponseToTasks } from "./reviewFlowMappers";
+import { mapBackendDashboardToDomain, mapLegalSubmissionDetailToDomain, mapReviewDetailToDomain, mapReviewListResponseToTasks } from "./reviewFlowMappers";
 import type { RestClient } from "./restClient";
+import type { NotificationListResponse } from "./reviewFlowTypes";
 import type { ApiProviderOptions, DataProvider, ReviewQuery } from "../types/api";
 import type {
   Account,
@@ -30,11 +31,13 @@ export class ApiProvider implements DataProvider {
   private readonly restClient: RestClient | null;
   private readonly authApi: ApiProviderOptions["authApi"];
   public readonly reviewFlow: NonNullable<ApiProviderOptions["reviewFlow"]> | undefined;
+  public readonly adminUsers: NonNullable<ApiProviderOptions["adminUsers"]> | undefined;
 
   public constructor(options: ApiProviderOptions = {}) {
     this.client = options.contract ? new ContractApiClient(options.contract) : null;
     this.restClient = options.restClient ?? null;
     this.reviewFlow = options.reviewFlow ?? undefined;
+    this.adminUsers = options.adminUsers ?? undefined;
     this.authApi = options.authApi ?? null;
   }
 
@@ -95,6 +98,9 @@ export class ApiProvider implements DataProvider {
   }
 
   public listNotifications(): Promise<DataState<NotificationFeed>> {
+    if (this.reviewFlow) {
+      return this.run("listNotifications", () => this.reviewFlow?.listNotifications(), mapBackendNotifications, true);
+    }
     return this.run(
       "listNotifications",
       () => this.client?.listNotifications(),
@@ -103,6 +109,13 @@ export class ApiProvider implements DataProvider {
   }
 
   public markNotificationsRead(): Promise<DataState<NotificationFeed>> {
+    if (this.reviewFlow) {
+      const reviewFlow = this.reviewFlow;
+      return this.run("markNotificationsRead", async () => {
+        await reviewFlow.markNotificationsRead();
+        return reviewFlow.listNotifications();
+      }, mapBackendNotifications, true);
+    }
     return this.run(
       "markNotificationsRead",
       () => this.client?.markNotificationsRead(),
@@ -115,9 +128,28 @@ export class ApiProvider implements DataProvider {
   public createEmployee(input: EmployeeInput): Promise<DataState<Employee>> { return this.run("createEmployee", () => this.client?.createEmployee(input), parseEmployee); }
   public updateEmployee(employeeId: string, input: EmployeeInput): Promise<DataState<Employee>> { return this.run("updateEmployee", () => this.client?.updateEmployee(employeeId, input), parseEmployee); }
   public deleteEmployee(employeeId: string): Promise<DataState<EmployeeDeleteResult>> { return this.run("deleteEmployee", () => this.client?.deleteEmployee(employeeId), parseEmployeeDeleteResult); }
-  public getReviewReport(reviewId: string, stage: ReviewReportStage): Promise<DataState<ReviewReport>> { return this.run("getReviewReport", () => this.client?.getReviewReport(reviewId, stage), parseReviewReport); }
+  public async getReviewReport(reviewId: string, stage: ReviewReportStage): Promise<DataState<ReviewReport>> {
+    if (this.reviewFlow) {
+      const detail = await this.getReviewDetail(reviewId);
+      if (detail.status !== "ready") return detail;
+      const report = detail.data.report;
+      if (!report || (stage === "first-review" && report.stage !== "first-review") || (stage === "second-review" && report.stage !== "second-review") || stage === "legal" || stage === "legal-review") {
+        return { status: "empty", message: "요청한 단계의 보고서가 없습니다." };
+      }
+      return { status: "ready", data: report };
+    }
+    return this.run("getReviewReport", () => this.client?.getReviewReport(reviewId, stage), parseReviewReport);
+  }
   public updateReview(reviewId: string, input: ReviewUpdateInput): Promise<DataState<ReviewTask>> { return this.run("updateReview", () => this.client?.updateReview(reviewId, input), parseReviewTask); }
-  public performReviewAction(input: ReviewWorkflowActionInput): Promise<DataState<ReviewDetail>> { return this.run("performReviewAction", () => this.client?.performReviewAction(input), parseReviewDetail); }
+  public performReviewAction(input: ReviewWorkflowActionInput): Promise<DataState<ReviewDetail>> {
+    if (this.reviewFlow && input.action === "start-legal-review") {
+      return this.run("performReviewAction", async () => {
+        await this.reviewFlow!.startLegalReview(input.reviewId);
+        return this.reviewFlow!.getLegalSubmission(input.reviewId);
+      }, mapLegalSubmissionDetailToDomain, true);
+    }
+    return this.run("performReviewAction", () => this.client?.performReviewAction(input), parseReviewDetail);
+  }
 
   private async run<T, P = unknown>(
     operation: string,
@@ -308,6 +340,25 @@ function parseNotificationFeed(payload: unknown): NotificationFeed {
   });
 
   return { notifications };
+}
+
+function mapBackendNotifications(payload: NotificationListResponse): NotificationFeed {
+  const titles: Record<string, string> = {
+    SUBMISSION_RECEIVED: "검토 요청 접수",
+    LEGAL_OPINION_SENT: "법무 의견 도착",
+    RA_SUGGESTED: "AI 추천 문구 도착",
+    RA_COMPLETED: "재심의 완료",
+    LEGAL_REASSIGN_NEEDED: "법무 담당자 재지정 필요",
+    RUN_RETRIED: "검토 재시도",
+    REVIEW_CLOSED: "검토 종료",
+  };
+  return { notifications: payload.items.map((item) => ({
+    id: item.notificationId,
+    title: titles[item.type] ?? item.type,
+    message: item.message,
+    createdAt: item.createdAt,
+    read: item.readAt !== null,
+  })) };
 }
 
 function parseReviewArray(payload: unknown[]): ReviewTask[] {

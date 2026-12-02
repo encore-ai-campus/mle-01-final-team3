@@ -76,6 +76,7 @@ def submission_detail(db: DbSession, sub: LegalSubmission, user: User) -> dict:
         "productCategory": review.product_category,
         "channel": review.channel,
         "mainIngredients": review.main_ingredients or [],
+        "recognitionNo": review.recognition_no,
         "text": report.reviewed_text,  # 요청 시점의 광고 문구 (재심의 보고서면 AI 추천 문구)
         "sender": user_ref(db.get(User, sub.sender_id)) if sub.sender_id else None,
         "sentAt": to_kst(sub.sent_at),

@@ -7,6 +7,9 @@ import {
   parseLegalOpinionResult,
   parseLegalSubmissionDetail,
   parseLegalSubmissionListResponse,
+  parseNotificationListResponse,
+  parseNotificationReadAllResponse,
+  parseNotificationSummary,
   parseReviewListResponse,
   type AttachmentUploadResult,
   type BackendReviewDetail,
@@ -17,6 +20,8 @@ import {
   type LegalSubmissionDetail,
   type LegalSubmissionListQuery,
   type LegalSubmissionListResponse,
+  type NotificationListResponse,
+  type NotificationSummary,
   type ReviewAccepted,
   type ReviewClosed,
   type ReviewCloseType,
@@ -35,6 +40,8 @@ export type {
   LegalSubmissionDetail,
   LegalSubmissionListQuery,
   LegalSubmissionListResponse,
+  NotificationListResponse,
+  NotificationSummary,
   ReviewAccepted,
   ReviewClosed,
   ReviewCloseType,
@@ -48,8 +55,13 @@ export interface ReviewFlowApi {
   createReview(input: CreateReviewInput, idempotencyKey?: string): Promise<ReviewAccepted>;
   listReviews(query?: ReviewListQuery): Promise<ReviewListResponse>;
   listLegalSubmissions(query?: LegalSubmissionListQuery): Promise<LegalSubmissionListResponse>;
+  listNotifications(): Promise<NotificationListResponse>;
+  markNotificationsRead(): Promise<void>;
+  getNotificationSummary(): Promise<NotificationSummary>;
+  markMenuSeen(menu: "INBOX" | "SENT_LIST"): Promise<NotificationSummary>;
   getDashboard(): Promise<BackendDashboard>;
   getReview(reviewId: string): Promise<BackendReviewDetail>;
+  downloadReport(reviewId: string, submissionId?: string): Promise<Blob>;
   getLegalSubmission(submissionId: string): Promise<LegalSubmissionDetail>;
   getRun(runId: string): Promise<ReviewRun>;
   retryRun(runId: string, idempotencyKey?: string): Promise<ReviewAccepted>;
@@ -100,12 +112,35 @@ export class RestReviewFlowApi implements ReviewFlowApi {
     return parseLegalSubmissionListResponse((await this.client.request<unknown>(`legal-submissions${toQuery(query)}`)).data);
   }
 
+  public async listNotifications(): Promise<NotificationListResponse> {
+    return parseNotificationListResponse((await this.client.request<unknown>("notifications")).data);
+  }
+
+  public async markNotificationsRead(): Promise<void> {
+    parseNotificationReadAllResponse((await this.client.request<unknown>("notifications/read-all", { method: "POST" })).data);
+  }
+
+  public async getNotificationSummary(): Promise<NotificationSummary> {
+    return parseNotificationSummary((await this.client.request<unknown>("notifications/summary")).data);
+  }
+
+  public async markMenuSeen(menu: "INBOX" | "SENT_LIST"): Promise<NotificationSummary> {
+    return parseNotificationSummary((await this.client.request<unknown>("notifications/menu-seen", { method: "POST", body: { menu } })).data);
+  }
+
   public async getDashboard(): Promise<BackendDashboard> {
     return parseBackendDashboard((await this.client.request<unknown>("dashboard")).data);
   }
 
   public async getReview(reviewId: string): Promise<BackendReviewDetail> {
     return parseBackendReviewDetail((await this.client.request<unknown>(`reviews/${encodeURIComponent(reviewId)}`)).data);
+  }
+
+  public async downloadReport(reviewId: string, submissionId?: string): Promise<Blob> {
+    const path = submissionId
+      ? `legal-submissions/${encodeURIComponent(submissionId)}/report.pdf`
+      : `reviews/${encodeURIComponent(reviewId)}/report.pdf`;
+    return (await this.client.requestBlob(path)).data;
   }
 
   public async getLegalSubmission(submissionId: string): Promise<LegalSubmissionDetail> {

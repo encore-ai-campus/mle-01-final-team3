@@ -49,17 +49,18 @@ def agent_db(agent_test_url) -> str:
     return agent_test_url
 
 
-@pytest.fixture
-def job():
+@pytest.fixture(params=[None, "2023-40"], ids=["without-recognition-no", "with-recognition-no"])
+def job(request):
     return {
         "schemaVersion": "1.0",
         "runId": "run_001",
         "reviewId": "revw_001",
         "stage": "AI_SCREENING",
         "title": "일반식품 광고",
-        "productCategory": "GENERAL_FOOD",
+        "productCategory": "HEALTH_FUNCTIONAL_FOOD" if request.param else "GENERAL_FOOD",
         "channel": "DETAIL_PAGE",
         "mainIngredients": ["쌀"],
+        "recognitionNo": request.param,
         "text": "첫 문장입니다.\n  둘째 문장입니다.",
         "attachments": [{
             "attachmentId": "att_001",
