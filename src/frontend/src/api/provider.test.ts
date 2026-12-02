@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ApiProvider } from "./apiProvider";
 import { FixtureProvider } from "./fixtureProvider";
 import type { ReviewFlowApi } from "./reviewFlowApi";
