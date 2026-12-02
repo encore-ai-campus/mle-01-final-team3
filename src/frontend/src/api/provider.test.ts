@@ -25,9 +25,11 @@ describe("data providers", () => {
 
     const list = await provider.listReviews({});
     const mappedDetail = await provider.getReviewDetail("revw_001");
+    const report = await provider.getReviewReport("revw_001", "first-review");
 
     expect(list).toMatchObject({ status: "ready", data: [{ id: "revw_001", title: "홍삼 광고", judgment: "rejected", version: 3, stage: "RA_RECHECK", allowedActions: ["RUN_RA"] }] });
     expect(mappedDetail).toMatchObject({ status: "ready", data: { id: "revw_001", copy: "광고 문구", status: "marketing-completed-rejected", report: { version: 3 }, allowedActions: ["RUN_RA"] } });
+    expect(report).toMatchObject({ status: "ready", data: { stage: "first-review", version: 3, decision: "UNSUITABLE", findings: [{ phrase: "광고 문구" }] } });
   });
 
   it("maps legacy list filters to valid v5.3 query values", async () => {
