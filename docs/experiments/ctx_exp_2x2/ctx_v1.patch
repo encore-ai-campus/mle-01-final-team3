@@ -1,0 +1,35 @@
+diff --git a/src/retrieval/bm25_retriever.py b/src/retrieval/bm25_retriever.py
+index 656e8ec..1193b9c 100644
+--- a/src/retrieval/bm25_retriever.py
++++ b/src/retrieval/bm25_retriever.py
+@@ -26,7 +26,7 @@ REGISTRY_PATH = ROOT / "data" / "document_registry.csv"
+ CACHE_DIR = ROOT / "tmp" / "retrieval"
+ 
+ KEEP_TAG_PREFIXES = ("NN", "VV", "VA", "XR", "SL", "SH", "SN")
+-TOKENIZER_VERSION = "kiwi-0.23.2:" + ",".join(KEEP_TAG_PREFIXES) + ":ctx-v2-annex-heading:noparent"
++TOKENIZER_VERSION = "kiwi-0.23.2:" + ",".join(KEEP_TAG_PREFIXES) + ":ctx-v1:noparent"
+ SNIPPET_CHARS = 200
+ 
+ _ARTICLE_ID = re.compile(r"^(?P<doc>[^:]+):(?P<art>A\d+)")
+@@ -280,7 +280,7 @@ class BM25Retriever:
+         tokenizer = tokenizer or KiwiTokenizer()
+         headings = article_headings if article_headings is not None else {
+             c["chunk_id"]: c.get("text") or "" for c in chunks if c.get("chunk_type") == "article"}
+-        annex_headings = annex_row_headings(chunks)
++        annex_headings = {}  # 2x2 실험: ctx-v1 재현
+         texts = [index_text(c, titles, headings, annex_headings) for c in chunks]
+         return cls(chunks, tokenizer.batch(texts), titles, tokenizer, meta, statuses, temporal_metadata)
+ 
+diff --git a/src/retrieval/search_evidence.py b/src/retrieval/search_evidence.py
+index a0d1c04..99c7d31 100644
+--- a/src/retrieval/search_evidence.py
++++ b/src/retrieval/search_evidence.py
+@@ -123,7 +123,7 @@ class EvidenceSearchService:
+                 raise SearchFailure("INDEX_NOT_FOUND", f"Index version is not available: {version}")
+             try:
+                 manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+-                if self.retriever_name == "fused" and manifest.get("index_text_format") != INDEX_TEXT_FORMAT:
++                if self.retriever_name == "fused" and manifest.get("index_text_format") != "ctx-v1":  # 2x2 실험: ctx-v1 재현
+                     raise SearchFailure("INDEX_INVALID", "Dense index text format is outdated; rebuild the dense index")
+                 model_key = json.dumps(manifest["model"], sort_keys=True)
+                 encoder, encoder_lock = self._encoders.get(model_key, (None, threading.RLock()))
