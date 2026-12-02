@@ -13,7 +13,7 @@ import numpy as np
 
 from src.data_chunking import chunk_store as CS
 from src.retrieval.bm25_retriever import (
-    ROOT, SearchHit, candidate_indices, file_sha256, index_text, load_titles, make_hit, validate_k,
+    ROOT, SearchHit, annex_row_headings, candidate_indices, file_sha256, index_text, load_titles, make_hit, validate_k,
 )
 from src.retrieval.corpus import load_index_chunks
 from src.retrieval.document_status import REGISTRY_PATH, STATUS_PATH, load_status, load_temporal_metadata
@@ -41,10 +41,13 @@ def _digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=True).encode()).hexdigest()
 
 
-def _version(model, corpus_sha, metadata, ids, smoke):
+INDEX_TEXT_FORMAT = "ctx-v2-annex-heading"
+
+
+def _version(model, corpus_sha, metadata, ids, smoke, text_format=INDEX_TEXT_FORMAT):
     metadata_hash = hashlib.sha256((metadata["registry_sha256"] + metadata["status_sha256"]).encode("ascii")).hexdigest()
     version = (f"dense-{model['name'].split('/')[-1].lower()}-{model['revision'][:8]}-"
-               f"{corpus_sha[:12]}-ctx-v1-noparent-meta-{metadata_hash[:12]}-cfg-{_digest(model)[:12]}")
+               f"{corpus_sha[:12]}-{text_format}-noparent-meta-{metadata_hash[:12]}-cfg-{_digest(model)[:12]}")
     if smoke:
         version += f"-smoke-{len(ids)}-{_digest(ids)[:12]}"
     return version
@@ -101,7 +104,8 @@ def build_dense_index(*, embedder: Embedder, chunk_path: Path = CS.TEXT_PATH, ou
             destination.write_bytes(data)
     titles = load_titles(out / "document_registry.csv")
     headings = {c["chunk_id"]: c.get("text") or "" for c in all_chunks if c.get("chunk_type") == "article"}
-    texts = [index_text(c, titles, headings) for c in chunks]
+    annex_headings = annex_row_headings(all_chunks)
+    texts = [index_text(c, titles, headings, annex_headings) for c in chunks]
     truncated = [c["chunk_id"] for c, text in zip(chunks, texts)
                  if embedder.count_tokens(text) > embedder.max_seq_length]
     started = datetime.now(timezone.utc).isoformat()
@@ -163,7 +167,7 @@ def build_dense_index(*, embedder: Embedder, chunk_path: Path = CS.TEXT_PATH, ou
         "index_version": version, "model": model,
         "corpus": {"chunk_path": str(chunk_path), "sha256": corpus_sha, "chunk_count": len(chunks),
                    "rule": "RETRIEVAL_CHUNK_TYPES and table_role != parent"},
-        "metadata": metadata, "index_text_format": "ctx-v1", "selection_sha256": _digest(ids),
+        "metadata": metadata, "index_text_format": INDEX_TEXT_FORMAT, "selection_sha256": _digest(ids),
         "truncated_count": len(truncated), "truncated_chunk_ids": truncated,
         "build": {"started_at": started, "finished_at": datetime.now(timezone.utc).isoformat(),
                   "seconds": time.perf_counter()-t0, "device": getattr(embedder, "device", "cpu"),
@@ -209,8 +213,10 @@ class DenseRetriever:
             if len(set(ids)) != len(ids) or len(ids) != manifest["corpus"]["chunk_count"] or _digest(ids) != manifest["selection_sha256"]:
                 raise ValueError("invalid index chunk IDs")
             is_smoke = bool(re.search(r"-smoke-\d+-[0-9a-f]{12}$", manifest["index_version"]))
-            if (manifest["index_text_format"] != "ctx-v1"
-                    or _version(manifest["model"], manifest["corpus"]["sha256"], manifest["metadata"], ids, is_smoke)
+            text_format = manifest["index_text_format"]
+            if (text_format not in {"ctx-v1", INDEX_TEXT_FORMAT}
+                    or _version(manifest["model"], manifest["corpus"]["sha256"], manifest["metadata"], ids,
+                                is_smoke, text_format)
                     != manifest["index_version"]):
                 raise ValueError("index identity does not match manifest configuration")
             all_chunks = load_index_chunks(chunk_path)

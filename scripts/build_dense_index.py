@@ -40,6 +40,8 @@ def main(argv=None):
     ap.add_argument("--batch-size", type=int, default=32)
     ap.add_argument("--shard-size", type=int, default=2048)
     ap.add_argument("--num-threads", type=int, default=8)
+    ap.add_argument("--device", choices=("cpu", "cuda"), default="cpu",
+                    help="임베딩 실행 장치. GPU 색인에서는 cuda를 지정한다")
     ap.add_argument("--chunk-path", type=Path, default=CS.TEXT_PATH)
     ap.add_argument("--out-root", type=Path, default=INDEX_ROOT)
     ap.add_argument("--eval-path", type=Path, default=EVAL_PATH)
@@ -64,7 +66,7 @@ def main(argv=None):
             ap.error("smoke benchmark lacks cumulative shard timings; rerun smoke or explicitly approve the long run")
         if benchmark["estimated_full_seconds"] > 600:
             ap.error(f"estimated {benchmark['estimated_full_seconds'] / 60:.1f} minutes; D12 requires approval and --allow-long-run")
-    embedder = SentenceTransformerEmbedder(num_threads=args.num_threads)
+    embedder = SentenceTransformerEmbedder(num_threads=args.num_threads, device=args.device)
     ids = select_smoke_eval(chunks, args.eval_path) if args.smoke_eval else None
     t0 = time.perf_counter()
     out = build_dense_index(embedder=embedder, chunk_path=args.chunk_path, out_root=args.out_root,

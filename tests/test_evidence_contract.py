@@ -70,6 +70,27 @@ def test_found_preserves_contract_quote_offsets_and_source(adapter, caplog):
     assert any(getattr(r, "run_id", None) == "run-1" for r in caplog.records)
 
 
+def test_fused_search_rejects_old_dense_text_format(adapter):
+    from src.retrieval.dense_index import _version
+    from src.retrieval.search_evidence import EvidenceSearchService, SearchFailure
+
+    _, out, f, _ = adapter
+    manifest_path = out / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    ids = json.loads((out / "chunk_ids.json").read_text(encoding="utf-8"))
+    old_version = _version(manifest["model"], manifest["corpus"]["sha256"], manifest["metadata"], ids,
+                           False, "ctx-v1")
+    old_dir = out.parent / old_version
+    out.rename(old_dir)
+    manifest["index_version"] = old_version
+    manifest["index_text_format"] = "ctx-v1"
+    (old_dir / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    service = EvidenceSearchService(index_root=f["out_root"], chunk_path=f["chunk_path"],
+                                    source_root=f["chunk_path"].parent, retriever="fused")
+    with pytest.raises(SearchFailure, match="rebuild"):
+        service.initialize(old_version)
+
+
 def test_no_match_is_explicit_and_product_fact_without_number_is_empty(adapter):
     service, out, _, _ = adapter
     req = request(out.name)
