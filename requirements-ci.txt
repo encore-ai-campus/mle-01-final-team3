@@ -1,0 +1,12 @@
+# Lightweight dependencies for the root tests/ suite.
+# Embedding tests use FakeEmbedder; real model tests are marked slow and excluded.
+fastapi>=0.163.2
+httpx>=0.28
+kiwipiepy==0.23.2
+numpy>=2.3,<2.5
+psycopg2-binary>=2.9.12
+pydantic>=2.13
+python-dotenv>=1.0
+pytest>=9.1
+pytest-asyncio>=1.4
+rank-bm25>=0.2.2

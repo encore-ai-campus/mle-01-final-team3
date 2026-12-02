@@ -13,6 +13,63 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  root-tests:
+    name: Root tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: adguard_agent_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d adguard_agent_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      AGENT_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/adguard_agent_test
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: requirements-ci.txt
+
+      - name: Install root test dependencies
+        run: uv pip install --system -r requirements-ci.txt
+
+      - name: Restore test corpus
+        run: |
+          python - <<'PY'
+          import gzip
+          import shutil
+          from pathlib import Path
+
+          target = Path("data/data_chunking/text_chunks.jsonl")
+          target.parent.mkdir(parents=True, exist_ok=True)
+          with gzip.open("tests/fixtures/text_chunks.jsonl.gz", "rb") as source:
+              with target.open("wb") as destination:
+                  shutil.copyfileobj(source, destination)
+          # chunk_store uses split storage when text_chunks and records/ exist.
+          (target.parent / "records").mkdir(exist_ok=True)
+          PY
+
+      - name: Run root tests
+        run: python -m pytest tests -m "not slow"
+
   backend-tests:
     name: Backend tests
     runs-on: ubuntu-latest
