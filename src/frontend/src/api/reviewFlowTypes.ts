@@ -254,6 +254,29 @@ export interface AttachmentUploadResult {
   size: number;
 }
 
+export interface BackendNotification {
+  notificationId: string;
+  type: string;
+  message: string;
+  target: string | null;
+  createdAt: string;
+  readAt: string | null;
+}
+
+export interface NotificationListResponse {
+  items: BackendNotification[];
+  nextCursor: string | null;
+}
+
+export interface NotificationReadAllResponse {
+  unreadCount: number;
+}
+
+export interface NotificationSummary {
+  unreadCount: number;
+  menuBadges: { inbox: boolean; sentList: boolean };
+}
+
 export interface ReviewListQuery {
   view?: "ALL" | "SENT";
   q?: string;
@@ -280,6 +303,38 @@ export interface LegalSubmissionListQuery {
 export function parseReviewListResponse(payload: unknown): ReviewListResponse {
   const record = requireRecord(payload, "검토 목록 응답");
   return { items: readArray(record.items, "items", payload).map((item) => parseReviewListItem(item, payload)), nextCursor: readNullableString(record.nextCursor, "nextCursor", payload) };
+}
+
+export function parseNotificationListResponse(payload: unknown): NotificationListResponse {
+  const record = requireRecord(payload, "notifications response");
+  return {
+    items: readArray(record.items, "items", payload).map((item) => {
+      const notification = requireRecord(item, "notifications[]");
+      return {
+        notificationId: readString(notification.notificationId, "notifications[].notificationId", payload),
+        type: readString(notification.type, "notifications[].type", payload),
+        message: readString(notification.message, "notifications[].message", payload),
+        target: readNullableString(notification.target, "notifications[].target", payload),
+        createdAt: readString(notification.createdAt, "notifications[].createdAt", payload),
+        readAt: readNullableString(notification.readAt, "notifications[].readAt", payload),
+      };
+    }),
+    nextCursor: readNullableString(record.nextCursor, "nextCursor", payload),
+  };
+}
+
+export function parseNotificationReadAllResponse(payload: unknown): NotificationReadAllResponse {
+  const record = requireRecord(payload, "notifications read-all response");
+  return { unreadCount: readNumber(record.unreadCount, "unreadCount", payload) };
+}
+
+export function parseNotificationSummary(payload: unknown): NotificationSummary {
+  const record = requireRecord(payload, "notifications summary response");
+  const badges = requireRecord(record.menuBadges, "menuBadges");
+  if (typeof badges.inbox !== "boolean" || typeof badges.sentList !== "boolean") {
+    throw createApiError("invalid-payload", "알림 요약 응답 형식이 올바르지 않습니다.", payload);
+  }
+  return { unreadCount: readNumber(record.unreadCount, "unreadCount", payload), menuBadges: { inbox: badges.inbox, sentList: badges.sentList } };
 }
 
 export function parseLegalSubmissionListResponse(payload: unknown): LegalSubmissionListResponse {

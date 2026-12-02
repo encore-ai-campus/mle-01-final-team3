@@ -183,6 +183,47 @@ describe("backend review flow contract", () => {
     }));
   });
 
+  it("loads notifications with cursor metadata and backend read timestamps", async () => {
+    const payload = {
+      items: [{ notificationId: "ntf_001", type: "SUBMISSION_RECEIVED", message: "새 검토 요청", target: "sub_001", createdAt: "2026-12-01T10:00:00+09:00", readAt: null }],
+      nextCursor: "cursor-2",
+    };
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify(payload), { status: 200, headers: { "Content-Type": "application/json" } }));
+    const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl }));
+
+    await expect(api.listNotifications()).resolves.toEqual(payload);
+    expect(fetchImpl).toHaveBeenCalledWith("http://localhost:8000/api/v1/notifications", expect.objectContaining({ credentials: "include" }));
+  });
+
+  it("marks all notifications read through the backend endpoint", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ unreadCount: 0 }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl }));
+
+    await expect(api.markNotificationsRead()).resolves.toBeUndefined();
+    expect(fetchImpl).toHaveBeenCalledWith("http://localhost:8000/api/v1/notifications/read-all", expect.objectContaining({ method: "POST" }));
+  });
+
+  it("loads notification counts and clears the inbox menu badge", async () => {
+    const first = { unreadCount: 3, menuBadges: { inbox: true, sentList: false } };
+    const second = { unreadCount: 3, menuBadges: { inbox: false, sentList: false } };
+    const fetchImpl = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(JSON.stringify(first), { headers: { "Content-Type": "application/json" } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(second), { headers: { "Content-Type": "application/json" } }));
+    const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl }));
+
+    await expect(api.getNotificationSummary()).resolves.toEqual(first);
+    await expect(api.markMenuSeen("INBOX")).resolves.toEqual(second);
+    expect(fetchImpl).toHaveBeenNthCalledWith(1, "http://localhost:8000/api/v1/notifications/summary", expect.objectContaining({ credentials: "include" }));
+    expect(fetchImpl).toHaveBeenNthCalledWith(2, "http://localhost:8000/api/v1/notifications/menu-seen", expect.objectContaining({ method: "POST", body: JSON.stringify({ menu: "INBOX" }) }));
+  });
+
+  it("rejects malformed notification payloads", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ items: [{ notificationId: "ntf_001", type: "SUBMISSION_RECEIVED" }], nextCursor: null }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl }));
+
+    await expect(api.listNotifications()).rejects.toMatchObject({ kind: "invalid-payload" });
+  });
+
   it("closes a review with the backend close contract", async () => {
     const request = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ reviewId: "rev_001", closeType: "PUBLISHED", closedAt: "2026-11-30T10:00:00Z" }), { status: 200, headers: { "Content-Type": "application/json" } }));
     const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://backend.test", fetchImpl: request }));

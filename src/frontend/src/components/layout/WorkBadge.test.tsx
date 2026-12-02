@@ -29,6 +29,28 @@ function providerWith(result: DataState<ReviewTask[]>): DataProvider {
 }
 
 describe("WorkBadge", () => {
+  it("uses backend unread count and opens notifications in API mode", async () => {
+    const user = userEvent.setup();
+    const onNavigate = vi.fn();
+    const getNotificationSummary = vi.fn().mockResolvedValue({ unreadCount: 4, menuBadges: { inbox: true, sentList: false } });
+    const provider = { reviewFlow: { getNotificationSummary }, listReviews: vi.fn() } as unknown as DataProvider;
+    render(<MemoryRouter><WorkBadge provider={provider} department="marketing" currentPath="/" currentSearch="" onNavigate={onNavigate} /></MemoryRouter>);
+    const button = await screen.findByRole("button", { name: "읽지 않은 알림 4건" });
+    expect(screen.getByText("4")).toHaveClass("work-badge__count");
+    await user.click(button);
+    expect(onNavigate).toHaveBeenCalledWith("/notifications");
+    expect(provider.listReviews).not.toHaveBeenCalled();
+  });
+  it("refreshes the backend count after notifications are read", async () => {
+    const getNotificationSummary = vi.fn()
+      .mockResolvedValueOnce({ unreadCount: 2, menuBadges: { inbox: false, sentList: false } })
+      .mockResolvedValueOnce({ unreadCount: 0, menuBadges: { inbox: false, sentList: false } });
+    const provider = { reviewFlow: { getNotificationSummary } } as unknown as DataProvider;
+    render(<MemoryRouter><WorkBadge provider={provider} department="marketing" currentPath="/notifications" currentSearch="" onNavigate={vi.fn()} /></MemoryRouter>);
+    expect(await screen.findByRole("button", { name: "읽지 않은 알림 2건" })).toBeInTheDocument();
+    window.dispatchEvent(new Event("notifications-changed"));
+    expect(await screen.findByRole("button", { name: "읽지 않은 알림 없음" })).toBeInTheDocument();
+  });
   it("renders a red bell with the marketing user's actionable count", async () => {
     const provider = providerWith({ status: "ready", data: [task("waiting"), task("legal-pending")] });
 
