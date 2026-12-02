@@ -2,6 +2,8 @@
 
 React 19, TypeScript, Vite, Vitest 기반의 식품 광고 문구 심의 시연 화면입니다. 현재는 기존 fixture Provider와 API Provider를 함께 유지하며, 백엔드 계약이 확정된 기능부터 단계적으로 연결할 수 있도록 구성되어 있습니다.
 
+로컬 설정은 저장소 최상위 `.env`에서 읽습니다. `src/frontend/.env.example`의 `VITE_API_BASE_URL`, `VITE_USE_FIXTURES`를 루트 `.env`에 설정하세요. Vite는 `VITE_` 접두사가 붙은 값만 브라우저에 노출합니다. 아래 명령은 `src/frontend`에서 실행합니다.
+
 ## 로컬 실행
 
 ```powershell
