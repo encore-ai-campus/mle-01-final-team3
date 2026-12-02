@@ -61,6 +61,16 @@ payload = result.model_dump(mode="json")  # 계약의 camelCase 키를 갖는 di
 
 입력의 모든 필드·enum·날짜·topK를 검증한다. `claim` 오프셋은 Unicode 코드 포인트 기준이며 `endOffset-startOffset == len(text)`여야 한다. 전체 광고 원문과의 위치 일치는 호출자가 검증한다. JS의 UTF-16 인덱스는 변환해야 한다. `filters.chunkTypes`만 지원하고 다른 필터는 `UNSUPPORTED_FILTER`로 실패한다. 검색 질의는 원문 text와 비어 있지 않은 context를 줄바꿈으로 연결한다.
 
+### 광고 원문에서 법령 후보 보완 (2026-12-02)
+
+원문 검색에 더해 `LEGAL_PROVISION`에는 `ad-copy-legal-v1` 전략을 적용한다. 원문에서 원재료 효능·질병 예방/치료·일반식품의 기능성 표현이 감지되면 최대 2개의 법령 조회용 파생 질의를 만든다. 이는 위반 판정이 아닌 검색 가설이며, 원문·오프셋·제품 사실을 수정하지 않는다. 표현 목록은 유한하므로 모든 광고 유형을 포괄하지 않는다.
+
+각 질의는 같은 색인과 기준일·날짜 정책·필터로 최소 100건의 후보를 조회한다. 원문과 파생 질의의 후보를 청크 ID 기준으로 RRF(k=60) 병합한 뒤 기존 적용성·판정 조항 우선 정렬을 적용한다. 법령 대상은 같은 우선순위 묶음 안에서 실제 조항 위치가 있는 청크를 페이지 위치만 있는 청크보다 앞에 둔다. 참고 사례에는 파생 질의와 조항 우선 정렬을 적용하지 않는다.
+
+법령 확장이 실행되면 `score.retrieval`은 질의 간 RRF 점수이며, 원문 검색만 실행되면 기존 검색기 점수다. 최종 순서에는 규칙 기반 우선 정렬도 반영되므로 점수 내림차순과 다를 수 있다. `score.rerank`는 학습형 리랭커를 실행하지 않아 계속 null이다. `indexVersion`은 색인 버전이며 전략 버전과 별개다. 실제 원문 검색어·파생 질의·전략 버전·후보 수는 `evidence search queries` 로그에 남긴다. 후보가 없으면 근거를 합성하지 않으며 기존 NO_MATCH 처리를 유지한다.
+
+광고 문구 5건과 꿀 문구의 비교 검증: `python -m scripts.verify_ad_copy_retrieval --retriever bm25`. 전체 Dense 색인이 준비된 환경에서는 `--retriever fused --index-version <버전>`으로 같은 검증을 실행한다. [검증 결과와 제한](광고원문_법령검색_개선_검증_2026-12-02.md)을 참고한다.
+
 ## 응답과 실패
 
 - 반환 타입은 `SearchResult`이며 dict가 필요하면 `model_dump(mode="json")`를 사용한다.
