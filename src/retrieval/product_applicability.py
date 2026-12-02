@@ -10,9 +10,17 @@
   건강기능식품으로 인식할 우려")처럼 일반식품 질의에 필요한 조항이 여기에 속한다.
 - 건강기능식품 전용: 01_건강기능식품 폴더, law/ 아래 "건강기능식품"으로 시작하는 파일
   (건강기능식품에 관한 법률·시행령·시행규칙, 건강기능식품의 기준 및 규격 고시).
+
+적용되는 후보 안에서는 부당 표시·광고 판정 조항을 앞에 둔다(같은 묶음 안 순서는 유지).
+광고 문구만으로 검색하면 "어떤 조항 위반인가"에 답하는 판정 조항보다 표시기준·유형 청크가
+앞서기 때문이다. 판정 조항:
+  - 식품 등의 표시ㆍ광고에 관한 법률 제8조(부당한 표시 또는 광고행위의 금지). 제8조의2 제외.
+  - 같은 법 시행령 제3조(부당한 표시 또는 광고의 내용)와 별표 1.
+  - 식품등의 부당한 표시 또는 광고의 내용 기준 고시(모든 판, 파일명 표기 차이 무시).
 """
 from __future__ import annotations
 
+import re
 from pathlib import PurePosixPath
 from typing import Callable, Iterable, TypeVar
 
@@ -25,6 +33,13 @@ RERANK_DEPTH = 100  # = fusion.FUSION_DEPTH
 _HFF_FOLDER = "/01_건강기능식품/"
 _LAW_FOLDER = "data/data_parsing/law/"
 _HFF_LAW_PREFIX = "건강기능식품"
+_HANGUL_ONLY = re.compile(r"[^가-힣]")
+# (파일명 한글만 남긴 값, 판정 조항 청크 ID 패턴 또는 None=문서 전체)
+_JUDGMENT_PROVISIONS = (
+    ("식품등의표시광고에관한법률본문", re.compile(r":A008(?::(?:P|I|M)\d+)*$")),
+    ("식품등의표시광고에관한법률시행령", re.compile(r":(?:A003|B001)(?::|$)")),
+    ("식품등의부당한표시또는광고의내용기준", None),
+)
 
 H = TypeVar("H")
 
@@ -53,6 +68,15 @@ def scope_conditions(source_path: str | None) -> list[str]:
     return [f"productCategory={scope}"] if scope else []
 
 
+def is_judgment_provision(source_path: str | None, chunk_id: str | None) -> bool:
+    """부당 표시·광고 판정 조항 청크인지(모듈 설명의 목록)."""
+    stem = _HANGUL_ONLY.sub("", PurePosixPath((source_path or "").replace("\\", "/")).stem)
+    for name, pattern in _JUDGMENT_PROVISIONS:
+        if name in stem:
+            return pattern is None or bool(pattern.search(chunk_id or ""))
+    return False
+
+
 def demote_inapplicable(hits: Iterable[H], product_category: str | None,
                         source_path: Callable[[H], str | None] = lambda h: h.source_path) -> list[H]:
     """적용되는 후보를 원래 순서대로 앞에, 적용되지 않는 후보를 원래 순서대로 뒤에 둔다."""
@@ -60,3 +84,12 @@ def demote_inapplicable(hits: Iterable[H], product_category: str | None,
     keep = [h for h in hits if applies_to(source_path(h), product_category)]
     later = [h for h in hits if not applies_to(source_path(h), product_category)]
     return keep + later
+
+
+def prioritize(hits: Iterable[H], product_category: str | None) -> list[H]:
+    """적용 판정 조항 → 적용 나머지 → 적용 불가 전용 문서. 각 묶음 안은 원래 순서."""
+    def tier(hit):
+        if not applies_to(hit.source_path, product_category):
+            return 2
+        return 0 if is_judgment_provision(hit.source_path, hit.chunk_id) else 1
+    return sorted(hits, key=tier)  # sorted는 안정 정렬

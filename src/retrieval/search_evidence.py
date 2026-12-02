@@ -25,7 +25,7 @@ from src.retrieval.evidence_contract import (
     TARGETS, Evidence, Failure, SearchError, SearchRequest, SearchResult, TargetFailure, TargetStatus,
 )
 from src.retrieval.fusion import FusedRetriever
-from src.retrieval.product_applicability import RERANK_DEPTH, demote_inapplicable, scope_conditions
+from src.retrieval.product_applicability import RERANK_DEPTH, prioritize, scope_conditions
 
 logger = logging.getLogger(__name__)
 _SCOPES = {"LEGAL_PROVISION": "law", "REFERENCE_CASE": "reference"}
@@ -201,9 +201,9 @@ class EvidenceSearchService:
                 with bundle.encoder_lock:
                     hits = bundle.retriever.search(query, k=max(k, RERANK_DEPTH), scope=_SCOPES[target],
                         as_of_date=parsed.asOfDate, date_policy=parsed.datePolicy, filters=parsed.filters)
-                # 제품에 적용되지 않는 전용 문서(예: 일반식품 요청의 건강기능식품 전용 기준)는 후순위.
+                # 판정 조항 우선, 제품에 적용되지 않는 전용 문서(예: 일반식품 요청의 건강기능식품 전용 기준)는 후순위.
                 hits = [replace(hit, rank=rank) for rank, hit in enumerate(
-                    demote_inapplicable(hits, parsed.product.productCategory)[:k], start=1)]
+                    prioritize(hits, parsed.product.productCategory)[:k], start=1)]
                 mapped = [self._evidence(hit, target, bundle) for hit in hits]
                 statuses[target] = TargetStatus(status="FOUND" if mapped else "NO_MATCH", count=len(mapped), failure=None)
                 results.extend(mapped)
