@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ApiProvider } from "./apiProvider";
 import { FixtureProvider } from "./fixtureProvider";
 import type { ReviewFlowApi } from "./reviewFlowApi";
@@ -25,10 +25,34 @@ describe("data providers", () => {
 
     const list = await provider.listReviews({});
     const mappedDetail = await provider.getReviewDetail("revw_001");
+    const report = await provider.getReviewReport("revw_001", "first-review");
 
     expect(list).toMatchObject({ status: "ready", data: [{ id: "revw_001", title: "홍삼 광고", judgment: "rejected", version: 3, stage: "RA_RECHECK", allowedActions: ["RUN_RA"] }] });
     expect(mappedDetail).toMatchObject({ status: "ready", data: { id: "revw_001", copy: "광고 문구", status: "marketing-completed-rejected", report: { version: 3 }, allowedActions: ["RUN_RA"] } });
+    expect(report).toMatchObject({ status: "ready", data: { stage: "first-review", version: 3, decision: "UNSUITABLE", findings: [{ phrase: "광고 문구" }] } });
   });
+
+  it("starts a pending legal submission through the backend action", async () => {
+    const startLegalReview = vi.fn(async () => ({ submissionId: "sub_001", legalStatus: "IN_REVIEW" }));
+    const getReview = vi.fn();
+    const reviewFlow = {
+      getReview,
+      getLegalSubmission: async () => ({
+        submissionId: "sub_001", reviewId: "revw_001", title: "광고", productCategory: "GENERAL_FOOD", channel: "DETAIL_PAGE", mainIngredients: [], text: "문구",
+        sender: { userId: "usr_001", name: "담당자" }, sentAt: "2026-12-01T09:00:00+09:00", reportRunId: "run_001", stage: "AI_SCREENING", decision: "SUITABLE",
+        report: { runId: "run_001", stage: "AI_SCREENING", version: 1, reviewedText: "문구", decision: "SUITABLE", summary: "적합", improvementNote: null, findings: [] },
+        legalStatus: "IN_REVIEW", reviewer: null, startedAt: "2026-12-01T09:00:00+09:00", decidedAt: null, reason: null, allowedActions: ["SEND_OPINION"],
+      }),
+      startLegalReview,
+    } as unknown as ReviewFlowApi;
+
+    const result = await new ApiProvider({ reviewFlow }).performReviewAction({ reviewId: "sub_001", action: "start-legal-review", role: "legal" });
+
+    expect(startLegalReview).toHaveBeenCalledWith("sub_001");
+    expect(getReview).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ status: "ready", data: { id: "sub_001", legal: { submissionId: "sub_001" } } });
+  });
+
 
   it("maps legacy list filters to valid v5.3 query values", async () => {
     let received: unknown;

@@ -1,6 +1,6 @@
 import { ContractApiClient } from "./client";
 import { createApiError, toApiError, type ApiError } from "./errors";
-import { mapBackendDashboardToDomain, mapReviewDetailToDomain, mapReviewListResponseToTasks } from "./reviewFlowMappers";
+import { mapBackendDashboardToDomain, mapLegalSubmissionDetailToDomain, mapReviewDetailToDomain, mapReviewListResponseToTasks } from "./reviewFlowMappers";
 import type { RestClient } from "./restClient";
 import type { ApiProviderOptions, DataProvider, ReviewQuery } from "../types/api";
 import type {
@@ -115,9 +115,28 @@ export class ApiProvider implements DataProvider {
   public createEmployee(input: EmployeeInput): Promise<DataState<Employee>> { return this.run("createEmployee", () => this.client?.createEmployee(input), parseEmployee); }
   public updateEmployee(employeeId: string, input: EmployeeInput): Promise<DataState<Employee>> { return this.run("updateEmployee", () => this.client?.updateEmployee(employeeId, input), parseEmployee); }
   public deleteEmployee(employeeId: string): Promise<DataState<EmployeeDeleteResult>> { return this.run("deleteEmployee", () => this.client?.deleteEmployee(employeeId), parseEmployeeDeleteResult); }
-  public getReviewReport(reviewId: string, stage: ReviewReportStage): Promise<DataState<ReviewReport>> { return this.run("getReviewReport", () => this.client?.getReviewReport(reviewId, stage), parseReviewReport); }
+  public async getReviewReport(reviewId: string, stage: ReviewReportStage): Promise<DataState<ReviewReport>> {
+    if (this.reviewFlow) {
+      const detail = await this.getReviewDetail(reviewId);
+      if (detail.status !== "ready") return detail;
+      const report = detail.data.report;
+      if (!report || (stage === "first-review" && report.stage !== "first-review") || (stage === "second-review" && report.stage !== "second-review") || stage === "legal" || stage === "legal-review") {
+        return { status: "empty", message: "요청한 단계의 보고서가 없습니다." };
+      }
+      return { status: "ready", data: report };
+    }
+    return this.run("getReviewReport", () => this.client?.getReviewReport(reviewId, stage), parseReviewReport);
+  }
   public updateReview(reviewId: string, input: ReviewUpdateInput): Promise<DataState<ReviewTask>> { return this.run("updateReview", () => this.client?.updateReview(reviewId, input), parseReviewTask); }
-  public performReviewAction(input: ReviewWorkflowActionInput): Promise<DataState<ReviewDetail>> { return this.run("performReviewAction", () => this.client?.performReviewAction(input), parseReviewDetail); }
+  public performReviewAction(input: ReviewWorkflowActionInput): Promise<DataState<ReviewDetail>> {
+    if (this.reviewFlow && input.action === "start-legal-review") {
+      return this.run("performReviewAction", async () => {
+        await this.reviewFlow!.startLegalReview(input.reviewId);
+        return this.reviewFlow!.getLegalSubmission(input.reviewId);
+      }, mapLegalSubmissionDetailToDomain, true);
+    }
+    return this.run("performReviewAction", () => this.client?.performReviewAction(input), parseReviewDetail);
+  }
 
   private async run<T, P = unknown>(
     operation: string,

@@ -5,6 +5,18 @@ import { RestReviewFlowApi } from "./reviewFlowApi";
 const accepted = { reviewId: "revw_001", runId: "run_001", stage: "AI_SCREENING", runStatus: "QUEUED" };
 
 describe("backend review flow contract", () => {
+  it("downloads the report PDF with the authenticated API client", async () => {
+    const bytes = new Uint8Array([37, 80, 68, 70]);
+    const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () => new Response(bytes, { headers: { "Content-Type": "application/pdf" } }));
+    const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl }));
+
+    const report = await api.downloadReport("revw_001");
+    expect(report).toMatchObject({ size: bytes.length, type: "application/pdf" });
+    expect(fetchImpl).toHaveBeenCalledWith("http://localhost:8000/api/v1/reviews/revw_001/report.pdf", expect.objectContaining({ credentials: "include" }));
+    await api.downloadReport("revw_001", "sub_001");
+    expect(fetchImpl).toHaveBeenLastCalledWith("http://localhost:8000/api/v1/legal-submissions/sub_001/report.pdf", expect.objectContaining({ credentials: "include" }));
+  });
+
   it("uploads one attachment as multipart without overriding Content-Type", async () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(JSON.stringify({ attachmentId: "att_001", filename: "광고.pdf", size: 12 }), {
