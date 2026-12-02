@@ -73,8 +73,8 @@ ProduceResults@kgeval  rows=542 dbHits=0  원료, 인정번호, 기능성, 출�
 ```text
 ### rcq_07_violation_provision_source.cypher — CQ-07(실데이터) 위반 유형의 법령 조항과 원문 출처 — ViolationType → LegalProvision → LegalDocument, 근거 원문·시행일
 ProduceResults@kgeval  rows=52 dbHits=102  위반코드, 조항ID, 법령명, 번호, 시행일, 시행일근거
-  Projection@kgeval  rows=52 dbHits=102  cache[ch.effective_from_basis] AS 시행일근거, cache[ch.effective_from] AS 시행일, coalesce(cache[ld.name], cache[ld.title], cache[ch.law_name]) AS 법령명, cache[ch.notice_no] AS 번호, cache[p.provision_id] AS 조항ID
-    CacheProperties@kgeval  rows=52 dbHits=164  cache[ch.notice_no], cache[ch.effective_from_basis], cache[ch.effective_from], cache[ch.law_name], cache[ld.name], cache[ld.title]
+  Projection@kgeval  rows=52 dbHits=52  cache[ch.effective_from_basis] AS 시행일근거, cache[ch.effective_from] AS 시행일, coalesce(cache[ld.name], cache[ld.title], cache[ch.law_name]) AS 법령명, cache[ch.notice_no] AS 번호, cache[p.provision_id] AS 조항ID
+    CacheProperties@kgeval  rows=52 dbHits=364  cache[ch.notice_no], cache[ch.effective_from_basis], cache[ch.effective_from], cache[ch.law_name], cache[ld.name], cache[ld.title]
       OptionalExpand(All)@kgeval  rows=52 dbHits=106  (p)-[:PART_OF]->(ld) WHERE ld:LegalDocument
         Apply@kgeval  rows=52 dbHits=0  
           Filter@kgeval  rows=52 dbHits=104  p:LegalProvision
@@ -83,14 +83,14 @@ ProduceResults@kgeval  rows=52 dbHits=102  위반코드, 조항ID, 법령명, �
                 Projection@kgeval  rows=29 dbHits=29  v.code AS 위반코드
                   NodeByLabelScan@kgeval  rows=29 dbHits=30  v:ViolationType
           Optional@kgeval  rows=52 dbHits=0  v, 위반코드, anon_0, p
-            NodeUniqueIndexSeek@kgeval  rows=2 dbHits=158  UNIQUE ch:Chunk(chunk_id) WHERE chunk_id = cache[p.provision_id]
+            NodeUniqueIndexSeek@kgeval  rows=52 dbHits=208  UNIQUE ch:Chunk(chunk_id) WHERE chunk_id = cache[p.provision_id]
 ```
 
 ```text
 ### rcq_11_enforcement_multihop.cypher — RCQ-11(실데이터) 처분 멀티홉 — 업체 ← 처분 → 근거 조항 → 법령(시행일), 처분 원문 청크
 ProduceResults@kgeval  rows=2300 dbHits=0  업체, 처분, 근거조항, 법령명, 시행일, 처분원문청크
   Projection@kgeval  rows=2300 dbHits=9200  cache[lp_chunk.effective_from] AS 시행일, cache[lp_chunk.law_name] AS 법령명, g.source_chunk_id AS 처분원문청크, cache[p.provision_id] AS 근거조항, ea.name AS 처분
-    CacheProperties@kgeval  rows=2300 dbHits=6873  cache[lp_chunk.law_name], cache[lp_chunk.effective_from]
+    CacheProperties@kgeval  rows=2300 dbHits=6900  cache[lp_chunk.law_name], cache[lp_chunk.effective_from]
       Sort@kgeval  rows=2300 dbHits=0  업체 ASC
         Projection@kgeval  rows=2300 dbHits=4600  co.name AS 업체
           Apply@kgeval  rows=2300 dbHits=0  
@@ -103,7 +103,7 @@ ProduceResults@kgeval  rows=2300 dbHits=0  업체, 처분, 근거조항, 법령�
                         Expand(All)@kgeval  rows=1233 dbHits=1233  (ld)<-[anon_1:PART_OF]-(p)
                           NodeByLabelScan@kgeval  rows=36 dbHits=37  ld:LegalDocument
             Optional@kgeval  rows=2300 dbHits=0  g, anon_0, ea, p, co, ld, anon_1
-              NodeUniqueIndexSeek@kgeval  rows=2291 dbHits=4591  UNIQUE lp_chunk:Chunk(chunk_id) WHERE chunk_id = cache[p.provision_id]
+              NodeUniqueIndexSeek@kgeval  rows=2300 dbHits=4600  UNIQUE lp_chunk:Chunk(chunk_id) WHERE chunk_id = cache[p.provision_id]
 ```
 
 ```text
@@ -112,12 +112,12 @@ ProduceResults@kgeval  rows=20131 dbHits=0  주어, 술어, 목적어, 상태, �
   Projection@kgeval  rows=20131 dbHits=53625  labels(s)[$autoint_0] AS 주어, cache[ch.effective_from] AS 시행일, cache[ev.predicate] AS 술어, left(cache[ev.quote], $autoint_2) AS 인용, cache[ch.law_name] AS 법령명, cache[ev.verification_status] AS 상태, cache[ch.chunk_id] AS 청크, cache[d.document_id] AS 문서, cache[d.title] AS 문서제목, labels(o)[$autoint_1] AS 목적어
     CacheProperties@kgeval  rows=20131 dbHits=80524  cache[ev.predicate], cache[ev.verification_status], cache[ev.quote]
       Expand(All)@kgeval  rows=20131 dbHits=40262  (ev)<-[:ASSERTS]-(s)
-        Expand(All)@kgeval  rows=20131 dbHits=40262  (ev)-[:OBJECT]->(o)
-          Filter@kgeval  rows=20131 dbHits=40262  ev:Evidence
-            Expand(All)@kgeval  rows=20131 dbHits=29859  (ch)<-[:CITES]-(ev)
-              CacheProperties@kgeval  rows=9728 dbHits=22725  cache[ch.law_name], cache[ch.chunk_id], cache[ch.effective_from]
-                Filter@kgeval  rows=9728 dbHits=19488  ch:Chunk
-                  Expand(All)@kgeval  rows=9728 dbHits=9728  (d)-[:HAS_CHUNK]->(ch)
+        Expand(All)@kgeval  rows=20131 dbHits=40310  (ev)-[:OBJECT]->(o)
+          Filter@kgeval  rows=20179 dbHits=40358  ev:Evidence
+            Expand(All)@kgeval  rows=20179 dbHits=29938  (ch)<-[:CITES]-(ev)
+              CacheProperties@kgeval  rows=9759 dbHits=22849  cache[ch.law_name], cache[ch.chunk_id], cache[ch.effective_from]
+                Filter@kgeval  rows=9759 dbHits=19550  ch:Chunk
+                  Expand(All)@kgeval  rows=9759 dbHits=9759  (d)-[:HAS_CHUNK]->(ch)
                     CacheProperties@kgeval  rows=161 dbHits=362  cache[d.document_id], cache[d.title]
                       NodeByLabelScan@kgeval  rows=161 dbHits=162  d:Document
 ```

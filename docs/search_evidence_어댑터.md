@@ -69,7 +69,9 @@ payload = result.model_dump(mode="json")  # 계약의 camelCase 키를 갖는 di
 - ALLOWED_PHRASE/PRODUCT_FACT는 그래프·구조화 검색 제공자가 없어 대상별 `UNSUPPORTED_TARGET`이다. 지원 대상의 성공 결과와 함께 요청하면 PARTIAL이 될 수 있다. 미지원 대상만 요청하면 모델을 적재하지 않고 FAILED를 반환한다.
 - 한 대상에서 시간 초과·검색 오류·출처 검증 실패가 발생하면 해당 대상의 미완료 결과는 전부 버리고 나머지 대상 결과를 유지한다. TIMEOUT/SEARCH_ERROR만 재시도 가능한 오류로 표시한다.
 - `quote`는 로드한 원본 청크 text 전체이며 오프셋은 `[0, len(text))`다. 청크 ID·원문·출처 위치를 대조하고 저장된 원천 파일 존재를 확인한다. 인용·위치가 다르거나 원천 파일이 없으면 SOURCE_VERIFICATION_FAILED이다.
-- `evidenceId=null`, `score.rerank=null`, `conditions=[]`, `applicability=UNVERIFIED`를 반환한다. 적용 조건을 검증하는 기능이 없으므로 검색 점수나 날짜 상태만으로 CONFIRMED/CANDIDATE를 부여하지 않는다. 공식 URL은 현재 색인에 없어 null이다.
+- `evidenceId=null`, `score.rerank=null`, `applicability=UNVERIFIED`를 반환한다. `conditions`는 공통 문서면 `[]`, 건강기능식품 전용 문서(`01_건강기능식품/` 폴더, `law/건강기능식품*` 법률·시행령·시행규칙·기준규격 고시)면 `["productCategory=HEALTH_FUNCTIONAL_FOOD"]`이다.
+- 제품 적용성 재정렬: 각 대상에서 `max(topK, 100)`개 후보를 검색한 뒤, `product.productCategory`에 적용되지 않는 전용 문서(예: 일반식품·어린이 기호식품 요청의 건강기능식품 전용 기준)를 제거하지 않고 원래 순서를 유지한 채 뒤로 보내고 topK를 자른다. 식품표시광고법 제8조제1항제3호처럼 "건강기능식품"이 나오는 공통 조항과 혼합 사례집은 순위를 바꾸지 않는다. 구현: `src/retrieval/product_applicability.py`.
+- 적용 조건을 검증하는 기능이 없으므로 검색 점수나 날짜 상태만으로 CONFIRMED/CANDIDATE를 부여하지 않는다. 공식 URL은 현재 색인에 없어 null이다.
 - 날짜 정책을 실제로 적용한 temporalStatus/effectiveFrom/effectiveTo를 반환한다. UNKNOWN 후보는 현행으로 단정하지 않는다. 법령 조항 표시가 없는 페이지 기반 자료의 citation은 null이다.
 - 실제 색인 선택 전에 실패하면 indexVersion=null이다. 입력 오류에서는 파싱 가능한 ID·날짜·정책만 반환하며, 응답 schemaVersion은 지원하는 `"1.0"`이다. 지정된 버전을 못 찾거나 손상됐으면 INDEX_NOT_FOUND/INDEX_INVALID로 실패하고 최신 버전으로 대체하지 않는다.
 - fused 응답 indexVersion은 `bm25-<TOKENIZER_VERSION>+<dense 버전>`이다. 같은 fused 서버 설정에서 이 값을 다음 요청의 indexVersion으로 그대로 사용할 수 있다. Dense 버전만 지정해도 해당 색인을 서버에 설정된 fused/dense 방식으로 검색한다.

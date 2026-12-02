@@ -296,3 +296,23 @@ def test_invalid_date_has_no_applied_date_in_error_response(adapter):
     req = request(out.name) | {"asOfDate": "2026-02-30"}
     result = service.search_evidence(req)
     assert result.status == "FAILED" and result.asOfDate is None and loads == []
+
+
+def test_product_category_demotes_inapplicable_documents_without_dropping(adapter, monkeypatch):
+    import src.retrieval.product_applicability as PA
+    service, out, _, _ = adapter
+    req = request(out.name, ["LEGAL_PROVISION"])
+    req["datePolicy"] = "FUTURE_PRECHECK"
+    baseline = [r.chunkId for r in service.search_evidence(req).results]
+    assert len(baseline) == 2
+    first = baseline[0].split(":")[0]
+    # Mark the top-ranked law document as health-functional-food only.
+    original = PA.document_product_scope
+    monkeypatch.setattr(PA, "document_product_scope",
+                        lambda path: PA.HEALTH_FUNCTIONAL_FOOD if path and path.endswith(f"/{first}.json") else original(path))
+    general = service.search_evidence(req).results
+    assert [r.chunkId for r in general] == baseline[::-1]
+    assert general[-1].conditions == ["productCategory=HEALTH_FUNCTIONAL_FOOD"] and general[0].conditions == []
+    assert all(r.applicability == "UNVERIFIED" for r in general)
+    req["product"]["productCategory"] = "HEALTH_FUNCTIONAL_FOOD"
+    assert [r.chunkId for r in service.search_evidence(req).results] == baseline
