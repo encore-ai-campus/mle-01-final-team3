@@ -1,9 +1,21 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { AppShell } from "./AppShell";
+import type { DataProvider } from "../../types/api";
 
 describe("AppShell", () => {
+  it("marks the legal inbox menu seen when its list is opened in API mode", () => {
+    const markMenuSeen = vi.fn().mockResolvedValue({ unreadCount: 2, menuBadges: { inbox: false, sentList: false } });
+    const provider = { reviewFlow: { markMenuSeen, getNotificationSummary: vi.fn().mockResolvedValue({ unreadCount: 2, menuBadges: { inbox: true, sentList: false } }) } } as unknown as DataProvider;
+    render(<AppShell currentPath="/legal-submissions" user={{ name: "법무 담당", department: "법무팀", role: "reviewer" }} onNavigate={vi.fn()} provider={provider} workDepartment="legal"><p>본문</p></AppShell>);
+    expect(markMenuSeen).toHaveBeenCalledWith("INBOX");
+  });
+  it("shows the inbox badge from the backend summary", async () => {
+    const provider = { reviewFlow: { getNotificationSummary: vi.fn().mockResolvedValue({ unreadCount: 1, menuBadges: { inbox: true, sentList: false } }) } } as unknown as DataProvider;
+    render(<AppShell currentPath="/" user={{ name: "법무 담당", department: "법무팀", role: "reviewer" }} onNavigate={vi.fn()} provider={provider} workDepartment="legal"><p>본문</p></AppShell>);
+    await waitFor(() => expect(screen.getByLabelText("새 검토함 알림")).toBeInTheDocument());
+  });
   it("renders navigation labels and current route state", () => {
     render(
       <AppShell
