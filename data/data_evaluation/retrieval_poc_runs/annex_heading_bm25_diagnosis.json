@@ -1,0 +1,385 @@
+{
+  "run_at": "2026-12-02T08:10:33.112496+00:00",
+  "retriever": "bm25",
+  "depth": 300,
+  "as_of_date": "2026-12-02",
+  "date_policy": "IN_FORCE",
+  "provenance": {
+    "git_commit": "9b0e9bca749ef40dc85a12d44349ddfd99e03f3c",
+    "git_dirty": true,
+    "index_version": null,
+    "tokenizer_version": "kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v2-annex-heading:noparent",
+    "expansion_strategy": "ad-copy-legal-v2",
+    "chunk_sha256": "1c53c80c577323aa55f867e322469ff2e5677396cce778e653ef3713e41b8e3d",
+    "file_sha256": {
+      "labels": "6a15da6d525165431b06914fb48e4659d0ec32eed4a6edc5d66bd8324c0db21d",
+      "annex1_code_map": "acf6777f0de1ebe8ff7f3124da7d7e9ad8a289f53178a71fbb7fb44510f81d0b"
+    }
+  },
+  "tokenizer_versions": {
+    "v1": "kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v2-annex-heading:noparent",
+    "v2": "kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v2-annex-heading:noparent"
+  },
+  "note": "BM25 단독 진단. Dense·Fused 순위와 최종 상위 5건 순위는 이 결과로 대신할 수 없다.",
+  "samples": [
+    {
+      "sample_id": "L01",
+      "code": "3",
+      "row": "426e03491e10c123:B001:R012",
+      "row_heading_added": null,
+      "queries": [
+        {
+          "rule": "original",
+          "v1": {
+            "code_rank": 15,
+            "row_rank": 15
+          },
+          "v2": {
+            "code_rank": 18,
+            "row_rank": 18
+          },
+          "new_above_target_in_v2": [
+            "c7db9cc3644c38da:B001:R022",
+            "426e03491e10c123:B001:R013",
+            "c7db9cc3644c38da:B004:R011"
+          ],
+          "same_item_annex_siblings": [],
+          "annex_rows_among_new": 3
+        },
+        {
+          "rule": "functional_food_confusion",
+          "v1": {
+            "code_rank": 2,
+            "row_rank": 3
+          },
+          "v2": {
+            "code_rank": 2,
+            "row_rank": 3
+          },
+          "new_above_target_in_v2": [],
+          "same_item_annex_siblings": [],
+          "annex_rows_among_new": 0
+        }
+      ]
+    },
+    {
+      "sample_id": "L02",
+      "code": "5-나",
+      "row": "426e03491e10c123:B001:R025",
+      "row_heading_added": "5. 소비자를 기만하는 다음 각 목의 표시 또는 광고",
+      "queries": [
+        {
+          "rule": "original",
+          "v1": {
+            "code_rank": 1,
+            "row_rank": 1
+          },
+          "v2": {
+            "code_rank": 1,
+            "row_rank": 1
+          },
+          "new_above_target_in_v2": [],
+          "same_item_annex_siblings": [],
+          "annex_rows_among_new": 0
+        },
+        {
+          "rule": "ingredient_effect_confusion",
+          "v1": {
+            "code_rank": 1,
+            "row_rank": 1
+          },
+          "v2": {
+            "code_rank": 1,
+            "row_rank": 1
+          },
+          "new_above_target_in_v2": [],
+          "same_item_annex_siblings": [],
+          "annex_rows_among_new": 0
+        },
+        {
+          "rule": "functional_food_confusion",
+          "v1": {
+            "code_rank": 37,
+            "row_rank": 37
+          },
+          "v2": {
+            "code_rank": 48,
+            "row_rank": 48
+          },
+          "new_above_target_in_v2": [
+            "426e03491e10c123:B001:R014",
+            "426e03491e10c123:B001:R016",
+            "426e03491e10c123:B001:R015",
+            "426e03491e10c123:B001:R009",
+            "426e03491e10c123:B001:R010",
+            "426e03491e10c123:B001:R011",
+            "426e03491e10c123:B001:R004",
+            "426e03491e10c123:B001:R008",
+            "426e03491e10c123:B001:R005",
+            "426e03491e10c123:B001:R003"
+          ],
+          "same_item_annex_siblings": [],
+          "annex_rows_among_new": 10
+        }
+      ]
+    },
+    {
+      "sample_id": "L03",
+      "code": "3",
+      "row": "426e03491e10c123:B001:R012",
+      "row_heading_added": null,
+      "queries": [
+        {
+          "rule": "original",
+          "v1": {
+            "code_rank": null,
+            "row_rank": null
+          },
+          "v2": {
+            "code_rank": null,
+            "row_rank": null
+          },
+          "new_above_target_in_v2": [
+            "3190e5dbd6aefd6a:B003:R008",
+            "3190e5dbd6aefd6a:B001:R008",
+            "3190e5dbd6aefd6a:B001:R010",
+            "426e03491e10c123:B001:R016",
+            "3190e5dbd6aefd6a:B003:R009",
+            "6f78edebfe4eb8c9:B007:R004",
+            "c7db9cc3644c38da:B004:R005",
+            "426e03491e10c123:B001:R014"
+          ],
+          "same_item_annex_siblings": [],
+          "annex_rows_among_new": 8
+        },
+        {
+          "rule": "functional_food_confusion",
+          "v1": {
+            "code_rank": 2,
+            "row_rank": 3
+          },
+          "v2": {
+            "code_rank": 2,
+            "row_rank": 3
+          },
+          "new_above_target_in_v2": [],
+          "same_item_annex_siblings": [],
+          "annex_rows_among_new": 0
+        }
+      ]
+    },
+    {
+      "sample_id": "L04",
+      "code": "3",
+      "row": "426e03491e10c123:B001:R012",
+      "row_heading_added": null,
+      "queries": [
+        {
+          "rule": "original",
+          "v1": {
+            "code_rank": 32,
+            "row_rank": 34
+          },
+          "v2": {
+            "code_rank": 33,
+            "row_rank": 35
+          },
+          "new_above_target_in_v2": [
+            "426e03491e10c123:B001:R013"
+          ],
+          "same_item_annex_siblings": [],
+          "annex_rows_among_new": 1
+        },
+        {
+          "rule": "functional_food_confusion",
+          "v1": {
+            "code_rank": 2,
+            "row_rank": 3
+          },
+          "v2": {
+            "code_rank": 2,
+            "row_rank": 3
+          },
+          "new_above_target_in_v2": [],
+          "same_item_annex_siblings": [],
+          "annex_rows_among_new": 0
+        }
+      ]
+    },
+    {
+      "sample_id": "L06",
+      "code": "3",
+      "row": "426e03491e10c123:B001:R012",
+      "row_heading_added": null,
+      "queries": [
+        {
+          "rule": "original",
+          "v1": {
+            "code_rank": 2,
+            "row_rank": 2
+          },
+          "v2": {
+            "code_rank": 4,
+            "row_rank": 4
+          },
+          "new_above_target_in_v2": [
+            "426e03491e10c123:B001:R016",
+            "426e03491e10c123:B001:R015"
+          ],
+          "same_item_annex_siblings": [],
+          "annex_rows_among_new": 2
+        },
+        {
+          "rule": "functional_food_confusion",
+          "v1": {
+            "code_rank": 2,
+            "row_rank": 3
+          },
+          "v2": {
+            "code_rank": 2,
+            "row_rank": 3
+          },
+          "new_above_target_in_v2": [],
+          "same_item_annex_siblings": [],
+          "annex_rows_among_new": 0
+        }
+      ]
+    },
+    {
+      "sample_id": "L08",
+      "code": "5-카",
+      "row": "426e03491e10c123:B001:R034",
+      "row_heading_added": "5. 소비자를 기만하는 다음 각 목의 표시 또는 광고",
+      "queries": [
+        {
+          "rule": "original",
+          "v1": {
+            "code_rank": null,
+            "row_rank": null
+          },
+          "v2": {
+            "code_rank": null,
+            "row_rank": null
+          },
+          "new_above_target_in_v2": [
+            "00574f5e3233450c:A070:I001:M004",
+            "35c6eb7df4669a2b:A064:P003"
+          ],
+          "same_item_annex_siblings": [],
+          "annex_rows_among_new": 0
+        },
+        {
+          "rule": "additive_absence",
+          "v1": {
+            "code_rank": 1,
+            "row_rank": 1
+          },
+          "v2": {
+            "code_rank": 1,
+            "row_rank": 1
+          },
+          "new_above_target_in_v2": [],
+          "same_item_annex_siblings": [],
+          "annex_rows_among_new": 0
+        }
+      ]
+    },
+    {
+      "sample_id": "L09",
+      "code": "7-가",
+      "row": "426e03491e10c123:B001:R037",
+      "row_heading_added": "7. 객관적인 근거 없이 자기 또는 자기의 식품등을 다른 영업자나 다른 영업자의         \n  식품등과 부당하게 비교하는 다음 각 목의 표시 또는 광고",
+      "queries": [
+        {
+          "rule": "original",
+          "v1": {
+            "code_rank": null,
+            "row_rank": null
+          },
+          "v2": {
+            "code_rank": null,
+            "row_rank": null
+          },
+          "new_above_target_in_v2": [
+            "5840bab5b8cfa0a8:PG035:S0167",
+            "6f78edebfe4eb8c9:B020:R010"
+          ],
+          "same_item_annex_siblings": [],
+          "annex_rows_among_new": 0
+        },
+        {
+          "rule": "comparison_superiority",
+          "v1": {
+            "code_rank": 1,
+            "row_rank": 1
+          },
+          "v2": {
+            "code_rank": 1,
+            "row_rank": 1
+          },
+          "new_above_target_in_v2": [],
+          "same_item_annex_siblings": [],
+          "annex_rows_among_new": 0
+        }
+      ]
+    },
+    {
+      "sample_id": "L10",
+      "code": "5-다",
+      "row": "426e03491e10c123:B001:R026",
+      "row_heading_added": "5. 소비자를 기만하는 다음 각 목의 표시 또는 광고",
+      "queries": [
+        {
+          "rule": "original",
+          "v1": {
+            "code_rank": 4,
+            "row_rank": 4
+          },
+          "v2": {
+            "code_rank": 4,
+            "row_rank": 4
+          },
+          "new_above_target_in_v2": [],
+          "same_item_annex_siblings": [],
+          "annex_rows_among_new": 0
+        }
+      ]
+    },
+    {
+      "sample_id": "HONEY",
+      "code": "3",
+      "row": "426e03491e10c123:B001:R012",
+      "row_heading_added": null,
+      "queries": [
+        {
+          "rule": "original",
+          "v1": {
+            "code_rank": null,
+            "row_rank": null
+          },
+          "v2": {
+            "code_rank": null,
+            "row_rank": null
+          },
+          "new_above_target_in_v2": [],
+          "same_item_annex_siblings": [],
+          "annex_rows_among_new": 0
+        },
+        {
+          "rule": "functional_food_confusion",
+          "v1": {
+            "code_rank": 2,
+            "row_rank": 3
+          },
+          "v2": {
+            "code_rank": 2,
+            "row_rank": 3
+          },
+          "new_above_target_in_v2": [],
+          "same_item_annex_siblings": [],
+          "annex_rows_among_new": 0
+        }
+      ]
+    }
+  ]
+}

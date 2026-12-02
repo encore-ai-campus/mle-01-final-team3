@@ -17,7 +17,9 @@ import logging
 from pathlib import Path
 import threading
 
+from scripts.eval_provenance import overlapping_ids, rank_metrics, run_provenance
 from scripts.run_retrieval_poc import EVAL_PATH, load_cases
+from scripts.verify_violation_labels import LABEL_PATH
 from src.retrieval.bm25_retriever import BM25Retriever, ROOT, file_sha256
 from src.retrieval.dense_index import INDEX_ROOT
 from src.retrieval.legal_query_expansion import STRATEGY_VERSION, legal_queries
@@ -83,6 +85,7 @@ def main():
     parser.add_argument("--index-version")
     parser.add_argument("--as-of-date", default="2026-12-02")
     parser.add_argument("--eval-path", type=Path, default=EVAL_PATH)
+    parser.add_argument("--label-path", type=Path, default=LABEL_PATH)
     parser.add_argument("--out", type=Path, default=ROOT / "data/data_evaluation/retrieval_poc_runs/ad_copy_legal_verification_20261202.json")
     args = parser.parse_args()
     logging.basicConfig(level=logging.ERROR)
@@ -105,6 +108,8 @@ def main():
     cases = load_cases("all", args.eval_path)
     cases.append({"case_id": "HONEY", "advertisement_copy": "면역력 강화, 피로회복",
                   "violation_type_code": "3"})
+    with args.label_path.open(encoding="utf-8") as source:
+        labels = [item for item in map(json.loads, source) if item.get("sample_id")]
     rows = []
     for case in cases:
         job = ReviewJob.model_validate({"schemaVersion": "1.0", "runId": "verify-" + case["case_id"],
@@ -113,6 +118,7 @@ def main():
             "text": case["advertisement_copy"], "attachments": []})
         request = retrieval_request(job, as_of)
         entry = {"case_id": case["case_id"], "request": request,
+                 "same_copy_as_labels": overlapping_ids(case["advertisement_copy"], labels, "sample_id", "advertisement_copy"),
                  "derived_queries": [vars(q) for q in legal_queries(job.text, job.product_category)]}
         for name, engine in (("raw", raw), ("priority_baseline", baseline), ("expanded", service)):
             result = engine.search_evidence(request)
@@ -130,18 +136,22 @@ def main():
               for n in ("raw", "priority_baseline", "expanded")), flush=True)
     summary = {name: {"citation_cases": sum(r[name]["has_citation"] for r in rows),
         "expected_code_cases": sum(r[name]["expected_code_supported"] for r in rows),
-        "no_evidence_cases": sum(r[name]["agent_gate"] == "NO_EVIDENCE" for r in rows)}
+        "no_evidence_cases": sum(r[name]["agent_gate"] == "NO_EVIDENCE" for r in rows),
+        **rank_metrics(r[name]["code_support_rank"] for r in rows)}
         for name in ("raw", "priority_baseline", "expanded")}
     report = {"run_at": datetime.now(timezone.utc).isoformat(), "strategy": STRATEGY_VERSION,
         "retriever": args.retriever, "index_version": bundle.version, "chunk_count": len(bundle.chunks),
         "index_metadata": bundle.retriever.meta, "as_of_date": args.as_of_date, "date_policy": "IN_FORCE",
         "eval_sha256": file_sha256(args.eval_path),
+        "provenance": run_provenance(index_version=bundle.version, files={"eval": args.eval_path, "labels": args.label_path}),
+        "independent_cases": sum(not r["same_copy_as_labels"] for r in rows),
         "implementation_sha256": {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in (
             "src/retrieval/search_evidence.py", "src/retrieval/legal_query_expansion.py", "src/retrieval/product_applicability.py")},
         "limitations": ["JUDGE_REACHED is not a verdict accuracy measurement.",
             "All cases explicitly use GENERAL_FOOD.",
             "A BM25 run does not validate a full Dense/Fused deployment.",
-            "Exact annotation, allowed-answer ID hits and legal code support are separate metrics; Q04/Q05 annotate reference cases."],
+            "Exact annotation, allowed-answer ID hits and legal code support are separate metrics; Q04/Q05 annotate reference cases.",
+            "Cases whose same_copy_as_labels is non-empty repeat a label-set ad copy; do not add them to label results as independent samples."],
         "summary": summary, "cases": rows}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
