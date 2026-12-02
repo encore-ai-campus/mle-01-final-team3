@@ -32,6 +32,26 @@ describe("data providers", () => {
     expect(report).toMatchObject({ status: "ready", data: { stage: "first-review", version: 3, decision: "UNSUITABLE", findings: [{ phrase: "광고 문구" }] } });
   });
 
+  it("starts a pending legal submission through the backend action", async () => {
+    const startLegalReview = vi.fn(async () => ({ submissionId: "sub_001", legalStatus: "IN_REVIEW" }));
+    const reviewFlow = {
+      getReview: async () => ({
+        reviewId: "revw_001", title: "광고", productCategory: "GENERAL_FOOD", channel: "DETAIL_PAGE", mainIngredients: [], text: "문구",
+        author: { userId: "usr_001", name: "담당자" }, createdAt: "2026-12-01T09:00:00+09:00", runStatus: "SUCCEEDED", latestRunId: "run_001",
+        report: null, previousReport: null, suggestion: null,
+        legal: { submissionId: "sub_001", legalStatus: "PENDING", reviewer: null, sentAt: "2026-12-01T09:00:00+09:00", decidedAt: null, reason: null },
+        closeType: null, closedAt: null, allowedActions: ["START_LEGAL_REVIEW"],
+      }),
+      startLegalReview,
+    } as unknown as ReviewFlowApi;
+
+    const result = await new ApiProvider({ reviewFlow }).performReviewAction({ reviewId: "revw_001", action: "start-legal-review", role: "legal" });
+
+    expect(startLegalReview).toHaveBeenCalledWith("sub_001");
+    expect(result).toMatchObject({ status: "ready", data: { id: "revw_001", legal: { submissionId: "sub_001" } } });
+  });
+
+
   it("maps legacy list filters to valid v5.3 query values", async () => {
     let received: unknown;
     const reviewFlow = { listReviews: async (query: unknown) => { received = query; return { items: [], nextCursor: null }; } } as unknown as ReviewFlowApi;

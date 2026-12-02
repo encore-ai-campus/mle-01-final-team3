@@ -128,7 +128,17 @@ export class ApiProvider implements DataProvider {
     return this.run("getReviewReport", () => this.client?.getReviewReport(reviewId, stage), parseReviewReport);
   }
   public updateReview(reviewId: string, input: ReviewUpdateInput): Promise<DataState<ReviewTask>> { return this.run("updateReview", () => this.client?.updateReview(reviewId, input), parseReviewTask); }
-  public performReviewAction(input: ReviewWorkflowActionInput): Promise<DataState<ReviewDetail>> { return this.run("performReviewAction", () => this.client?.performReviewAction(input), parseReviewDetail); }
+  public performReviewAction(input: ReviewWorkflowActionInput): Promise<DataState<ReviewDetail>> {
+    if (this.reviewFlow && input.action === "start-legal-review") {
+      return this.run("performReviewAction", async () => {
+        const detail = await this.reviewFlow!.getReview(input.reviewId);
+        if (!detail.legal?.submissionId) throw new Error("법무 검토 요청을 찾을 수 없습니다.");
+        await this.reviewFlow!.startLegalReview(detail.legal.submissionId);
+        return this.reviewFlow!.getReview(input.reviewId);
+      }, mapReviewDetailToDomain, true);
+    }
+    return this.run("performReviewAction", () => this.client?.performReviewAction(input), parseReviewDetail);
+  }
 
   private async run<T, P = unknown>(
     operation: string,
