@@ -19,7 +19,7 @@ from pydantic import ValidationError
 
 from src.data_chunking import chunk_store as CS
 from src.retrieval.bm25_retriever import ROOT, TOKENIZER_VERSION
-from src.retrieval.dense_index import INDEX_ROOT, DenseRetriever
+from src.retrieval.dense_index import INDEX_ROOT, INDEX_TEXT_FORMAT, DenseRetriever
 from src.retrieval.document_status import parse_date
 from src.retrieval.evidence_contract import (
     TARGETS, Evidence, Failure, SearchError, SearchRequest, SearchResult, TargetFailure, TargetStatus,
@@ -27,7 +27,7 @@ from src.retrieval.evidence_contract import (
 from src.retrieval.fusion import FusedRetriever, rrf_fuse
 from src.retrieval.legal_query_expansion import STRATEGY_VERSION, legal_queries
 from src.retrieval.product_applicability import RERANK_DEPTH, prioritize, scope_conditions
-from src.retrieval.product_fact_lookup import ProductFactIndex
+from src.retrieval.product_fact_lookup import ProductFactIndex, ProductFactSourceMissing
 
 logger = logging.getLogger(__name__)
 _SCOPES = {"LEGAL_PROVISION": "law", "REFERENCE_CASE": "reference"}
@@ -123,6 +123,8 @@ class EvidenceSearchService:
                 raise SearchFailure("INDEX_NOT_FOUND", f"Index version is not available: {version}")
             try:
                 manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+                if self.retriever_name == "fused" and manifest.get("index_text_format") != INDEX_TEXT_FORMAT:
+                    raise SearchFailure("INDEX_INVALID", "Dense index text format is outdated; rebuild the dense index")
                 model_key = json.dumps(manifest["model"], sort_keys=True)
                 encoder, encoder_lock = self._encoders.get(model_key, (None, threading.RLock()))
                 dense = DenseRetriever.load(directory, embedder=encoder, chunk_path=self.chunk_path)
@@ -132,6 +134,8 @@ class EvidenceSearchService:
                 actual_version = _FUSED_PREFIX + version if self.retriever_name == "fused" else version
                 bundle = _Bundle(actual_version, dense, retriever,
                                  {c["chunk_id"]: c for c in dense.chunks}, registry, encoder_lock)
+            except SearchFailure:
+                raise
             except Exception as exc:
                 logger.exception("evidence index initialization failed", extra={"index_version": version})
                 raise SearchFailure("INDEX_INVALID", f"Cannot initialize index {version}: {exc}") from exc
@@ -231,7 +235,11 @@ class EvidenceSearchService:
                     if parsed.product.productCategory == "HEALTH_FUNCTIONAL_FOOD" and recognition_no:
                         with self._lock:
                             if self._product_facts is None:
-                                self._product_facts = ProductFactIndex(self.source_root)
+                                try:
+                                    self._product_facts = ProductFactIndex(self.source_root)
+                                except ProductFactSourceMissing as exc:
+                                    # 데이터가 없는 환경: '제품 사실 없음'으로 숨기지 않고 대상 실패로 보고한다
+                                    raise SearchFailure("SOURCE_NOT_FOUND", str(exc)) from exc
                             facts = self._product_facts.lookup(recognition_no, limit=parsed.topK[target])
                     else:
                         facts = []

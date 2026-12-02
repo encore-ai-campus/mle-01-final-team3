@@ -77,3 +77,46 @@ def test_search_contract_returns_product_fact_without_vector_index(tmp_path):
     request["product"]["identifiers"] = None
     missing = service.search_evidence(request)
     assert missing.status == "NO_MATCH" and missing.results == []
+
+
+def test_spelling_variants_of_one_ingredient_are_not_conflicts():
+    from src.retrieval.product_fact_lookup import same_ingredient
+    assert same_ingredient("루테인 지아잔틴 복합 추출물", "루테인/지아잔틴 복합추출물(기능성원료인정제2008-66호)")
+    assert same_ingredient("보리 베타글루칸 추출물",
+                           "보리 베타글루칸 추출물(Barley β-glucan Extract)(기능성원료인정제2009-73호)")
+    assert same_ingredient("해태올리고펩타이드", "해태올리고펩티드(NORI-PEPTIDE)(기능성원료인정제2009-87호)")
+    assert same_ingredient("피크노제놀-프랑스해안송껍질추출물",
+                           "피크노제놀-프랑스해안송껍질추출물<PYCNOGENOL>(기능성원료인정제2006-1호)")
+    assert not same_ingredient("차조기등복합추출물(기능성원료인정New제2007-13호)", "크레아틴")
+    assert not same_ingredient("KANEKA Q10", "빌베리주정추출물")
+
+
+def test_variant_names_still_return_facts(tmp_path):
+    _record(tmp_path, "3422fc7d2d8aad23", 1, "2009-87", "해태올리고펩티드(NORI-PEPTIDE)(기능성원료인정제2009-87호)",
+            "(국문) 혈압 조절에 도움 (영문) x", "PRIMARY_FNCLTY")
+    _record(tmp_path, "389128677e1eb090", 2, "2009-87", "해태올리고펩타이드", "혈압 조절에 도움", "FNCLTY_CN")
+    index = ProductFactIndex(tmp_path)
+    assert "2009-87" not in index.conflicts
+    assert len(index.lookup("2009-87")) == 1
+
+
+def test_missing_source_data_fails_instead_of_no_match(tmp_path):
+    import pytest
+    from src.retrieval.product_fact_lookup import ProductFactSourceMissing
+    from src.retrieval.search_evidence import EvidenceSearchService
+
+    _record(tmp_path, "3422fc7d2d8aad23", 1, "2023-40", "두충우슬추출복합물", "관절 건강", "PRIMARY_FNCLTY")
+    (tmp_path / "3422fc7d2d8aad23.json").unlink()            # 원본 문서가 없는 환경
+    with pytest.raises(ProductFactSourceMissing, match="3422fc7d2d8aad23.json"):
+        ProductFactIndex(tmp_path)                             # 389… 레코드 파일도 없음
+    request = {
+        "schemaVersion": "1.0", "requestId": "r1", "runId": "run1", "stage": "AI_SCREENING",
+        "claim": {"sentenceId": "s1", "text": "관절 건강", "context": "", "startOffset": 0, "endOffset": 5},
+        "product": {"title": "제품", "productCategory": "HEALTH_FUNCTIONAL_FOOD", "mainIngredients": [],
+                    "identifiers": {"recognitionNo": "2023-40"}},
+        "searchTargets": ["PRODUCT_FACT"], "asOfDate": "2026-12-01", "datePolicy": "IN_FORCE",
+        "topK": {"PRODUCT_FACT": 5},
+    }
+    result = EvidenceSearchService(source_root=tmp_path, index_root=tmp_path / "indexes").search_evidence(request)
+    assert result.status == "FAILED"
+    assert result.targetStatuses["PRODUCT_FACT"].failure.code == "SOURCE_NOT_FOUND"
