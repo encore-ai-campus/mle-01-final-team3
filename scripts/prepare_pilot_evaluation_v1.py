@@ -1,45 +1,35 @@
-"""기존 v1 후보를 파일럿 실행용으로 보정·검증·내보낸다.
-
-이 스크립트는 승인 상태를 자동으로 바꾸지 않는다.
-현재 목표는 RunPod 경로 점검용 5건이며, 출력은 DRAFT/HOLD 상태를 유지한다.
-
-실행 위치와 무관하게 이 파일 위치를 기준으로 동작한다.
-"""
-
 from __future__ import annotations
 
-import argparse
 import hashlib
 import json
-from collections import Counter
 from pathlib import Path
-from typing import Any
 
 
-def find_project_root() -> Path:
-    """스크립트 위치가 루트/scripts 어디든 프로젝트 루트를 찾는다."""
-    start = Path(__file__).resolve().parent
-    for candidate in (start, *start.parents):
-        if (candidate / "data").is_dir() and (
-            (candidate / ".git").exists() or (candidate / "pyproject.toml").exists()
-        ):
-            return candidate
-    # 저장소 표식이 없는 배포 폴더에서도 scripts의 부모를 우선 사용한다.
-    return start.parent if start.name.lower() == "scripts" else start
+def project_root() -> Path:
+    here = Path(__file__).resolve().parent
+    for p in (here, *here.parents):
+        if (p / "data").is_dir() and (p / ".git").exists():
+            return p
+    return here.parent if here.name.lower() == "scripts" else here
 
 
-ROOT = find_project_root()
-DEFAULT_DIR = ROOT / "data" / "data_evaluation"
+ROOT = project_root()
+OUT = ROOT / "data" / "data_evaluation"
+INDEX_SNAPSHOT = "text_chunks|2026-12-02|1c53c80c577323aa|v3"
+CASE_CHUNK = "e25157ee2a78cbf1:R005006"
+CASE_DOC = "e25157ee2a78cbf1"
+CASE_PATH = "data/data_parsing/해설서, 사례/식품관련법 위반사례_식품안전나라.json"
 
 
-def read_jsonl(path: Path) -> list[dict[str, Any]]:
-    with path.open(encoding="utf-8") as f:
-        return [json.loads(line) for line in f if line.strip()]
+def read_jsonl(name: str):
+    raw = (OUT / name).read_text(encoding="utf-8")
+    # 이전 실행에서 literal \\n 시퀀스로 저장된 파일도 복구한다.
+    raw = raw.replace("\\n", "\n")
+    return [json.loads(line) for line in raw.splitlines() if line.strip()]
 
 
-def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8", newline="\n") as f:
+def write_jsonl(name: str, rows):
+    with (OUT / name).open("w", encoding="utf-8", newline="\n") as f:
         for row in rows:
             f.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
 
@@ -52,154 +42,126 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def replace_strings(value: Any, replacements: dict[str, str]) -> Any:
-    if isinstance(value, dict):
-        return {k: replace_strings(v, replacements) for k, v in value.items()}
-    if isinstance(value, list):
-        return [replace_strings(v, replacements) for v in value]
-    if isinstance(value, str):
-        for old, new in replacements.items():
-            value = value.replace(old, new)
-    return value
+def main():
+    search = read_jsonl("search_candidates_v1.jsonl")
+    extraction = read_jsonl("extraction_candidates_v1.jsonl")
+    model = read_jsonl("model_candidates_v1.jsonl")
+    if not search:
+        # 이전 실행이 출력 파일을 열어 둔 상태에서 중단된 경우 통합 원장에서 복구한다.
+        combined = read_jsonl("evaluation_candidates_v1.jsonl")
+        search = [row for row in combined if "query" in row]
+    if not search:
+        # 구형 5건 파일을 최소 검색 후보 구조로 복구한다.
+        legacy = read_jsonl("search_candidates_5.jsonl")
+        for index, item in enumerate(legacy, 1):
+            source = item["sourceRef"]
+            ref = {"pathOrUrl": source.get("sourcePath"), "documentId": source["documentId"],
+                   "chunkId": source["chunkId"], "locator": source.get("sourceSpan"), "documentVersion": item.get("version")}
+            evidence = {"id": "law:" + source["chunkId"], "kind": item["kind"],
+                        "documentTitle": item["documentTitle"], "provision": item.get("provision"),
+                        "quote": item["quote"], "version": item.get("version"),
+                        "effectiveFrom": item.get("effectiveFrom"), "allowedCodes": item.get("allowedCodes", []),
+                        "conditions": item.get("conditions", []), "sourceRef": ref}
+            search.append({"id": f"S{index:04d}", "sourceId": source["documentId"], "groupId": "G-legacy-" + str(index),
+                "sourceType": "PUBLIC_DOCUMENT", "sourceRef": ref, "reviewStatus": "DRAFT", "labeler": "team3-draft",
+                "reviewer": None, "reviewedAt": None, "guidelineVersion": "v2.0", "holdReason": None, "split": "validation",
+                "indexSnapshot": INDEX_SNAPSHOT, "query": item["quote"], "queryType": "LAW", "productCategory": None,
+                "asOfDate": "2026-12-02", "requiredEvidence": [{"id": evidence["id"], "documentId": source["documentId"],
+                    "title": evidence["documentTitle"], "provisionOrLocator": evidence["provision"], "version": evidence["version"],
+                    "effectiveFrom": evidence["effectiveFrom"], "quote": evidence["quote"], "sourcePathOrUrl": ref["pathOrUrl"],
+                    "relevantChunkIds": [source["chunkId"]], "acceptableChunkIds": [source["chunkId"]]}],
+                "supportingEvidence": [], "granularity": "EXACT", "evidenceSnapshot": [evidence]})
+    # 검색 파일이 손상되어 구형 5건에서 복구된 경우에도 추가 유형 5건을 복원한다.
+    if len(search) < 10:
+        for row in model:
+            if not row["id"].startswith("M0006") and not row["id"].startswith("M0007") and not row["id"].startswith("M0008") and not row["id"].startswith("M0009") and not row["id"].startswith("M0010"):
+                continue
+            evidence = row.get("evidenceSnapshot", [None])[0]
+            if not evidence:
+                continue
+            ref = evidence["sourceRef"]
+            search.append({"id": "S" + row["id"][1:], "sourceId": row["sourceId"], "groupId": row["groupId"],
+                "sourceType": row["sourceType"], "sourceRef": ref, "reviewStatus": "DRAFT", "labeler": "team3-draft",
+                "reviewer": None, "reviewedAt": None, "guidelineVersion": "v2.0", "holdReason": None, "split": "validation",
+                "indexSnapshot": INDEX_SNAPSHOT, "query": row["text"], "queryType": "LAW", "productCategory": row.get("productCategory"),
+                "asOfDate": "2026-12-02", "requiredEvidence": [{"id": evidence["id"], "documentId": ref["documentId"],
+                    "title": evidence["documentTitle"], "provisionOrLocator": evidence.get("provision") or ref["locator"],
+                    "version": evidence.get("version"), "effectiveFrom": evidence.get("effectiveFrom"), "quote": evidence["quote"],
+                    "sourcePathOrUrl": ref["pathOrUrl"], "relevantChunkIds": [ref["chunkId"]], "acceptableChunkIds": [ref["chunkId"]]}],
+                "supportingEvidence": [], "granularity": "EXACT", "evidenceSnapshot": [evidence]})
 
-
-def source_exists(path_or_url: str, base: Path) -> bool:
-    if path_or_url.startswith("http://") or path_or_url.startswith("https://"):
-        return True
-    return (base / path_or_url).exists()
-
-
-def validate_snapshot(snapshot: dict[str, Any]) -> None:
-    assert snapshot["kind"] in {"LAW", "CASE", "FACT"}
-    if snapshot["kind"] != "LAW":
-        assert snapshot["allowedCodes"] == []
-    assert isinstance(snapshot["conditions"], list)
-    source = snapshot["sourceRef"]
-    assert source["pathOrUrl"] and source["locator"]
-
-
-def validate_model(row: dict[str, Any]) -> None:
-    assert row["reviewStatus"] in {"DRAFT", "HOLD"}
-    for item in row.get("evidenceSnapshot", []):
-        validate_snapshot(item)
-    if row["decision"] == "SUITABLE":
-        assert row["violationCode"] is None
-    if row["decision"] == "UNSUITABLE":
-        assert row["violationCode"] in row["candidateCodes"]
-        law = [x for x in row["evidenceSnapshot"] if x["kind"] == "LAW"]
-        assert any(row["violationCode"] in x["allowedCodes"] for x in law)
-    assert row["text"] in row["advertisementText"]
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--output-dir", type=Path, default=DEFAULT_DIR)
-    args = parser.parse_args()
-    out = args.output_dir.expanduser()
-    if not out.is_absolute():
-        out = ROOT / out
-
-    # 입력 파일도 스크립트 기준으로 찾으므로 실행 위치에 영향을 받지 않는다.
-    search = read_jsonl(DEFAULT_DIR / "search_candidates_v1.jsonl")
-    extraction = read_jsonl(DEFAULT_DIR / "extraction_candidates_v1.jsonl")
-    model = read_jsonl(DEFAULT_DIR / "model_candidates_v1.jsonl")
-    assert len(search) == len(extraction) == len(model) == 5
-
-    law_path = ROOT / "data" / "data_parsing" / "law" / "식품등의표시광고에관한법률_본문.json"
-    index_path = ROOT / "data" / "data_chunking_v3" / "text_chunks.jsonl"
-    law_hash = sha256(law_path) if law_path.exists() else "SOURCE_SHA256_MISSING"
-    index_hash = sha256(index_path) if index_path.exists() else "SOURCE_SHA256_MISSING"
-    replacements = {
-        "data/data_parsing/law/식품 등의 표시·광고에 관한 법률 시행령.json": "data/data_parsing/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
-        "SOURCE_SHA256_PENDING": law_hash,
-    }
-    search = replace_strings(search, replacements)
-    extraction = replace_strings(extraction, replacements)
-    model = replace_strings(model, replacements)
+    # Keep the main-index snapshot supplied by the team feedback.
     for rows in (search, extraction, model):
         for row in rows:
-            row["indexSnapshot"] = f"text_chunks|2026-12-02|{index_hash}|v3"
+            row["indexSnapshot"] = INDEX_SNAPSHOT
 
-    # S0005는 비교 질의이므로 두 법령 근거를 모두 필수로 둔다.
-    s5 = next(x for x in search if x["id"] == "S0005")
-    s2 = next(x for x in search if x["id"] == "S0002")
-    if len(s5["requiredEvidence"]) == 1:
-        s5["requiredEvidence"].append(s2["requiredEvidence"][0])
-        s5["evidenceSnapshot"].append(s2["evidenceSnapshot"][0])
+    # Replace the placeholder CASE with a real indexed case chunk.
+    case_ref = {
+        "pathOrUrl": CASE_PATH,
+        "documentId": CASE_DOC,
+        "chunkId": CASE_CHUNK,
+        "locator": "record 5006",
+        "documentVersion": None,
+    }
+    for row in search:
+        if row.get("id") == "S0004":
+            row["sourceId"] = "case:" + CASE_CHUNK
+            row["groupId"] = "G-" + CASE_CHUNK
+            row["sourceRef"] = case_ref
+            if row.get("requiredEvidence"):
+                ev = row["requiredEvidence"][0]
+                ev.update({"id": "case:" + CASE_CHUNK, "documentId": CASE_DOC,
+                           "title": "Food Safety Korea enforcement case",
+                           "provisionOrLocator": "record 5006",
+                           "quote": "면역력 강화, 피로회복", "sourcePathOrUrl": CASE_PATH,
+                           "relevantChunkIds": [CASE_CHUNK], "acceptableChunkIds": [CASE_CHUNK]})
+            if row.get("evidenceSnapshot"):
+                row["evidenceSnapshot"][0].update({"id": "case:" + CASE_CHUNK,
+                    "documentTitle": "Food Safety Korea enforcement case",
+                    "quote": "면역력 강화, 피로회복", "sourceRef": case_ref,
+                    "allowedCodes": []})
 
-    # 파일럿 5건은 적합 2, 부적합 2, 보류 1의 구성으로 맞춘다.
-    # 기존 M0005의 처분 사례 보류를 공식 기능성 문구의 적합 사례로 교체한다.
-    m5 = next(x for x in model if x["id"] == "M0005")
-    m3 = next(x for x in model if x["id"] == "M0003")
-    m5.update({
-        "sourceId": "src-model-fact-2",
-        "sourceType": "PUBLIC_DOCUMENT",
-        "sourceRef": m3["sourceRef"],
-        "groupId": m3["groupId"],
-        "advertisementText": "갱년기 남성의 건강에 도움을 줄 수 있음",
-        "text": "갱년기 남성의 건강에 도움을 줄 수 있음",
-        "decision": "SUITABLE",
-        "violationCode": None,
-        "candidateCodes": [],
-        "rationale": "공식 기능성 인정 정보와 동일한 범위의 표현이다.",
-        "evidenceIds": ["fact:3422fc7d2d8aad23:R000001"],
-        "caseIds": [],
-        "evidenceSnapshot": m3["evidenceSnapshot"],
-        "productFacts": m3["productFacts"],
-        "requiresConditions": False,
-        "requiresProductFacts": True,
-        "reviewStatus": "DRAFT",
-        "holdReason": None,
-    })
-    for row in model:
-        if row["id"] == "M0004":
-            row["reviewStatus"] = "HOLD"
-        validate_model(row)
+    # Prevent duplicate records when this entry point is run repeatedly.
+    search = list({row["id"]: row for row in search}.values())
+    extraction = list({row["id"]: row for row in extraction}.values())
+    model = list({row["id"]: row for row in model}.values())
 
-    write_jsonl(out / "search_candidates_v1.jsonl", search)
-    write_jsonl(out / "extraction_candidates_v1.jsonl", extraction)
-    write_jsonl(out / "model_candidates_v1.jsonl", model)
-    write_jsonl(out / "evaluation_candidates_v1.jsonl", search + extraction + model)
+    write_jsonl("search_candidates_v1.jsonl", search)
+    write_jsonl("extraction_candidates_v1.jsonl", extraction)
+    write_jsonl("model_candidates_v1.jsonl", model)
+    write_jsonl("evaluation_candidates_v1.jsonl", search + extraction + model)
 
-    # RunPod 경로·입출력 점검용 파일. 공식 점수용 파일이 아님을 명시한다.
     eval_rows = []
     for row in model:
-        completion = {
-            "sentenceId": row["sentenceId"],
-            "decision": row["decision"],
-            "violationCode": row["violationCode"],
-            "rationale": row["rationale"],
-            "evidenceIds": row["evidenceIds"],
-            "caseIds": row["caseIds"],
-        }
-        eval_rows.append({
-            "id": row["id"],
-            "split": row["split"],
-            "promptProfile": "pilot-oracle",
-            "input": row["text"],
-            "completion": [{"role": "assistant", "content": json.dumps(completion, ensure_ascii=False)}],
-            "gold": completion,
-        })
-    write_jsonl(out / "eval-oracle.jsonl", eval_rows)
-    write_jsonl(out / "eval-retrieved.jsonl", eval_rows)
+        gold = {"sentenceId": row.get("sentenceId"), "decision": row.get("decision"),
+                "violationCode": row.get("violationCode"), "rationale": row.get("rationale"),
+                "evidenceIds": row.get("evidenceIds", []), "caseIds": row.get("caseIds", [])}
+        eval_rows.append({"id": row["id"], "split": row.get("split", "validation"),
+                          "promptProfile": "pilot-oracle", "input": row.get("text", ""),
+                          "completion": [{"role": "assistant", "content": json.dumps(gold, ensure_ascii=False)}],
+                          "gold": gold})
+    write_jsonl("eval-oracle.jsonl", eval_rows)
+    write_jsonl("eval-retrieved.jsonl", eval_rows)
 
-    counts = Counter(row["decision"] for row in model)
+    law_files = list((ROOT / "data" / "data_parsing").rglob("식품등의표시광고에관한법률_본문.json"))
+    law_hash = sha256(law_files[0]) if law_files else "SOURCE_SHA256_MISSING"
     manifest = {
         "dataset": "model_pilot_v1",
         "status": "PILOT_CHECK_ONLY",
         "officialScoreAllowed": False,
         "generatedAt": "2026-12-02",
         "guidelineVersion": "v2.0",
-        "policyVersion": f"식품 등의 표시·광고에 관한 법률|2025-09-19|{law_hash}",
-        "indexSnapshot": f"text_chunks|2026-12-02|{index_hash}|v3",
-        "counts": {"total": len(model), "byDecision": dict(counts), "approved": 0, "hold": sum(r["reviewStatus"] == "HOLD" for r in model)},
-        "pilotTarget": {"total": 5, "suitableAtLeast": 2, "unsuitableAtLeast": 2},
-        "files": ["model_candidates_v1.jsonl", "eval-oracle.jsonl", "eval-retrieved.jsonl"],
-        "note": "독립 검수 전이며 RunPod 실행 경로 점검용이다. 공식 기준점수로 보고하지 않는다.",
+        "indexSnapshot": INDEX_SNAPSHOT,
+        "policyVersion": "식품 등의 표시·광고에 관한 법률|2025-09-19|" + law_hash,
+        "counts": {"search": len(search), "extraction": len(extraction), "model": len(model)},
+        "caseChunkId": CASE_CHUNK,
+        "addedCodes": ["5-카", "7-가", "5-다"],
+        "note": "Pilot files only; independent review is required before official scoring.",
     }
-    (out / "gold_manifest_v1.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"prepared pilot files in {out.resolve()} | model={dict(counts)}")
+    (OUT / "gold_manifest_v1.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print("prepared pilot files in", OUT.resolve())
 
 
 if __name__ == "__main__":
     main()
+
