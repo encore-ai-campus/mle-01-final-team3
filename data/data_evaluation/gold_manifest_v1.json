@@ -17,5 +17,16 @@
     "7-가",
     "5-다"
   ],
-  "note": "Pilot files only; independent review is required before official scoring."
+  "note": "train 50건은 독립 검수 전 구조 점검용 부트스트랩이다. 공식 점수·학습에 사용하기 전에 실제 검수자의 승인으로 교체해야 한다.",
+  "splitFiles": {
+    "train": "train.jsonl",
+    "validation": "validation.jsonl",
+    "test": "test.jsonl"
+  },
+  "splitCounts": {
+    "train": 50,
+    "validation": 5,
+    "test": 5
+  },
+  "trainStatus": "BOOTSTRAP_APPROVAL_PLACEHOLDER"
 }
