@@ -29,6 +29,33 @@ def make_job(**overrides) -> ReviewJob:
     return ReviewJob.model_validate({**data, **overrides})
 
 
+def test_recognition_number_is_sent_as_product_fact_target():
+    job = make_job(productCategory="HEALTH_FUNCTIONAL_FOOD", recognitionNo="제2023-040호")
+    request = retrieval_request(job, date(2026, 12, 1))
+    assert request["product"]["identifiers"] == {"recognitionNo": "제2023-040호"}
+    assert request["searchTargets"] == ["LEGAL_PROVISION", "REFERENCE_CASE", "PRODUCT_FACT"]
+
+
+def test_confirmed_product_fact_enters_judge_context_with_stable_id():
+    job = make_job(productCategory="HEALTH_FUNCTIONAL_FOOD", recognitionNo="2023-40")
+    fact = result("3422fc7d2d8aad23:R000001", evidence_type="PRODUCT_FACT",
+                  title="개별인정형 정보", citation="2023-40", quote="관절 건강에 도움을 줄 수 있음")
+    fact["applicability"] = "CONFIRMED"
+    fact["supportingSources"] = [{"documentId": "389128677e1eb090", "chunkId": "389128677e1eb090:R000002",
+                                  "source": {"url": None, "path": "source.json", "page": None, "span": "record 2"}}]
+    found = search_from_retrieval(response([fact], targets={"PRODUCT_FACT": "FOUND"}), job, {})
+    assert found.product_facts == ["관절 건강에 도움을 줄 수 있음"]
+    assert found.results[0].result_id == "fact:3422fc7d2d8aad23:R000001"
+    assert found.results[0].supporting_sources[0].chunk_id == "389128677e1eb090:R000002"
+
+
+def test_unverified_product_fact_is_not_used_as_product_fact():
+    job = make_job(productCategory="HEALTH_FUNCTIONAL_FOOD", recognitionNo="2023-40")
+    fact = result("3422fc7d2d8aad23:R000001", evidence_type="PRODUCT_FACT", quote="관절 건강")
+    found = search_from_retrieval(response([fact], targets={"PRODUCT_FACT": "FOUND"}), job, {})
+    assert found.product_facts == [] and found.results == []
+
+
 def result(chunk_id, evidence_type="LEGAL_PROVISION", title=ACT, citation="제8조 제1항 제3호",
            quote="3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고", temporal="IN_FORCE"):
     return {

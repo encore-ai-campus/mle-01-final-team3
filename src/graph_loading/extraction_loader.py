@@ -29,6 +29,8 @@
   python -m src.graph_loading.extraction_loader --input out1.jsonl out2.jsonl --dry-run
   python -m src.graph_loading.extraction_loader --input out*.jsonl                  # 로컬 Neo4j(NEO4J_LOCAL_*)
   python -m src.graph_loading.extraction_loader --input … --target aura --confirm-aura   # 팀 Aura(범위 확정 후에만)
+  python -m src.graph_loading.extraction_loader --input … --map-ingredients [--mapping-only] --database kgeval
+      # 제품 원재료 → 표준 원료 REFERS_TO(결함 D6, src/graph_loading/ingredient_mapping.py)
 """
 from __future__ import annotations
 
@@ -93,8 +95,10 @@ def node_label(entity: dict, product_row: bool = False) -> str | None:
     etype = entity["entity_type"]
     if etype in BACKEND_OWNED:
         return None
-    # 제품 원재료 행만 교차 노드. 식품원료 마스터처럼 출처 범위 키를 쓰는 원료 자체는 Ingredient 다.
-    if etype == "Ingredient" and product_row and (entity.get("attributes") or {}).get("identity_scope") == "source_local":
+    # 제품 원재료 행(같은 레코드에서 Product -CONTAINS-> 의 목적어)은 인정번호 유무와 관계없이 교차 노드다
+    # (팀 결정 2026-12-02, 결함 D8). 표준 원료와의 연결은 REFERS_TO 가 맡는다. 식품원료 마스터처럼
+    # 제품 행이 아닌 원료 자체는 Ingredient 다.
+    if etype == "Ingredient" and product_row:
         return "ProductIngredient"
     return etype if etype in LABEL_KEYS else None
 
@@ -160,6 +164,9 @@ def record_rows(record: dict, evidence_mode: str = "all", include: set | None = 
             stats["filtered_entity:" + label] += 1
             continue
         key = node_key(e, label)
+        if label == "ProductIngredient" and (e.get("attributes") or {}).get("identity_scope") != "source_local":
+            # 전역 키(예: ingredient:인정:2023-40)를 그대로 쓰면 다른 제품의 원재료 행이 한 노드로 합쳐진다
+            key = {"ingredient_occurrence_id": f"{e['entity_id']}@{src.get('chunk_id')}"}
         if not key or any(v in (None, "") for v in key.values()):
             stats["missing_key:" + label] += 1
             continue
@@ -306,30 +313,80 @@ class Loader:
 
 
 def load(paths: list[Path], session=None, *, batch_size=1000, evidence_mode="all",
-         include: set | None = None, exclude: set | None = None) -> dict:
+         include: set | None = None, exclude: set | None = None, ingredient_index=None,
+         mapping_report: Path | None = None, mapping_only: bool = False) -> dict:
+    """mapping_only: 이미 적재한 그래프에 원료 매핑(3차)만 더한다(1·2차 건너뜀)."""
     loader = Loader(session, batch_size)
     stats = Counter()
     t0 = time.time()
     records = 0
-    for rec in iter_records(paths):                       # 1차: 노드
+    for rec in ([] if mapping_only else iter_records(paths)):   # 1차: 노드
         nodes, _, st = record_rows(rec, evidence_mode, include, exclude)
         stats.update(st)
         records += 1
         for n in nodes:
             loader.add_node(n)
     loader.flush_all("node")
-    for rec in iter_records(paths):                       # 2차: 관계
+    for rec in ([] if mapping_only else iter_records(paths)):   # 2차: 관계
         _, rels, _ = record_rows(rec, evidence_mode, include, exclude)
         for r in rels:
             loader.add_rel(r)
     loader.flush_all("rel")
-    nodes_by_label = {label: len(keys) for label, keys in sorted(loader.seen_nodes.items())}
+    mapping = None
+    if ingredient_index is not None and not ({"ProductIngredient", "Ingredient"} & (exclude or set())):
+        mapping = map_ingredients(paths, loader, ingredient_index, evidence_mode=evidence_mode,
+                                  report_path=mapping_report)
+    nodes_by_label ={label: len(keys) for label, keys in sorted(loader.seen_nodes.items())}
     rels_by_type = Counter()
     for group, n in loader.written.items():
         if group[0] == "rel":
             rels_by_type[f"{group[2]}-{group[1]}->{group[3]}"] += n
-    return {"records": records, "unique_nodes": nodes_by_label, "relationship_rows": dict(rels_by_type),
-            "skipped": {k: v for k, v in stats.items()}, "seconds": round(time.time() - t0, 1)}
+    out = {"records": records, "unique_nodes": nodes_by_label, "relationship_rows": dict(rels_by_type),
+           "skipped": {k: v for k, v in stats.items()}, "seconds": round(time.time() - t0, 1)}
+    if mapping is not None:
+        out["ingredient_mapping"] = mapping
+    return out
+
+
+def map_ingredients(paths: list[Path], loader: "Loader", index, *, evidence_mode: str = "all",
+                    report_path: Path | None = None) -> dict:
+    """3차: 제품 원재료 → 표준 원료(REFERS_TO, 결함 D6). 마스터 한 건에만 맞을 때만 관계를 만든다.
+
+    표본에 없던 원료 마스터도 원본 레코드로 노드·Document·Chunk 를 함께 만든다(추출과 같은 키).
+    """
+    from src.graph_loading import ingredient_mapping as IM
+    report, seen_pi, seen_master = [], set(), set()
+    pending_rels: list[dict] = []
+    for rec in iter_records(paths):
+        nodes, _, _ = record_rows(rec, evidence_mode)
+        for pi in IM.product_ingredients(nodes):
+            pi_id = pi["key"]["ingredient_occurrence_id"]
+            if pi_id in seen_pi:
+                continue
+            seen_pi.add(pi_id)
+            match = index.match(pi["props"].get("name") or "", pi["props"].get("official_id"))
+            report.append(IM.report_row(pi, match))
+            if match.status != "matched":
+                continue
+            master = match.masters[0]
+            if master.ingredient_id not in seen_master:
+                seen_master.add(master.ingredient_id)
+                m_nodes, m_rels, _ = record_rows(IM.SM.extract(master.chunk), evidence_mode)
+                for n in m_nodes:
+                    loader.add_node(n)
+                pending_rels.extend(m_rels)
+            r_nodes, r_rels = IM.refers_to_rows(pi, master, match.rule)
+            for n in r_nodes:
+                loader.add_node(n)
+            pending_rels.extend(r_rels)
+    loader.flush_all("node")
+    for r in pending_rels:
+        loader.add_rel(r)
+    loader.flush_all("rel")
+    if report_path:
+        IM.write_report(report, Path(report_path))
+    return {**IM.summarize(report), "masters_linked": len(seen_master),
+            "report": str(report_path) if report_path else None}
 
 
 def connect(target: str):
@@ -363,11 +420,26 @@ def main() -> None:
     ap.add_argument("--include-labels", default=None, help="쉼표 구분. 이 라벨만 적재(Document·Chunk·Evidence 는 항상)")
     ap.add_argument("--exclude-labels", default=None, help="쉼표 구분. 이 라벨은 적재 안 함")
     ap.add_argument("--no-schema", action="store_true", help="제약·인덱스 생성 건너뜀")
+    ap.add_argument("--map-ingredients", action="store_true",
+                    help="제품 원재료 → 표준 원료 REFERS_TO 생성(결함 D6, 원료 마스터 전체 색인)")
+    ap.add_argument("--mapping-report", default=None,
+                    help="원료 매핑 검토 보고서 JSONL(일치·애매·불일치 전부). 기본: 입력 첫 파일 옆 ingredient_mapping_report.jsonl")
+    ap.add_argument("--mapping-only", action="store_true",
+                    help="--map-ingredients 와 함께: 이미 적재한 그래프에 원료 매핑만 더함(1·2차 적재 건너뜀)")
+    ap.add_argument("--database", default=None, help="대상 DB 이름(.env 값 대신)")
     args = ap.parse_args()
+    if args.mapping_only and not args.map_ingredients:
+        ap.error("--mapping-only 는 --map-ingredients 와 함께 씁니다")
     paths = sorted({Path(p) for pat in args.input for p in (glob.glob(pat) or [pat])})
     include = set(args.include_labels.split(",")) if args.include_labels else None
     exclude = set(args.exclude_labels.split(",")) if args.exclude_labels else None
     opts = dict(batch_size=args.batch_size, evidence_mode=args.evidence, include=include, exclude=exclude)
+    if args.map_ingredients:
+        from src.graph_loading.ingredient_mapping import MasterIndex
+        opts["ingredient_index"] = MasterIndex.build()
+        opts["mapping_only"] = args.mapping_only
+        opts["mapping_report"] = Path(args.mapping_report) if args.mapping_report else \
+            paths[0].parent / "ingredient_mapping_report.jsonl"
     if args.dry_run:
         print(json.dumps({"target": "dry-run", "inputs": [str(p) for p in paths], **load(paths, None, **opts)},
                          ensure_ascii=False, indent=2))
@@ -375,6 +447,7 @@ def main() -> None:
     if args.target == "aura" and not args.confirm_aura:
         raise SystemExit("팀 Aura 적재는 --confirm-aura 가 필요합니다(범위·용량 확인 후).")
     driver, db = connect(args.target)
+    db = args.database or db
     try:
         with driver.session(database=db) as session:
             if not args.no_schema:

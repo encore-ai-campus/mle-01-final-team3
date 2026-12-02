@@ -46,6 +46,7 @@ class ReviewJob(BaseModel):
     product_category: Literal["HEALTH_FUNCTIONAL_FOOD", "GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD"]
     channel: Literal["DETAIL_PAGE", "SNS", "BANNER"]
     main_ingredients: list[Text] = Field(default_factory=list)
+    recognition_no: Text | None = None  # 개별인정형 평가 입력. 백엔드 요청에는 아직 없음.
     text: Text
     attachments: list[AttachmentReference] = Field(default_factory=list)
     base_report_run_id: Text | None = None

@@ -1,7 +1,7 @@
 """BM25 검색기: 문맥 머리말, 검색 순위·출처, 검색 범위, Hit 판정."""
 import pytest
 
-from src.retrieval.bm25_retriever import BM25Retriever, context_header
+from src.retrieval.bm25_retriever import BM25Retriever, annex_row_headings, context_header, index_text
 from scripts.run_retrieval_poc import judge
 
 TITLES = {"law": "식품 등의 표시ㆍ광고에 관한 법률"}
@@ -29,6 +29,29 @@ def test_context_header_adds_title_article_heading_and_span():
     assert h == "식품 등의 표시ㆍ광고에 관한 법률 | 제8조(부당한 표시 또는 광고행위의 금지) | 제8조 제1항 제3호"
     # 비법령 청크는 제목(없으면 파일명)만
     assert context_header(CHUNKS[3], TITLES, headings) == "x"
+
+
+def test_appendix_item_heading_is_index_context_only():
+    rows = [
+        _c("law:B001:R023", "appendix", "5. 소비자를 기만하는 다음 각 목의 표시 또는 광고",
+           table_role="row", parent_id="law:B001", source_span="별표 1 / 원본 줄 66-66"),
+        _c("law:B001:R034", "appendix", "카. 사용이 금지된 식품첨가물이 함유되지 않았다는 내용",
+           table_role="row", parent_id="law:B001", source_span="별표 1 / 원본 줄 94-96"),
+        _c("law:B001:R036", "appendix", "7. 객관적인 근거 없이 다른 제품과 부당하게 비교하는 다음 각 목",
+           table_role="row", parent_id="law:B001", source_span="별표 1 / 원본 줄 100-101"),
+        _c("law:B001:R037", "appendix", "가. 비교대상 및 비교기준이 명확하지 않은 표시ㆍ광고",
+           table_role="row", parent_id="law:B001", source_span="별표 1 / 원본 줄 102-103"),
+        _c("other:B001:R038", "appendix", "나. 다른 문서의 목 행",
+           table_role="row", parent_id="other:B001", source_span="별표 1 / 원본 줄 104"),
+    ]
+    headings = annex_row_headings(list(reversed(rows)))
+    r34 = index_text(rows[1], TITLES, {}, headings)
+    r37 = index_text(rows[3], TITLES, {}, headings)
+    assert "5. 소비자를 기만하는 다음 각 목" in r34
+    assert "7. 객관적인 근거 없이 다른 제품과 부당하게 비교" in r37
+    assert "5. 소비자를 기만" not in r37
+    assert rows[1]["text"] == "카. 사용이 금지된 식품첨가물이 함유되지 않았다는 내용"
+    assert "다른 문서의 목 행" not in r37
 
 
 def test_search_ranks_target_item_first_with_source():

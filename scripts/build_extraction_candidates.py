@@ -7,7 +7,7 @@
 변환 규칙
 - inputText = 표본 청크 text 그대로(inputKind=SOURCE_CHUNK). 오프셋은 0부터, 끝 미포함. inputText[start:end] == text.
 - mention 의 원문 스팬을 찾지 못하는 개체(법령 조문 번호·소속 법령명처럼 청크 메타데이터에서 오는 개체, 사례 청크 자체인 Case)는
-  start/end=null, spanSource="SOURCE_REF" 로 표시한다. 기준 v1 §4는 이 경우를 정하지 않았다 → 검수 때 결정 필요.
+  start/end=null, spanSource="SOURCE_REF" 로 표시한다. 라벨링 기준 v2 §4.1-7(팀 결정 2026-12-02). 본문 조항 인용은 §4.1-6에 따라 LegalDocument + LegalProvision + PART_OF.
 - 관계 근거: 두 끝점이 모두 원문 스팬이면 두 스팬을 덮는 구간, 하나만 있으면 그 스팬, 둘 다 메타데이터면 입력 앞 300자.
 - OCR 손상 청크(사례집 fc1959b68d6d1e90)는 기준 v1 §4-5 에 따라 HOLD(스팬만 후보, 관계·분류 보류).
 - sourceRef: pathOrUrl·locator 필수, documentId·chunkId·documentVersion 은 없으면 null.

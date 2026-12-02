@@ -26,10 +26,13 @@ REGISTRY_PATH = ROOT / "data" / "document_registry.csv"
 CACHE_DIR = ROOT / "tmp" / "retrieval"
 
 KEEP_TAG_PREFIXES = ("NN", "VV", "VA", "XR", "SL", "SH", "SN")
-TOKENIZER_VERSION = "kiwi-0.23.2:" + ",".join(KEEP_TAG_PREFIXES) + ":ctx-v1:noparent"
+TOKENIZER_VERSION = "kiwi-0.23.2:" + ",".join(KEEP_TAG_PREFIXES) + ":ctx-v2-annex-heading:noparent"
 SNIPPET_CHARS = 200
 
 _ARTICLE_ID = re.compile(r"^(?P<doc>[^:]+):(?P<art>A\d+)")
+_ANNEX_ROW_ID = re.compile(r":R(\d+)$")
+_ANNEX_ITEM = re.compile(r"^\s*\d+\.\s")
+_ANNEX_LETTER = re.compile(r"^\s*[가-하]\.\s")
 
 # 검색 범위. 법령 = 법률·시행령·시행규칙·고시(현행·과거·시행예정 포함) 원문이 있는 폴더.
 # 그 밖(해설서·사례집·안내서 등)은 reference.
@@ -167,19 +170,42 @@ def article_key(chunk_id: str) -> str | None:
     return f"{m['doc']}:{m['art']}" if m else None
 
 
-def context_header(chunk: dict, titles: dict[str, str], article_headings: dict[str, str]) -> str:
+def annex_row_headings(chunks: list[dict]) -> dict[str, str]:
+    """Map each appendix letter row to its preceding numbered item row."""
+    rows = [c for c in chunks if c.get("table_role") == "row" and c.get("parent_id")
+            and _ANNEX_ROW_ID.search(c.get("chunk_id", ""))]
+    rows.sort(key=lambda c: (c["parent_id"], int(_ANNEX_ROW_ID.search(c["chunk_id"]).group(1))))
+    headings: dict[str, str] = {}
+    current_parent = current_item = None
+    for row in rows:
+        if row["parent_id"] != current_parent:
+            current_parent, current_item = row["parent_id"], None
+        body = (row.get("text") or "").strip()
+        if _ANNEX_ITEM.match(body):
+            current_item = body
+        elif _ANNEX_LETTER.match(body) and current_item:
+            headings[row["chunk_id"]] = current_item
+    return headings
+
+
+def context_header(chunk: dict, titles: dict[str, str], article_headings: dict[str, str],
+                   annex_headings: dict[str, str] | None = None) -> str:
     parts = [document_title(chunk, titles)]
     key = article_key(chunk["chunk_id"])
     heading = article_headings.get(key) if key else None
     if heading and key != chunk["chunk_id"]:
         parts.append(heading)
+    annex_heading = (annex_headings or {}).get(chunk["chunk_id"])
+    if annex_heading:
+        parts.append(annex_heading)
     if chunk.get("article") is not None and chunk.get("source_span"):
         parts.append(chunk["source_span"])
     return " | ".join(p for p in parts if p)
 
 
-def index_text(chunk: dict, titles: dict[str, str], article_headings: dict[str, str]) -> str:
-    return f"{context_header(chunk, titles, article_headings)}\n{chunk.get('text') or ''}"
+def index_text(chunk: dict, titles: dict[str, str], article_headings: dict[str, str],
+               annex_headings: dict[str, str] | None = None) -> str:
+    return f"{context_header(chunk, titles, article_headings, annex_headings)}\n{chunk.get('text') or ''}"
 
 
 # ---------------------------------------------------------------- 결과
@@ -254,7 +280,8 @@ class BM25Retriever:
         tokenizer = tokenizer or KiwiTokenizer()
         headings = article_headings if article_headings is not None else {
             c["chunk_id"]: c.get("text") or "" for c in chunks if c.get("chunk_type") == "article"}
-        texts = [index_text(c, titles, headings) for c in chunks]
+        annex_headings = annex_row_headings(chunks)
+        texts = [index_text(c, titles, headings, annex_headings) for c in chunks]
         return cls(chunks, tokenizer.batch(texts), titles, tokenizer, meta, statuses, temporal_metadata)
 
     @classmethod
