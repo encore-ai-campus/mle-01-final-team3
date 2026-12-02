@@ -10,7 +10,8 @@ describe("backend review flow contract", () => {
     const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () => new Response(bytes, { headers: { "Content-Type": "application/pdf" } }));
     const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl }));
 
-    await expect(api.downloadReport("revw_001")).resolves.toBeInstanceOf(Blob);
+    const report = await api.downloadReport("revw_001");
+    expect(report).toMatchObject({ size: bytes.length, type: "application/pdf" });
     expect(fetchImpl).toHaveBeenCalledWith("http://localhost:8000/api/v1/reviews/revw_001/report.pdf", expect.objectContaining({ credentials: "include" }));
     await api.downloadReport("revw_001", "sub_001");
     expect(fetchImpl).toHaveBeenLastCalledWith("http://localhost:8000/api/v1/legal-submissions/sub_001/report.pdf", expect.objectContaining({ credentials: "include" }));
