@@ -1,12 +1,12 @@
 # Neo4j 그래프 스키마 설계서 v1.2
 
-- 기준일: 2026-12-01 (v1.1: 2026-11-27)
+- 기준일: 2026-12-02 (v1.2 초판 2026-12-01, v1.1: 2026-11-27)
 - v1.2 변경: 관계 명칭·방향을 온톨로지 v1.1 §5와 일치시킴, 실제 그래프 구조도(§3.5)·명칭 대조표(§3.4) 추가, 누락 관계 추가, §7 예시 방향 수정
 - 범위: 규정 그래프 + 심의 절차 그래프
-- 상태: 논리 설계 확정, Neo4j 실행 검증 전
+- 상태: 논리 설계 확정, **로컬 Neo4j 2026.10.2 실행 검증 완료**(§8). 팀 Aura 운영 DB 전수 적재는 남음
 - 우선 기준: `[도메인온톨로지] MLE_도메인_온톨로지_설계서_v1.1.pdf`, 최신 백엔드 검토 흐름 v5.2, 팀 합의 흐름도
 
-> `data/data_chunking_v2`의 대용량 본체는 현재 `structured_chunks-001.jsonl.crdownload` 상태이다. 따라서 이 문서는 v2의 `chunk_schema.json`·`chunking_quality_log.jsonl`, 작업공간에 동기화된 구조화 청크, EDA 및 최신 백엔드 문서를 대조해 작성했다. 본체가 완전히 내려받아지면 아래의 미검증 항목을 재검증한다.
+> (v1.1 작성 당시 기록 — §9에서 해소) `data/data_chunking_v2`의 대용량 본체는 당시 `structured_chunks-001.jsonl.crdownload` 상태였다. 따라서 이 문서는 v2의 `chunk_schema.json`·`chunking_quality_log.jsonl`, 작업공간에 동기화된 구조화 청크, EDA 및 최신 백엔드 문서를 대조해 작성했다. 현재 청크 기준과 실행 검증은 §8을 본다.
 
 ## 1. 설계 원칙
 
@@ -138,59 +138,66 @@
 
 ### 3.5 실제 그래프 구조도 (v1.2)
 
-가상 샘플 구조도(`output/ontology_diagram.mmd`, 2026-11-26)를 대체한다. 아래 구조도는 적재 코드(`src/graph_loading/extraction_loader.py`, `scripts/load_*_to_neo4j.py`)와 CQ 시드(`scripts/run_ontology_cq_validation.py`)가 실제로 만드는 라벨·관계 이름과 방향 그대로이다. 실선은 적재 코드가 만드는 관계, 점선은 백엔드 원장 참조 관계 또는 아직 추출하지 않는 관계이다.
+가상 샘플 구조도(`output/ontology_diagram.*`, 2026-11-26)를 대체한다. 아래 구조도는 **실제로 적재한 측정 그래프(로컬 Neo4j `kgeval`, 2026-12-02)**에서 라벨·관계 개수를 직접 세어 그린 것이다(`scripts/export_graph_structure.py`). 관계 이름·방향은 §3.4 대조표(= `common.RELATION_ENDPOINTS`)와 같고, 측정 그래프의 실제 관계 31종(주어·관계·목적어 조합)이 모두 이 표 안에 있다(표 밖 관계 0).
+
+- 실선: 측정 그래프에 실제로 있는 관계(개수 표시)
+- 점선: 스키마에는 있으나 측정 그래프에 없는 관계 — 백엔드 원장 참조(심의 4종), 검증 후 생성(`REFERS_TO`·`ALLOWS`), 광고 원문(`Advertisement`, 평가 샘플은 Aura에 따로 적재), 사례집 조항 근거(`Case -GROUNDED_IN->`, 사례집 원문에 조항 표기가 거의 없음)
+- `ASSERTS`·`OBJECT`(도메인 노드 ↔ `Evidence`)는 모든 라벨에 걸려 `Evidence` 상자에 합계로 적었다: `(주어)-[:ASSERTS]->(Evidence)-[:OBJECT]->(목적어)`.
+
+![실제 그래프 구조도](./images/graph_structure_kgeval.png)
+
+그림 파일: [`images/graph_structure_kgeval.png`](./images/graph_structure_kgeval.png)(발표용 고해상도), [`.svg`](./images/graph_structure_kgeval.svg), 원본 Mermaid [`.mmd`](./images/graph_structure_kgeval.mmd), 개수 원본 [`.json`](./images/graph_structure_kgeval.json).
 
 ```mermaid
 flowchart LR
-  subgraph REG["규정·근거"]
-    ViolationType[ViolationType<br/>위반 유형]
-    LegalProvision[LegalProvision<br/>법령 조항]
-    LegalDocument[LegalDocument<br/>법령 문서 버전]
-    Evidence[Evidence<br/>근거]
-    Chunk[Chunk<br/>원문 청크]
-    Document[Document<br/>원문 문서]
+  subgraph G0["규정·근거"]
+    ViolationType["ViolationType<br/>위반 유형<br/>29개"]
+    LegalProvision["LegalProvision<br/>법령 조항<br/>1,293개"]
+    LegalDocument["LegalDocument<br/>법령 문서 버전<br/>36개"]
+    Evidence["Evidence<br/>근거<br/>20,174개<br/>ASSERTS 20,126 · OBJECT 20,126"]
+    Chunk["Chunk<br/>원문 청크<br/>9,759개"]
+    Document["Document<br/>원문 문서<br/>161개"]
   end
-  subgraph PROD["제품·원료"]
-    Company[Company<br/>업체]
-    Product[Product<br/>제품]
-    ProductIngredient[ProductIngredient<br/>제품 원재료 행]
-    Ingredient[Ingredient<br/>표준 원료]
-    FunctionalClaim[FunctionalClaim<br/>인정 기능성]
-    AllowedPhrase[AllowedPhrase<br/>허용 문구]
+  subgraph G1["제품·원료"]
+    Company["Company<br/>업체<br/>5,673개"]
+    Product["Product<br/>제품<br/>904개"]
+    ProductIngredient["ProductIngredient<br/>제품 원재료 행<br/>6,597개"]
+    Ingredient["Ingredient<br/>표준·기능성 원료<br/>785개"]
+    FunctionalClaim["FunctionalClaim<br/>인정 기능성<br/>542개"]
+    AllowedPhrase["AllowedPhrase<br/>허용 문구<br/>(미적재)"]
   end
-  subgraph AD["광고·사례"]
-    Advertisement[Advertisement<br/>광고]
-    AdvertisementClaim[AdvertisementClaim<br/>광고 표현]
-    EnforcementAction[EnforcementAction<br/>행정처분]
-    Case[Case<br/>사례]
+  subgraph G2["광고·사례"]
+    Advertisement["Advertisement<br/>광고<br/>(미적재)"]
+    AdvertisementClaim["AdvertisementClaim<br/>광고 표현<br/>507개"]
+    EnforcementAction["EnforcementAction<br/>행정처분<br/>5,060개"]
+    Case["Case<br/>사례집 사례<br/>98개"]
   end
-  subgraph REV["심의(백엔드 원장 참조)"]
-    ReviewRun[ReviewRun]
-    ReviewDecision[ReviewDecision]
-    LegalReview[LegalReview]
-    FollowUpTask[FollowUpTask]
+  subgraph G3["심의(백엔드 원장 참조)"]
+    ReviewRun["ReviewRun<br/>심의 실행<br/>(미적재)"]
+    ReviewDecision["ReviewDecision<br/>심의 판단<br/>(미적재)"]
+    LegalReview["LegalReview<br/>법무 검토<br/>(미적재)"]
+    FollowUpTask["FollowUpTask<br/>후속 업무<br/>(미적재)"]
   end
-
-  Company -->|MANUFACTURES| Product
-  Product -->|CONTAINS| ProductIngredient
+  Company -->|"MANUFACTURES 904"| Product
+  Product -->|"CONTAINS 6,597"| ProductIngredient
   ProductIngredient -.->|REFERS_TO| Ingredient
-  Ingredient -->|HAS_CLAIM| FunctionalClaim
+  Ingredient -->|"HAS_CLAIM 542"| FunctionalClaim
   FunctionalClaim -.->|ALLOWS| AllowedPhrase
   Product -.->|ADVERTISED_AS| Advertisement
-  Advertisement -->|HAS_CLAIM| AdvertisementClaim
-  AdvertisementClaim -->|INDICATES_RISK_OF| ViolationType
-  ViolationType -->|DEFINED_BY| LegalProvision
-  LegalProvision -->|PART_OF| LegalDocument
-  EnforcementAction -->|ISSUED_FOR| Company
-  EnforcementAction -->|CONTAINS_EXPRESSION| AdvertisementClaim
-  EnforcementAction -->|GROUNDED_IN| LegalProvision
-  Case -->|CONTAINS_EXPRESSION| AdvertisementClaim
-  Case -.->|CLASSIFIED_AS| ViolationType
+  Advertisement -.->|HAS_CLAIM| AdvertisementClaim
+  AdvertisementClaim -->|"INDICATES_RISK_OF 75"| ViolationType
+  ViolationType -->|"DEFINED_BY 52"| LegalProvision
+  LegalProvision -->|"PART_OF 1,233"| LegalDocument
+  EnforcementAction -->|"ISSUED_FOR 5,060"| Company
+  EnforcementAction -->|"CONTAINS_EXPRESSION 2"| AdvertisementClaim
+  EnforcementAction -->|"CLASSIFIED_AS 1"| ViolationType
+  EnforcementAction -->|"GROUNDED_IN 5,224"| LegalProvision
+  Case -->|"CONTAINS_EXPRESSION 505"| AdvertisementClaim
+  Case -->|"CLASSIFIED_AS 10"| ViolationType
   Case -.->|GROUNDED_IN| LegalProvision
-  Evidence -->|EVIDENCE_FROM| LegalProvision
-  Evidence -->|CITES| Chunk
-  Document -->|HAS_CHUNK| Chunk
-  AdvertisementClaim -->|ASSERTS| Evidence
+  Evidence -->|"EVIDENCE_FROM 48"| LegalProvision
+  Evidence -->|"CITES 20,179"| Chunk
+  Document -->|"HAS_CHUNK 9,759"| Chunk
   Advertisement -.->|REVIEWED_AS| ReviewDecision
   ReviewRun -.->|PRODUCES| ReviewDecision
   ReviewDecision -.->|ANALYZES| AdvertisementClaim
@@ -199,9 +206,9 @@ flowchart LR
   ReviewDecision -.->|HAS_LEGAL_REVIEW| LegalReview
   LegalReview -.->|REQUIRES_FOLLOW_UP| FollowUpTask
   ReviewDecision -.->|GENERATES_TASK| FollowUpTask
+  classDef missing stroke-dasharray: 4 3,color:#777
+  class AllowedPhrase,Advertisement,ReviewRun,ReviewDecision,LegalReview,FollowUpTask missing
 ```
-
-`ASSERTS`는 근거를 단 모든 도메인 관계의 주어에서 나가고(`(주어)-[:ASSERTS]->(Evidence)-[:OBJECT]->(목적어)`), 그림에는 대표로 하나만 그렸다.
 
 ## 4. 규정 그래프
 
@@ -292,26 +299,27 @@ RETURN a.advertisement_id, e.text, v.code, v.name, p.provision_id,
 
 ## 8. Neo4j 실행 검증 상태
 
-> **v1.2 갱신(2026-12-01):** 로컬 Neo4j 2026.10.2에서 실행 검증했다. 유일 제약 15개·인덱스 생성, 원본 키 계층(`HAS_CHUNK` 100%), Evidence→Chunk 추적(99.7%), 픽스처 CQ 10개 PASS, 실데이터 CQ 8개(7 PASS) PROFILE은 [지식 추출·그래프 품질 검증 보고서 v0.1](./지식추출_그래프_품질검증_보고서_v0.1.md)에 있다. 아래 표는 v1.1 작성 당시 기록이다.
+> **v1.2 갱신(2026-12-02):** 로컬 Neo4j 2026.10.2 Enterprise에서 실행 검증했다. 측정 DB는 `kgeval`(최신 청크·추출로 새로 적재, 노드 51,618·관계 90,443)이고, 픽스처 CQ는 로컬 `neo4j` DB에서 돌렸다. 수치 원본은 [지식 추출·그래프 품질 검증 보고서 v0.1](./지식추출_그래프_품질검증_보고서_v0.1.md) §3.6이다. v1.1 작성 당시(Neo4j 미설치)에는 아래 항목이 모두 미검증이었다.
 
-실행 환경 확인 결과, 현재 작업공간에는 `neo4j`, `cypher-shell`, Docker가 설치되어 있지 않고 연결 가능한 Neo4j 서버도 확인되지 않았다. 따라서 아래 항목은 **실행 완료가 아닌 미검증**으로 남긴다.
-
-| 검증 대상 | 상태 | 검증 방법/후속 조치 |
+| 검증 대상 | 상태 | 결과 |
 |---|---|---|
-| `Document`·`Chunk` uniqueness constraint | 미검증 | Neo4j 5.x에서 스키마 Cypher 실행 후 `SHOW CONSTRAINTS` 확인 |
-| `Document.source_path`, `Chunk.document_id`, `Chunk.parent_id` 인덱스 | 미검증 | `SHOW INDEXES` 확인 |
-| 원본 키 계층 적재 | 미검증 | 대표 `document_id`·`chunk_id`·`parent_id`로 `HAS_CHUNK`·`CHILD_OF` 결과 대조 |
-| Evidence `source_chunk_id` 추적 | 미검증 | Evidence → Chunk → Document 멀티홉 결과와 원문 대조 |
-| 광고 심의 멀티홉 Cypher | 미검증 | 테스트 광고·판정·근거 데이터를 넣고 `CONFIRMED` 결과만 반환되는지 확인 |
-
-실행 검증 전까지 이 문서의 Cypher는 Neo4j 5.x 문법을 가정한 설계 예시이며, 운영 스키마 생성 완료로 해석하지 않는다.
+| 유일 제약·인덱스 | 검증 완료 | 유일 제약 15개, 인덱스 18개 생성(`SHOW CONSTRAINTS`·`SHOW INDEXES`) |
+| 원본 키 계층 적재 | 검증 완료 | `Document -HAS_CHUNK-> Chunk` 100%(9,759 청크) |
+| Evidence `source_chunk_id` 추적 | 검증 완료 | `Evidence -CITES-> Chunk` 100%, 도메인 관계·노드 → 원문 Chunk 추적률 100%(위반 유형 시드 근거 포함, 결함 D4 수정) |
+| 관계 명칭·방향 | 검증 완료 | 측정 그래프의 관계 31종이 모두 §3.4 대조표 안(§3.5), 방향 위반 0 |
+| 픽스처 CQ 10개(스키마 v1.2) | 검증 완료 | 10/10 PASS, PROFILE 계획 [`fixture_cq_profile_plans.md`](../data/data_evaluation/graph_eval/fixture_cq_profile_plans.md). CQ-07 외에는 가상 데이터 |
+| 실데이터 CQ 8개 | 검증 완료 | 8/8 PASS, PROFILE 계획 [`cq_profile_plans.md`](../data/data_evaluation/graph_eval/cq_profile_plans.md), 서버 지연 중앙값 2~227ms |
+| 광고 심의 멀티홉 Cypher | 픽스처로 검증 | 실제 광고 원문은 Aura 평가 샘플에만 있어 `kgeval` 측정 범위 밖 |
+| 팀 Aura 운영 DB 전수 적재 | 미실행 | 로더(`extraction_loader.py --target aura --confirm-aura`)는 EXPLAIN만 통과 |
 
 ## 9. 미검증·결정 필요 항목
 
-- v2 본체 수신 후 chunk 수·중복·참조·대표 `source_chunk_id` 재검증.
+- ~~v2 본체 수신 후 chunk 수·중복·참조·대표 `source_chunk_id` 재검증.~~ 청크는 `data/data_chunking/text_chunks.jsonl` + 레코드 분할본으로 확정했고, 적재 그래프의 `source_chunk_id`가 모두 실제 Chunk로 되찾아진다(§8).
 - ~~온톨로지 v1.1 클래스·관계명과의 최종 대조, v0.1 잔여 명칭 제거.~~ v1.2에서 완료(§3.4). 남은 일: 온톨로지 PDF 예시의 PROHIBITS·decision-INDICATES_RISK_OF를 온톨로지 다음 판에서 수정.
 - `DSPSDTLS_SEQ` 중복의 사건 식별 규칙 확정. 사례집 청크 수를 사건 수로 사용하지 않음.
 - 기능성 인정번호 중복 원인 확인 후 복합키 결정.
 - 의미 관계 추출·법무 검수와 `verification_status` 전이 확정.
 - 백엔드 `Review`·`ReviewRun`·`Report`·`LegalOpinion` 중복 적재 여부 결정.
-- 팀 Neo4j 버전에서 모든 Cypher 실행 검증. 현재는 실행 완료로 표시하지 않음.
+- 표준 원료 매핑 `ProductIngredient -REFERS_TO-> Ingredient` 생성 규칙(결함 D6, 고립 노드 331개의 원인)과 공식 인정번호가 있는 원재료 처리(D8).
+- 팀 Aura 운영 DB 전수 적재와 그곳에서의 CQ 재실행.
+- 벡터 인덱스: 임베딩 모델 KURE-v1(1024차원, 코사인)은 [벡터 검색 설계 v0.2](./벡터_검색_설계_v0.2.md)에서 확정했다. 전체 재색인과 에이전트 연동은 팀원이 GPU 서버에서 진행한다(2026-12-02 합의). 그래프 쪽 작업 범위가 아니다.

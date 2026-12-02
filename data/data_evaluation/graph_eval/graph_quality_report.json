@@ -1,11 +1,11 @@
 {
  "database": "kgeval",
  "neo4j_version": "2026.10.2",
- "measured_at": "2026-12-01T17:32:33+0900",
+ "measured_at": "2026-12-02T09:26:12+0900",
  "repeat": 20,
  "nodes_by_label": {
   "Evidence": 20174,
-  "Chunk": 9728,
+  "Chunk": 9759,
   "ProductIngredient": 6597,
   "Company": 5673,
   "EnforcementAction": 5060,
@@ -20,10 +20,10 @@
   "ViolationType": 29
  },
  "relationships_by_type": {
-  "CITES": 20131,
+  "CITES": 20179,
   "OBJECT": 20126,
   "ASSERTS": 20126,
-  "HAS_CHUNK": 9728,
+  "HAS_CHUNK": 9759,
   "CONTAINS": 6597,
   "GROUNDED_IN": 5224,
   "ISSUED_FOR": 5060,
@@ -83,21 +83,18 @@
  },
  "traceability": {
   "domain_relationships": 20205,
-  "domain_relationships_traced": 20126,
-  "relationship_rate": 0.9961,
+  "domain_relationships_traced": 20205,
+  "relationship_rate": 1.0,
   "domain_nodes": 21524,
-  "domain_nodes_traced": 21473,
-  "node_rate": 0.9976,
-  "untraced_nodes_by_label": {
-   "LegalProvision": 28,
-   "ViolationType": 23
-  },
+  "domain_nodes_traced": 21524,
+  "node_rate": 1.0,
+  "untraced_nodes_by_label": {},
   "evidence": 20174,
-  "evidence_cites_chunk_rate": 0.9976,
-  "chunks": 9728,
+  "evidence_cites_chunk_rate": 1.0,
+  "chunks": 9759,
   "chunk_has_document_rate": 1.0,
-  "legal_chunks": 1682,
-  "legal_chunk_effective_from_rate": 0.9245
+  "legal_chunks": 1713,
+  "legal_chunk_effective_from_rate": 0.9259
  },
  "real_data_cq": [
   {
@@ -106,9 +103,9 @@
    "rows": 75,
    "status": "PASS",
    "db_hits": 1259,
-   "server_ms_median": 7.5,
+   "server_ms_median": 6.0,
    "server_ms_p95": 13,
-   "client_ms_median": 11.0,
+   "client_ms_median": 16.6,
    "sample_rows": [
     {
      "표현": "내장지방빼는약",
@@ -139,9 +136,9 @@
    "rows": 24,
    "status": "PASS",
    "db_hits": 323,
-   "server_ms_median": 3.0,
-   "server_ms_p95": 4,
-   "client_ms_median": 5.7,
+   "server_ms_median": 2.0,
+   "server_ms_p95": 6,
+   "client_ms_median": 8.7,
    "sample_rows": [
     {
      "출처유형": "Case",
@@ -169,9 +166,9 @@
    "rows": 1174,
    "status": "PASS",
    "db_hits": 5352,
-   "server_ms_median": 179.5,
-   "server_ms_p95": 261,
-   "client_ms_median": 283.8,
+   "server_ms_median": 146.5,
+   "server_ms_p95": 159,
+   "client_ms_median": 250.3,
    "sample_rows": [
     {
      "광고표현": "건강기능식품",
@@ -199,9 +196,9 @@
    "rows": 603,
    "status": "PASS",
    "db_hits": 68695,
-   "server_ms_median": 61.0,
-   "server_ms_p95": 97,
-   "client_ms_median": 139.0,
+   "server_ms_median": 27.5,
+   "server_ms_p95": 37,
+   "client_ms_median": 85.9,
    "sample_rows": [
     {
      "제품": "(태국전량수출용)비타500 데일리스틱",
@@ -253,9 +250,9 @@
    "rows": 542,
    "status": "PASS",
    "db_hits": 6505,
-   "server_ms_median": 11.0,
-   "server_ms_p95": 18,
-   "client_ms_median": 64.4,
+   "server_ms_median": 6.5,
+   "server_ms_p95": 9,
+   "client_ms_median": 51.7,
    "sample_rows": [
     {
      "원료": "Akkermansia muciniphila EB-AMDK19 열처리배양건조물(제2025-47호)",
@@ -282,34 +279,34 @@
    "question": "CQ-07(실데이터) 위반 유형의 법령 조항과 원문 출처 — ViolationType → LegalProvision → LegalDocument, 근거 원문·시행일",
    "rows": 52,
    "status": "PASS",
-   "db_hits": 876,
-   "server_ms_median": 5.0,
-   "server_ms_p95": 8,
-   "client_ms_median": 13.5,
+   "db_hits": 1076,
+   "server_ms_median": 4.0,
+   "server_ms_p95": 5,
+   "client_ms_median": 11.4,
    "sample_rows": [
     {
      "위반코드": "1-가",
      "조항ID": "7d237411cc7cb62e:A008:P001:I001",
      "법령명": "식품 등의 표시·광고에 관한 법률",
      "번호": null,
-     "시행일": null,
-     "시행일근거": null
+     "시행일": "2025-09-19",
+     "시행일근거": "api"
     },
     {
      "위반코드": "1-가",
      "조항ID": "426e03491e10c123:B001:R003",
      "법령명": "식품 등의 표시·광고에 관한 법률 시행령",
      "번호": null,
-     "시행일": null,
-     "시행일근거": null
+     "시행일": "2025-09-19",
+     "시행일근거": "api"
     },
     {
      "위반코드": "1-나",
      "조항ID": "7d237411cc7cb62e:A008:P001:I001",
      "법령명": "식품 등의 표시·광고에 관한 법률",
      "번호": null,
-     "시행일": null,
-     "시행일근거": null
+     "시행일": "2025-09-19",
+     "시행일근거": "api"
     }
    ]
   },
@@ -318,10 +315,10 @@
    "question": "RCQ-11(실데이터) 처분 멀티홉 — 업체 ← 처분 → 근거 조항 → 법령(시행일), 처분 원문 청크",
    "rows": 2300,
    "status": "PASS",
-   "db_hits": 48807,
-   "server_ms_median": 67.5,
-   "server_ms_p95": 102,
-   "client_ms_median": 306.4,
+   "db_hits": 48843,
+   "server_ms_median": 55.0,
+   "server_ms_p95": 73,
+   "client_ms_median": 248.6,
    "sample_rows": [
     {
      "업체": "(사)미역다시마전략식품사업단",
@@ -354,10 +351,10 @@
    "question": "RCQ-12(실데이터) 출처 역추적 — 도메인 관계 → Evidence → Chunk → Document (법령명·시행일·인용)",
    "rows": 20131,
    "status": "PASS",
-   "db_hits": 337259,
-   "server_ms_median": 235.5,
-   "server_ms_p95": 378,
-   "client_ms_median": 2285.2,
+   "db_hits": 337699,
+   "server_ms_median": 227.0,
+   "server_ms_p95": 259,
+   "client_ms_median": 2241.1,
    "sample_rows": [
     {
      "주어": "Ingredient",

@@ -31,6 +31,8 @@ DATA = ROOT / "data" / "ontology_validation"
 QUERIES = DATA / "ontology_cypher"
 OUT = ROOT / "output" / "ontology_validation"
 LAW_PATH = ROOT / "data" / "data_parsing" / "law" / "식품등의표시광고에관한법률_본문.json"
+# PROFILE 증빙은 output/(gitignore) 밖, 실데이터 CQ PROFILE 과 같은 폴더에 둔다
+PROFILE_OUT = ROOT / "data" / "data_evaluation" / "graph_eval" / "fixture_cq_profile_plans.md"
 
 
 def read_cypher(name: str) -> str:
@@ -140,11 +142,21 @@ def execute() -> dict:
             cq_meta = list(csv.DictReader((QUERIES / "cq_questions.csv").open(encoding="utf-8-sig", newline="")))
             results = []
             multihop_rows = [dict(record) for record in session.run(read_cypher("multihop_product_risk_law.cypher"))]
+            from scripts.measure_graph_quality import _plan_text, _plan_totals
+            plans = []
             for item in cq_meta:
-                rows = [dict(record) for record in session.run(read_cypher(f"{item['cq_id'].lower().replace('-', '_')}.cypher"))]
+                query = read_cypher(f"{item['cq_id'].lower().replace('-', '_')}.cypher")
+                rows = [dict(record) for record in session.run(query)]
+                prof = session.run("PROFILE " + query)
+                list(prof)
+                summary = prof.consume()
+                db_hits, _ = _plan_totals(summary.profile)
+                server_ms = (summary.result_available_after or 0) + (summary.result_consumed_after or 0)
+                plans.append(f"### {item['cq_id']} — {item['question']} (rows={len(rows)}, dbHits={db_hits}, "
+                             f"server_ms={server_ms})\n```text\n" + "\n".join(_plan_text(summary.profile)) + "\n```")
                 results.append({"cq_id": item["cq_id"], "question": item["question"], "row_count": len(rows),
                                 "status": "PASS" if rows else "NO_DATA", "rows": rows,
-                                "cypher": read_cypher(f"{item['cq_id'].lower().replace('-', '_')}.cypher").strip()})
+                                "db_hits": db_hits, "profile_server_ms": server_ms, "cypher": query.strip()})
             after_nodes = session.run(read_cypher("count_nodes.cypher")).single(strict=True)["node_count"]
             after_rels = session.run(read_cypher("count_relationships.cypher")).single(strict=True)["relationship_count"]
     finally:
@@ -163,13 +175,18 @@ def execute() -> dict:
                         "가상 광고 표현의 위험 유형 연결은 테스트 추론이며 실제 위법 판단이 아닙니다.",
                         "어린이 기호식품 플래그는 테스트 값이며 실제 제품·법령 적용 검증이 아닙니다."],
     }
+    PROFILE_OUT.write_text(
+        f"# 픽스처 CQ PROFILE 계획 (스키마 v1.2, Neo4j {version}, {report['run_at_utc']})\n\n"
+        "로컬 `neo4j` DB의 CQ 픽스처(대부분 가상 데이터, CQ-07만 실제 법령 원문)에 PROFILE 을 1회 실행한 계획이다.\n\n"
+        + "\n\n".join(plans) + "\n", encoding="utf-8")
     (OUT / "cq_execution_results.json").write_text(json.dumps(report, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     with (OUT / "cq_execution_summary.csv").open("w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=["cq_id", "question", "status", "row_count", "data_status"])
+        writer = csv.DictWriter(f, fieldnames=["cq_id", "question", "status", "row_count", "db_hits", "profile_server_ms", "data_status"])
         writer.writeheader()
         for item in results:
             statuses = sorted({encode_value(row.get("데이터구분")) for row in item["rows"] if row.get("데이터구분")})
-            writer.writerow({"cq_id": item["cq_id"], "question": item["question"], "status": item["status"], "row_count": item["row_count"], "data_status": "; ".join(statuses)})
+            writer.writerow({"cq_id": item["cq_id"], "question": item["question"], "status": item["status"], "row_count": item["row_count"],
+                             "db_hits": item["db_hits"], "profile_server_ms": item["profile_server_ms"], "data_status": "; ".join(statuses)})
     legal_rows = next(x["rows"] for x in results if x["cq_id"] == "CQ-07")
     with (OUT / "law_spo_triples.csv").open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(legal_rows[0]) if legal_rows else [])

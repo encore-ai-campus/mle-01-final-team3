@@ -36,3 +36,17 @@ def test_backend_code_flag_matches_backend_file():
     backend = SEED.backend_codes()
     assert len(backend) >= 24
     assert all(r["violation"]["in_backend_codes"] == (r["violation"]["code"] in backend) for r in rows)
+
+
+def test_seed_bases_trace_to_source_chunks():
+    # 결함 D4: 시드 근거가 원문 Chunk 까지 이어져야 한다(전수 적재 로더와 같은 Chunk·Document 키)
+    rows, _, _ = SEED.build()
+    for r in rows:
+        for b in r["bases"]:
+            chunk = b["chunk"]
+            assert chunk["chunk_id"] == b["provision"]["provision_id"] == b["provision"]["source_chunk_id"]
+            assert b["evidence"]["source_chunk_id"] == chunk["chunk_id"]
+            assert chunk["document_id"] == b["document_id"] and chunk["chunk_id"].startswith(b["document_id"] + ":")
+            assert chunk["law_name"] and chunk["effective_from"]
+            assert b["document"]["source_path"]
+    assert "MERGE (e)-[ci:CITES]->(c)" in SEED.LOAD and "MERGE (doc)-[:HAS_CHUNK]->(c)" in SEED.LOAD
