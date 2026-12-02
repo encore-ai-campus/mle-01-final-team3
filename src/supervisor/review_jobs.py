@@ -46,7 +46,7 @@ class ReviewJob(BaseModel):
     product_category: Literal["HEALTH_FUNCTIONAL_FOOD", "GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD"]
     channel: Literal["DETAIL_PAGE", "SNS", "BANNER"]
     main_ingredients: list[Text] = Field(default_factory=list)
-    recognition_no: Text | None = None  # 개별인정형 평가 입력. 백엔드 요청에는 아직 없음.
+    recognition_no: Text | None = None  # 기능성원료 인정번호(YYYY-N, 건강기능식품만). 백엔드가 보내며, 있으면 검색기가 개별인정형 상품 사실을 조회한다.
     text: Text
     attachments: list[AttachmentReference] = Field(default_factory=list)
     base_report_run_id: Text | None = None
