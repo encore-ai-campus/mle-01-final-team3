@@ -47,6 +47,7 @@ export function AuthProvider({ children, api, useFixtures }: AuthProviderProps) 
     }
   });
   const [isLoading, setIsLoading] = useState(!fixtureMode);
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   useEffect(() => {
     if (fixtureMode || !authApi) {
@@ -80,11 +81,11 @@ export function AuthProvider({ children, api, useFixtures }: AuthProviderProps) 
       return;
     }
 
-    setIsLoading(true);
+    setIsLoggingIn(true);
     try {
       setUser(await authApi.login(input));
     } finally {
-      setIsLoading(false);
+      setIsLoggingIn(false);
     }
   }, [authApi, fixtureMode]);
 
@@ -103,5 +104,5 @@ export function AuthProvider({ children, api, useFixtures }: AuthProviderProps) 
   }, [authApi, fixtureMode]);
 
   const department = user?.department === "marketing" || user?.department === "legal" ? user.department : null;
-  return <AuthContext.Provider value={{ isAuthenticated: user !== null, isLoading, department, user, login, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ isAuthenticated: user !== null, isLoading, isLoggingIn, department, user, login, logout }}>{children}</AuthContext.Provider>;
 }
