@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 import csv
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 import json
 import logging
@@ -24,11 +24,18 @@ from src.retrieval.document_status import parse_date
 from src.retrieval.evidence_contract import (
     TARGETS, Evidence, Failure, SearchError, SearchRequest, SearchResult, TargetFailure, TargetStatus,
 )
-from src.retrieval.fusion import FusedRetriever
+from src.retrieval.fusion import FusedRetriever, rrf_fuse
+from src.retrieval.legal_query_expansion import STRATEGY_VERSION, legal_queries
+from src.retrieval.product_applicability import RERANK_DEPTH, prioritize, scope_conditions
 
 logger = logging.getLogger(__name__)
 _SCOPES = {"LEGAL_PROVISION": "law", "REFERENCE_CASE": "reference"}
 _FUSED_PREFIX = f"bm25-{TOKENIZER_VERSION}+"
+
+
+def _legal_citation(span):
+    """Only use a recorded clause locator; page numbers are not citations."""
+    return span if span and re.search(r"제\s*\d+(?:의\d+)?조|별표|별지|부칙", span) else None
 
 
 class SearchFailure(Exception):
@@ -159,7 +166,7 @@ class EvidenceSearchService:
                 raise ValueError("Stored source document is unavailable")
             registry = bundle.registry.get(chunk["document_id"], {})
             span = chunk.get("source_span") or None
-            citation = span if target == "LEGAL_PROVISION" and span and re.search(r"제\s*\d+(?:의\d+)?조|별표|별지|부칙", span) else None
+            citation = _legal_citation(span) if target == "LEGAL_PROVISION" else None
             return Evidence(
                 evidenceType=target, documentId=chunk["document_id"], chunkId=hit.chunk_id,
                 documentTitle=registry.get("title") or hit.document_title,
@@ -167,10 +174,33 @@ class EvidenceSearchService:
                 quote=text, quoteStartOffset=0, quoteEndOffset=len(text),
                 source={"url": None, "path": path, "page": chunk.get("source_page"), "span": span},
                 effectiveFrom=hit.effective_from, effectiveTo=hit.effective_to,
-                temporalStatus=hit.temporal_status, applicability="UNVERIFIED", conditions=[],
+                temporalStatus=hit.temporal_status, applicability="UNVERIFIED", conditions=scope_conditions(path),
                 score={"retrieval": float(hit.score), "rerank": None})
         except (ValueError, OSError, KeyError, TypeError) as exc:
             raise SearchFailure("SOURCE_VERIFICATION_FAILED", f"Cannot verify chunk {hit.chunk_id}: {exc}") from exc
+
+    def _search_target(self, bundle, parsed, target, query):
+        """Retrieve original text plus bounded law queries under identical policy."""
+        k = parsed.topK[target]
+        depth = max(k, RERANK_DEPTH)
+        options = dict(k=depth, scope=_SCOPES[target], as_of_date=parsed.asOfDate,
+                       date_policy=parsed.datePolicy, filters=parsed.filters)
+        expansions = legal_queries(parsed.claim.text, parsed.product.productCategory) if target == "LEGAL_PROVISION" else []
+        with bundle.encoder_lock:
+            rankings = {"original": bundle.retriever.search(query, **options)}
+            for derived in expansions:
+                rankings[derived.rule] = bundle.retriever.search(derived.text, **options)
+        hits = rrf_fuse(rankings, k=depth * len(rankings)) if expansions else rankings["original"]
+        if target == "LEGAL_PROVISION":
+            # Stable sort: within each existing applicability/judgment tier,
+            # prefer a recorded clause to a page-only notice. Never invent one.
+            hits = sorted(hits, key=lambda hit: _legal_citation(hit.source_span) is None)
+        logger.info("evidence search queries", extra={"request_id": parsed.requestId, "target": target,
+                    "search_strategy": STRATEGY_VERSION, "original_query": query,
+                    "derived_queries": [{"rule": q.rule, "text": q.text} for q in expansions],
+                    "candidate_count": len(hits)})
+        return [replace(hit, rank=rank) for rank, hit in enumerate(
+            prioritize(hits, parsed.product.productCategory)[:k], start=1)]
 
     def search_evidence(self, request: SearchRequest | dict) -> SearchResult:
         """Validate, search each target, and return a typed contract response."""
@@ -196,9 +226,7 @@ class EvidenceSearchService:
             try:
                 if target not in _SCOPES:
                     raise SearchFailure("UNSUPPORTED_TARGET", f"This provider does not support {target}")
-                with bundle.encoder_lock:
-                    hits = bundle.retriever.search(query, k=parsed.topK[target], scope=_SCOPES[target],
-                        as_of_date=parsed.asOfDate, date_policy=parsed.datePolicy, filters=parsed.filters)
+                hits = self._search_target(bundle, parsed, target, query)
                 mapped = [self._evidence(hit, target, bundle) for hit in hits]
                 statuses[target] = TargetStatus(status="FOUND" if mapped else "NO_MATCH", count=len(mapped), failure=None)
                 results.extend(mapped)
