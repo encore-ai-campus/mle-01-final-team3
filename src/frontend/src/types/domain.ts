@@ -267,6 +267,8 @@ export interface CheckProgress {
   requestedAt: string;
   steps: CheckProgressStep[];
   history: CheckProgressHistoryItem[];
+  runStatus?: "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | null;
+  error?: { code: string; message: string; retryable: boolean } | null;
 }
 
 export interface Employee {
