@@ -18,13 +18,15 @@ import threading
 from pydantic import ValidationError
 
 from src.data_chunking import chunk_store as CS
-from src.retrieval.bm25_retriever import ROOT, TOKENIZER_VERSION
+from src.retrieval.bm25_retriever import ROOT, TOKENIZER_VERSION, candidate_indices, make_hit
 from src.retrieval.dense_index import INDEX_ROOT, INDEX_TEXT_FORMAT, DenseRetriever
 from src.retrieval.document_status import parse_date
 from src.retrieval.evidence_contract import (
-    TARGETS, Evidence, Failure, SearchError, SearchRequest, SearchResult, TargetFailure, TargetStatus,
+    TARGETS, Evidence, Failure, SearchError, SearchRequest, SearchResult, SupportingSource, TargetFailure,
+    TargetStatus,
 )
 from src.retrieval.fusion import FusedRetriever, rrf_fuse
+from src.retrieval.graph_expansion import GraphExpander, graph_expander_from_env
 from src.retrieval.legal_query_expansion import STRATEGY_VERSION, legal_queries
 from src.retrieval.product_applicability import RERANK_DEPTH, prioritize, scope_conditions
 from src.retrieval.product_fact_lookup import ProductFactIndex, ProductFactSourceMissing
@@ -64,7 +66,7 @@ class EvidenceSearchService:
     """
 
     def __init__(self, *, index_root: Path = INDEX_ROOT, chunk_path: Path = CS.TEXT_PATH,
-                 source_root: Path = ROOT, retriever: str = "fused"):
+                 source_root: Path = ROOT, retriever: str = "fused", graph: GraphExpander | None = None):
         if retriever not in ("dense", "fused"):
             raise ValueError("retriever must be dense or fused")
         self.index_root = Path(index_root).resolve()
@@ -76,6 +78,7 @@ class EvidenceSearchService:
         self._encoders: dict[str, tuple[object, threading.RLock]] = {}
         self._default_version: str | None = None
         self._product_facts: ProductFactIndex | None = None
+        self.graph = graph
 
     def initialize(self, index_version: str | None = None) -> "EvidenceSearchService":
         """Prewarm and pin the default; repeated initialization reuses caches."""
@@ -208,6 +211,49 @@ class EvidenceSearchService:
         return [replace(hit, rank=rank) for rank, hit in enumerate(
             prioritize(hits, parsed.product.productCategory)[:k], start=1)]
 
+    def _graph_pairs(self, bundle, parsed, hits, mapped) -> list[Evidence]:
+        """Append provisions linked to retrieved ones by one violation type in the graph.
+
+        Graph results never replace or reorder vector results. Each pair keeps the
+        same date/scope/filter policy and source verification, inherits its origin's
+        retrieval score, and names the origin in supportingSources. Any graph or
+        verification problem drops only that pair.
+        """
+        if self.graph is None or not hits:
+            return []
+        try:
+            links = self.graph.paired_provisions([hit.chunk_id for hit in hits])
+        except Exception:  # noqa: BLE001 - graph trouble must not fail evidence search
+            logger.exception("graph expansion failed", extra={"request_id": parsed.requestId})
+            return []
+        origin_hits = {hit.chunk_id: hit for hit in hits}
+        origins = {item.chunkId: item for item in mapped}
+        order = {hit.chunk_id: i for i, hit in enumerate(hits)}
+        seen, out = set(origin_hits), []
+        r = bundle.dense
+        for link in sorted(links, key=lambda link: (order.get(link.origin_chunk_id, len(order)), link.chunk_id)):
+            chunk = bundle.chunks.get(link.chunk_id)
+            if link.chunk_id in seen or link.origin_chunk_id not in origins or chunk is None:
+                continue
+            if not candidate_indices([chunk], r.statuses, _SCOPES["LEGAL_PROVISION"],
+                                     temporal_metadata=r.temporal_metadata, as_of_date=parsed.asOfDate,
+                                     date_policy=parsed.datePolicy, filters=parsed.filters):
+                continue
+            hit = make_hit(chunk, len(hits) + len(out) + 1, origin_hits[link.origin_chunk_id].score,
+                           r.titles, r.statuses, r.temporal_metadata, parsed.asOfDate)
+            try:
+                evidence = self._evidence(hit, "LEGAL_PROVISION", bundle)
+            except SearchFailure:
+                logger.warning("graph pair source unverifiable", extra={"chunk_id": link.chunk_id})
+                continue
+            origin = origins[link.origin_chunk_id]
+            seen.add(link.chunk_id)
+            out.append(evidence.model_copy(update={"supportingSources": [SupportingSource(
+                documentId=origin.documentId, chunkId=origin.chunkId, source=origin.source)]}))
+        logger.info("graph expansion", extra={"request_id": parsed.requestId, "graph": self.graph.name,
+                    "links": [vars(link) for link in links], "added": [item.chunkId for item in out]})
+        return out
+
     def search_evidence(self, request: SearchRequest | dict) -> SearchResult:
         """Validate, search each target, and return a typed contract response."""
         raw = request.model_dump() if isinstance(request, SearchRequest) else request
@@ -250,6 +296,8 @@ class EvidenceSearchService:
                     raise SearchFailure("UNSUPPORTED_TARGET", f"This provider does not support {target}")
                 hits = self._search_target(bundle, parsed, target, query)
                 mapped = [self._evidence(hit, target, bundle) for hit in hits]
+                if target == "LEGAL_PROVISION":
+                    mapped.extend(self._graph_pairs(bundle, parsed, hits, mapped))
                 statuses[target] = TargetStatus(status="FOUND" if mapped else "NO_MATCH", count=len(mapped), failure=None)
                 results.extend(mapped)
                 continue
@@ -306,26 +354,34 @@ _services: dict[tuple, EvidenceSearchService] = {}
 _active_service: EvidenceSearchService | None = None
 
 
-def _service(index_root=INDEX_ROOT, chunk_path=CS.TEXT_PATH, source_root=ROOT, retriever="fused"):
-    key = (Path(index_root).resolve(), Path(chunk_path).resolve(), Path(source_root).resolve(), retriever)
+def _service(index_root=INDEX_ROOT, chunk_path=CS.TEXT_PATH, source_root=ROOT, retriever="fused",
+             graph_expansion=False):
+    key = (Path(index_root).resolve(), Path(chunk_path).resolve(), Path(source_root).resolve(), retriever,
+           graph_expansion)
     if key not in _services:
-        _services[key] = EvidenceSearchService(index_root=key[0], chunk_path=key[1], source_root=key[2], retriever=key[3])
+        _services[key] = EvidenceSearchService(index_root=key[0], chunk_path=key[1], source_root=key[2], retriever=key[3],
+                                               graph=graph_expander_from_env() if graph_expansion else None)
     return _services[key]
 
 
 def initialize_search(index_version: str | None = None, *, index_root: Path = INDEX_ROOT,
                       chunk_path: Path = CS.TEXT_PATH, source_root: Path = ROOT,
-                      retriever: str = "fused") -> EvidenceSearchService:
+                      retriever: str = "fused", graph_expansion: bool = False) -> EvidenceSearchService:
     """Prewarm once at startup and select the process-local default service.
 
     Configuration/index errors raise SearchFailure at startup. Request-time
     errors instead become FAILED SearchResult values. Calls with the same
     configuration reuse existing bundles and encoders, including on rewarm.
+    graph_expansion=True appends graph-paired provisions (src/retrieval/graph_expansion.py)
+    when Neo4j is configured; graph outages only skip that step.
     """
     global _active_service
     with _runtime_lock:
-        service = _service(index_root, chunk_path, source_root, retriever)
+        service = _service(index_root, chunk_path, source_root, retriever, graph_expansion)
         service.initialize(index_version)
+        if service.graph is not None:
+            # 첫 요청이 그래프 연결 시간을 떠안지 않게 미리 연결한다. 실패해도 검색은 준비된 상태다
+            service.graph.paired_provisions(["__warmup__"])
         _active_service = service
         return service
 
