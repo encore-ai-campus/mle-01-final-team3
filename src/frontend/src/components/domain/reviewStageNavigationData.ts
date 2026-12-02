@@ -9,7 +9,7 @@ export const reviewReportStageLabels: Record<ReviewReportStage, string> = {
   legal: "[법무]광고 문구 검토 보고서",
 };
 
-const reportStageOrder: ReviewReportStage[] = ["marketing", "legal"];
+const reportStageOrder: ReviewReportStage[] = ["first-review", "second-review", "legal-review", "completed", "marketing", "legal"];
 
 export function reportStagesForReport(report: ReviewReport): ReviewReportStage[] {
   const available = new Set<ReviewReportStage>([report.stage, ...report.references.map((reference) => reference.stage)]);
