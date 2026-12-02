@@ -316,3 +316,120 @@ def test_product_category_demotes_inapplicable_documents_without_dropping(adapte
     assert all(r.applicability == "UNVERIFIED" for r in general)
     req["product"]["productCategory"] = "HEALTH_FUNCTIONAL_FOOD"
     assert [r.chunkId for r in service.search_evidence(req).results] == baseline
+
+
+@pytest.mark.parametrize("retriever", ["dense", "fused"])
+def test_ad_copy_expansion_recovers_law_with_original_source_and_same_filters(adapter, monkeypatch, caplog, retriever):
+    service, out, _, _ = adapter
+    service.retriever_name = retriever
+    original_search = DenseRetriever.search
+    calls = []
+    text = "면역력 강화, 피로회복"
+    req = request(out.name)
+    req["claim"] = {"sentenceId": "s1", "text": text, "context": "원문 문맥", "startOffset": 0, "endOffset": len(text)}
+    req["filters"] = {"chunkTypes": ["item", "guide"]}
+
+    def search(self, query, k=10, **kw):
+        calls.append((query, {"k": k, **kw}))
+        if kw["scope"] == "law" and query == text + "\n원문 문맥":
+            return []
+        return original_search(self, query, k=k, **kw)
+
+    monkeypatch.setattr(DenseRetriever, "search", search)
+    with caplog.at_level(logging.INFO, logger="src.retrieval.search_evidence"):
+        result = service.search_evidence(req)
+    law = [row for row in result.results if row.evidenceType == "LEGAL_PROVISION"]
+    assert law and law[0].chunkId == "z:1"
+    assert law[0].citation == "제8조" and law[0].quote == "광고 표시 법령"
+    assert law[0].quoteEndOffset == len(law[0].quote)
+    assert req["claim"]["text"] == text
+    expanded = [(q, kw) for q, kw in calls if q != text + "\n원문 문맥"]
+    assert expanded and all(kw["scope"] == "law" for _, kw in expanded)
+    for _, kw in calls:
+        assert kw["as_of_date"] == req["asOfDate"]
+        assert kw["date_policy"] == req["datePolicy"]
+        assert kw["filters"] == req["filters"]
+    assert sum(kw["scope"] == "reference" for _, kw in calls) == 1
+    assert any(getattr(record, "derived_queries", None) for record in caplog.records)
+    assert {r.chunkId for r in result.results} == {"z:1", "book:1"}  # Expired/scheduled remain excluded.
+
+
+def test_expansion_does_not_bypass_explicit_chunk_type_filter(adapter):
+    service, out, _, _ = adapter
+    req = request(out.name, ["LEGAL_PROVISION"])
+    text = "면역력 강화, 피로회복"
+    req["claim"].update(text=text, startOffset=0, endOffset=len(text))
+    req["filters"] = {"chunkTypes": ["table"]}
+    result = service.search_evidence(req)
+    assert result.status == "NO_MATCH" and result.results == []
+
+
+def test_ad_copy_expansion_cannot_invent_a_missing_clause(adapter, monkeypatch):
+    service, out, _, _ = adapter
+    calls = []
+
+    def empty(self, query, **kw):
+        calls.append(query)
+        return []
+
+    monkeypatch.setattr(DenseRetriever, "search", empty)
+    req = request(out.name, ["LEGAL_PROVISION"])
+    text = "면역력 강화, 피로회복"
+    req["claim"].update(text=text, context="", startOffset=0, endOffset=len(text))
+    result = service.search_evidence(req)
+    assert len(calls) == 2 and calls[0] == text
+    assert result.status == "NO_MATCH" and result.results == []
+
+
+def test_unrelated_ad_copy_does_not_trigger_supplemental_search(adapter, monkeypatch):
+    service, out, _, _ = adapter
+    calls = []
+
+    def empty(self, query, **kw):
+        calls.append(query)
+        return []
+
+    monkeypatch.setattr(DenseRetriever, "search", empty)
+    req = request(out.name, ["LEGAL_PROVISION"])
+    text = "달콤하고 부드러운 꿀입니다."
+    req["claim"].update(text=text, context="", startOffset=0, endOffset=len(text))
+    assert service.search_evidence(req).status == "NO_MATCH"
+    assert calls == [text]
+
+
+def test_legal_target_prefers_cited_clause_within_same_priority_tier(adapter, monkeypatch):
+    service, out, _, _ = adapter
+    service.initialize(out.name)
+    bundle = service._bundle(out.name)
+    bundle.chunks["z:1"]["source_span"] = "page 1, lines 1-2"
+    original_search = DenseRetriever.search
+
+    def search(self, query, **kw):
+        hits = original_search(self, query, **kw)
+        return sorted(hits, key=lambda h: h.chunk_id != "z:1")
+
+    monkeypatch.setattr(DenseRetriever, "search", search)
+    req = request(out.name, ["LEGAL_PROVISION"])
+    req["datePolicy"] = "FUTURE_PRECHECK"
+    req["topK"] = {"LEGAL_PROVISION": 1}
+    result = service.search_evidence(req)
+    assert result.results[0].chunkId == "next:1"
+    assert result.results[0].citation == "제8조"
+
+
+def test_verification_separates_exact_reference_annotation_from_allowed_law(adapter):
+    from scripts.verify_ad_copy_retrieval import evidence_metrics
+    from src.supervisor.review_jobs import ReviewJob
+    service, out, _, _ = adapter
+    response = service.search_evidence(request(out.name))
+    job = ReviewJob.model_validate({"schemaVersion": "1.0", "runId": "verify", "reviewId": "verify",
+        "stage": "AI_SCREENING", "title": "제품", "productCategory": "GENERAL_FOOD",
+        "channel": "DETAIL_PAGE", "mainIngredients": [], "text": "광고 😀", "attachments": []})
+    expected = {"answer": {"relevant_chunk_ids": ["book:1"], "allowed_answer_chunk_ids": ["z:1"]},
+                "violation_type_code": "3"}
+    metrics = evidence_metrics(response, job, expected)
+    assert metrics["exact_annotation_hit"] and metrics["allowed_answer_hit"]
+    assert not metrics["exact_legal_annotation_hit"]
+    expected["answer"]["relevant_chunk_ids"] = ["missing:1"]
+    metrics = evidence_metrics(response, job, expected)
+    assert not metrics["exact_annotation_hit"] and metrics["allowed_answer_hit"]
