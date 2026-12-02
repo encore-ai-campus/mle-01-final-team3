@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { DataProvider } from "../../types/api";
 import type { WorkDepartment } from "../../utils/workBadge";
 import { Sidebar, type ShellUser } from "./Sidebar";
@@ -17,6 +17,17 @@ interface AppShellProps {
 
 export function AppShell({ children, currentPath, currentSearch = "", user, onNavigate, onLogout, provider, workDepartment }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [inboxBadge, setInboxBadge] = useState(false);
+
+  useEffect(() => {
+    const flow = provider?.reviewFlow;
+    if (!flow) return;
+    let active = true;
+    const enteringInbox = (workDepartment === "legal" && currentPath === "/legal-submissions") || (workDepartment === "marketing" && currentPath === "/reviews");
+    const request = enteringInbox ? flow.markMenuSeen("INBOX") : flow.getNotificationSummary();
+    void request.then((summary) => { if (active) setInboxBadge(summary.menuBadges.inbox); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [provider, workDepartment, currentPath]);
 
   return (
     <div className="shell">
@@ -40,6 +51,7 @@ export function AppShell({ children, currentPath, currentSearch = "", user, onNa
         onNavigate={onNavigate}
         onClose={() => setSidebarOpen(false)}
         onLogout={onLogout}
+        inboxBadge={inboxBadge}
       />
       <div className="shell__content">
         <header className="shell__header">

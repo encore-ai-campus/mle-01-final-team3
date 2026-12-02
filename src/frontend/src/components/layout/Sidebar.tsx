@@ -16,6 +16,7 @@ interface SidebarProps {
   onNavigate: (path: string) => void;
   onClose: () => void;
   onLogout?: () => void;
+  inboxBadge?: boolean;
 }
 
 interface NavigationItem {
@@ -36,7 +37,7 @@ const employeeItems: NavigationItem[] = [
   { path: "/employees/new", label: "직원 등록", icon: "＋" },
 ];
 
-function SidebarLink({ item, active, currentSearch, onNavigate, onClose, className = "" }: { item: NavigationItem; active: boolean; currentSearch: string; onNavigate: (path: string) => void; onClose: () => void; className?: string }) {
+function SidebarLink({ item, active, currentSearch, onNavigate, onClose, className = "", badge = false }: { item: NavigationItem; active: boolean; currentSearch: string; onNavigate: (path: string) => void; onClose: () => void; className?: string; badge?: boolean }) {
   const href = withRouteContext(item.path, currentSearch);
   return (
     <a
@@ -51,11 +52,12 @@ function SidebarLink({ item, active, currentSearch, onNavigate, onClose, classNa
     >
       <span aria-hidden="true">{item.icon}</span>
       <span>{item.label}</span>
+      {badge ? <span className="sidebar__badge" aria-label="새 검토함 알림" /> : null}
     </a>
   );
 }
 
-export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, onClose, onLogout }: SidebarProps) {
+export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, onClose, onLogout, inboxBadge = false }: SidebarProps) {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
   const accountMenuItemRefs = useRef<Array<HTMLAnchorElement | HTMLButtonElement | null>>([]);
@@ -98,7 +100,7 @@ export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, on
         <span>Food Guard</span>
       </div>
       <nav className="sidebar__nav" aria-label="주요 메뉴">
-        {navItems.filter((item) => item.path !== "/legal-submissions" || user.role === "admin" || user.department === "법무팀").map((item) => <SidebarLink key={item.path} item={item} currentSearch={currentSearch} active={isCurrent(item.path)} onNavigate={onNavigate} onClose={onClose} />)}
+        {navItems.filter((item) => item.path !== "/legal-submissions" || user.role === "admin" || user.department === "법무팀").map((item) => <SidebarLink key={item.path} item={item} currentSearch={currentSearch} active={isCurrent(item.path)} onNavigate={onNavigate} onClose={onClose} badge={inboxBadge && (user.department === "법무팀" ? item.path === "/legal-submissions" : item.path === "/reviews")} />)}
         {user.role === "admin" ? <>
           <div className="sidebar__group" role="group" aria-label="직원 관리">
             <SidebarLink item={{ path: "/employees", label: "직원 관리", icon: "♙" }} currentSearch={currentSearch} active={isCurrent("/employees")} onNavigate={onNavigate} onClose={onClose} />

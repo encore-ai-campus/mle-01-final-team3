@@ -17,6 +17,16 @@ export function WorkBadge({ provider, department, currentPath, currentSearch, on
   useEffect(() => {
     let active = true;
     setCount(null);
+    if (provider.reviewFlow) {
+      const refresh = () => { void provider.reviewFlow!.getNotificationSummary().then((summary) => {
+        if (active) setCount(summary.unreadCount);
+      }).catch(() => {
+        if (active) setCount(null);
+      }); };
+      refresh();
+      window.addEventListener("notifications-changed", refresh);
+      return () => { active = false; window.removeEventListener("notifications-changed", refresh); };
+    }
     void provider.listReviews({}).then((result) => {
       if (!active) return;
       setCount(result.status === "ready" ? countActionableReviews(result.data, department) : null);
@@ -28,9 +38,11 @@ export function WorkBadge({ provider, department, currentPath, currentSearch, on
     };
   }, [currentPath, department, provider]);
 
-  const label = count === null ? "처리할 업무 확인" : count === 0 ? "처리할 업무 없음" : `처리할 업무 ${count}건`;
+  const label = provider.reviewFlow
+    ? count === null ? "알림 확인" : count === 0 ? "읽지 않은 알림 없음" : `읽지 않은 알림 ${count}건`
+    : count === null ? "처리할 업무 확인" : count === 0 ? "처리할 업무 없음" : `처리할 업무 ${count}건`;
   const displayCount = count === null || count === 0 ? null : count >= 100 ? "99+" : String(count);
-  const destination = withRouteContext("/reviews", currentSearch);
+  const destination = withRouteContext(provider.reviewFlow ? "/notifications" : "/reviews", currentSearch);
 
   return (
     <button

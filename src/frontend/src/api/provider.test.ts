@@ -4,6 +4,19 @@ import { FixtureProvider } from "./fixtureProvider";
 import type { ReviewFlowApi } from "./reviewFlowApi";
 
 describe("data providers", () => {
+  it("loads and marks backend notifications through the API provider", async () => {
+    const markNotificationsRead = vi.fn().mockResolvedValue(undefined);
+    const listNotifications = vi.fn().mockResolvedValue({
+      items: [{ notificationId: "ntf_001", type: "SUBMISSION_RECEIVED", message: "새 검토 요청", target: "sub_001", createdAt: "2026-12-01T09:00:00+09:00", readAt: null }], nextCursor: null,
+    });
+    const provider = new ApiProvider({ reviewFlow: { listNotifications, markNotificationsRead } as unknown as ReviewFlowApi });
+    const list = await provider.listNotifications();
+    const read = await provider.markNotificationsRead();
+    expect(list).toMatchObject({ status: "ready", data: { notifications: [{ id: "ntf_001", title: "검토 요청 접수", read: false }] } });
+    expect(read.status).toBe("ready");
+    expect(markNotificationsRead).toHaveBeenCalledOnce();
+    expect(listNotifications).toHaveBeenCalledTimes(2);
+  });
   it("returns not-configured when no verified API contract is supplied", async () => {
     const result = await new ApiProvider().getDashboard();
 
