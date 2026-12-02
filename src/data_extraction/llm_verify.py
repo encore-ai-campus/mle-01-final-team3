@@ -60,17 +60,23 @@ class VerifyResponse(BaseModel):
 
 
 # --- 환각 가드용: OCR 깨짐 추정(혼종 스크립트/비한글) ---
-GARBLE_RE = re.compile(r"[A-Za-z]{2,}|[A-Za-z]\d|\d[A-Za-z]|[^가-힣A-Za-z0-9·\-]")
+# OCR 깨짐 판정(LLM 없는 mock 검증과 환각 가드에서 쓴다). 공백은 깨짐이 아니다 — '당뇨에 좋은 차'처럼
+# 띄어 쓴 표현을 버리던 문제(2026-12-01)를 고쳤다. 허용 문자 밖의 기호(한자·자모·'|' 등)가 있거나,
+# 공백을 뺀 글자 중 한글이 절반이 안 되면 깨진 것으로 본다. 'HGH' 같은 영문 약어가 섞인 한글 표현은 통과한다.
+ALLOWED_CHARS_RE = re.compile(r"[가-힣A-Za-z0-9·\-()/%.,~]")
 ALLOWED_MIXED = ("코로나19", "오메가3", "비타민", "L-아르기닌", "DHA", "GI")
 
 
 def _looks_garbled(expr: str) -> bool:
     if any(a in expr for a in ALLOWED_MIXED):
         return False
-    hangul = sum("가" <= c <= "힣" for c in expr)
+    body = re.sub(r"\s+", "", expr)
+    hangul = sum("가" <= c <= "힣" for c in body)
     if hangul == 0:
         return True
-    return bool(GARBLE_RE.search(expr)) and hangul < len(expr) - 1
+    if any(not ALLOWED_CHARS_RE.match(c) for c in body):
+        return True
+    return hangul / len(body) < 0.5
 
 
 def build_user_prompt(chunk_text: str, candidates: list[str]) -> str:
@@ -136,7 +142,9 @@ def apply_verdicts(record: dict, verdicts: dict[str, ClaimVerdict]) -> dict:
         new_entities.append(ent)
         kept_claim_ids.add(ent["entity_id"])
 
-    new_rels = [r for r in record["relationships"] if r["object_id"] in kept_claim_ids]
+    kept_ids = {e["entity_id"] for e in new_entities}
+    new_rels = [r for r in record["relationships"]
+                if r["subject_id"] in kept_ids and r["object_id"] in kept_ids]
     out = {**record, "entities": new_entities, "relationships": new_rels}
     if not new_rels:
         out["relationship_result"] = "none_found"

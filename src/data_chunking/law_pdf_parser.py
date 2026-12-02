@@ -213,7 +213,7 @@ def parse_lines(title: str, lines: list[tuple[int, str]]) -> dict:
 def _base(doc, cid, kind, text, src, parent, page, span, **loc):
     return {"document_id": doc, "chunk_id": cid, "parent_id": parent, "chunk_type": kind, "text": text.strip(),
             "source_path": src, "source_id": doc, "source_chunk_id": cid, "source_page": page,
-            "source_span": span, "article": loc.get("article"), "paragraph": loc.get("paragraph"),
+            "source_span": span, "article": loc.get("article"), "article_sub": loc.get("article_sub"), "paragraph": loc.get("paragraph"),
             "item": loc.get("item"), "subitem": loc.get("subitem")}
 
 
@@ -231,8 +231,8 @@ def chunks(parsed: dict, doc_id: str, source_path: str) -> list[dict]:
     for a in parsed["articles"]:
         an, ab = a["article"], a["branch"]
         alabel = f"제{an}조" + (f"의{ab}" if ab else "")
-        aid = f"{doc_id}:A{an:03d}" + (f":V{ab:03d}" if ab else "")
-        if add(aid, "article", a["text"], None, a["page"], alabel, article=an) is None:
+        aid = f"{doc_id}:A{an:03d}" + (f":S{ab:03d}" if ab else "")
+        if add(aid, "article", a["text"], None, a["page"], alabel, article=an, article_sub=ab) is None:
             continue
 
         def add_items(items, parent, pspan, pn):
@@ -240,16 +240,16 @@ def chunks(parsed: dict, doc_id: str, source_path: str) -> list[dict]:
                 inn, ib = it["item"], it["branch"]
                 iid = f"{parent}:I{inn:03d}" + (f":V{ib:03d}" if ib else "")
                 ispan = f"{pspan} 제{inn}" + (f"의{ib}" if ib else "") + "호"
-                add(iid, "item", it["text"], parent, it["page"], ispan, article=an, paragraph=pn, item=inn)
+                add(iid, "item", it["text"], parent, it["page"], ispan, article=an, article_sub=ab, paragraph=pn, item=inn)
                 for s in it["subitems"]:
                     add(f"{iid}:M{s['subitem']:03d}", "subitem", s["text"], iid, s["page"],
-                        f"{ispan} {s['label']}목", article=an, paragraph=pn, item=inn, subitem=s["subitem"])
+                        f"{ispan} {s['label']}목", article=an, article_sub=ab, paragraph=pn, item=inn, subitem=s["subitem"])
 
         add_items(a["items"], aid, alabel, None)
         for p in a["paragraphs"]:
             pid = f"{aid}:P{p['paragraph']:03d}"
             pspan = f"{alabel} 제{p['paragraph']}항"
-            add(pid, "paragraph", p["text"], aid, p["page"], pspan, article=an, paragraph=p["paragraph"])
+            add(pid, "paragraph", p["text"], aid, p["page"], pspan, article=an, article_sub=ab, paragraph=p["paragraph"])
             add_items(p["items"], pid, pspan, p["paragraph"])
     return rows
 

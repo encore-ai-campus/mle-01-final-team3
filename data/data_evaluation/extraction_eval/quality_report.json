@@ -13,20 +13,20 @@
   "legal": {
    "chunks": 10,
    "entity": {
-    "tp": 17,
-    "pred": 20,
+    "tp": 18,
+    "pred": 18,
     "gold": 18,
-    "precision": 0.85,
-    "recall": 0.944,
-    "f1": 0.895
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
    },
    "relation": {
-    "tp": 8,
-    "pred": 10,
+    "tp": 9,
+    "pred": 9,
     "gold": 9,
-    "precision": 0.8,
-    "recall": 0.889,
-    "f1": 0.842
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
    },
    "hallucination": {
     "entity_quote_not_in_source": 0,
@@ -40,27 +40,27 @@
    },
    "direction_violations": 0,
    "traceability": {
-    "evidence_total": 30,
+    "evidence_total": 27,
     "chunk_resolved_rate": 1.0,
     "quote_in_chunk_rate": 1.0,
-    "legal_evidence": 30,
+    "legal_evidence": 27,
     "legal_with_law_name_rate": 1.0,
-    "legal_with_effective_from_rate": 0.9
+    "legal_with_effective_from_rate": 0.889
    }
   },
   "llm_nerre": {
    "chunks": 10,
    "entity": {
     "tp": 5,
-    "pred": 12,
+    "pred": 11,
     "gold": 8,
-    "precision": 0.417,
+    "precision": 0.455,
     "recall": 0.625,
-    "f1": 0.5
+    "f1": 0.526
    },
    "relation": {
     "tp": 0,
-    "pred": 2,
+    "pred": 1,
     "gold": 0,
     "precision": 0.0,
     "recall": null,
@@ -78,10 +78,10 @@
    },
    "direction_violations": 0,
    "traceability": {
-    "evidence_total": 14,
+    "evidence_total": 12,
     "chunk_resolved_rate": 1.0,
     "quote_in_chunk_rate": 1.0,
-    "legal_evidence": 9,
+    "legal_evidence": 7,
     "legal_with_law_name_rate": 1.0,
     "legal_with_effective_from_rate": 1.0
    }
@@ -166,20 +166,20 @@
  "overall": {
   "chunks": 36,
   "entity": {
-   "tp": 108,
-   "pred": 118,
+   "tp": 109,
+   "pred": 115,
    "gold": 112,
-   "precision": 0.915,
-   "recall": 0.964,
-   "f1": 0.939
+   "precision": 0.948,
+   "recall": 0.973,
+   "f1": 0.96
   },
   "relation": {
-   "tp": 78,
-   "pred": 82,
+   "tp": 79,
+   "pred": 80,
    "gold": 79,
-   "precision": 0.951,
-   "recall": 0.987,
-   "f1": 0.969
+   "precision": 0.988,
+   "recall": 1.0,
+   "f1": 0.994
   },
   "hallucination": {
    "entity_quote_not_in_source": 0,
@@ -193,87 +193,15 @@
   },
   "direction_violations": 0,
   "traceability": {
-   "evidence_total": 200,
+   "evidence_total": 195,
    "chunk_resolved_rate": 1.0,
    "quote_in_chunk_rate": 1.0,
-   "legal_evidence": 39,
+   "legal_evidence": 34,
    "legal_with_law_name_rate": 1.0,
-   "legal_with_effective_from_rate": 0.923
+   "legal_with_effective_from_rate": 0.912
   }
  },
  "errors": [
-  {
-   "chunk_id": "4c74f0c78b46fb75:A005",
-   "route": "legal",
-   "kind": "entity_false_positive",
-   "item": [
-    "LegalProvision",
-    "제5조"
-   ]
-  },
-  {
-   "chunk_id": "4c74f0c78b46fb75:A005",
-   "route": "legal",
-   "kind": "entity_false_positive",
-   "item": [
-    "LegalDocument",
-    "방문판매 등에 관한 법률"
-   ]
-  },
-  {
-   "chunk_id": "4c74f0c78b46fb75:A005",
-   "route": "legal",
-   "kind": "relation_false_positive",
-   "item": [
-    "LegalProvision",
-    "제5조",
-    "PART_OF",
-    "LegalDocument",
-    "방문판매 등에 관한 법률"
-   ]
-  },
-  {
-   "chunk_id": "35c6eb7df4669a2b:A041:V002",
-   "route": "legal",
-   "kind": "entity_false_positive",
-   "item": [
-    "LegalProvision",
-    "제41조"
-   ]
-  },
-  {
-   "chunk_id": "35c6eb7df4669a2b:A041:V002",
-   "route": "legal",
-   "kind": "entity_missed",
-   "item": [
-    "LegalProvision",
-    "제41조의2|제41조의2"
-   ]
-  },
-  {
-   "chunk_id": "35c6eb7df4669a2b:A041:V002",
-   "route": "legal",
-   "kind": "relation_false_positive",
-   "item": [
-    "LegalProvision",
-    "제41조",
-    "PART_OF",
-    "LegalDocument",
-    "식품위생법"
-   ]
-  },
-  {
-   "chunk_id": "35c6eb7df4669a2b:A041:V002",
-   "route": "legal",
-   "kind": "relation_missed",
-   "item": [
-    "LegalProvision",
-    "제41조의2|제41조의2",
-    "PART_OF",
-    "LegalDocument",
-    "식품위생법|식품위생법"
-   ]
-  },
   {
    "chunk_id": "16d66499eb8bd77e:PG001:S0005",
    "route": "llm_nerre",
@@ -315,15 +243,6 @@
    "route": "llm_nerre",
    "kind": "entity_false_positive",
    "item": [
-    "LegalProvision",
-    "제4조"
-   ]
-  },
-  {
-   "chunk_id": "c7db9cc3644c38da:B005:R010",
-   "route": "llm_nerre",
-   "kind": "entity_false_positive",
-   "item": [
     "LegalDocument",
     "축산물 위생관리법"
    ]
@@ -333,8 +252,8 @@
    "route": "llm_nerre",
    "kind": "entity_false_positive",
    "item": [
-    "LegalProvision",
-    "제33조"
+    "ViolationType",
+    "위해요소"
    ]
   },
   {
@@ -360,23 +279,11 @@
    "route": "llm_nerre",
    "kind": "relation_false_positive",
    "item": [
+    "ViolationType",
+    "위해요소",
+    "DEFINED_BY",
     "LegalProvision",
-    "제4조",
-    "PART_OF",
-    "LegalDocument",
-    "식품위생법"
-   ]
-  },
-  {
-   "chunk_id": "c7db9cc3644c38da:B005:R010",
-   "route": "llm_nerre",
-   "kind": "relation_false_positive",
-   "item": [
-    "LegalProvision",
-    "제33조",
-    "PART_OF",
-    "LegalDocument",
-    "축산물 위생관리법"
+    "법 제23조"
    ]
   },
   {

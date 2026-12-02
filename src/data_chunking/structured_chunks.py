@@ -33,7 +33,7 @@ def _base(doc, cid, typ, text, src, parent=None, page=None, span=None, **loc):
             "chunk_type": typ, "text": text.strip(), "source_path": src,
             "source_id": doc, "source_chunk_id": cid,
             "source_page": page, "source_span": span,
-            "article": loc.get("article"), "paragraph": loc.get("paragraph"),
+            "article": loc.get("article"), "article_sub": loc.get("article_sub"), "paragraph": loc.get("paragraph"),
             "item": loc.get("item"), "subitem": loc.get("subitem")}
 
 def _num(value):
@@ -47,9 +47,15 @@ def _law_chunks(d, doc, src):
     articles = root.get("조문", {}).get("조문단위", [])
     if isinstance(articles, dict): articles = [articles]
     for a in articles:
-        an = _num(a.get("조문번호")); aid = f"{doc}:A{an:03d}"
+        an = _num(a.get("조문번호"))
         text = a.get("조문내용", "")
-        out.append(_base(doc, aid, "article", text, src, span=f"제{an}조", article=an))
+        label = re.match(r"^\s*제\s*\d+\s*조(?:\s*의\s*(\d+))?", text)
+        if not label:
+            out.append(_base(doc, f"{doc}:H{len(out) + 1:03d}", "guide", text, src))
+            continue
+        branch = int(label[1]) if label[1] else None
+        aid = f"{doc}:A{an:03d}" + (f":S{branch:03d}" if branch else "")
+        out.append(_base(doc, aid, "article", text, src, span=label[0].strip(), article=an, article_sub=branch))
         para = a.get("항", {})
         plist = para.get("항단위", para if isinstance(para, list) else []) if isinstance(para, dict) else para
         if isinstance(plist, dict): plist = [plist]
@@ -72,7 +78,8 @@ def _law_chunks(d, doc, src):
     for i, app in enumerate(root.get("별표", {}).get("별표단위", []) or [], 1):
         aid=f"{doc}:B{i:03d}"; text="\n".join(" ".join(x) if isinstance(x,list) else str(x) for x in app.get("별표내용", []))
         out.append(_base(doc,aid,"appendix",(app.get("별표제목","")+"\n"+text),src,span=f"별표 {i}"))
-    return out
+    from src.data_chunking.law_positions import normalize_positions
+    return list(normalize_positions(out))
 
 def _admin_chunks(d, doc, src):
     root=d.get("AdmRulService", d); out=[]

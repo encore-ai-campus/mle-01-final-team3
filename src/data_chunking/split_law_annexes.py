@@ -30,6 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from src.data_chunking import chunk_store as CS  # noqa: E402
+from src.data_chunking.law_positions import normalize_positions
 
 MAX_ROW_CHARS = 1500
 SECTION_RE = re.compile(r"^\s*(?:\d+(?:의\d+)?\.|[가나다라마바사아자차카타파하]\.)")
@@ -118,7 +119,7 @@ def build(rows_in: list[dict]) -> tuple[list[dict], dict]:
     stats = Counter()
     annex_cache: dict[str, list[dict] | None] = {}
     out: list[dict] = []
-    for r in rows_in:
+    for r in normalize_positions(rows_in):
         if r["document_id"] in DUPLICATE_DOCS:
             stats["duplicate_chunks_removed"] += 1
             continue

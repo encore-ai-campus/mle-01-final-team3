@@ -206,14 +206,19 @@ class TestEnforcementViolationChain(unittest.TestCase):
         self.assertIn(("DEFINED_BY", "legalprovision:7d237411cc7cb62e:A008:P001:I003"), preds)
         self.assertEqual(sum(1 for p, o in preds if p == "INDICATES_RISK_OF" and o == "violationtype:3"), 2)
 
-    def test_no_violation_type_when_item_has_mok(self):
+    def test_item_candidate_when_mok_is_unspecified(self):
         chunk = {"document_id": "e25157ee2a78cbf1", "chunk_id": "e25157ee2a78cbf1:T3", "chunk_type": "case",
                  "original_fields": {"DSPSDTLS_SEQ": "10", "LCNS_NO": "1", "LAWORD_CD_NM": "",
                                      "VILTCN": "「식품 등의 표시·광고에 관한 법률」제8조제1항제1호 위반, ’당뇨 치료’ 등의 광고"}}
         rec = SM.extract(chunk)
         types = {e["entity_type"] for e in rec["entities"]}
         self.assertIn("AdvertisementClaim", types)
-        self.assertNotIn("ViolationType", types)  # 1호는 1-가~1-라 중 무엇인지 원문만으로 알 수 없다
+        self.assertIn("ViolationType", types)
+        vt = next(e for e in rec["entities"] if e["entity_type"] == "ViolationType")
+        self.assertEqual(vt["official_id"], "법8-1-1")
+        risk = next(r for r in rec["relationships"] if r["predicate"] == "INDICATES_RISK_OF")
+        self.assertEqual(risk["relationship_status"], "system_candidate")
+        self.assertEqual(risk["review_status"], "pending")
 
 
 class TestLawNameResolution(unittest.TestCase):
