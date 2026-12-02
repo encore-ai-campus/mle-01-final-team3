@@ -1,12 +1,12 @@
 {
-  "run_at": "2026-12-02T08:10:33.112496+00:00",
+  "run_at": "2026-12-02T08:28:15.349867+00:00",
   "retriever": "bm25",
   "depth": 300,
   "as_of_date": "2026-12-02",
   "date_policy": "IN_FORCE",
   "provenance": {
-    "git_commit": "9b0e9bca749ef40dc85a12d44349ddfd99e03f3c",
-    "git_dirty": true,
+    "git_commit": "262c298364bb65fc9b39702399ce7ba25da5e5fe",
+    "git_dirty": false,
     "index_version": null,
     "tokenizer_version": "kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v2-annex-heading:noparent",
     "expansion_strategy": "ad-copy-legal-v2",
@@ -16,8 +16,8 @@
       "annex1_code_map": "acf6777f0de1ebe8ff7f3124da7d7e9ad8a289f53178a71fbb7fb44510f81d0b"
     }
   },
-  "tokenizer_versions": {
-    "v1": "kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v2-annex-heading:noparent",
+  "index_text": {
+    "v1": "annex row headings disabled in this run (cache bypassed)",
     "v2": "kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v2-annex-heading:noparent"
   },
   "note": "BM25 단독 진단. Dense·Fused 순위와 최종 상위 5건 순위는 이 결과로 대신할 수 없다.",
@@ -43,7 +43,9 @@
             "426e03491e10c123:B001:R013",
             "c7db9cc3644c38da:B004:R011"
           ],
-          "same_item_annex_siblings": [],
+          "same_item_annex_siblings": [
+            "426e03491e10c123:B001:R013"
+          ],
           "annex_rows_among_new": 3
         },
         {
@@ -149,7 +151,10 @@
             "c7db9cc3644c38da:B004:R005",
             "426e03491e10c123:B001:R014"
           ],
-          "same_item_annex_siblings": [],
+          "same_item_annex_siblings": [
+            "426e03491e10c123:B001:R016",
+            "426e03491e10c123:B001:R014"
+          ],
           "annex_rows_among_new": 8
         },
         {
@@ -187,7 +192,9 @@
           "new_above_target_in_v2": [
             "426e03491e10c123:B001:R013"
           ],
-          "same_item_annex_siblings": [],
+          "same_item_annex_siblings": [
+            "426e03491e10c123:B001:R013"
+          ],
           "annex_rows_among_new": 1
         },
         {
@@ -226,7 +233,10 @@
             "426e03491e10c123:B001:R016",
             "426e03491e10c123:B001:R015"
           ],
-          "same_item_annex_siblings": [],
+          "same_item_annex_siblings": [
+            "426e03491e10c123:B001:R016",
+            "426e03491e10c123:B001:R015"
+          ],
           "annex_rows_among_new": 2
         },
         {
