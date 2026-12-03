@@ -136,7 +136,21 @@ def node_props(entity: dict, label: str, source: dict) -> dict:
         props["report_no"] = entity.get("official_id")
     elif label in ("AdvertisementClaim", "FunctionalClaim"):
         props["text"] = entity.get("mention")
+    elif label == "LegalProvision":
+        # 조항의 출처는 인용한 청크가 아니라 조항 자신의 청크다(provision_id = 조항 청크 ID).
+        # GraphRAG 짝 조항 확장이 이 값으로 검색 결과 청크를 찾는다.
+        pid = props.get("provision_id") or entity.get("official_id")
+        if pid:
+            props["source_chunk_id"] = pid
+            props["source_document_id"] = props.get("document_id") or pid.split(":")[0]
     return props
+
+
+def is_own_source(label: str, key: dict, source: dict) -> bool:
+    """이 레코드가 노드 자신의 원문인가. 아니면(다른 청크가 인용한 조항) 이미 있는 노드의 속성을 덮어쓰지 않는다."""
+    if label == "LegalProvision":
+        return key.get("provision_id") == source.get("chunk_id")
+    return True
 
 
 def _first_quote(evidence: list[dict]) -> str | None:
@@ -172,7 +186,8 @@ def record_rows(record: dict, evidence_mode: str = "all", include: set | None = 
             continue
         ents[e["entity_id"]] = (label, key)
         ent_types[e["entity_id"]] = e["entity_type"]
-        nodes.append({"label": label, "key": key, "props": node_props(e, label, src)})
+        nodes.append({"label": label, "key": key, "props": node_props(e, label, src),
+                      "own": is_own_source(label, key, src)})
     chunk_id, doc_id = src.get("chunk_id"), src.get("document_id")
     if chunk_id and doc_id:
         reg = _registry().get(doc_id, {})
@@ -236,8 +251,12 @@ def _key_match(var: str, label: str, key_param: str) -> str:
 
 
 def node_query(label: str) -> str:
+    # 인용으로만 들어온 행(own=false)은 노드를 처음 만들 때만 속성을 쓰고, 이미 있으면 건드리지 않는다.
+    # 그래야 적재 순서와 관계없이 조항 자신의 원문 속성이 남는다.
     return (f"UNWIND $rows AS row\nMERGE {_key_match('n', label, 'row.key')}\n"
-            "SET n += row.props\nRETURN count(*) AS c")
+            "ON CREATE SET n += row.props\n"
+            "FOREACH (_ IN CASE WHEN coalesce(row.own, true) THEN [1] ELSE [] END | SET n += row.props)\n"
+            "RETURN count(*) AS c")
 
 
 def rel_query(rtype: str, from_label: str, to_label: str) -> str:
@@ -286,7 +305,7 @@ class Loader:
         if row["label"] in self.WRITE_ONCE and key in seen:
             return
         seen.add(key)
-        self._push(("node", row["label"]), {"key": row["key"], "props": row["props"]})
+        self._push(("node", row["label"]), {"key": row["key"], "props": row["props"], "own": row.get("own", True)})
 
     def add_rel(self, row: dict) -> None:
         group = ("rel", row["type"], row["from"][0], row["to"][0])

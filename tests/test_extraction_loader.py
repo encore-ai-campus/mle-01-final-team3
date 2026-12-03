@@ -69,6 +69,21 @@ def test_labels_and_keys_follow_schema():
     assert labels["Chunk"][0]["key"] == {"chunk_id": SRC["chunk_id"]}
 
 
+def test_cited_provision_keeps_its_own_chunk_and_does_not_overwrite():
+    # 처분 레코드(R1)가 인용한 조항: 출처는 조항 자신의 청크, 기존 노드 속성은 덮어쓰지 않음
+    nodes, _, _ = EL.record_rows(RECORD)
+    cited = by_label(nodes)["LegalProvision"][0]
+    assert cited["props"]["source_chunk_id"] == "7d:A008"
+    assert cited["props"]["source_document_id"] == "7d"
+    assert cited["own"] is False
+    # 조항 자신의 청크에서 나온 행은 덮어쓴다
+    own_src = dict(SRC, document_id="7d", chunk_id="7d:A008")
+    own_nodes, _, _ = EL.record_rows({"source": own_src, "entities": [RECORD["entities"][2]], "relationships": []})
+    assert by_label(own_nodes)["LegalProvision"][0]["own"] is True
+    q = EL.node_query("LegalProvision")
+    assert "ON CREATE SET n += row.props" in q and "coalesce(row.own, true)" in q
+
+
 def test_status_mapping_and_unverified_has_no_domain_edge():
     _, rels, stats = EL.record_rows(RECORD)
     domain = {r["type"]: r for r in rels if r["type"] not in ("ASSERTS", "OBJECT", "CITES", "HAS_CHUNK")}
