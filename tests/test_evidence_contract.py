@@ -339,7 +339,7 @@ def test_product_category_demotes_inapplicable_documents_without_dropping(adapte
 
 
 @pytest.mark.parametrize("retriever", ["dense", "fused"])
-def test_ad_copy_expansion_recovers_law_with_original_source_and_same_filters(adapter, monkeypatch, caplog, retriever):
+def test_ad_copy_expansion_does_not_search_outside_judgment_set(adapter, monkeypatch, caplog, retriever):
     service, out, _, _ = adapter
     service.retriever_name = retriever
     original_search = DenseRetriever.search
@@ -359,19 +359,17 @@ def test_ad_copy_expansion_recovers_law_with_original_source_and_same_filters(ad
     with caplog.at_level(logging.INFO, logger="src.retrieval.search_evidence"):
         result = service.search_evidence(req)
     law = [row for row in result.results if row.evidenceType == "LEGAL_PROVISION"]
-    assert law and law[0].chunkId == "z:1"
-    assert law[0].citation == "제8조" and law[0].quote == "광고 표시 법령"
-    assert law[0].quoteEndOffset == len(law[0].quote)
+    assert law == []  # The fixture has no judgment rows; derived queries cannot add arbitrary law chunks.
     assert req["claim"]["text"] == text
-    expanded = [(q, kw) for q, kw in calls if q != text + "\n원문 문맥"]
-    assert expanded and all(kw["scope"] == "law" for _, kw in expanded)
+    assert all("allowed_chunk_ids" in kw for q, kw in calls
+               if q != text + "\n원문 문맥" and kw["scope"] == "law")
     for _, kw in calls:
         assert kw["as_of_date"] == req["asOfDate"]
         assert kw["date_policy"] == req["datePolicy"]
         assert kw["filters"] == req["filters"]
     assert sum(kw["scope"] == "reference" for _, kw in calls) == 1
     assert any(getattr(record, "derived_queries", None) for record in caplog.records)
-    assert {r.chunkId for r in result.results} == {"z:1", "book:1"}  # Expired/scheduled remain excluded.
+    assert {r.chunkId for r in result.results} == {"book:1"}
 
 
 def test_expansion_does_not_bypass_explicit_chunk_type_filter(adapter):
@@ -397,7 +395,7 @@ def test_ad_copy_expansion_cannot_invent_a_missing_clause(adapter, monkeypatch):
     text = "면역력 강화, 피로회복"
     req["claim"].update(text=text, context="", startOffset=0, endOffset=len(text))
     result = service.search_evidence(req)
-    assert len(calls) == 2 and calls[0] == text
+    assert calls == [text]  # No judgment rows in this fixture, so no restricted expansion search.
     assert result.status == "NO_MATCH" and result.results == []
 
 
