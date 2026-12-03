@@ -91,26 +91,16 @@ def reserve_judgment_hits(original, judgment, *, k: int, slots: int, codes_for_h
                           specificity_for_hit=lambda hit: 0):
     """기존 판정 행·코드를 보존하고 예약 결과를 앞에, 기존 결과를 원래 순서로 둔다.
 
-    후보는 자기와 같거나 더 구체적인 결과가 그 코드를 모두 덮을 때만 중복으로 본다.
+    새 코드를 먼저 예약한 뒤, 코드 지원을 잃지 않는 범위에서 더 구체적인 행을 넣는다.
     specificity_for_hit 기본값(모두 0)은 코드만 보는 이전 동작과 같다.
     """
     keep = list(original[:k])
     reserved = []
-    for hit in judgment:
-        if len(reserved) >= slots:
-            break
-        if hit.chunk_id in {h.chunk_id for h in keep + reserved}:
-            continue
-        old_codes = {code for h in keep + reserved for code in codes_for_hit(h)}
-        level = specificity_for_hit(hit)
-        covered_codes = {code for h in keep + reserved if specificity_for_hit(h) >= level
-                         for code in codes_for_hit(h)}
-        new_codes = set(codes_for_hit(hit))
-        if not new_codes - covered_codes:
-            continue
+
+    def add_without_losing_codes(hit, new_codes, old_codes):
         if len(keep) + len(reserved) < k:
             reserved.append(hit)
-            continue
+            return True
         for index in reversed(range(len(keep))):
             # 코드가 비어 있어도 적합 예외를 뒷받침할 수 있는 기존 판정 행은 보호한다.
             if is_judgment_search_candidate(keep[index].chunk_id):
@@ -120,6 +110,41 @@ def reserve_judgment_hits(original, judgment, *, k: int, slots: int, codes_for_h
             if old_codes <= covered:
                 keep.pop(index)
                 reserved.append(hit)
+                return True
+        return False
+
+    # 첫 단계는 이전 전략과 동일하게 새로운 위반 코드부터 확보한다.
+    for hit in judgment:
+        if len(reserved) >= slots:
+            break
+        if hit.chunk_id in {h.chunk_id for h in keep + reserved}:
+            continue
+        old_codes = {code for h in keep + reserved for code in codes_for_hit(h)}
+        new_codes = set(codes_for_hit(hit))
+        if new_codes - old_codes:
+            add_without_losing_codes(hit, new_codes, old_codes)
+
+    # 남은 칸을 채우거나 덜 구체적인 예약 근거를 교체한다. 코드 집합은 보존한다.
+    for hit in judgment:
+        if hit.chunk_id in {h.chunk_id for h in keep + reserved}:
+            continue
+        level = specificity_for_hit(hit)
+        new_codes = set(codes_for_hit(hit))
+        covered_codes = {code for h in keep + reserved if specificity_for_hit(h) >= level
+                         for code in codes_for_hit(h)}
+        if not new_codes - covered_codes:
+            continue
+        old_codes = {code for h in keep + reserved for code in codes_for_hit(h)}
+        if len(reserved) < slots:
+            add_without_losing_codes(hit, new_codes, old_codes)
+            continue
+        for index in reversed(range(len(reserved))):
+            if specificity_for_hit(reserved[index]) >= level:
+                continue
+            remaining = keep + reserved[:index] + reserved[index + 1:]
+            covered = {code for h in remaining for code in codes_for_hit(h)} | new_codes
+            if old_codes <= covered:
+                reserved[index] = hit
                 break
     selected = [*reserved, *keep]
     return selected[:k], [hit.chunk_id for hit in reserved]
