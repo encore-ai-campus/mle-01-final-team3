@@ -110,3 +110,33 @@ def test_same_specificity_with_same_code_is_still_skipped():
     codes = {r040.chunk_id: ["8"], r041.chunk_id: ["8"], **{c: [] for c in "abcd"}}
     _, reserved = _reserve(original, [r041], codes)
     assert reserved == []
+
+
+def test_specific_row_does_not_consume_slot_needed_for_new_violation_code():
+    r007 = annex_hit("007", "2. 질병 예방 및 치료에 효능이 있는 내용")
+    r002 = annex_hit("002", "1. 거짓ㆍ과장된 내용")
+    r011 = annex_hit("011", "라. 의약품의 효능을 증대한다는 내용")
+    law = hit(LAW_I003)
+    original = [hit(c) for c in "abcde"]
+    codes = {r007.chunk_id: ["2-가", "2-라"], r002.chunk_id: ["1-가"],
+             r011.chunk_id: ["2-라"], LAW_I003: ["3"], **{c: [] for c in "abcde"}}
+
+    selected, reserved = _reserve(original, [r007, r002, r011, law], codes)
+
+    assert LAW_I003 in reserved
+    assert "3" in {code for h in selected for code in codes[h.chunk_id]}
+
+
+def test_specific_row_replaces_less_specific_reservation_without_losing_codes():
+    r007 = annex_hit("007", "2. 질병 예방 및 치료에 효능이 있는 내용")
+    r002 = annex_hit("002", "1. 거짓ㆍ과장된 내용")
+    law = hit(LAW_I003)
+    r012 = annex_hit("012", "3. 건강기능식품이 아닌 것을 건강기능식품으로")
+    original = [hit(c) for c in "abcde"]
+    codes = {r007.chunk_id: ["2-가"], r002.chunk_id: ["1-가"],
+             LAW_I003: ["3"], r012.chunk_id: ["3"], **{c: [] for c in "abcde"}}
+
+    selected, reserved = _reserve(original, [r007, r002, law, r012], codes)
+
+    assert reserved == [r007.chunk_id, r002.chunk_id, r012.chunk_id]
+    assert {code for h in selected for code in codes[h.chunk_id]} == {"1-가", "2-가", "3"}

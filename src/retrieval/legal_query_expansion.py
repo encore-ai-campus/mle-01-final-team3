@@ -7,7 +7,7 @@ evaluation labels or product facts are inserted into the search results.
 from dataclasses import dataclass
 import re
 
-STRATEGY_VERSION = "ad-copy-legal-v7"
+STRATEGY_VERSION = "ad-copy-legal-v7.1"
 
 
 @dataclass(frozen=True)
