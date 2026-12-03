@@ -16,9 +16,12 @@ import re
 import threading
 import time
 
+import numpy as np
+
 from pydantic import ValidationError
 
 from src.data_chunking import chunk_store as CS
+from src.retrieval.annex_examples import examples_sha256, load_example_meta
 from src.retrieval.bm25_retriever import ROOT, TOKENIZER_VERSION, candidate_indices, make_hit
 from src.retrieval.dense_index import INDEX_ROOT, INDEX_TEXT_FORMAT, DenseRetriever
 from src.retrieval.document_status import parse_date
@@ -39,6 +42,27 @@ logger = logging.getLogger(__name__)
 _SCOPES = {"LEGAL_PROVISION": "law", "REFERENCE_CASE": "reference"}
 _FUSED_PREFIX = f"bm25-{TOKENIZER_VERSION}+"
 JUDGMENT_SLOTS = 3
+EXAMPLE_THRESHOLD = 0.6495708227157593  # 안내서 문구 1~8호, 호간 최댓값의 95분위수
+
+
+def example_ranking(bundle, query: str, original: list, threshold: float = EXAMPLE_THRESHOLD):
+    """날짜·범위 필터를 통과한 판정 행만 문구 코사인 순위로 반환한다."""
+    vectors = getattr(bundle, "example_vectors", None)
+    meta = getattr(bundle, "example_meta", ())
+    if vectors is None or not len(meta) or not original:
+        return [], []
+    query_vector = bundle.dense.embedder.encode_query(query)
+    scores = vectors @ query_vector
+    eligible = {hit.chunk_id: hit for hit in original}
+    best = {}
+    for item, score in zip(meta, scores):
+        cid = item["chunk_id"]
+        if cid in eligible and score >= threshold and (cid not in best or score > best[cid][0]):
+            best[cid] = (float(score), item)
+    ordered = sorted(best.items(), key=lambda pair: (-pair[1][0], pair[0]))
+    return ([eligible[cid] for cid, _ in ordered],
+            [{"chunk_id": cid, "phrase": item["phrase"], "source_chunk_id": item["source_chunk_id"],
+              "score": score} for cid, (score, item) in ordered])
 
 
 def usable_codes_for_hit(hit, annex1_codes):
@@ -121,6 +145,8 @@ class _Bundle:
     registry: dict[str, dict]
     encoder_lock: threading.RLock
     judgment_ids: frozenset[str] = field(default_factory=frozenset)
+    example_vectors: np.ndarray | None = None
+    example_meta: list[dict] = field(default_factory=list)
 
 
 class EvidenceSearchService:
@@ -132,7 +158,8 @@ class EvidenceSearchService:
     """
 
     def __init__(self, *, index_root: Path = INDEX_ROOT, chunk_path: Path = CS.TEXT_PATH,
-                 source_root: Path = ROOT, retriever: str = "fused", graph: GraphExpander | None = None):
+                 source_root: Path = ROOT, retriever: str = "fused", graph: GraphExpander | None = None,
+                 use_examples: bool = True):
         if retriever not in ("dense", "fused"):
             raise ValueError("retriever must be dense or fused")
         self.index_root = Path(index_root).resolve()
@@ -146,6 +173,7 @@ class EvidenceSearchService:
         self._product_facts: ProductFactIndex | None = None
         self._annex1_codes = load_annex1_codes()
         self.graph = graph
+        self.use_examples = use_examples
 
     def initialize(self, index_version: str | None = None) -> "EvidenceSearchService":
         """Prewarm and pin the default; repeated initialization reuses caches."""
@@ -202,10 +230,19 @@ class EvidenceSearchService:
                     registry = {row["document_id"]: row for row in csv.DictReader(fh)}
                 retriever = FusedRetriever.from_dense(dense) if self.retriever_name == "fused" else dense
                 actual_version = _FUSED_PREFIX + version if self.retriever_name == "fused" else version
+                judgment_ids = frozenset(c["chunk_id"] for c in dense.chunks
+                                         if is_judgment_search_candidate(c["chunk_id"]))
+                # Guide examples refer to the canonical full corpus, not test corpora or smoke subsets.
+                example_meta = (load_example_meta() if self.use_examples
+                                and self.chunk_path == CS.TEXT_PATH.resolve() and "-smoke-" not in version else [])
+                invalid = {item["chunk_id"] for item in example_meta} - judgment_ids
+                if invalid:
+                    raise ValueError(f"예시 대상이 판정 행 집합에 없음: {sorted(invalid)}")
+                with encoder_lock:
+                    example_vectors = dense.embedder.encode_documents([item["phrase"] for item in example_meta])
                 bundle = _Bundle(actual_version, dense, retriever,
                                  {c["chunk_id"]: c for c in dense.chunks}, registry, encoder_lock,
-                                 frozenset(c["chunk_id"] for c in dense.chunks
-                                           if is_judgment_search_candidate(c["chunk_id"])))
+                                 judgment_ids, example_vectors, example_meta)
             except SearchFailure:
                 raise
             except Exception as exc:
@@ -268,14 +305,18 @@ class EvidenceSearchService:
             hits = bundle.retriever.search(query, **options)
             subset_started = time.perf_counter()
             judgment = []
+            example_hits = []
             if target == "LEGAL_PROVISION" and bundle.judgment_ids:
                 subset_options = options | {"k": len(bundle.judgment_ids),
                                             "allowed_chunk_ids": bundle.judgment_ids}
                 subset_rankings = {"original": bundle.retriever.search(query, **subset_options)}
                 for derived in expansions:
                     subset_rankings[derived.rule] = bundle.retriever.search(derived.text, **subset_options)
+                ranked, example_hits = example_ranking(bundle, query, subset_rankings["original"])
+                if ranked:
+                    subset_rankings["examples"] = ranked
                 judgment = (rrf_fuse(subset_rankings, k=len(bundle.judgment_ids))
-                            if expansions else subset_rankings["original"])
+                            if len(subset_rankings) > 1 else subset_rankings["original"])
             subset_ms = round((time.perf_counter() - subset_started) * 1000, 1) if target == "LEGAL_PROVISION" else None
         if target == "LEGAL_PROVISION":
             # Stable sort: within each existing applicability/judgment tier,
@@ -290,7 +331,9 @@ class EvidenceSearchService:
                     "search_strategy": STRATEGY_VERSION, "original_query": query,
                     "derived_queries": [{"rule": q.rule, "text": q.text} for q in expansions],
                     "candidate_count": len(hits), "judgment_candidates": len(judgment),
-                    "judgment_search_ms": subset_ms, "reserved_chunk_ids": reserved})
+                    "judgment_search_ms": subset_ms, "reserved_chunk_ids": reserved,
+                    "example_hits": example_hits, "examples_sha256": examples_sha256(),
+                    "example_threshold": EXAMPLE_THRESHOLD})
         return [replace(hit, rank=rank) for rank, hit in enumerate(
             selected, start=1)]
 
@@ -442,18 +485,20 @@ _active_service: EvidenceSearchService | None = None
 
 
 def _service(index_root=INDEX_ROOT, chunk_path=CS.TEXT_PATH, source_root=ROOT, retriever="fused",
-             graph_expansion=False):
+             graph_expansion=False, use_examples=True):
     key = (Path(index_root).resolve(), Path(chunk_path).resolve(), Path(source_root).resolve(), retriever,
-           graph_expansion)
+           graph_expansion, use_examples)
     if key not in _services:
         _services[key] = EvidenceSearchService(index_root=key[0], chunk_path=key[1], source_root=key[2], retriever=key[3],
-                                               graph=graph_expander_from_env() if graph_expansion else None)
+                                               graph=graph_expander_from_env() if graph_expansion else None,
+                                               use_examples=use_examples)
     return _services[key]
 
 
 def initialize_search(index_version: str | None = None, *, index_root: Path = INDEX_ROOT,
                       chunk_path: Path = CS.TEXT_PATH, source_root: Path = ROOT,
-                      retriever: str = "fused", graph_expansion: bool = False) -> EvidenceSearchService:
+                      retriever: str = "fused", graph_expansion: bool = False,
+                      use_examples: bool = True) -> EvidenceSearchService:
     """Prewarm once at startup and select the process-local default service.
 
     Configuration/index errors raise SearchFailure at startup. Request-time
@@ -464,7 +509,7 @@ def initialize_search(index_version: str | None = None, *, index_root: Path = IN
     """
     global _active_service
     with _runtime_lock:
-        service = _service(index_root, chunk_path, source_root, retriever, graph_expansion)
+        service = _service(index_root, chunk_path, source_root, retriever, graph_expansion, use_examples)
         service.initialize(index_version)
         if service.graph is not None:
             # 첫 요청이 그래프 연결 시간을 떠안지 않게 미리 연결한다. 실패해도 검색은 준비된 상태다

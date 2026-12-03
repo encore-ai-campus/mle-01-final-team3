@@ -1,0 +1,169 @@
+{
+ "schemaVersion": "1.0",
+ "label": "광고 예시",
+ "source": {
+  "documentId": "f32c7bd98edadb61",
+  "chunkPath": "data/data_chunking/text_chunks.jsonl",
+  "chunkSha256": "178dd5f712d2075c89c31079794469110defcd2548dc7e6b55349683a7f90849"
+ },
+ "rule": "안내서 '0N' 절의 광고 문구를 시행령 별표 1 제N호 판정 행과 문구별 매칭",
+ "activation": "pending_acceptance_measurement",
+ "candidateTargets": {
+  "426e03491e10c123:B001:R012": {
+   "lawItem": 3,
+   "examples": [
+    {
+     "phrase": "다이어트 음료에요!",
+     "source_chunk_id": "f32c7bd98edadb61:PG035:S0061"
+    },
+    {
+     "phrase": "국민다이어트 과일 #깔라만씨에 2018 대박 다이어트템 #레몬밤까지",
+     "source_chunk_id": "f32c7bd98edadb61:PG035:S0061"
+    },
+    {
+     "phrase": "마시면서 자동다이어트에요...",
+     "source_chunk_id": "f32c7bd98edadb61:PG035:S0061"
+    },
+    {
+     "phrase": "다이어트, 체중감량 등",
+     "source_chunk_id": "f32c7bd98edadb61:PG036:S0062"
+    },
+    {
+     "phrase": "간헐적 단식, 키토제닉 다이어트에 가장 주목받고 있는 방탄커피",
+     "source_chunk_id": "f32c7bd98edadb61:PG037:S0063"
+    },
+    {
+     "phrase": "키토제닉(저탄수화물 고지방 다이어트)...행복한 다이어트이기 때문입니다.",
+     "source_chunk_id": "f32c7bd98edadb61:PG037:S0063"
+    },
+    {
+     "phrase": "키성장 특허출현, 키크는 영양제",
+     "source_chunk_id": "f32c7bd98edadb61:PG038:S0064"
+    },
+    {
+     "phrase": "우리 아이 키, 지금이 아니면 늦습니다...",
+     "source_chunk_id": "f32c7bd98edadb61:PG038:S0064"
+    },
+    {
+     "phrase": "키성장에 최적화된 쉐이크",
+     "source_chunk_id": "f32c7bd98edadb61:PG039:S0065"
+    },
+    {
+     "phrase": "어린이에게는 키성장과 자신감을!",
+     "source_chunk_id": "f32c7bd98edadb61:PG039:S0065"
+    },
+    {
+     "phrase": "키성장에 도움을 줍니다.",
+     "source_chunk_id": "f32c7bd98edadb61:PG039:S0065"
+    },
+    {
+     "phrase": "평소 면역력을 증진을 원하시는 분들/ 몸이 차고 냉하고 혈액순환이 잘 안되시는 분들",
+     "source_chunk_id": "f32c7bd98edadb61:PG040:S0066"
+    },
+    {
+     "phrase": "면역력이 떨어져 쉽게 잔병이 많아지는 분",
+     "source_chunk_id": "f32c7bd98edadb61:PG040:S0066"
+    },
+    {
+     "phrase": "면역력에 탁월한 건강환",
+     "source_chunk_id": "f32c7bd98edadb61:PG041:S0067"
+    },
+    {
+     "phrase": "면역력이 떨어져 잦은 병치레 하시는 분들",
+     "source_chunk_id": "f32c7bd98edadb61:PG041:S0067"
+    },
+    {
+     "phrase": "간건강, 간겅강 맞춤 솔루션 / 건강한 간, 피로회복",
+     "source_chunk_id": "f32c7bd98edadb61:PG042:S0068"
+    },
+    {
+     "phrase": "간 건강에 도움이 필요하신 분/ 잦은 과음으로 간 건강이 염려되시는 분",
+     "source_chunk_id": "f32c7bd98edadb61:PG042:S0068"
+    },
+    {
+     "phrase": "면역력",
+     "source_chunk_id": "f32c7bd98edadb61:PG042:S0068"
+    }
+   ]
+  },
+  "426e03491e10c123:B001:R035": {
+   "lawItem": 6,
+   "examples": [
+    {
+     "phrase": "녹용 함량이 0.1%의 타 업체와는 다르게 OOOO은 4.23% 정량을 넣었습니다.",
+     "source_chunk_id": "f32c7bd98edadb61:PG055:S0081"
+    }
+   ]
+  }
+ },
+ "targets": {},
+ "skippedLawItems": {
+  "9": 0
+ },
+ "notAttachedLawItems": {
+  "1": 8,
+  "2": 6,
+  "4": 8,
+  "5": 2,
+  "7": 1,
+  "8": 0
+ },
+ "dropped": [
+  {
+   "phrase": "→ 원재료의 효능·효과를 해당 식품의 효능·효과로 오인 또는 혼동하게 할 우려가 있는 광고",
+   "reason": "explanation",
+   "source_chunk_id": "f32c7bd98edadb61:PG052:S0078"
+  },
+  {
+   "phrase": "→ 원재료의 효능·효과를 해당 식품의 효능·효과로 오인 또는 혼동하게 할 우려가 있는 광고",
+   "reason": "explanation",
+   "source_chunk_id": "f32c7bd98edadb61:PG053:S0079"
+  },
+  {
+   "phrase": "제품 이용 전후 비교 사진 및 체중 변화 등 체험기 이용한 광고",
+   "reason": "description",
+   "source_chunk_id": "f32c7bd98edadb61:PG047:S0073"
+  },
+  {
+   "phrase": "제품 이용 전후 비교 사진, 체중 변화 사진 등 체험기 이용한 광고",
+   "reason": "description",
+   "source_chunk_id": "f32c7bd98edadb61:PG048:S0074"
+  },
+  {
+   "phrase": "제품 이용 전후 체중, 골격근량, 체자방량 등 변화 체험기 이용한 광고",
+   "reason": "description",
+   "source_chunk_id": "f32c7bd98edadb61:PG049:S0075"
+  },
+  {
+   "phrase": "제품 이용 전후 비교 사진 등 체험기 이용한 광고",
+   "reason": "description",
+   "source_chunk_id": "f32c7bd98edadb61:PG050:S0076"
+  },
+  {
+   "phrase": "“ 저6개월정도 먹었자나여 근데15키로빠졌어여...”, “체중도 8킬로 빠졌구요 피부도 맑아진듯해요...”, “10일동안 3키로 감량했구요~...” 등 체험기 이용한 광고",
+   "reason": "description",
+   "source_chunk_id": "f32c7bd98edadb61:PG051:S0077"
+  },
+  {
+   "phrase": "한의사가 제품을 ‘추천’한다는 광고",
+   "reason": "description",
+   "source_chunk_id": "f32c7bd98edadb61:PG054:S0080"
+  },
+  {
+   "phrase": "제조방법에 따른 제품의 유효 성분을 회사가 유리한 방향으로 비교함",
+   "reason": "description",
+   "source_chunk_id": "f32c7bd98edadb61:PG057:S0083"
+  },
+  {
+   "phrase": "남녀 사진 등",
+   "reason": "description",
+   "source_chunk_id": "f32c7bd98edadb61:PG058:S0084"
+  },
+  {
+   "phrase": "심의 받은 내용과 다른 내용으로 광고 함",
+   "reason": "description",
+   "source_chunk_id": "f32c7bd98edadb61:PG059:S0085"
+  }
+ ],
+ "warnings": []
+}
