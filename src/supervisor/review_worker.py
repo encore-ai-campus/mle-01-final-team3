@@ -55,7 +55,7 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_id")
-    parser.add_argument("--search", choices=("fixed", "live"), default="fixed",
+    parser.add_argument("--search", choices=("fixed", "live"), default="live",
                         help="fixed: --snapshot 고정 근거 파일로 판정, live: 검색기 search_evidence()로 근거를 찾아 판정")
     parser.add_argument("--snapshot", type=Path, default=DEFAULT_SNAPSHOT)
     parser.add_argument("--index-version", help="live에서 쓸 색인 버전. 없으면 검색기가 완성된 전체 색인 중 최신을 고른다")
