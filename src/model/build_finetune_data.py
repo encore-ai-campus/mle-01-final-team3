@@ -21,7 +21,9 @@ prompt는 Agent가 운영에서 모델에 보내는 supervisor.fixed_review.mode
 train → train.jsonl, validation+retrieved → validation.jsonl·eval-retrieved.jsonl, validation+oracle → eval-oracle.jsonl,
 test+retrieved → test-retrieved.jsonl, split을 주지 않으면 eval-<mode>.jsonl.
 학습(train)에는 정답 근거가 검색 결과에 없는 표본을 쓰지 않는다(없는 ID를 인용하도록 배우게 된다). 건너뛰고 매니페스트에 남긴다.
---tokenizer를 주면 프롬프트+정답이 --max-tokens(기본 4096)를 넘는 표본에서 멈춘다.
+--tokenizer를 주면 프롬프트+정답이 --max-tokens(기본 4096)를 넘는 표본은 빼고 매니페스트(skipped·tokenOverflow)에 남긴다.
+학습·평가 스크립트(train_judge.py·eval_judge.py)가 4,096토큰을 넘는 입력을 받지 않기 때문이다.
+매니페스트의 provenance에는 커밋, 검색 설정(색인 버전·검색 방식·질의 확장 전략·그래프 확장), 원본 레코드 해시를 남긴다.
 
 판정이 없는 표본(HOLD 등)과 승인 전(DRAFT) 표본은 기본으로 거절한다. 파일럿 점검에만 --allow-draft를 쓴다.
 JSONL에는 모델 입력과 정답만 넣고, 표본 id·근거·건너뛴 표본은 같은 이름의 .manifest.json에 남긴다.
@@ -32,6 +34,7 @@ import csv
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from collections import Counter
 from datetime import date
@@ -49,6 +52,8 @@ DEFAULT_REGISTRY = ROOT / "data" / "document_registry.csv"
 DEFAULT_OUT = ROOT / "tmp" / "finetune"
 ID_TYPES = {"law": "LEGAL_PROVISION", "case": "REFERENCE_CASE"}
 HFF = "HEALTH_FUNCTIONAL_FOOD"
+# retrieved 변환의 검색 설정. 매니페스트에 그대로 남긴다 (운영 워커는 graph_expansion=True를 쓴다)
+SEARCH_SETTINGS = {"retriever": "fused", "graph_expansion": False}
 # 검색기(search_evidence._legal_citation)와 같은 규칙: 조·별표·별지·부칙이 있는 위치만 citation으로 쓴다
 CITATION = re.compile(r"제\s*\d+(?:의\d+)?조|별표|별지|부칙")
 
@@ -248,10 +253,11 @@ def retrieved_search(row: dict, search_fn, annex1: dict[str, list[str]]) -> Fixe
 
 def build(gold_path: Path, chunk_path: Path, registry_path: Path, mode: str, allow_draft: bool,
           search_fn=None, split: str | None = None, counter=None, max_tokens: int = 4096,
-          fact_lookup=None) -> tuple[list[dict], dict]:
-    """counter(example) → 프롬프트+정답 토큰 수. 주면 max_tokens를 넘는 표본에서 DataError.
+          fact_lookup=None, provenance: dict | None = None) -> tuple[list[dict], dict]:
+    """counter(example) → 프롬프트+정답 토큰 수. 주면 max_tokens를 넘는 표본은 빼고 skipped·tokenOverflow에 남긴다.
 
-    fact_lookup(recognition_no) → 인정번호 조회 결과(oracle에서 상품 사실 근거를 만든다). 없으면 운영과 같은 FactLookup."""
+    fact_lookup(recognition_no) → 인정번호 조회 결과(oracle에서 상품 사실 근거를 만든다). 없으면 운영과 같은 FactLookup.
+    provenance → 매니페스트에 그대로 남길 생성 조건(커밋, 색인·검색 설정, 원본 레코드 해시 등)."""
     rows = read_jsonl(gold_path)
     check_leakage(rows)
     if split:
@@ -260,7 +266,7 @@ def build(gold_path: Path, chunk_path: Path, registry_path: Path, mode: str, all
     registry = load_registry(registry_path)
     fact_lookup = fact_lookup or FactLookup()
     chunks = load_chunks(chunk_path, {value.split(":", 1)[1] for row in rows for value in gold_evidence_ids(row)})
-    examples, ids, skipped, misses, tokens, fact_checks, ignored_label_facts = [], [], [], [], [], [], []
+    examples, ids, skipped, misses, tokens, fact_checks, ignored_label_facts, overflow = [], [], [], [], [], [], [], []
     for row in rows:
         if row.get("decision") not in ("SUITABLE", "UNSUITABLE"):
             skipped.append({"id": row["id"], "reason": f"판정 없음 ({row.get('reviewStatus')}: {row.get('holdReason')})"})
@@ -308,13 +314,15 @@ def build(gold_path: Path, chunk_path: Path, registry_path: Path, mode: str, all
             continue
         try:
             example = build_example(row, search, strict=mode == "oracle")
-            if counter:
-                size = counter(example)
-                if size > max_tokens:
-                    raise DataError(f"프롬프트+정답 {size}토큰이 한도 {max_tokens}를 넘는다")
-                tokens.append(size)
         except DataError as exc:
             raise DataError(f"{row['id']}: {exc}") from exc
+        if counter:
+            size = counter(example)
+            if size > max_tokens:  # 학습·평가 스크립트가 받지 못하는 길이라 빼고 기록한다
+                skipped.append({"id": row["id"], "reason": f"프롬프트+정답 {size}토큰이 한도 {max_tokens}를 넘는다"})
+                overflow.append(row["id"])
+                continue
+            tokens.append(size)
         examples.append(example)
         ids.append(row["id"])
         if absent:
@@ -335,6 +343,7 @@ def build(gold_path: Path, chunk_path: Path, registry_path: Path, mode: str, all
         "labelProductFactsIgnored": ignored_label_facts,
         "promptChars": {"max": max(sizes, default=0), "total": sum(sizes)},
         "split": split, "tokens": {"max": max(tokens, default=0), "limit": max_tokens} if counter else None,
+        "tokenOverflow": overflow, "provenance": provenance,
     }
     return examples, manifest
 
@@ -357,6 +366,23 @@ def token_counter(name: str):
         example["prompt"] + example["completion"], tokenize=True, return_dict=True)["input_ids"])
 
 
+def source_commit() -> str | None:
+    """변환에 쓴 저장소 커밋. 커밋 안 된 변경이 있으면 표시한다. git이 없으면 None."""
+    options = {"cwd": ROOT, "capture_output": True, "text": True, "encoding": "utf-8", "errors": "replace"}
+    try:
+        head = subprocess.run(["git", "rev-parse", "HEAD"], check=True, **options).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], check=True, **options).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return head + (" (커밋 안 된 변경 있음)" if dirty else "")
+
+
+def record_hashes(root: Path = ROOT) -> dict[str, str]:
+    """인정번호 조회에 쓰는 원본 레코드 파일의 sha256 (data/data_chunking/records)."""
+    folder = root / "data" / "data_chunking" / "records"
+    return {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(folder.glob("*.jsonl"))}
+
+
 def write(examples: list[dict], manifest: dict, out: Path) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(example, ensure_ascii=False) + "\n" for example in examples), encoding="utf-8")
@@ -377,17 +403,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--index-version", help="retrieved에서 쓸 색인 버전")
     parser.add_argument("--allow-draft", action="store_true", help="승인 전(DRAFT) 표본도 파일럿 점검용으로 변환한다")
     args = parser.parse_args(argv)
-    search_fn = None
+    search_fn, search_config = None, None
     if args.mode == "retrieved":
         if not args.index_version:
             parser.error("retrieved에는 --index-version이 필요하다")
+        from src.retrieval.legal_query_expansion import STRATEGY_VERSION
         from src.retrieval.search_evidence import initialize_search, search_evidence
-        initialize_search(args.index_version, chunk_path=args.chunks)
+        initialize_search(args.index_version, chunk_path=args.chunks, **SEARCH_SETTINGS)
         search_fn = search_evidence
+        search_config = {"indexVersion": args.index_version, "retriever": SEARCH_SETTINGS["retriever"],
+                         "graphExpansion": SEARCH_SETTINGS["graph_expansion"], "queryExpansion": STRATEGY_VERSION}
+    provenance = {"sourceCommit": source_commit(), "search": search_config, "tokenizer": args.tokenizer,
+                  "productFactRecords": record_hashes()}
     try:
         counter = token_counter(args.tokenizer) if args.tokenizer else None
         examples, manifest = build(args.gold, args.chunks, args.registry, args.mode, args.allow_draft, search_fn,
-                                   args.split, counter, args.max_tokens)
+                                   args.split, counter, args.max_tokens, provenance=provenance)
     except DataError as exc:
         print(f"변환 실패: {exc}", file=sys.stderr)
         return 1
