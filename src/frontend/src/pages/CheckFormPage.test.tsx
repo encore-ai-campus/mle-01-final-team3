@@ -72,4 +72,16 @@ describe("CheckFormPage", () => {
 
     expect(screen.getByText("광고문서.pdf")).toBeInTheDocument();
   });
+
+  it("accepts only PDF, DOCX, and XLSX attachments", async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    render(<MemoryRouter><CheckFormPage provider={new FixtureCheckProvider()} /></MemoryRouter>);
+    const input = screen.getByLabelText("첨부 파일") as HTMLInputElement;
+    expect(input.accept).toBe(".pdf,.docx,.xlsx");
+    await user.upload(input, new File(["text"], "근거.txt", { type: "text/plain" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("첨부할 수 없는 형식");
+    expect(screen.queryByText("근거.txt")).not.toBeInTheDocument();
+    await user.upload(input, new File(["word"], "근거.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }));
+    expect(screen.getByText("근거.docx")).toBeInTheDocument();
+  });
 });

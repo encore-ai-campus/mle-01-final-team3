@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { FixtureProvider } from "../api/fixtureProvider";
+import type { DataProvider } from "../types/api";
 import { DashboardPage } from "./DashboardPage";
 
 describe("DashboardPage", () => {
@@ -19,5 +20,17 @@ describe("DashboardPage", () => {
   it("renders the empty state from the provider", async () => {
     render(<MemoryRouter><DashboardPage provider={new FixtureProvider("LG-2")} /></MemoryRouter>);
     expect(await screen.findByText("접수된 보고서가 없습니다.")).toBeInTheDocument();
+  });
+
+  it("keeps dashboard cards visible when the API request fails", async () => {
+    const provider = { getDashboard: async () => ({ status: "error", error: { kind: "network", message: "Failed to fetch" } }) } as DataProvider;
+    render(<MemoryRouter><DashboardPage provider={provider} /></MemoryRouter>);
+
+    expect(await screen.findByText("데이터를 불러오지 못했습니다.")).toBeInTheDocument();
+    expect(screen.queryByText("Failed to fetch")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "할 일" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "최근 접수 내역" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "다시 시도" })).toBeInTheDocument();
+    expect(screen.queryByText("0건")).not.toBeInTheDocument();
   });
 });
