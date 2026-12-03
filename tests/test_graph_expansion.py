@@ -94,8 +94,8 @@ def test_graph_pairs_use_search_retriever_metadata_without_dense(adapter):
     service._bundle = lambda _: type(bundle)(bundle.version, None, bundle.retriever, bundle.chunks,
                                              bundle.registry, bundle.encoder_lock)
     req = request(out.name, ["LEGAL_PROVISION"])
-    req["topK"] = {"LEGAL_PROVISION": 1}
-    assert len(law(service.search_evidence(req))) == 2
+    req["datePolicy"], req["topK"] = "FUTURE_PRECHECK", {"LEGAL_PROVISION": 1}
+    assert {r.chunkId for r in law(service.search_evidence(req))} == {"z:1", "next:1"}
 
 
 class FakeRecord(dict):
