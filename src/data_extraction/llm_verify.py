@@ -88,17 +88,8 @@ def build_user_prompt(chunk_text: str, candidates: list[str]) -> str:
 
 
 def verify_with_llm(client, model: str, chunk_text: str, candidates: list[str]) -> VerifyResponse:
-    resp = client.chat.completions.create(
-        model=model,
-        temperature=0,
-        response_format={"type": "json_object"},
-        messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": build_user_prompt(chunk_text, candidates)},
-        ],
-    )
-    content = resp.choices[0].message.content or "{}"
-    return VerifyResponse.model_validate_json(content)
+    """client: llm_chain.LangChainLLM (model 은 실행기에 이미 묶여 있어 쓰지 않는다)."""
+    return client.invoke(SYSTEM_PROMPT, build_user_prompt(chunk_text, candidates), VerifyResponse)
 
 
 def verify_mock(chunk_text: str, candidates: list[str]) -> VerifyResponse:
@@ -180,8 +171,13 @@ def main() -> None:
     if not args.mock:
         if not args.model:
             raise SystemExit("실제 LLM 모드에는 --model 또는 env OPENAI_MODEL 이 필요합니다. 키 없이 시험하려면 --mock.")
-        from openai import OpenAI  # 지연 import: mock 에서는 openai 불필요
-        client = OpenAI()  # env: OPENAI_API_KEY, OPENAI_BASE_URL
+        try:
+            from .llm_chain import openai_llm
+        except ImportError:  # 스크립트로 직접 실행할 때
+            import sys
+            sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+            from src.data_extraction.llm_chain import openai_llm
+        client = openai_llm(args.model)  # env: OPENAI_API_KEY, OPENAI_BASE_URL
 
     stats = Counter()
     verdict_counter: Counter = Counter()

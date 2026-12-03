@@ -21,6 +21,9 @@ prompt는 Agent가 운영에서 모델에 보내는 supervisor.fixed_review.mode
 train → train.jsonl, validation+retrieved → validation.jsonl·eval-retrieved.jsonl, validation+oracle → eval-oracle.jsonl,
 test+retrieved → test-retrieved.jsonl, split을 주지 않으면 eval-<mode>.jsonl.
 학습(train)에는 정답 근거가 검색 결과에 없는 표본을 쓰지 않는다(없는 ID를 인용하도록 배우게 된다). 건너뛰고 매니페스트에 남긴다.
+운영(fixed_review.evaluate_search)이 판정 모델을 부르지 않는 입력(조문 위치가 있는 법령 근거가 없는 경우 등)은 두 방식 모두
+건너뛰고 매니페스트(skipped·noModelCall)에 남긴다. 예: oracle에서 정답 근거가 없는 적합 표본은 근거 0개 프롬프트가 되는데,
+운영에서는 NO_EVIDENCE로 끝나 모델이 이런 입력을 받지 않는다. 조건은 운영 함수를 그대로 호출해 판단한다.
 --tokenizer를 주면 프롬프트+정답이 --max-tokens(기본 4096)를 넘는 표본은 빼고 매니페스트(skipped·tokenOverflow)에 남긴다.
 학습·평가 스크립트(train_judge.py·eval_judge.py)가 4,096토큰을 넘는 입력을 받지 않기 때문이다.
 매니페스트의 provenance에는 커밋, 검색 설정(색인 버전·검색 방식·질의 확장 전략·그래프 확장), 원본 레코드 해시를 남긴다.
@@ -42,7 +45,8 @@ from pathlib import Path
 
 from src.retrieval.product_applicability import scope_conditions
 from src.retrieval.product_fact_lookup import ProductFactIndex, ProductFactSourceMissing, canonical_recognition_no
-from src.supervisor.fixed_review import FixedEvidence, FixedSearchResult, model_messages
+from src.supervisor import fixed_review
+from src.supervisor.fixed_review import FixedEvidence, FixedSearchResult, evaluate_search, model_messages
 from src.supervisor.violation_codes import VIOLATION_CODES, allowed_codes, load_annex1_codes
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -239,6 +243,28 @@ def build_example(row: dict, search: FixedSearchResult, strict: bool = True) -> 
             "completion": [{"role": "assistant", "content": json.dumps(label, ensure_ascii=False)}]}
 
 
+class _ModelCalled(Exception):
+    """운영 판정 단계까지 왔다는 표시. 실제 모델은 부르지 않는다."""
+
+
+def production_skip_reason(row: dict, search: FixedSearchResult) -> str | None:
+    """운영(evaluate_search)이 이 검색 결과로 판정 모델을 부르는지 본다. 부르지 않으면 그 실패 코드(NO_EVIDENCE 등).
+
+    조건을 옮겨 적지 않고 운영 함수를 그대로 호출해, 운영 규칙이 바뀌면 변환도 같이 따라가게 한다.
+    """
+    def probe(job, search):
+        raise _ModelCalled
+
+    disabled, fixed_review.logger.disabled = fixed_review.logger.disabled, True  # 건너뛸 표본마다 운영 실패 로그가 찍히지 않게
+    try:
+        result = evaluate_search(make_job(row), search, probe)
+    except _ModelCalled:
+        return None
+    finally:
+        fixed_review.logger.disabled = disabled
+    return result["error"]["code"]
+
+
 def retrieved_search(row: dict, search_fn, annex1: dict[str, list[str]]) -> FixedSearchResult:
     """운영과 같은 경로: 검색 요청(recognitionNo 포함) → 응답 변환. 상품 사실도 검색 결과에서만 온다."""
     from src.supervisor.retrieval_evidence import retrieval_request, search_from_retrieval
@@ -266,7 +292,7 @@ def build(gold_path: Path, chunk_path: Path, registry_path: Path, mode: str, all
     registry = load_registry(registry_path)
     fact_lookup = fact_lookup or FactLookup()
     chunks = load_chunks(chunk_path, {value.split(":", 1)[1] for row in rows for value in gold_evidence_ids(row)})
-    examples, ids, skipped, misses, tokens, fact_checks, ignored_label_facts, overflow = [], [], [], [], [], [], [], []
+    examples, ids, skipped, misses, tokens, fact_checks, ignored_label_facts, overflow, no_call = [], [], [], [], [], [], [], [], []
     for row in rows:
         if row.get("decision") not in ("SUITABLE", "UNSUITABLE"):
             skipped.append({"id": row["id"], "reason": f"판정 없음 ({row.get('reviewStatus')}: {row.get('holdReason')})"})
@@ -303,6 +329,11 @@ def build(gold_path: Path, chunk_path: Path, registry_path: Path, mode: str, all
             if row.get("recognitionNo") is not None and search.target_statuses.get("PRODUCT_FACT") == "FAILED":
                 skipped.append({"id": row["id"], "reason": "상품 사실(PRODUCT_FACT) 검색이 실패했다 (원본 레코드 없음 등)"})
                 continue
+        failure = production_skip_reason(row, search)
+        if failure:
+            skipped.append({"id": row["id"], "reason": f"운영에서는 판정 모델을 부르지 않는 입력이다 ({failure}: 조문 위치가 있는 법령 근거 없음 등)"})
+            no_call.append(row["id"])
+            continue
         in_prompt = {item.result_id for item in search.results}
         absent = [value for value in gold_evidence_ids(row) if value not in in_prompt]
         if absent and split == "train":
@@ -343,7 +374,7 @@ def build(gold_path: Path, chunk_path: Path, registry_path: Path, mode: str, all
         "labelProductFactsIgnored": ignored_label_facts,
         "promptChars": {"max": max(sizes, default=0), "total": sum(sizes)},
         "split": split, "tokens": {"max": max(tokens, default=0), "limit": max_tokens} if counter else None,
-        "tokenOverflow": overflow, "provenance": provenance,
+        "tokenOverflow": overflow, "noModelCall": no_call, "provenance": provenance,
     }
     return examples, manifest
 
