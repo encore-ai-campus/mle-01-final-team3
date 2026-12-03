@@ -235,15 +235,25 @@ def build_example(row: dict, search: FixedSearchResult, strict: bool = True) -> 
 
 
 def retrieved_search(row: dict, search_fn, annex1: dict[str, list[str]]) -> FixedSearchResult:
-    """운영과 같은 경로: 검색 요청(recognitionNo 포함) → 응답 변환. 상품 사실도 검색 결과에서만 온다."""
+    """운영과 같은 검색 경로를 사용한다.
+
+    productFacts는 라벨에서 주입하지 않는다. 라벨의 productFacts는
+    검색 결과와 비교·검증할 참조 정보이고, 모델 입력에는 실제 검색 결과만
+    들어가야 운영 환경과 학습·평가 환경이 일치한다.
+    """
     from src.supervisor.retrieval_evidence import retrieval_request, search_from_retrieval
 
-    job = make_job(row)
+    job = ReviewJob.model_validate({
+        "schemaVersion": "1.0", "runId": f"run_{row['id']}", "reviewId": f"revw_{row['id']}", "stage": "AI_SCREENING",
+        "title": row["id"], "productCategory": row["productCategory"],
+        "recognitionNo": row.get("recognitionNo"), "channel": "DETAIL_PAGE",
+        "mainIngredients": [], "text": row["text"], "attachments": []})
     response = search_fn(retrieval_request(job, date.fromisoformat(row["asOfDate"])))
     payload = response.model_dump(mode="json") if hasattr(response, "model_dump") else response
     if payload["status"] == "FAILED":
         raise DataError(f"검색 실패: {payload.get('failure')}")
-    return search_from_retrieval(payload, job, annex1)
+    found = search_from_retrieval(payload, job, annex1)
+    return found
 
 
 def build(gold_path: Path, chunk_path: Path, registry_path: Path, mode: str, allow_draft: bool,
