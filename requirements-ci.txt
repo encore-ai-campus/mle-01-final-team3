@@ -2,6 +2,7 @@
 # Embedding tests use FakeEmbedder; real model tests are marked slow and excluded.
 fastapi>=0.163.2
 httpx>=0.28
+jsonschema>=4.26
 kiwipiepy==0.23.2
 neo4j>=6.2
 numpy>=2.3,<2.5
