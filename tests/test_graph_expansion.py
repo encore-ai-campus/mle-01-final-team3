@@ -69,6 +69,35 @@ def test_graph_error_returns_vector_results_unchanged(adapter):
     assert [r.chunkId for r in result.results] == ["z:1", "book:1"]
 
 
+def test_graph_pair_error_drops_only_that_pair(adapter, monkeypatch):
+    import src.retrieval.search_evidence as SE
+    service, out = with_graph(adapter, FakeGraph(targets=("z:1", "next:1")))
+    req = request(out.name, ["LEGAL_PROVISION"])
+    req["datePolicy"], req["topK"] = "FUTURE_PRECHECK", {"LEGAL_PROVISION": 1}
+    original = SE.make_hit
+
+    def flaky(chunk, *args, **kwargs):
+        if chunk["chunk_id"] == "next:1":
+            raise AttributeError("broken pair")
+        return original(chunk, *args, **kwargs)
+
+    monkeypatch.setattr(SE, "make_hit", flaky)
+    result = service.search_evidence(req)
+    assert result.targetStatuses["LEGAL_PROVISION"].status == "FOUND"
+    assert "next:1" not in [r.chunkId for r in law(result)] and len(law(result)) >= 1
+
+
+def test_graph_pairs_use_search_retriever_metadata_without_dense(adapter):
+    # BM25 진단처럼 dense 가 없는 묶음에서도 짝 조항을 붙인다
+    service, out = with_graph(adapter, FakeGraph())
+    bundle = service._bundle(out.name)
+    service._bundle = lambda _: type(bundle)(bundle.version, None, bundle.retriever, bundle.chunks,
+                                             bundle.registry, bundle.encoder_lock)
+    req = request(out.name, ["LEGAL_PROVISION"])
+    req["datePolicy"], req["topK"] = "FUTURE_PRECHECK", {"LEGAL_PROVISION": 1}
+    assert {r.chunkId for r in law(service.search_evidence(req))} == {"z:1", "next:1"}
+
+
 class FakeRecord(dict):
     def data(self):
         return dict(self)

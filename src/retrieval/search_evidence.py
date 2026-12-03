@@ -230,21 +230,25 @@ class EvidenceSearchService:
         origins = {item.chunkId: item for item in mapped}
         order = {hit.chunk_id: i for i, hit in enumerate(hits)}
         seen, out = set(origin_hits), []
-        r = bundle.dense
+        # 검색에 쓴 검색기와 같은 판 상태·시행일·제목. Dense·Fused·BM25 모두 이 속성을 가진다.
+        r = bundle.retriever
         for link in sorted(links, key=lambda link: (order.get(link.origin_chunk_id, len(order)), link.chunk_id)):
             chunk = bundle.chunks.get(link.chunk_id)
             if link.chunk_id in seen or link.origin_chunk_id not in origins or chunk is None:
                 continue
-            if not candidate_indices([chunk], r.statuses, _SCOPES["LEGAL_PROVISION"],
-                                     temporal_metadata=r.temporal_metadata, as_of_date=parsed.asOfDate,
-                                     date_policy=parsed.datePolicy, filters=parsed.filters):
-                continue
-            hit = make_hit(chunk, len(hits) + len(out) + 1, origin_hits[link.origin_chunk_id].score,
-                           r.titles, r.statuses, r.temporal_metadata, parsed.asOfDate)
             try:
+                if not candidate_indices([chunk], r.statuses, _SCOPES["LEGAL_PROVISION"],
+                                         temporal_metadata=r.temporal_metadata, as_of_date=parsed.asOfDate,
+                                         date_policy=parsed.datePolicy, filters=parsed.filters):
+                    continue
+                hit = make_hit(chunk, len(hits) + len(out) + 1, origin_hits[link.origin_chunk_id].score,
+                               r.titles, r.statuses, r.temporal_metadata, parsed.asOfDate)
                 evidence = self._evidence(hit, "LEGAL_PROVISION", bundle)
             except SearchFailure:
                 logger.warning("graph pair source unverifiable", extra={"chunk_id": link.chunk_id})
+                continue
+            except Exception:  # noqa: BLE001 - 짝 하나의 문제로 법령 검색 전체를 실패시키지 않는다
+                logger.exception("graph pair skipped", extra={"chunk_id": link.chunk_id})
                 continue
             origin = origins[link.origin_chunk_id]
             seen.add(link.chunk_id)
