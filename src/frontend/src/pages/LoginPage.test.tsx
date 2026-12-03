@@ -6,6 +6,7 @@ import { AuthProvider } from "../auth/AuthContext";
 import type { AuthApi } from "../auth/authApi";
 import { AUTH_DEPARTMENT_STORAGE_KEY } from "../auth/context";
 import { useAuth } from "../auth/useAuth";
+import { createApiError } from "../api/errors";
 import { LoginPage } from "./LoginPage";
 
 function apiLogin(api: Partial<AuthApi>): AuthApi {
@@ -156,5 +157,19 @@ describe("LoginPage", () => {
     expect(screen.getByLabelText("이메일 주소")).toHaveValue("reviewer@adguard.local");
     expect(screen.getByLabelText("비밀번호")).toHaveValue("password");
     expect(screen.getByRole("radio", { name: "법무 담당자" })).toBeChecked();
+  });
+
+  it("shows the backend message from a structured API login error", async () => {
+    const user = userEvent.setup();
+    const login = vi.fn().mockRejectedValue(createApiError("http", "서버 오류가 발생했습니다.", {}, 500));
+    renderApiLogin(apiLogin({ login }));
+
+    await screen.findByRole("heading", { name: "로그인" });
+    await user.type(screen.getByLabelText("이메일 주소"), "admin@example.com");
+    await user.type(screen.getByLabelText("비밀번호"), "temporary123");
+    await user.click(screen.getByRole("radio", { name: "관리자" }));
+    await user.click(screen.getByRole("button", { name: "로그인" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("서버 오류가 발생했습니다.");
   });
 });

@@ -22,7 +22,7 @@ export class RestClient {
 
   public constructor(options: RestClientOptions) {
     this.baseUrl = options.baseUrl.replace(/\/+$/, "");
-    this.fetchImpl = options.fetchImpl ?? fetch;
+    this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
   }
 
   public request<T>(path: string, init: RestRequestInit = {}): Promise<RestResponse<T>> {

@@ -45,7 +45,9 @@ export function LoginPage() {
       });
       navigate(state?.from ?? "/", { replace: true });
     } catch (loginError) {
-      setError(loginError instanceof Error ? loginError.message : "로그인에 실패했습니다.");
+      const message = typeof loginError === "object" && loginError !== null && "message" in loginError
+        && typeof loginError.message === "string" ? loginError.message : "로그인에 실패했습니다.";
+      setError(message);
     }
   };
 

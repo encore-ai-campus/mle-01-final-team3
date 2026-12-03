@@ -2,6 +2,23 @@ import { describe, expect, it, vi } from "vitest";
 import { RestClient } from "./restClient";
 
 describe("RestClient", () => {
+  it("calls the default browser fetch with the global object as its receiver", async () => {
+    vi.stubGlobal("fetch", function (this: unknown) {
+      if (this !== globalThis) throw new TypeError("Illegal invocation");
+      return Promise.resolve(new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }));
+    });
+
+    try {
+      const client = new RestClient({ baseUrl: "http://localhost:8000/api/v1" });
+      await expect(client.request<{ ok: boolean }>("me")).resolves.toMatchObject({ data: { ok: true } });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("normalizes the base URL and includes session credentials for JSON requests", async () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(JSON.stringify({ ok: true }), {
