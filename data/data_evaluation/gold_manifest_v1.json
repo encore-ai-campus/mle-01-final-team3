@@ -17,16 +17,16 @@
     "7-가",
     "5-다"
   ],
-  "note": "train 50건은 독립 검수 전 구조 점검용 부트스트랩이다. 공식 점수·학습에 사용하기 전에 실제 검수자의 승인으로 교체해야 한다.",
+  "note": "train은 부트스트랩 50건을 검수 승인한 합성 학습셋 61건으로 교체했다. 작성·검수 정보와 보류 5건은 model_train_manifest_v1.json, model_train_candidates_v1.jsonl에 있다.",
   "splitFiles": {
     "train": "train.jsonl",
     "validation": "validation.jsonl",
     "test": "test.jsonl"
   },
   "splitCounts": {
-    "train": 50,
+    "train": 61,
     "validation": 5,
     "test": 5
   },
-  "trainStatus": "BOOTSTRAP_APPROVAL_PLACEHOLDER"
+  "trainStatus": "APPROVED"
 }
