@@ -37,9 +37,10 @@ from src.retrieval.fusion import rrf_fuse
 from src.retrieval.legal_query_expansion import STRATEGY_VERSION, legal_queries
 from src.retrieval.product_applicability import RERANK_DEPTH, prioritize
 from src.retrieval.search_evidence import (
-    JUDGMENT_SLOTS, _legal_citation, initialize_search,
+    JUDGMENT_SLOTS, _legal_citation, example_ranking, initialize_search,
     citation_specificity, reserve_judgment_hits, usable_codes_for_hit,
 )
+from src.retrieval.annex_examples import EXAMPLES_PATH
 from src.supervisor.retrieval_evidence import TOP_K, retrieval_request, search_from_retrieval
 from src.supervisor.violation_codes import load_annex1_codes
 
@@ -97,8 +98,11 @@ def stages(bundle, row: dict, golds: list[str], subset_depth: int, annex1_codes:
         subset_rankings = {"original": r.search(text, **restricted)}
         for q in expansions:
             subset_rankings[q.rule] = r.search(q.text, **restricted)
+        example_hits, _ = example_ranking(bundle, text, subset_rankings["original"])
+        if example_hits:
+            subset_rankings["examples"] = example_hits
         judgment = (rrf_fuse(subset_rankings, k=len(bundle.judgment_ids))
-                    if expansions else subset_rankings["original"])
+                    if len(subset_rankings) > 1 else subset_rankings["original"])
     ordered = prioritize(sorted(orig, key=lambda h: _legal_citation(h.source_span) is None), category)
     final = (reserve_judgment_hits(ordered, judgment, k=LAW_K, slots=JUDGMENT_SLOTS,
              codes_for_hit=lambda hit: usable_codes_for_hit(hit, annex1_codes),
@@ -135,16 +139,21 @@ def main(argv=None) -> int:
                     help="운영 검색을 표본당 한 번만 호출하고 실제 반환 순위만 기록")
     ap.add_argument("--verify-six", action="store_true",
                     help="같은 모델 세션에서 기존 6건 코드 지원 회귀 평가")
+    ap.add_argument("--no-examples", action="store_true", help="같은 색인에서 예시 없는 기준선 측정")
     args = ap.parse_args(argv)
 
     rows = [json.loads(line) for line in args.input.read_text(encoding="utf-8").splitlines() if line.strip()]
     if not args.include_unapproved:
         rows = [row for row in rows if row.get("reviewStatus") == "APPROVED"]
-    service = initialize_search(args.index_version, retriever="fused", graph_expansion=False)
+    service = initialize_search(args.index_version, retriever="fused", graph_expansion=False,
+                                use_examples=not args.no_examples)
     bundle = service._bundle(args.index_version)
     annex1 = load_annex1_codes()
     records, occupancy = [], Counter()
     by_code = defaultdict(lambda: [0, 0])
+    example_file = json.loads(EXAMPLES_PATH.read_text(encoding="utf-8"))
+    targets = example_file.get("candidateTargets", example_file["targets"])
+    target_counts = {cid: {"all": 0, "suitable": 0, "other_law_item": 0} for cid in targets}
     for row in rows:
         job = make_job(row)
         response = service.search_evidence(retrieval_request(job, date.fromisoformat(row["asOfDate"])))
@@ -164,6 +173,15 @@ def main(argv=None) -> int:
                **(observed_stages(laws, golds) if args.observed_only
                   else stages(bundle, row, golds, args.subset_depth, annex1))}
         records.append(rec)
+        returned_law = {e.chunk_id for e in laws}
+        for cid, counts in target_counts.items():
+            if cid not in returned_law:
+                continue
+            counts["all"] += 1
+            if row.get("decision") == "SUITABLE":
+                counts["suitable"] += 1
+            elif code and not str(code).startswith(str(targets[cid]["lawItem"])):
+                counts["other_law_item"] += 1
         if args.observed_only:
             print(f"{len(records)}/{len(rows)} {row['id']} code_supported={rec['code_supported']}", flush=True)
         for e in laws:
@@ -186,6 +204,7 @@ def main(argv=None) -> int:
                                       if args.subset_depth and not args.observed_only else None),
         "by_code": {code: f"{ok}/{n}" for code, (ok, n) in sorted(by_code.items())},
         "law_slot_occupancy_by_document": occupancy.most_common(10),
+        "example_target_counts": target_counts,
     }
     if args.verify_six:
         reg = verify_six_with_loaded_service(service)
