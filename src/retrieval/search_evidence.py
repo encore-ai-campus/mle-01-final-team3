@@ -7,13 +7,14 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 import csv
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 import json
 import logging
 from pathlib import Path
 import re
 import threading
+import time
 
 from pydantic import ValidationError
 
@@ -28,12 +29,53 @@ from src.retrieval.evidence_contract import (
 from src.retrieval.fusion import FusedRetriever, rrf_fuse
 from src.retrieval.graph_expansion import GraphExpander, graph_expander_from_env
 from src.retrieval.legal_query_expansion import STRATEGY_VERSION, legal_queries
-from src.retrieval.product_applicability import RERANK_DEPTH, prioritize, scope_conditions
+from src.retrieval.product_applicability import (
+    RERANK_DEPTH, is_judgment_search_candidate, prioritize, scope_conditions,
+)
 from src.retrieval.product_fact_lookup import ProductFactIndex, ProductFactSourceMissing
+from src.supervisor.violation_codes import allowed_codes, load_annex1_codes
 
 logger = logging.getLogger(__name__)
 _SCOPES = {"LEGAL_PROVISION": "law", "REFERENCE_CASE": "reference"}
 _FUSED_PREFIX = f"bm25-{TOKENIZER_VERSION}+"
+JUDGMENT_SLOTS = 3
+
+
+def usable_codes_for_hit(hit, annex1_codes):
+    if hit.temporal_status in {"SCHEDULED", "EXPIRED"}:
+        return []
+    return allowed_codes(hit.document_title, _legal_citation(hit.source_span),
+                         hit.chunk_id, annex1_codes)
+
+
+def reserve_judgment_hits(original, judgment, *, k: int, slots: int, codes_for_hit):
+    """기존 판정 행·코드를 보존하고 예약 결과를 앞에, 기존 결과를 원래 순서로 둔다."""
+    keep = list(original[:k])
+    reserved = []
+    for hit in judgment:
+        if len(reserved) >= slots:
+            break
+        if hit.chunk_id in {h.chunk_id for h in keep + reserved}:
+            continue
+        old_codes = {code for h in keep + reserved for code in codes_for_hit(h)}
+        new_codes = set(codes_for_hit(hit))
+        if not new_codes - old_codes:
+            continue
+        if len(keep) + len(reserved) < k:
+            reserved.append(hit)
+            continue
+        for index in reversed(range(len(keep))):
+            # 코드가 비어 있어도 적합 예외를 뒷받침할 수 있는 기존 판정 행은 보호한다.
+            if is_judgment_search_candidate(keep[index].chunk_id):
+                continue
+            remaining = keep[:index] + keep[index + 1:] + reserved
+            covered = {code for h in remaining for code in codes_for_hit(h)} | new_codes
+            if old_codes <= covered:
+                keep.pop(index)
+                reserved.append(hit)
+                break
+    selected = [*reserved, *keep]
+    return selected[:k], [hit.chunk_id for hit in reserved]
 
 
 def _legal_citation(span):
@@ -55,6 +97,7 @@ class _Bundle:
     chunks: dict[str, dict]
     registry: dict[str, dict]
     encoder_lock: threading.RLock
+    judgment_ids: frozenset[str] = field(default_factory=frozenset)
 
 
 class EvidenceSearchService:
@@ -78,6 +121,7 @@ class EvidenceSearchService:
         self._encoders: dict[str, tuple[object, threading.RLock]] = {}
         self._default_version: str | None = None
         self._product_facts: ProductFactIndex | None = None
+        self._annex1_codes = load_annex1_codes()
         self.graph = graph
 
     def initialize(self, index_version: str | None = None) -> "EvidenceSearchService":
@@ -136,7 +180,9 @@ class EvidenceSearchService:
                 retriever = FusedRetriever.from_dense(dense) if self.retriever_name == "fused" else dense
                 actual_version = _FUSED_PREFIX + version if self.retriever_name == "fused" else version
                 bundle = _Bundle(actual_version, dense, retriever,
-                                 {c["chunk_id"]: c for c in dense.chunks}, registry, encoder_lock)
+                                 {c["chunk_id"]: c for c in dense.chunks}, registry, encoder_lock,
+                                 frozenset(c["chunk_id"] for c in dense.chunks
+                                           if is_judgment_search_candidate(c["chunk_id"])))
             except SearchFailure:
                 raise
             except Exception as exc:
@@ -199,17 +245,27 @@ class EvidenceSearchService:
             rankings = {"original": bundle.retriever.search(query, **options)}
             for derived in expansions:
                 rankings[derived.rule] = bundle.retriever.search(derived.text, **options)
+            subset_started = time.perf_counter()
+            judgment = (bundle.retriever.search(query, **(options | {
+                "k": len(bundle.judgment_ids), "allowed_chunk_ids": bundle.judgment_ids}))
+                        if target == "LEGAL_PROVISION" and bundle.judgment_ids else [])
+            subset_ms = round((time.perf_counter() - subset_started) * 1000, 1) if target == "LEGAL_PROVISION" else None
         hits = rrf_fuse(rankings, k=depth * len(rankings)) if expansions else rankings["original"]
         if target == "LEGAL_PROVISION":
             # Stable sort: within each existing applicability/judgment tier,
             # prefer a recorded clause to a page-only notice. Never invent one.
             hits = sorted(hits, key=lambda hit: _legal_citation(hit.source_span) is None)
+        ordered = prioritize(hits, parsed.product.productCategory)
+        selected, reserved = (reserve_judgment_hits(ordered, judgment, k=k, slots=JUDGMENT_SLOTS,
+            codes_for_hit=lambda hit: usable_codes_for_hit(hit, self._annex1_codes))
+                              if target == "LEGAL_PROVISION" and judgment else (ordered[:k], []))
         logger.info("evidence search queries", extra={"request_id": parsed.requestId, "target": target,
                     "search_strategy": STRATEGY_VERSION, "original_query": query,
                     "derived_queries": [{"rule": q.rule, "text": q.text} for q in expansions],
-                    "candidate_count": len(hits)})
+                    "candidate_count": len(hits), "judgment_candidates": len(judgment),
+                    "judgment_search_ms": subset_ms, "reserved_chunk_ids": reserved})
         return [replace(hit, rank=rank) for rank, hit in enumerate(
-            prioritize(hits, parsed.product.productCategory)[:k], start=1)]
+            selected, start=1)]
 
     def _graph_pairs(self, bundle, parsed, hits, mapped) -> list[Evidence]:
         """Append provisions linked to retrieved ones by one violation type in the graph.

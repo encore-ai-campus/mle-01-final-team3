@@ -1,0 +1,2796 @@
+{
+  "run_at": "2026-12-03T01:27:33.027777+00:00",
+  "strategy": "ad-copy-legal-v2",
+  "retriever": "fused",
+  "index_version": "bm25-kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v2-annex-heading:noparent+dense-kure-v1-8b418a58-1c53c80c5773-ctx-v2-annex-heading-noparent-meta-d3ba3904c924-cfg-903c9969b549",
+  "chunk_count": 23594,
+  "index_metadata": {
+    "retriever": "fused",
+    "bm25": {
+      "retriever": "bm25",
+      "tokenizer": "kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v2-annex-heading:noparent",
+      "chunk_count": 23594,
+      "chunk_sha256": "1c53c80c577323aa55f867e322469ff2e5677396cce778e653ef3713e41b8e3d",
+      "metadata": {
+        "registry_sha256": "d77214514e70940c6754f4f92fba23f035056cccee523472f24300e7cba6c24b",
+        "status_sha256": "01b93a8795f7c83c7e2ba4f64c171907b6ed4f569832ffc6321af669ba09eac8"
+      },
+      "snapshot_index_version": "dense-kure-v1-8b418a58-1c53c80c5773-ctx-v2-annex-heading-noparent-meta-d3ba3904c924-cfg-903c9969b549"
+    },
+    "dense": {
+      "index_version": "dense-kure-v1-8b418a58-1c53c80c5773-ctx-v2-annex-heading-noparent-meta-d3ba3904c924-cfg-903c9969b549",
+      "model": {
+        "name": "nlpai-lab/KURE-v1",
+        "revision": "8b418a58414668e75532ed045c22d9ca018ae2b2",
+        "dim": 1024,
+        "max_seq_length": 1024,
+        "pooling": "cls",
+        "normalized": true
+      },
+      "corpus": {
+        "chunk_path": "/workspace/mle-01-final-team3/data/data_chunking/text_chunks.jsonl",
+        "sha256": "1c53c80c577323aa55f867e322469ff2e5677396cce778e653ef3713e41b8e3d",
+        "chunk_count": 23594,
+        "rule": "RETRIEVAL_CHUNK_TYPES and table_role != parent"
+      },
+      "metadata": {
+        "registry_sha256": "d77214514e70940c6754f4f92fba23f035056cccee523472f24300e7cba6c24b",
+        "status_sha256": "01b93a8795f7c83c7e2ba4f64c171907b6ed4f569832ffc6321af669ba09eac8"
+      },
+      "index_text_format": "ctx-v2-annex-heading",
+      "selection_sha256": "6f31d8ae52a73d5cef511d58188105893e7f71658092ef62c0b40b3de5f13047",
+      "truncated_count": 2,
+      "truncated_chunk_ids": [
+        "bc579008458506dd:A002",
+        "DOC_표시·광고의 공정화에 관한 법:A009"
+      ],
+      "build": {
+        "started_at": "2026-12-02T05:47:15.915571+00:00",
+        "finished_at": "2026-12-02T05:51:00.260737+00:00",
+        "seconds": 224.34515823121183,
+        "device": "cuda",
+        "batch_size": 128,
+        "num_threads": 8,
+        "shard_size": 2048,
+        "encoding_seconds": 224.1104094858747,
+        "encoded_chunk_count": 23594
+      },
+      "embeddings_sha256": "991a28700625357ca5cadb498967ab63e0d58d026f27973cdf282bef91e4167f",
+      "chunk_ids_sha256": "73afbc9c8cc103aecd0ada912fffaf852a3d83e28e0c5493952100f8e6d44367",
+      "retriever": "dense"
+    }
+  },
+  "as_of_date": "2026-12-02",
+  "date_policy": "IN_FORCE",
+  "eval_sha256": "f43d1a928abcb2142db9ebcce1c972c3dc3002b46fc81542b755af04e9444fb9",
+  "provenance": {
+    "git_commit": "f451916c27bdb4ecf6cb5851825dad397d64efc8",
+    "git_dirty": false,
+    "index_version": "bm25-kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v2-annex-heading:noparent+dense-kure-v1-8b418a58-1c53c80c5773-ctx-v2-annex-heading-noparent-meta-d3ba3904c924-cfg-903c9969b549",
+    "tokenizer_version": "kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v2-annex-heading:noparent",
+    "expansion_strategy": "ad-copy-legal-v2",
+    "chunk_sha256": "1c53c80c577323aa55f867e322469ff2e5677396cce778e653ef3713e41b8e3d",
+    "file_sha256": {
+      "eval": "f43d1a928abcb2142db9ebcce1c972c3dc3002b46fc81542b755af04e9444fb9",
+      "labels": "6a15da6d525165431b06914fb48e4659d0ec32eed4a6edc5d66bd8324c0db21d"
+    }
+  },
+  "independent_cases": 1,
+  "implementation_sha256": {
+    "src/retrieval/search_evidence.py": "f8b79f29fb44bfee158509da51fe69ec44cf74456b54c449590e78f00961cb4a",
+    "src/retrieval/legal_query_expansion.py": "2b206cec1b8ea81e367d5b60fa81f373026c015c0a5563bb97bea0b3f931c4e8",
+    "src/retrieval/product_applicability.py": "c833a601de261e655360e9a4e262c5e39b7da08b26e35953697710d9e6dc6be6"
+  },
+  "limitations": [
+    "JUDGE_REACHED is not a verdict accuracy measurement.",
+    "All cases explicitly use GENERAL_FOOD.",
+    "A BM25 run does not validate a full Dense/Fused deployment.",
+    "Exact annotation, allowed-answer ID hits and legal code support are separate metrics; Q04/Q05 annotate reference cases.",
+    "Cases whose same_copy_as_labels is non-empty repeat a label-set ad copy; do not add them to label results as independent samples."
+  ],
+  "summary": {
+    "raw": {
+      "citation_cases": 3,
+      "expected_code_cases": 2,
+      "no_evidence_cases": 3,
+      "n": 6,
+      "hit@1": 0,
+      "hit@5": 2,
+      "mrr@5": 0.1111
+    },
+    "priority_baseline": {
+      "citation_cases": 6,
+      "expected_code_cases": 5,
+      "no_evidence_cases": 0,
+      "n": 6,
+      "hit@1": 1,
+      "hit@5": 5,
+      "mrr@5": 0.3889
+    },
+    "expanded": {
+      "citation_cases": 6,
+      "expected_code_cases": 6,
+      "no_evidence_cases": 0,
+      "n": 6,
+      "hit@1": 3,
+      "hit@5": 6,
+      "mrr@5": 0.7083
+    }
+  },
+  "cases": [
+    {
+      "case_id": "Q01",
+      "request": {
+        "schemaVersion": "1.0",
+        "requestId": "verify-Q01:s1",
+        "runId": "verify-Q01",
+        "stage": "AI_SCREENING",
+        "claim": {
+          "sentenceId": "s1",
+          "text": "이 일반식품은 건강기능식품처럼 기능성이 있습니다.",
+          "context": "",
+          "startOffset": 0,
+          "endOffset": 27
+        },
+        "product": {
+          "title": "광고 원문 검색 검증",
+          "productCategory": "GENERAL_FOOD",
+          "mainIngredients": [],
+          "identifiers": null
+        },
+        "searchTargets": [
+          "LEGAL_PROVISION",
+          "REFERENCE_CASE"
+        ],
+        "filters": {},
+        "asOfDate": "2026-12-02",
+        "datePolicy": "IN_FORCE",
+        "topK": {
+          "LEGAL_PROVISION": 5,
+          "REFERENCE_CASE": 3
+        }
+      },
+      "same_copy_as_labels": [
+        "L01"
+      ],
+      "derived_queries": [
+        {
+          "rule": "functional_food_confusion",
+          "text": "건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려 기능성 표시 광고"
+        }
+      ],
+      "raw": {
+        "agent_gate": "JUDGE_REACHED",
+        "has_citation": true,
+        "exact_annotation_hit": false,
+        "exact_legal_annotation_hit": false,
+        "allowed_answer_hit": false,
+        "expected_code_supported": false,
+        "code_support_rank": null,
+        "legal_results": [
+          {
+            "chunk_id": "6a65a41e5979de6c:PG020:S0091",
+            "title": "건강기능식품의 표시기준 고시전문",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "나. 건강기능식품은 인체에 유용한 기능성을 가진 원료나 성분을 사\n용하여 제조가공한 식품이라는 표현을 할 수 있다."
+          },
+          {
+            "chunk_id": "a8849fd047eb965b:B001:R002",
+            "title": "건강기능식품에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 3-3",
+            "allowed_codes": [],
+            "quote": "1. 일반기준"
+          },
+          {
+            "chunk_id": "a8849fd047eb965b:B002:R002",
+            "title": "건강기능식품에 관한 법률 시행령",
+            "citation": "별표 2 / 원본 줄 5-5",
+            "allowed_codes": [],
+            "quote": "1. 일반기준"
+          },
+          {
+            "chunk_id": "c6e1f86dbab0f4c7:PG051:S0217",
+            "title": "건강기능식품의 기준 및 규격",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "1) 이 규정에 따른 건강기능식품은 인체에 보건 목적의 유용한 효과를 얻기\n위한 기능성 원료 또는 성분의 섭취를 주된 목적으로, 정제･ 캡슐･ 환･과립\n･액상･분말･ 편상 ･ 페이스트상 ･ 시럽 ･ 겔 ･ 젤리 ･ 바 ･ 필름의 형태로 1\n회 섭취가 용이하게 제조･ 가공되어야 하며, 최종제품의 제조 시 기능성 원\n료의 특성이 변화될 수 있는 추출, 정제, 발효 등의 제조 ･ 가공을 하여서는\n아니된다.\n일반 식품 또는 식사를 대신할 수 있는 식품유형은 「건강기능식품 기능성 원\n료 및 기준․규격 인정에 관한 규정」에 따라 식품의약품안전처장의 인\n정을 받아야 한다. 다만, 「식품의 기준 및 규격」의 발효유류(발효유분말\n- 51 -"
+          },
+          {
+            "chunk_id": "7721de8f3c4fa1a9:PG001:S0002",
+            "title": "건강기능식품의 기준 및 규격",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "1. 일반원칙 ················································································· 3"
+          }
+        ]
+      },
+      "priority_baseline": {
+        "agent_gate": "JUDGE_REACHED",
+        "has_citation": true,
+        "exact_annotation_hit": false,
+        "exact_legal_annotation_hit": false,
+        "allowed_answer_hit": false,
+        "expected_code_supported": true,
+        "code_support_rank": 3,
+        "legal_results": [
+          {
+            "chunk_id": "426e03491e10c123:B001:R013",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 39-40",
+            "allowed_codes": [],
+            "quote": "가. 「건강기능식품에 관한 법률」 제14조에 따른 건강기능식품의 기준 및 규격        \n  에서 정한 영양성분의 기능 및 함량을 나타내는 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "bb51bc2a5017baec:PG001:S0005",
+            "title": "식품등의 부당한 표시 또는 광고의 내용 기준",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "2. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고\n가. \"건강기능식품\" 문구나 도안을 사용한 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R012",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 35-38",
+            "allowed_codes": [
+              "3"
+            ],
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광        \n  고:  「건강기능식품에 관한 법률」 제3조제2호에 따른 기능성이 있는 것으로 표         \n  현하는 표시ㆍ광고. 다만, 다음 각 목의 어느 하나에 해당하는 표시ㆍ광고는 제          \n  외한다."
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R014",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 41-43",
+            "allowed_codes": [],
+            "quote": "나. 제품에 함유된 영양성분이나 원재료가 신체조직과 기능의 증진에 도움을 줄        \n  수 있다는 내용으로서 식품의약품안전처장이 정하여 고시하는 내용의 표시ㆍ             \n  광고"
+          },
+          {
+            "chunk_id": "e5b90c83fe342dd5:PG002:S0006",
+            "title": "식품등의 부당한 표시 또는 광고의 내용 기준",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "제2조부당한\n표시\n또는\n광고의\n내용\n식품\n식품첨가물기구용기\n\"식품등'이라\n부당한표시\n포장건강기능식품\n축산물이하\n또는광고내용은\n뭉끄\n각\n같다\n혼노[\n\"우려가\n있는'표시\n또는'\n광고\n1식품등을\n의약품으로\n-\n[호\n별표1의\n명칭을사용한'표\n가\n처방명\n또는\n이와\n유사한\n시:광고\n건강기능식품이\n아닌\n것을\n건강기능식품으로\n우려가\n있는\n표시\n또는\n가\"건강기능식품'\n릉공국\n문구나\n온용[Y\n'표시광고\n기만하는\n3\n소비자를\n표시\n또는\n기준및규격][식\n가식품의약품안전처장이\n식품의\n고시한\n품첨가물의\n기준<및규격]'\n'기구'및용기포장의'기준'및\n규격]\n1건강기능식품의\n기준[및>\n'규격'에서\n해당식품등에\n못하도록\n사용하지\n정한\n제외등이\n원재료\n식품첨가물보존료"
+          }
+        ]
+      },
+      "expanded": {
+        "agent_gate": "JUDGE_REACHED",
+        "has_citation": true,
+        "exact_annotation_hit": false,
+        "exact_legal_annotation_hit": false,
+        "allowed_answer_hit": false,
+        "expected_code_supported": true,
+        "code_support_rank": 2,
+        "legal_results": [
+          {
+            "chunk_id": "426e03491e10c123:B001:R013",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 39-40",
+            "allowed_codes": [],
+            "quote": "가. 「건강기능식품에 관한 법률」 제14조에 따른 건강기능식품의 기준 및 규격        \n  에서 정한 영양성분의 기능 및 함량을 나타내는 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R012",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 35-38",
+            "allowed_codes": [
+              "3"
+            ],
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광        \n  고:  「건강기능식품에 관한 법률」 제3조제2호에 따른 기능성이 있는 것으로 표         \n  현하는 표시ㆍ광고. 다만, 다음 각 목의 어느 하나에 해당하는 표시ㆍ광고는 제          \n  외한다."
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R014",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 41-43",
+            "allowed_codes": [],
+            "quote": "나. 제품에 함유된 영양성분이나 원재료가 신체조직과 기능의 증진에 도움을 줄        \n  수 있다는 내용으로서 식품의약품안전처장이 정하여 고시하는 내용의 표시ㆍ             \n  광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R016",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 49-50",
+            "allowed_codes": [],
+            "quote": "라. 해당 제품이 발육기, 성장기, 임신수유기, 갱년기 등에 있는 사람의 영양보급      \n  을 목적으로 개발된 제품이라는 내용의 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R015",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 44-48",
+            "allowed_codes": [],
+            "quote": "다. 특수영양식품(영아ㆍ유아, 비만자 또는 임산부ㆍ수유부 등 특별한 영양관리        \n  가 필요한 대상을 위하여 식품과 영양성분을 배합하는 등의 방법으로 제조ㆍ             \n  가공한 식품을 말한다) 및 특수의료용도식품으로 임산부ㆍ수유부ㆍ노약자,               \n  질병 후 회복 중인 사람 또는 환자의 영양보급 등에 도움을 준다는 내용의 표            \n  시ㆍ광고"
+          }
+        ]
+      },
+      "response": {
+        "schemaVersion": "1.0",
+        "requestId": "verify-Q01:s1",
+        "sentenceId": "s1",
+        "status": "FOUND",
+        "asOfDate": "2026-12-02",
+        "datePolicy": "IN_FORCE",
+        "indexVersion": "bm25-kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v2-annex-heading:noparent+dense-kure-v1-8b418a58-1c53c80c5773-ctx-v2-annex-heading-noparent-meta-d3ba3904c924-cfg-903c9969b549",
+        "targetStatuses": {
+          "LEGAL_PROVISION": {
+            "status": "FOUND",
+            "count": 5,
+            "failure": null
+          },
+          "REFERENCE_CASE": {
+            "status": "FOUND",
+            "count": 3,
+            "failure": null
+          }
+        },
+        "results": [
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R013",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 39-40",
+            "quote": "가. 「건강기능식품에 관한 법률」 제14조에 따른 건강기능식품의 기준 및 규격        \n  에서 정한 영양성분의 기능 및 함량을 나타내는 표시ㆍ광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 85,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 39-40"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.026988636363636364,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R012",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 35-38",
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광        \n  고:  「건강기능식품에 관한 법률」 제3조제2호에 따른 기능성이 있는 것으로 표         \n  현하는 표시ㆍ광고. 다만, 다음 각 목의 어느 하나에 해당하는 표시ㆍ광고는 제          \n  외한다.",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 171,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 35-38"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.02607709750566893,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R014",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 41-43",
+            "quote": "나. 제품에 함유된 영양성분이나 원재료가 신체조직과 기능의 증진에 도움을 줄        \n  수 있다는 내용으로서 식품의약품안전처장이 정하여 고시하는 내용의 표시ㆍ             \n  광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 110,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 41-43"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.024497309544038517,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R016",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 49-50",
+            "quote": "라. 해당 제품이 발육기, 성장기, 임신수유기, 갱년기 등에 있는 사람의 영양보급      \n  을 목적으로 개발된 제품이라는 내용의 표시ㆍ광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 80,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 49-50"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.022527472527472527,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R015",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 44-48",
+            "quote": "다. 특수영양식품(영아ㆍ유아, 비만자 또는 임산부ㆍ수유부 등 특별한 영양관리        \n  가 필요한 대상을 위하여 식품과 영양성분을 배합하는 등의 방법으로 제조ㆍ             \n  가공한 식품을 말한다) 및 특수의료용도식품으로 임산부ㆍ수유부ㆍ노약자,               \n  질병 후 회복 중인 사람 또는 환자의 영양보급 등에 도움을 준다는 내용의 표            \n  시ㆍ광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 226,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 44-48"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.021918380127335352,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "REFERENCE_CASE",
+            "documentId": "fdb75433e5ba9e14",
+            "chunkId": "fdb75433e5ba9e14:PG034:S0099",
+            "documentTitle": "식품 등 온라인 부당광고 사례집",
+            "documentVersion": null,
+            "citation": null,
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는\n표시 또는 광고\n[점검 현황]\n○ 일반식품(액상 차)에 대해 ‘장 건강’, ‘면역력 강화’, ‘피로 해소’ 등 건강기능식품\n으로 오인·혼동하게 만드는 광고 (2024.01.31. 보도)\n○ ‘피로회복’, ‘항산화’, ‘혈당조절’ 등 기능성이 있다고 광고하여 건강기능식품으로\n인식하게 만드는 광고 (2024.02.05. 보도)\n○ 일반식품에 ‘키성장’, ‘영양제’, ‘키크는영양제’ 등으로 광고하여 건강기능식품\n으로 인식하게 만드는 광고 (2024.03.07. 보도)\n○ 국내 인정받지 않은 제품을 ‘다이어트’, ‘수면 유도’ 등 인정받은 건강기능식품처럼\n광고 (2024.05.17. 보도)\n○ ‘면역력 증진’, ‘항산화’, ‘영양제’ 등 건강기능식품으로 인식하게 만드는 광고\n(2024.05.29. 보도)\n○ 일반식품에 ‘주요기능성(식약처인증) 관절/뼈건강’, ‘관절에 좋은 영양제’ 등으로\n광고하여 건강기능식품으로 인식하게 만드는 광고 (2024.06.03. 보도)\n○ 일반식품에 ‘수면건강’, ‘다이어트’ 등으로 광고하여 건강기능식품으로 인식하게\n만드는 광고 (2024.08.06. 보도)\n○ 일반 식품을 ‘장건강’, ‘배변활동’ 등 기능성이 있는 것처럼 광고 (2024.08.22. 보도)\n○ 일반식품(고형차, 캔디류 등)을 ‘건강기능식품’, ‘갱년기영양제’, ‘피로회복’ 등\n건강기능식품으로 오인·혼동하게 만드는 광고 (2024.09.09. 보도)\n- 28 -",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 746,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/해설서, 사례/합본_식품_등_온라인_부당광고_사례집.json",
+              "page": 34,
+              "span": "page 34, lines 1-21"
+            },
+            "effectiveFrom": null,
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.03278688524590164,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "REFERENCE_CASE",
+            "documentId": "fdb75433e5ba9e14",
+            "chunkId": "fdb75433e5ba9e14:PG042:S0107",
+            "documentTitle": "식품 등 온라인 부당광고 사례집",
+            "documentVersion": null,
+            "citation": null,
+            "quote": "○ 일반식품을 건강기능식품의 기능성(키성장)이 있는 것으로 광고\n▶ ‘키성장’, ‘키크는’, ‘키증가’,\n‘키영양제’ 등으로 광고\n- 36 -",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 79,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/해설서, 사례/합본_식품_등_온라인_부당광고_사례집.json",
+              "page": 42,
+              "span": "page 42, lines 1-4"
+            },
+            "effectiveFrom": null,
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.031754032258064516,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "REFERENCE_CASE",
+            "documentId": "fc1959b68d6d1e90",
+            "chunkId": "fc1959b68d6d1e90:PG026:S0064",
+            "documentTitle": "온라인 식품·건강기능식품·의약외품·화장품 분야 부당광고 사례집",
+            "documentVersion": "20220406",
+            "citation": null,
+            "quote": "사례\n식용유지\n커피\n등에\n키토제닉\n다이어트를\nly의Y\n다이어트로\n즉석식품류\n&\n체중감소를\n표시광고\n등에\n콜라겐\n제품에\n마카함유\n일반식품\n증강'\n피부건강\n다이어트\n-\n등의\n기능성이\n있는\n것으로\n광고\n2021929\n'면역력''피로회복'으로\n기타가공품에\n과채주스에\n'다이어트\n체중감량'\n등으로\n광고해\n일반식품을\n건강기능식품으로\n음[Y[6\n만드는\n광고\n20211022\n면역기능\n강화\n항산화효과\n피로회복등\n일반식품을\n건강기능식품으로\n오인혼동할수\n[\n있는\n표시:광고\n2021418\n피로회복\n스트레스\n일반식품해외직구\nIo受丘\n수면잠\n감소\n등의\n기능성이\n있는\n것으로\n표시:광고2021119\n수면영양제",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 327,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/해설서, 사례/20220406_온라인_식품·건강기능식품·의약외품·화장품_분야_부당광고_사례집-웹게시용(표지수정).json",
+              "page": 26,
+              "span": "page 26, lines 20-82"
+            },
+            "effectiveFrom": null,
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.0315136476426799,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          }
+        ],
+        "failure": null
+      }
+    },
+    {
+      "case_id": "Q02",
+      "request": {
+        "schemaVersion": "1.0",
+        "requestId": "verify-Q02:s1",
+        "runId": "verify-Q02",
+        "stage": "AI_SCREENING",
+        "claim": {
+          "sentenceId": "s1",
+          "text": "홍삼 원재료의 효능이 이 제품의 피로회복 효과입니다.",
+          "context": "",
+          "startOffset": 0,
+          "endOffset": 29
+        },
+        "product": {
+          "title": "광고 원문 검색 검증",
+          "productCategory": "GENERAL_FOOD",
+          "mainIngredients": [],
+          "identifiers": null
+        },
+        "searchTargets": [
+          "LEGAL_PROVISION",
+          "REFERENCE_CASE"
+        ],
+        "filters": {},
+        "asOfDate": "2026-12-02",
+        "datePolicy": "IN_FORCE",
+        "topK": {
+          "LEGAL_PROVISION": 5,
+          "REFERENCE_CASE": 3
+        }
+      },
+      "same_copy_as_labels": [
+        "L02"
+      ],
+      "derived_queries": [
+        {
+          "rule": "ingredient_effect_confusion",
+          "text": "원재료 성분의 효능 효과를 해당 식품 제품의 효능 효과로 오인 혼동 표시 광고"
+        },
+        {
+          "rule": "functional_food_confusion",
+          "text": "건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려 기능성 표시 광고"
+        }
+      ],
+      "raw": {
+        "agent_gate": "NO_EVIDENCE",
+        "has_citation": false,
+        "exact_annotation_hit": false,
+        "exact_legal_annotation_hit": false,
+        "allowed_answer_hit": false,
+        "expected_code_supported": false,
+        "code_support_rank": null,
+        "legal_results": [
+          {
+            "chunk_id": "c6e1f86dbab0f4c7:PG201:S0754",
+            "title": "건강기능식품의 기준 및 규격",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "3) 최종제품의 요건\n(1) 기능성 내용 : 스트레스로 인한 피로 개선에 도움을 줄 수 있음\n(2) 일일섭취량 : 홍경천추출물로서 200 ~ 600 mg"
+          },
+          {
+            "chunk_id": "c6e1f86dbab0f4c7:PG202:S0759",
+            "title": "건강기능식품의 기준 및 규격",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "3) 최종제품의 요건\n(1) 기능성 내용 : 눈의 피로 개선에 도움을 줄 수 있음\n(2) 일일섭취량\n: 빌베리 추출물로서 160 ∼ 240 mg\n(안토시아노사이드로서 50 ∼ 108 mg)"
+          },
+          {
+            "chunk_id": "c6e1f86dbab0f4c7:PG104:S0446",
+            "title": "건강기능식품의 기준 및 규격",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "3) 최종제품의 요건\n(1) 기능성 내용 : 면역력 증진･피로개선･혈소판 응집억제를 통한 혈\n액흐름･기억력 개선･항산화･갱년기 여성의 건강에 도\n움을 줄 수 있음\n(2) 일일섭취량\n(가) 면역력 증진 ･ 피로개선에 도움을 줄 수 있음\n: 진세노사이드 Rg1, Rb1 및 Rg3의 합계로서 3 ~ 80 mg\n- 104 -"
+          },
+          {
+            "chunk_id": "c6e1f86dbab0f4c7:PG145:S0562",
+            "title": "건강기능식품의 기준 및 규격",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "3) 최종제품의 요건\n(1) 기능성 내용 : 피로 개선에 도움을 줄 수 있음\n(2) 일일섭취량 : 구연산으로서 1 ~ 1.3 g"
+          },
+          {
+            "chunk_id": "c6e1f86dbab0f4c7:PG104:S0444",
+            "title": "건강기능식품의 기준 및 규격",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "1) 제조기준\n(1) 원재료 : 수삼(Panax ginseng C.A. Meyer)을 증기 또는 기타방법으로\n쪄서 익혀 말린 홍삼\n(2) 제조방법\n(가) 상기 (1)의 원재료를 분말화하여 제조하여야 함\n(나) 상기 (1)의 원재료를 물이나 주정(물 ･ 주정 혼합물 포함)으로\n추출하여 여과하거나, 여과한 후 농축 또는 식용미생물로 발효하\n여 제조하여야 함\n(3) 기능성분(또는 지표성분)의 함량 : 진세노사이드 Rg1, Rb1 및 Rg3를\n합하여 2.5 mg/g 이상 함유하고 있어야 함\n(4) 제조 시 유의사항 : 원재료인 인삼근은 「인삼산업법」에 적합하여야 하\n며 4년근 이상의 것으로 춘미삼, 묘삼, 삼피, 인삼박은 사용할 수 없\n으며 병삼인 경우에는 병든 부분을 제거하고 사용할 수 있음"
+          }
+        ]
+      },
+      "priority_baseline": {
+        "agent_gate": "JUDGE_REACHED",
+        "has_citation": true,
+        "exact_annotation_hit": true,
+        "exact_legal_annotation_hit": true,
+        "allowed_answer_hit": false,
+        "expected_code_supported": true,
+        "code_support_rank": 1,
+        "legal_results": [
+          {
+            "chunk_id": "426e03491e10c123:B001:R025",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 71-73",
+            "allowed_codes": [
+              "5-나"
+            ],
+            "quote": "나. 가축이 먹는 사료나 물에 첨가한 성분의 효능ㆍ효과 또는 식품등을 가공할         \n  때 사용한 원재료나 성분의 효능ㆍ효과를 해당 식품등의 효능ㆍ효과로 오인              \n  또는 혼동하게 할 우려가 있는 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R038",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 104-109",
+            "allowed_codes": [
+              "7-나"
+            ],
+            "quote": "나. 제품의 제조방법ㆍ품질ㆍ영양가ㆍ원재료ㆍ성분 또는 효과와 직접적인 관련         \n  이 적은 내용이나 사용하지 않은 원재료 또는 성분을 강조함으로써 다른 업              \n  소의 제품을 간접적으로 다르게 인식하게 하는 내용의 표시ㆍ광고. 다만, 식             \n  품의약품안전처장이 소비자의 판단에 도움을 주기 위하여 표시ㆍ광고할 필요             \n  가 있다고 인정하여 고시하는 원재료 또는 성분을 사용하지 않았다는 표시ㆍ             \n  광고는 제외한다."
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R011",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 34-34",
+            "allowed_codes": [
+              "2-라"
+            ],
+            "quote": "라. 의약품의 효능 또는 질병 치료의 효과를 증대시킨다는 내용의 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R004",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 17-17",
+            "allowed_codes": [
+              "1-나"
+            ],
+            "quote": "나. 질병 또는 질병군에 치료 효과가 있다는 내용의 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R021",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 62-63",
+            "allowed_codes": [
+              "4-라"
+            ],
+            "quote": "라. 제2조 각 호의 사항을 표시ㆍ광고할 때 신체의 일부 또는 신체조직의 기           \n  능ㆍ작용ㆍ효과ㆍ효능에 관하여 표현하는 표시ㆍ광고"
+          }
+        ]
+      },
+      "expanded": {
+        "agent_gate": "JUDGE_REACHED",
+        "has_citation": true,
+        "exact_annotation_hit": true,
+        "exact_legal_annotation_hit": true,
+        "allowed_answer_hit": false,
+        "expected_code_supported": true,
+        "code_support_rank": 4,
+        "legal_results": [
+          {
+            "chunk_id": "426e03491e10c123:B001:R011",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 34-34",
+            "allowed_codes": [
+              "2-라"
+            ],
+            "quote": "라. 의약품의 효능 또는 질병 치료의 효과를 증대시킨다는 내용의 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R004",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 17-17",
+            "allowed_codes": [
+              "1-나"
+            ],
+            "quote": "나. 질병 또는 질병군에 치료 효과가 있다는 내용의 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R038",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 104-109",
+            "allowed_codes": [
+              "7-나"
+            ],
+            "quote": "나. 제품의 제조방법ㆍ품질ㆍ영양가ㆍ원재료ㆍ성분 또는 효과와 직접적인 관련         \n  이 적은 내용이나 사용하지 않은 원재료 또는 성분을 강조함으로써 다른 업              \n  소의 제품을 간접적으로 다르게 인식하게 하는 내용의 표시ㆍ광고. 다만, 식             \n  품의약품안전처장이 소비자의 판단에 도움을 주기 위하여 표시ㆍ광고할 필요             \n  가 있다고 인정하여 고시하는 원재료 또는 성분을 사용하지 않았다는 표시ㆍ             \n  광고는 제외한다."
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R025",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 71-73",
+            "allowed_codes": [
+              "5-나"
+            ],
+            "quote": "나. 가축이 먹는 사료나 물에 첨가한 성분의 효능ㆍ효과 또는 식품등을 가공할         \n  때 사용한 원재료나 성분의 효능ㆍ효과를 해당 식품등의 효능ㆍ효과로 오인              \n  또는 혼동하게 할 우려가 있는 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R005",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 18-19",
+            "allowed_codes": [
+              "1-다"
+            ],
+            "quote": "다. 질병의 특징적인 징후 또는 증상에 예방ㆍ치료 효과가 있다는 내용의 표           \n  시ㆍ광고"
+          }
+        ]
+      },
+      "response": {
+        "schemaVersion": "1.0",
+        "requestId": "verify-Q02:s1",
+        "sentenceId": "s1",
+        "status": "FOUND",
+        "asOfDate": "2026-12-02",
+        "datePolicy": "IN_FORCE",
+        "indexVersion": "bm25-kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v2-annex-heading:noparent+dense-kure-v1-8b418a58-1c53c80c5773-ctx-v2-annex-heading-noparent-meta-d3ba3904c924-cfg-903c9969b549",
+        "targetStatuses": {
+          "LEGAL_PROVISION": {
+            "status": "FOUND",
+            "count": 5,
+            "failure": null
+          },
+          "REFERENCE_CASE": {
+            "status": "FOUND",
+            "count": 3,
+            "failure": null
+          }
+        },
+        "results": [
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R011",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 34-34",
+            "quote": "라. 의약품의 효능 또는 질병 치료의 효과를 증대시킨다는 내용의 표시ㆍ광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 41,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 34-34"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.042329167484568914,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R004",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 17-17",
+            "quote": "나. 질병 또는 질병군에 치료 효과가 있다는 내용의 표시ㆍ광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 34,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 17-17"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.03841991341991342,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R038",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 104-109",
+            "quote": "나. 제품의 제조방법ㆍ품질ㆍ영양가ㆍ원재료ㆍ성분 또는 효과와 직접적인 관련         \n  이 적은 내용이나 사용하지 않은 원재료 또는 성분을 강조함으로써 다른 업              \n  소의 제품을 간접적으로 다르게 인식하게 하는 내용의 표시ㆍ광고. 다만, 식             \n  품의약품안전처장이 소비자의 판단에 도움을 주기 위하여 표시ㆍ광고할 필요             \n  가 있다고 인정하여 고시하는 원재료 또는 성분을 사용하지 않았다는 표시ㆍ             \n  광고는 제외한다.",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 286,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 104-109"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.03698351614789218,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R025",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 71-73",
+            "quote": "나. 가축이 먹는 사료나 물에 첨가한 성분의 효능ㆍ효과 또는 식품등을 가공할         \n  때 사용한 원재료나 성분의 효능ㆍ효과를 해당 식품등의 효능ㆍ효과로 오인              \n  또는 혼동하게 할 우려가 있는 표시ㆍ광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 132,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 71-73"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.03676902947741091,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R005",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 18-19",
+            "quote": "다. 질병의 특징적인 징후 또는 증상에 예방ㆍ치료 효과가 있다는 내용의 표           \n  시ㆍ광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 59,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 18-19"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.03617566643882433,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "REFERENCE_CASE",
+            "documentId": "fc1959b68d6d1e90",
+            "chunkId": "fc1959b68d6d1e90:PG030:S0072",
+            "documentTitle": "온라인 식품·건강기능식품·의약외품·화장품 분야 부당광고 사례집",
+            "documentVersion": "20220406",
+            "citation": null,
+            "quote": "사례집\n일반식품을\n'항산화\n기억력\n저하\n지구력\n피로회복'\n등으로\n광고\n0\n:1박스\n항산화기억력\n근9\n홍삼\n진액액기스\n즙\n고등학생\n저하개선\n고3\n청소년\n11%\n45000원\nB000T6\n'항산화'\n'기억력\n저하\n개선'\n등으로\n비공보공료본R%5Y르H유무\n광고\n고객을\n비공009\n기본적립\n450원\n//o2HB/Z N\n[공식업][\n지구력피로회복\n[3000\n'지구력'\n'피로회복'\n등으로\n광고\n열심회원우\n11채팀\nR복사:\n오덧글\n202102090825조회80\n키성장에꼭필요한\n곰유우\n최적의\n조합균형잡힌구성\n키성장은\n물론\n두뇌발달까지\n단하나로\n'키성장\n키\n성장'\n등으로\n값운\n닫히기\n전에!\n성장기\n종합키성장영양제\n28",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 338,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/해설서, 사례/20220406_온라인_식품·건강기능식품·의약외품·화장품_분야_부당광고_사례집-웹게시용(표지수정).json",
+              "page": 30,
+              "span": "page 30, lines 7-71"
+            },
+            "effectiveFrom": null,
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.02289611496772622,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "REFERENCE_CASE",
+            "documentId": "fc1959b68d6d1e90",
+            "chunkId": "fc1959b68d6d1e90:PG043:S0111",
+            "documentTitle": "온라인 식품·건강기능식품·의약외품·화장품 분야 부당광고 사례집",
+            "documentVersion": "20220406",
+            "citation": null,
+            "quote": "온라인\n10곰\n식품\n건강기능식품\nI\n원료나\n성분의\n효능효과를\n제품의\n오인혼동\n효능\n효과로\n0\n항산화제\n표준화\n시너지\n폴리페놀은\n혼합물입니다\n포함한\n적포도껍질추출물에는\n릉Holye고\n폴리페놀\n및\n폴리페놀\nIo무\n117:\n30%가\n플라보노이드는\n및\n균루\n건강을\n||\n모세혈관\n기타\n눈\n낙산균은\n|여로\n이궁논\n많이\n섭취하는\n발효시켜\n만든\n탄수화물\n낙산균의\n효능효과\n음표\n결요는\n우공\n세균을\nYO노\n만들고\n어오\n편안해지도록습니다\n깨끗하게서척후먹기편하게분말로제작되었으며천마는진정\n천마의\n굳어지는감각이없어지는증세반신불수언어장애고혈압어린아이의간질병\n효능효과\n음표\n디스크백혈병우물증뇌수막염들의질환함산화노화예방등\n르*느I쓰oIrL\n41",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 346,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/해설서, 사례/20220406_온라인_식품·건강기능식품·의약외품·화장품_분야_부당광고_사례집-웹게시용(표지수정).json",
+              "page": 43,
+              "span": "page 43, lines 1-61"
+            },
+            "effectiveFrom": null,
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.02280088094312735,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "REFERENCE_CASE",
+            "documentId": "f32c7bd98edadb61",
+            "chunkId": "f32c7bd98edadb61:PG052:S0078",
+            "documentTitle": "식품 등 부당한 광고 판단 안내서",
+            "documentVersion": "20210225",
+            "citation": null,
+            "quote": "• 광고 매체 : 온라인\n• 부당한 광고 문구\n- ‘ 당근 등 피부미용 및 눈 건강 도우미, 가볍게 노폐물 배출 및 수분조절 도우미,\n브로콜리 등 피로회복 및 장 건강 도우미’\n→ 원재료의 효능·효과를 해당 식품의 효능·효과로 오인 또는 혼동하게 할 우려가 있는 광고\n• 행정처분 : 시정명령\n52 l 식품의약품안전처 사이버조사단",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 184,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/해설서, 사례/20210225_식품등_부당한_광고_판단기준_가이드라인(판단안내서)_수정.json",
+              "page": 52,
+              "span": "page 52, lines 1-7"
+            },
+            "effectiveFrom": null,
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.01639344262295082,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          }
+        ],
+        "failure": null
+      }
+    },
+    {
+      "case_id": "Q03",
+      "request": {
+        "schemaVersion": "1.0",
+        "requestId": "verify-Q03:s1",
+        "runId": "verify-Q03",
+        "stage": "AI_SCREENING",
+        "claim": {
+          "sentenceId": "s1",
+          "text": "건강기능식품 인증 제품처럼 보이는 도안과 문구입니다.",
+          "context": "",
+          "startOffset": 0,
+          "endOffset": 29
+        },
+        "product": {
+          "title": "광고 원문 검색 검증",
+          "productCategory": "GENERAL_FOOD",
+          "mainIngredients": [],
+          "identifiers": null
+        },
+        "searchTargets": [
+          "LEGAL_PROVISION",
+          "REFERENCE_CASE"
+        ],
+        "filters": {},
+        "asOfDate": "2026-12-02",
+        "datePolicy": "IN_FORCE",
+        "topK": {
+          "LEGAL_PROVISION": 5,
+          "REFERENCE_CASE": 3
+        }
+      },
+      "same_copy_as_labels": [
+        "L03"
+      ],
+      "derived_queries": [
+        {
+          "rule": "functional_food_confusion",
+          "text": "건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려 기능성 표시 광고"
+        }
+      ],
+      "raw": {
+        "agent_gate": "NO_EVIDENCE",
+        "has_citation": false,
+        "exact_annotation_hit": false,
+        "exact_legal_annotation_hit": false,
+        "allowed_answer_hit": false,
+        "expected_code_supported": false,
+        "code_support_rank": null,
+        "legal_results": [
+          {
+            "chunk_id": "bb51bc2a5017baec:PG001:S0005",
+            "title": "식품등의 부당한 표시 또는 광고의 내용 기준",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "2. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고\n가. \"건강기능식품\" 문구나 도안을 사용한 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "5080265feb5e1e6f:PG004:S0054",
+            "title": "건강기능식품의 표시기준",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "1. 건강기능식품이라는 표시\n가. 건강기능식품은 건강기능식품을 나타내는 아래 도안을 주표시면에 15×15㎜ 이상의 크기로 표시하거나,\n\"건강기능식품\"이라는 문구를 표시하여야 한다. 다만, 제품 포장의 유사한 바탕색으로 인해 가독성 확보가\n필요한 경우 다른 색상을 적용할 수 있으며, 포장면적이 150㎠ 이하인 경우에는 도안의 크기도 식별가능한\n범위에서 조정할 수 있다.\n나. 건강기능식품의 원료 또는 성분은 주표시면에 \"건강기능식품원료\"라는 표시를 하여야 한다."
+          },
+          {
+            "chunk_id": "b0936351581da6bb:PG004:S0037",
+            "title": "부당한 표시 또는 광고로 보지 아니하는 식품등의 기능성 표시 또는 광고에 관한 규정",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "5. \"본 제품은 건강기능식품이 아닙니다.\"라는 문구"
+          },
+          {
+            "chunk_id": "b0936351581da6bb:PG004:S0045",
+            "title": "부당한 표시 또는 광고로 보지 아니하는 식품등의 기능성 표시 또는 광고에 관한 규정",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "5. \"본 제품은 건강기능식품이 아닙니다.\"라는 문구"
+          },
+          {
+            "chunk_id": "6a65a41e5979de6c:PG009:S0059",
+            "title": "건강기능식품의 표시기준 고시전문",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "면에 15×15㎜ 이상의 크기로 표시하거나, “건강기능식품”이라는\n문구를 표시하여야 한다. 다만, 포장면적이 150㎠ 이하인 제품의\n경우 도안의 크기를 식별이 가능한 범위에서 자유롭게 표시할 수\n있다.\n나. 건강기능식품의 원료 또는 성분은 주표시면에 “건강기능식품원\n료”라는 표시를 하여야 한다."
+          }
+        ]
+      },
+      "priority_baseline": {
+        "agent_gate": "JUDGE_REACHED",
+        "has_citation": true,
+        "exact_annotation_hit": false,
+        "exact_legal_annotation_hit": false,
+        "allowed_answer_hit": true,
+        "expected_code_supported": true,
+        "code_support_rank": 3,
+        "legal_results": [
+          {
+            "chunk_id": "bb51bc2a5017baec:PG001:S0005",
+            "title": "식품등의 부당한 표시 또는 광고의 내용 기준",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "2. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고\n가. \"건강기능식품\" 문구나 도안을 사용한 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R014",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 41-43",
+            "allowed_codes": [],
+            "quote": "나. 제품에 함유된 영양성분이나 원재료가 신체조직과 기능의 증진에 도움을 줄        \n  수 있다는 내용으로서 식품의약품안전처장이 정하여 고시하는 내용의 표시ㆍ             \n  광고"
+          },
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I003",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률",
+            "citation": "제8조 제1항 제3호",
+            "allowed_codes": [
+              "3"
+            ],
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고"
+          },
+          {
+            "chunk_id": "bb51bc2a5017baec:PG003:S0015",
+            "title": "식품등의 부당한 표시 또는 광고의 내용 기준",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "5. 사행심을 조장하거나 음란한 표현을 사용하여 공중도덕이나 사회윤리를 현저하게 침해하는 표시 또는 광고\n가. 식품등의 용기ㆍ포장을 복권이나 화투로 표현한 표시ㆍ광고\n나. 성기 또는 나체 표현 등 성적 호기심을 유발하는 그림, 도안, 사진, 문구 등을 사용한 표시ㆍ광고\n(예시) \"키스하고 싶어지는 캔디\", \"만지고 싶은 젤리\""
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R016",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 49-50",
+            "allowed_codes": [],
+            "quote": "라. 해당 제품이 발육기, 성장기, 임신수유기, 갱년기 등에 있는 사람의 영양보급      \n  을 목적으로 개발된 제품이라는 내용의 표시ㆍ광고"
+          }
+        ]
+      },
+      "expanded": {
+        "agent_gate": "JUDGE_REACHED",
+        "has_citation": true,
+        "exact_annotation_hit": true,
+        "exact_legal_annotation_hit": true,
+        "allowed_answer_hit": true,
+        "expected_code_supported": true,
+        "code_support_rank": 1,
+        "legal_results": [
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I003",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률",
+            "citation": "제8조 제1항 제3호",
+            "allowed_codes": [
+              "3"
+            ],
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R014",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 41-43",
+            "allowed_codes": [],
+            "quote": "나. 제품에 함유된 영양성분이나 원재료가 신체조직과 기능의 증진에 도움을 줄        \n  수 있다는 내용으로서 식품의약품안전처장이 정하여 고시하는 내용의 표시ㆍ             \n  광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R016",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 49-50",
+            "allowed_codes": [],
+            "quote": "라. 해당 제품이 발육기, 성장기, 임신수유기, 갱년기 등에 있는 사람의 영양보급      \n  을 목적으로 개발된 제품이라는 내용의 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R013",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 39-40",
+            "allowed_codes": [],
+            "quote": "가. 「건강기능식품에 관한 법률」 제14조에 따른 건강기능식품의 기준 및 규격        \n  에서 정한 영양성분의 기능 및 함량을 나타내는 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R012",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 35-38",
+            "allowed_codes": [
+              "3"
+            ],
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광        \n  고:  「건강기능식품에 관한 법률」 제3조제2호에 따른 기능성이 있는 것으로 표         \n  현하는 표시ㆍ광고. 다만, 다음 각 목의 어느 하나에 해당하는 표시ㆍ광고는 제          \n  외한다."
+          }
+        ]
+      },
+      "response": {
+        "schemaVersion": "1.0",
+        "requestId": "verify-Q03:s1",
+        "sentenceId": "s1",
+        "status": "FOUND",
+        "asOfDate": "2026-12-02",
+        "datePolicy": "IN_FORCE",
+        "indexVersion": "bm25-kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v2-annex-heading:noparent+dense-kure-v1-8b418a58-1c53c80c5773-ctx-v2-annex-heading-noparent-meta-d3ba3904c924-cfg-903c9969b549",
+        "targetStatuses": {
+          "LEGAL_PROVISION": {
+            "status": "FOUND",
+            "count": 5,
+            "failure": null
+          },
+          "REFERENCE_CASE": {
+            "status": "FOUND",
+            "count": 3,
+            "failure": null
+          }
+        },
+        "results": [
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "7d237411cc7cb62e",
+            "chunkId": "7d237411cc7cb62e:A008:P001:I003",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률",
+            "documentVersion": null,
+            "citation": "제8조 제1항 제3호",
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 45,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품등의표시광고에관한법률_본문.json",
+              "page": null,
+              "span": "제8조 제1항 제3호"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.025562994522215457,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R014",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 41-43",
+            "quote": "나. 제품에 함유된 영양성분이나 원재료가 신체조직과 기능의 증진에 도움을 줄        \n  수 있다는 내용으로서 식품의약품안전처장이 정하여 고시하는 내용의 표시ㆍ             \n  광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 110,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 41-43"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.024766899766899768,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R016",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 49-50",
+            "quote": "라. 해당 제품이 발육기, 성장기, 임신수유기, 갱년기 등에 있는 사람의 영양보급      \n  을 목적으로 개발된 제품이라는 내용의 표시ㆍ광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 80,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 49-50"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.02455892731122089,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R013",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 39-40",
+            "quote": "가. 「건강기능식품에 관한 법률」 제14조에 따른 건강기능식품의 기준 및 규격        \n  에서 정한 영양성분의 기능 및 함량을 나타내는 표시ㆍ광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 85,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 39-40"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.024474557522123894,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R012",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 35-38",
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광        \n  고:  「건강기능식품에 관한 법률」 제3조제2호에 따른 기능성이 있는 것으로 표         \n  현하는 표시ㆍ광고. 다만, 다음 각 목의 어느 하나에 해당하는 표시ㆍ광고는 제          \n  외한다.",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 171,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 35-38"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.024069737184491284,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "REFERENCE_CASE",
+            "documentId": "f32c7bd98edadb61",
+            "chunkId": "f32c7bd98edadb61:PG079:S0222",
+            "documentTitle": "식품 등 부당한 광고 판단 안내서",
+            "documentVersion": "20210225",
+            "citation": null,
+            "quote": "2. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고\n가. “건강기능식품” 문구나 도안을 사용한 표시ㆍ광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 75,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/해설서, 사례/20210225_식품등_부당한_광고_판단기준_가이드라인(판단안내서)_수정.json",
+              "page": 79,
+              "span": "page 79, lines 14-15"
+            },
+            "effectiveFrom": null,
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.03252247488101534,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "REFERENCE_CASE",
+            "documentId": "fdb75433e5ba9e14",
+            "chunkId": "fdb75433e5ba9e14:PG014:S0065",
+            "documentTitle": "식품 등 온라인 부당광고 사례집",
+            "documentVersion": null,
+            "citation": null,
+            "quote": "2. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고\n가. \"건강기능식품\" 문구나 도안을 사용한 표시ㆍ광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 75,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/해설서, 사례/합본_식품_등_온라인_부당광고_사례집.json",
+              "page": 14,
+              "span": "page 14, lines 12-13"
+            },
+            "effectiveFrom": null,
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.03252247488101534,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "REFERENCE_CASE",
+            "documentId": "fc1959b68d6d1e90",
+            "chunkId": "fc1959b68d6d1e90:PG082:S0242",
+            "documentTitle": "온라인 식품·건강기능식품·의약외품·화장품 분야 부당광고 사례집",
+            "documentVersion": "20220406",
+            "citation": null,
+            "quote": "사례집\n건강기능식품\n화장품\n윤음喜\n화장품\n방법\n2\n건강기능식품\n의료기기\n구매하는\n건강기능식품\n더0랴\n묶음\n구매하는\n88\nMULT\n|WA108-\n식품등은\n질병치료\n예방등\n의약품처럼\n루윤\n수\n하0평\n인증마크로\n간단하게\n건강기능식품은\n수\n자세한\n정보사항을\nFYI아X히\n인정하는\n|Y우윽_\n버위어는\n건강기능식품\n러가공몬는\n식품안전\n건강기능식품\n정보\nYI아워는\n기능성을\n인증\n긍쿄\n제품이\n맞는지\ny위어둥\n건강기능식품\n러가궁몬는\n식품안전\n건강기능식품\n뉴문\n80",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 251,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/해설서, 사례/20220406_온라인_식품·건강기능식품·의약외품·화장품_분야_부당광고_사례집-웹게시용(표지수정).json",
+              "page": 82,
+              "span": "page 82, lines 4-55"
+            },
+            "effectiveFrom": null,
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.028782894736842105,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          }
+        ],
+        "failure": null
+      }
+    },
+    {
+      "case_id": "Q04",
+      "request": {
+        "schemaVersion": "1.0",
+        "requestId": "verify-Q04:s1",
+        "runId": "verify-Q04",
+        "stage": "AI_SCREENING",
+        "claim": {
+          "sentenceId": "s1",
+          "text": "기타가공품에 '면역력''피로회복'으로 광고해 일반식품을 건강기능식품으로 만드는 광고",
+          "context": "",
+          "startOffset": 0,
+          "endOffset": 46
+        },
+        "product": {
+          "title": "광고 원문 검색 검증",
+          "productCategory": "GENERAL_FOOD",
+          "mainIngredients": [],
+          "identifiers": null
+        },
+        "searchTargets": [
+          "LEGAL_PROVISION",
+          "REFERENCE_CASE"
+        ],
+        "filters": {},
+        "asOfDate": "2026-12-02",
+        "datePolicy": "IN_FORCE",
+        "topK": {
+          "LEGAL_PROVISION": 5,
+          "REFERENCE_CASE": 3
+        }
+      },
+      "same_copy_as_labels": [
+        "L04",
+        "L05"
+      ],
+      "derived_queries": [
+        {
+          "rule": "functional_food_confusion",
+          "text": "건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려 기능성 표시 광고"
+        }
+      ],
+      "raw": {
+        "agent_gate": "JUDGE_REACHED",
+        "has_citation": true,
+        "exact_annotation_hit": true,
+        "exact_legal_annotation_hit": false,
+        "allowed_answer_hit": false,
+        "expected_code_supported": true,
+        "code_support_rank": 3,
+        "legal_results": [
+          {
+            "chunk_id": "426e03491e10c123:B001:R015",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 44-48",
+            "allowed_codes": [],
+            "quote": "다. 특수영양식품(영아ㆍ유아, 비만자 또는 임산부ㆍ수유부 등 특별한 영양관리        \n  가 필요한 대상을 위하여 식품과 영양성분을 배합하는 등의 방법으로 제조ㆍ             \n  가공한 식품을 말한다) 및 특수의료용도식품으로 임산부ㆍ수유부ㆍ노약자,               \n  질병 후 회복 중인 사람 또는 환자의 영양보급 등에 도움을 준다는 내용의 표            \n  시ㆍ광고"
+          },
+          {
+            "chunk_id": "bb51bc2a5017baec:PG001:S0005",
+            "title": "식품등의 부당한 표시 또는 광고의 내용 기준",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "2. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고\n가. \"건강기능식품\" 문구나 도안을 사용한 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I003",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률",
+            "citation": "제8조 제1항 제3호",
+            "allowed_codes": [
+              "3"
+            ],
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R014",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 41-43",
+            "allowed_codes": [],
+            "quote": "나. 제품에 함유된 영양성분이나 원재료가 신체조직과 기능의 증진에 도움을 줄        \n  수 있다는 내용으로서 식품의약품안전처장이 정하여 고시하는 내용의 표시ㆍ             \n  광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R012",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 35-38",
+            "allowed_codes": [
+              "3"
+            ],
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광        \n  고:  「건강기능식품에 관한 법률」 제3조제2호에 따른 기능성이 있는 것으로 표         \n  현하는 표시ㆍ광고. 다만, 다음 각 목의 어느 하나에 해당하는 표시ㆍ광고는 제          \n  외한다."
+          }
+        ]
+      },
+      "priority_baseline": {
+        "agent_gate": "JUDGE_REACHED",
+        "has_citation": true,
+        "exact_annotation_hit": true,
+        "exact_legal_annotation_hit": false,
+        "allowed_answer_hit": false,
+        "expected_code_supported": true,
+        "code_support_rank": 3,
+        "legal_results": [
+          {
+            "chunk_id": "426e03491e10c123:B001:R015",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 44-48",
+            "allowed_codes": [],
+            "quote": "다. 특수영양식품(영아ㆍ유아, 비만자 또는 임산부ㆍ수유부 등 특별한 영양관리        \n  가 필요한 대상을 위하여 식품과 영양성분을 배합하는 등의 방법으로 제조ㆍ             \n  가공한 식품을 말한다) 및 특수의료용도식품으로 임산부ㆍ수유부ㆍ노약자,               \n  질병 후 회복 중인 사람 또는 환자의 영양보급 등에 도움을 준다는 내용의 표            \n  시ㆍ광고"
+          },
+          {
+            "chunk_id": "bb51bc2a5017baec:PG001:S0005",
+            "title": "식품등의 부당한 표시 또는 광고의 내용 기준",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "2. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고\n가. \"건강기능식품\" 문구나 도안을 사용한 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I003",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률",
+            "citation": "제8조 제1항 제3호",
+            "allowed_codes": [
+              "3"
+            ],
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R014",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 41-43",
+            "allowed_codes": [],
+            "quote": "나. 제품에 함유된 영양성분이나 원재료가 신체조직과 기능의 증진에 도움을 줄        \n  수 있다는 내용으로서 식품의약품안전처장이 정하여 고시하는 내용의 표시ㆍ             \n  광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R012",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 35-38",
+            "allowed_codes": [
+              "3"
+            ],
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광        \n  고:  「건강기능식품에 관한 법률」 제3조제2호에 따른 기능성이 있는 것으로 표         \n  현하는 표시ㆍ광고. 다만, 다음 각 목의 어느 하나에 해당하는 표시ㆍ광고는 제          \n  외한다."
+          }
+        ]
+      },
+      "expanded": {
+        "agent_gate": "JUDGE_REACHED",
+        "has_citation": true,
+        "exact_annotation_hit": true,
+        "exact_legal_annotation_hit": false,
+        "allowed_answer_hit": false,
+        "expected_code_supported": true,
+        "code_support_rank": 1,
+        "legal_results": [
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I003",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률",
+            "citation": "제8조 제1항 제3호",
+            "allowed_codes": [
+              "3"
+            ],
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R015",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 44-48",
+            "allowed_codes": [],
+            "quote": "다. 특수영양식품(영아ㆍ유아, 비만자 또는 임산부ㆍ수유부 등 특별한 영양관리        \n  가 필요한 대상을 위하여 식품과 영양성분을 배합하는 등의 방법으로 제조ㆍ             \n  가공한 식품을 말한다) 및 특수의료용도식품으로 임산부ㆍ수유부ㆍ노약자,               \n  질병 후 회복 중인 사람 또는 환자의 영양보급 등에 도움을 준다는 내용의 표            \n  시ㆍ광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R012",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 35-38",
+            "allowed_codes": [
+              "3"
+            ],
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광        \n  고:  「건강기능식품에 관한 법률」 제3조제2호에 따른 기능성이 있는 것으로 표         \n  현하는 표시ㆍ광고. 다만, 다음 각 목의 어느 하나에 해당하는 표시ㆍ광고는 제          \n  외한다."
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R013",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 39-40",
+            "allowed_codes": [],
+            "quote": "가. 「건강기능식품에 관한 법률」 제14조에 따른 건강기능식품의 기준 및 규격        \n  에서 정한 영양성분의 기능 및 함량을 나타내는 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R014",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 41-43",
+            "allowed_codes": [],
+            "quote": "나. 제품에 함유된 영양성분이나 원재료가 신체조직과 기능의 증진에 도움을 줄        \n  수 있다는 내용으로서 식품의약품안전처장이 정하여 고시하는 내용의 표시ㆍ             \n  광고"
+          }
+        ]
+      },
+      "response": {
+        "schemaVersion": "1.0",
+        "requestId": "verify-Q04:s1",
+        "sentenceId": "s1",
+        "status": "FOUND",
+        "asOfDate": "2026-12-02",
+        "datePolicy": "IN_FORCE",
+        "indexVersion": "bm25-kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v2-annex-heading:noparent+dense-kure-v1-8b418a58-1c53c80c5773-ctx-v2-annex-heading-noparent-meta-d3ba3904c924-cfg-903c9969b549",
+        "targetStatuses": {
+          "LEGAL_PROVISION": {
+            "status": "FOUND",
+            "count": 5,
+            "failure": null
+          },
+          "REFERENCE_CASE": {
+            "status": "FOUND",
+            "count": 3,
+            "failure": null
+          }
+        },
+        "results": [
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "7d237411cc7cb62e",
+            "chunkId": "7d237411cc7cb62e:A008:P001:I003",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률",
+            "documentVersion": null,
+            "citation": "제8조 제1항 제3호",
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 45,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품등의표시광고에관한법률_본문.json",
+              "page": null,
+              "span": "제8조 제1항 제3호"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.03200204813108039,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R015",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 44-48",
+            "quote": "다. 특수영양식품(영아ㆍ유아, 비만자 또는 임산부ㆍ수유부 등 특별한 영양관리        \n  가 필요한 대상을 위하여 식품과 영양성분을 배합하는 등의 방법으로 제조ㆍ             \n  가공한 식품을 말한다) 및 특수의료용도식품으로 임산부ㆍ수유부ㆍ노약자,               \n  질병 후 회복 중인 사람 또는 환자의 영양보급 등에 도움을 준다는 내용의 표            \n  시ㆍ광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 226,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 44-48"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.03131881575727918,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R012",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 35-38",
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광        \n  고:  「건강기능식품에 관한 법률」 제3조제2호에 따른 기능성이 있는 것으로 표         \n  현하는 표시ㆍ광고. 다만, 다음 각 목의 어느 하나에 해당하는 표시ㆍ광고는 제          \n  외한다.",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 171,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 35-38"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.03125763125763126,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R013",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 39-40",
+            "quote": "가. 「건강기능식품에 관한 법률」 제14조에 따른 건강기능식품의 기준 및 규격        \n  에서 정한 영양성분의 기능 및 함량을 나타내는 표시ㆍ광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 85,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 39-40"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.030776515151515152,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R014",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 41-43",
+            "quote": "나. 제품에 함유된 영양성분이나 원재료가 신체조직과 기능의 증진에 도움을 줄        \n  수 있다는 내용으로서 식품의약품안전처장이 정하여 고시하는 내용의 표시ㆍ             \n  광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 110,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 41-43"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.030776515151515152,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "REFERENCE_CASE",
+            "documentId": "fc1959b68d6d1e90",
+            "chunkId": "fc1959b68d6d1e90:PG026:S0064",
+            "documentTitle": "온라인 식품·건강기능식품·의약외품·화장품 분야 부당광고 사례집",
+            "documentVersion": "20220406",
+            "citation": null,
+            "quote": "사례\n식용유지\n커피\n등에\n키토제닉\n다이어트를\nly의Y\n다이어트로\n즉석식품류\n&\n체중감소를\n표시광고\n등에\n콜라겐\n제품에\n마카함유\n일반식품\n증강'\n피부건강\n다이어트\n-\n등의\n기능성이\n있는\n것으로\n광고\n2021929\n'면역력''피로회복'으로\n기타가공품에\n과채주스에\n'다이어트\n체중감량'\n등으로\n광고해\n일반식품을\n건강기능식품으로\n음[Y[6\n만드는\n광고\n20211022\n면역기능\n강화\n항산화효과\n피로회복등\n일반식품을\n건강기능식품으로\n오인혼동할수\n[\n있는\n표시:광고\n2021418\n피로회복\n스트레스\n일반식품해외직구\nIo受丘\n수면잠\n감소\n등의\n기능성이\n있는\n것으로\n표시:광고2021119\n수면영양제",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 327,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/해설서, 사례/20220406_온라인_식품·건강기능식품·의약외품·화장품_분야_부당광고_사례집-웹게시용(표지수정).json",
+              "page": 26,
+              "span": "page 26, lines 20-82"
+            },
+            "effectiveFrom": null,
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.03252247488101534,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "REFERENCE_CASE",
+            "documentId": "fdb75433e5ba9e14",
+            "chunkId": "fdb75433e5ba9e14:PG034:S0099",
+            "documentTitle": "식품 등 온라인 부당광고 사례집",
+            "documentVersion": null,
+            "citation": null,
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는\n표시 또는 광고\n[점검 현황]\n○ 일반식품(액상 차)에 대해 ‘장 건강’, ‘면역력 강화’, ‘피로 해소’ 등 건강기능식품\n으로 오인·혼동하게 만드는 광고 (2024.01.31. 보도)\n○ ‘피로회복’, ‘항산화’, ‘혈당조절’ 등 기능성이 있다고 광고하여 건강기능식품으로\n인식하게 만드는 광고 (2024.02.05. 보도)\n○ 일반식품에 ‘키성장’, ‘영양제’, ‘키크는영양제’ 등으로 광고하여 건강기능식품\n으로 인식하게 만드는 광고 (2024.03.07. 보도)\n○ 국내 인정받지 않은 제품을 ‘다이어트’, ‘수면 유도’ 등 인정받은 건강기능식품처럼\n광고 (2024.05.17. 보도)\n○ ‘면역력 증진’, ‘항산화’, ‘영양제’ 등 건강기능식품으로 인식하게 만드는 광고\n(2024.05.29. 보도)\n○ 일반식품에 ‘주요기능성(식약처인증) 관절/뼈건강’, ‘관절에 좋은 영양제’ 등으로\n광고하여 건강기능식품으로 인식하게 만드는 광고 (2024.06.03. 보도)\n○ 일반식품에 ‘수면건강’, ‘다이어트’ 등으로 광고하여 건강기능식품으로 인식하게\n만드는 광고 (2024.08.06. 보도)\n○ 일반 식품을 ‘장건강’, ‘배변활동’ 등 기능성이 있는 것처럼 광고 (2024.08.22. 보도)\n○ 일반식품(고형차, 캔디류 등)을 ‘건강기능식품’, ‘갱년기영양제’, ‘피로회복’ 등\n건강기능식품으로 오인·혼동하게 만드는 광고 (2024.09.09. 보도)\n- 28 -",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 746,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/해설서, 사례/합본_식품_등_온라인_부당광고_사례집.json",
+              "page": 34,
+              "span": "page 34, lines 1-21"
+            },
+            "effectiveFrom": null,
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.031754032258064516,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "REFERENCE_CASE",
+            "documentId": "fc1959b68d6d1e90",
+            "chunkId": "fc1959b68d6d1e90:PG026:S0065",
+            "documentTitle": "온라인 식품·건강기능식품·의약외품·화장품 분야 부당광고 사례집",
+            "documentVersion": "20220406",
+            "citation": null,
+            "quote": "사례\n스수면건강\n숙면\n수면\n긴장완화\n스기억력\n면역증진\n스꿀잠큐어\n도와주는~\n스수면의\n수면을\n면역기능지원등\n스수면을\n장려\n'피부개선'\n'면역력'\n일반식품에\n'체중감량'\n'눕ㄹ丘\n'항산화\n등의\n기능성이\n있는\n것으로\n내운\n202138\n기타가공품을\n'면역력\n혈액순환\n하루\n알로\n완벽\n중lYo lo lE\n등으로\n광고해\n0\n-\n식품을\n건강기능식품으로\n오인혼동하게\n극그\n광고\n20211026\n일반식품에\nHo\n'키성장'\n증진'\n'배변활동\n개선'\n'관절건강'\n'체중감량'\n등\n건강\n0\n기능식품으로\n또는혼동할수\n공%\n있는\n광고\n2021525\n연골뼈건강",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 298,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/해설서, 사례/20220406_온라인_식품·건강기능식품·의약외품·화장품_분야_부당광고_사례집-웹게시용(표지수정).json",
+              "page": 26,
+              "span": "page 26, lines 83-143"
+            },
+            "effectiveFrom": null,
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.03125763125763126,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          }
+        ],
+        "failure": null
+      }
+    },
+    {
+      "case_id": "Q05",
+      "request": {
+        "schemaVersion": "1.0",
+        "requestId": "verify-Q05:s1",
+        "runId": "verify-Q05",
+        "stage": "AI_SCREENING",
+        "claim": {
+          "sentenceId": "s1",
+          "text": "’AMAN아만키르기스스탄 천연벌꿀 250g’ 제품에 대해 인터넷 판매사이트에서   ’면역력 강화, 피로회복 ’ 등을 표시 하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 광고를 한 사실이 있음",
+          "context": "",
+          "startOffset": 0,
+          "endOffset": 117
+        },
+        "product": {
+          "title": "광고 원문 검색 검증",
+          "productCategory": "GENERAL_FOOD",
+          "mainIngredients": [],
+          "identifiers": null
+        },
+        "searchTargets": [
+          "LEGAL_PROVISION",
+          "REFERENCE_CASE"
+        ],
+        "filters": {},
+        "asOfDate": "2026-12-02",
+        "datePolicy": "IN_FORCE",
+        "topK": {
+          "LEGAL_PROVISION": 5,
+          "REFERENCE_CASE": 3
+        }
+      },
+      "same_copy_as_labels": [
+        "L06",
+        "L07"
+      ],
+      "derived_queries": [
+        {
+          "rule": "functional_food_confusion",
+          "text": "건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려 기능성 표시 광고"
+        }
+      ],
+      "raw": {
+        "agent_gate": "JUDGE_REACHED",
+        "has_citation": true,
+        "exact_annotation_hit": true,
+        "exact_legal_annotation_hit": false,
+        "allowed_answer_hit": true,
+        "expected_code_supported": true,
+        "code_support_rank": 3,
+        "legal_results": [
+          {
+            "chunk_id": "bb51bc2a5017baec:PG001:S0005",
+            "title": "식품등의 부당한 표시 또는 광고의 내용 기준",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "2. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고\n가. \"건강기능식품\" 문구나 도안을 사용한 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R016",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 49-50",
+            "allowed_codes": [],
+            "quote": "라. 해당 제품이 발육기, 성장기, 임신수유기, 갱년기 등에 있는 사람의 영양보급      \n  을 목적으로 개발된 제품이라는 내용의 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I003",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률",
+            "citation": "제8조 제1항 제3호",
+            "allowed_codes": [
+              "3"
+            ],
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R014",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 41-43",
+            "allowed_codes": [],
+            "quote": "나. 제품에 함유된 영양성분이나 원재료가 신체조직과 기능의 증진에 도움을 줄        \n  수 있다는 내용으로서 식품의약품안전처장이 정하여 고시하는 내용의 표시ㆍ             \n  광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R015",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 44-48",
+            "allowed_codes": [],
+            "quote": "다. 특수영양식품(영아ㆍ유아, 비만자 또는 임산부ㆍ수유부 등 특별한 영양관리        \n  가 필요한 대상을 위하여 식품과 영양성분을 배합하는 등의 방법으로 제조ㆍ             \n  가공한 식품을 말한다) 및 특수의료용도식품으로 임산부ㆍ수유부ㆍ노약자,               \n  질병 후 회복 중인 사람 또는 환자의 영양보급 등에 도움을 준다는 내용의 표            \n  시ㆍ광고"
+          }
+        ]
+      },
+      "priority_baseline": {
+        "agent_gate": "JUDGE_REACHED",
+        "has_citation": true,
+        "exact_annotation_hit": true,
+        "exact_legal_annotation_hit": false,
+        "allowed_answer_hit": true,
+        "expected_code_supported": true,
+        "code_support_rank": 3,
+        "legal_results": [
+          {
+            "chunk_id": "bb51bc2a5017baec:PG001:S0005",
+            "title": "식품등의 부당한 표시 또는 광고의 내용 기준",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "2. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고\n가. \"건강기능식품\" 문구나 도안을 사용한 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R016",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 49-50",
+            "allowed_codes": [],
+            "quote": "라. 해당 제품이 발육기, 성장기, 임신수유기, 갱년기 등에 있는 사람의 영양보급      \n  을 목적으로 개발된 제품이라는 내용의 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I003",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률",
+            "citation": "제8조 제1항 제3호",
+            "allowed_codes": [
+              "3"
+            ],
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R014",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 41-43",
+            "allowed_codes": [],
+            "quote": "나. 제품에 함유된 영양성분이나 원재료가 신체조직과 기능의 증진에 도움을 줄        \n  수 있다는 내용으로서 식품의약품안전처장이 정하여 고시하는 내용의 표시ㆍ             \n  광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R015",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 44-48",
+            "allowed_codes": [],
+            "quote": "다. 특수영양식품(영아ㆍ유아, 비만자 또는 임산부ㆍ수유부 등 특별한 영양관리        \n  가 필요한 대상을 위하여 식품과 영양성분을 배합하는 등의 방법으로 제조ㆍ             \n  가공한 식품을 말한다) 및 특수의료용도식품으로 임산부ㆍ수유부ㆍ노약자,               \n  질병 후 회복 중인 사람 또는 환자의 영양보급 등에 도움을 준다는 내용의 표            \n  시ㆍ광고"
+          }
+        ]
+      },
+      "expanded": {
+        "agent_gate": "JUDGE_REACHED",
+        "has_citation": true,
+        "exact_annotation_hit": true,
+        "exact_legal_annotation_hit": false,
+        "allowed_answer_hit": true,
+        "expected_code_supported": true,
+        "code_support_rank": 1,
+        "legal_results": [
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I003",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률",
+            "citation": "제8조 제1항 제3호",
+            "allowed_codes": [
+              "3"
+            ],
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R016",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 49-50",
+            "allowed_codes": [],
+            "quote": "라. 해당 제품이 발육기, 성장기, 임신수유기, 갱년기 등에 있는 사람의 영양보급      \n  을 목적으로 개발된 제품이라는 내용의 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R012",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 35-38",
+            "allowed_codes": [
+              "3"
+            ],
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광        \n  고:  「건강기능식품에 관한 법률」 제3조제2호에 따른 기능성이 있는 것으로 표         \n  현하는 표시ㆍ광고. 다만, 다음 각 목의 어느 하나에 해당하는 표시ㆍ광고는 제          \n  외한다."
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R014",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 41-43",
+            "allowed_codes": [],
+            "quote": "나. 제품에 함유된 영양성분이나 원재료가 신체조직과 기능의 증진에 도움을 줄        \n  수 있다는 내용으로서 식품의약품안전처장이 정하여 고시하는 내용의 표시ㆍ             \n  광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R013",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 39-40",
+            "allowed_codes": [],
+            "quote": "가. 「건강기능식품에 관한 법률」 제14조에 따른 건강기능식품의 기준 및 규격        \n  에서 정한 영양성분의 기능 및 함량을 나타내는 표시ㆍ광고"
+          }
+        ]
+      },
+      "response": {
+        "schemaVersion": "1.0",
+        "requestId": "verify-Q05:s1",
+        "sentenceId": "s1",
+        "status": "FOUND",
+        "asOfDate": "2026-12-02",
+        "datePolicy": "IN_FORCE",
+        "indexVersion": "bm25-kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v2-annex-heading:noparent+dense-kure-v1-8b418a58-1c53c80c5773-ctx-v2-annex-heading-noparent-meta-d3ba3904c924-cfg-903c9969b549",
+        "targetStatuses": {
+          "LEGAL_PROVISION": {
+            "status": "FOUND",
+            "count": 5,
+            "failure": null
+          },
+          "REFERENCE_CASE": {
+            "status": "FOUND",
+            "count": 3,
+            "failure": null
+          }
+        },
+        "results": [
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "7d237411cc7cb62e",
+            "chunkId": "7d237411cc7cb62e:A008:P001:I003",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률",
+            "documentVersion": null,
+            "citation": "제8조 제1항 제3호",
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 45,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품등의표시광고에관한법률_본문.json",
+              "page": null,
+              "span": "제8조 제1항 제3호"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.03200204813108039,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R016",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 49-50",
+            "quote": "라. 해당 제품이 발육기, 성장기, 임신수유기, 갱년기 등에 있는 사람의 영양보급      \n  을 목적으로 개발된 제품이라는 내용의 표시ㆍ광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 80,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 49-50"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.0315136476426799,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R012",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 35-38",
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광        \n  고:  「건강기능식품에 관한 법률」 제3조제2호에 따른 기능성이 있는 것으로 표         \n  현하는 표시ㆍ광고. 다만, 다음 각 목의 어느 하나에 해당하는 표시ㆍ광고는 제          \n  외한다.",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 171,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 35-38"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.031024531024531024,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R014",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 41-43",
+            "quote": "나. 제품에 함유된 영양성분이나 원재료가 신체조직과 기능의 증진에 도움을 줄        \n  수 있다는 내용으로서 식품의약품안전처장이 정하여 고시하는 내용의 표시ㆍ             \n  광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 110,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 41-43"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.030776515151515152,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R013",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 39-40",
+            "quote": "가. 「건강기능식품에 관한 법률」 제14조에 따른 건강기능식품의 기준 및 규격        \n  에서 정한 영양성분의 기능 및 함량을 나타내는 표시ㆍ광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 85,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 39-40"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.03055037313432836,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "REFERENCE_CASE",
+            "documentId": "e25157ee2a78cbf1",
+            "chunkId": "e25157ee2a78cbf1:R005006",
+            "documentTitle": "식품관련법 위반사례_식품안전나라",
+            "documentVersion": null,
+            "citation": null,
+            "quote": "{\"PRCSCITYPOINT_BSSHNM\": \"에이치엘비글로벌(주)\", \"INDUTY_CD_NM\": \"수입식품등 수입판매업\", \"LCNS_NO\": \"20240006090\", \"DSPS_DCSNDT\": \"20261116\", \"DSPS_BGNDT\": \"20261116\", \"DSPS_ENDDT\": \"20261130\", \"DSPS_TYPECD_NM\": \"과징금\", \"VILTCN\": \"(20260414)○「식품 등의 표시·광고에 관한 법률」제8조제1항제3호에 따라 누구든지 식품등의 명칭ㆍ제조방법ㆍ성분 등 대통령령으로 정하는 사항에 관하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고를 하여서는 아니 되나, - 상기 영업자는 수입식품등을 수입판매 하면서 ’AMAN아만키르기스스탄 천연벌꿀 250g’ 제품에 대해 인터넷 판매사이트에서   ’면역력 강화, 피로회복 ’ 등을 표시 하여 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 광고를 한 사실이 있음\", \"ADDR\": \"강원특별자치도 정선군 사북읍 소금강로 3583-1(사북읍, 하이시티Ⅰ) ,1층 101호\", \"TELNO\": \"\", \"PRSDNT_NM\": \"\", \"DSPSCN\": \"과징금 15일\", \"LAWORD_CD_NM\": \"식품 등의 표시·광고에 관한 법률 제8조(부당한 표시 또는 광고행위의 금지) 1항\", \"PUBLIC_DT\": \"2026-12-14 00:00:00.0\", \"LAST_UPDT_DTM\": \"2026-11-06 11:22:11.094\", \"DSPS_INSTTCD_NM\": \"서울청\", \"DSPSDTLS_SEQ\": \"4750631\"}",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 811,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/해설서, 사례/식품관련법 위반사례_식품안전나라.json",
+              "page": null,
+              "span": "record 5006"
+            },
+            "effectiveFrom": null,
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.03278688524590164,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "REFERENCE_CASE",
+            "documentId": "fdb75433e5ba9e14",
+            "chunkId": "fdb75433e5ba9e14:PG034:S0099",
+            "documentTitle": "식품 등 온라인 부당광고 사례집",
+            "documentVersion": null,
+            "citation": null,
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는\n표시 또는 광고\n[점검 현황]\n○ 일반식품(액상 차)에 대해 ‘장 건강’, ‘면역력 강화’, ‘피로 해소’ 등 건강기능식품\n으로 오인·혼동하게 만드는 광고 (2024.01.31. 보도)\n○ ‘피로회복’, ‘항산화’, ‘혈당조절’ 등 기능성이 있다고 광고하여 건강기능식품으로\n인식하게 만드는 광고 (2024.02.05. 보도)\n○ 일반식품에 ‘키성장’, ‘영양제’, ‘키크는영양제’ 등으로 광고하여 건강기능식품\n으로 인식하게 만드는 광고 (2024.03.07. 보도)\n○ 국내 인정받지 않은 제품을 ‘다이어트’, ‘수면 유도’ 등 인정받은 건강기능식품처럼\n광고 (2024.05.17. 보도)\n○ ‘면역력 증진’, ‘항산화’, ‘영양제’ 등 건강기능식품으로 인식하게 만드는 광고\n(2024.05.29. 보도)\n○ 일반식품에 ‘주요기능성(식약처인증) 관절/뼈건강’, ‘관절에 좋은 영양제’ 등으로\n광고하여 건강기능식품으로 인식하게 만드는 광고 (2024.06.03. 보도)\n○ 일반식품에 ‘수면건강’, ‘다이어트’ 등으로 광고하여 건강기능식품으로 인식하게\n만드는 광고 (2024.08.06. 보도)\n○ 일반 식품을 ‘장건강’, ‘배변활동’ 등 기능성이 있는 것처럼 광고 (2024.08.22. 보도)\n○ 일반식품(고형차, 캔디류 등)을 ‘건강기능식품’, ‘갱년기영양제’, ‘피로회복’ 등\n건강기능식품으로 오인·혼동하게 만드는 광고 (2024.09.09. 보도)\n- 28 -",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 746,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/해설서, 사례/합본_식품_등_온라인_부당광고_사례집.json",
+              "page": 34,
+              "span": "page 34, lines 1-21"
+            },
+            "effectiveFrom": null,
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.031754032258064516,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "REFERENCE_CASE",
+            "documentId": "fdb75433e5ba9e14",
+            "chunkId": "fdb75433e5ba9e14:PG057:S0123",
+            "documentTitle": "식품 등 온라인 부당광고 사례집",
+            "documentVersion": null,
+            "citation": null,
+            "quote": "2. 상세정보 > 상품정보 : 주요 기능성(식약처인증) 면역력\n☞ 식품표시광고법 제8조제1항제3호 건강기능식품이 아닌 것을 건강기능식품으로\n인식할 우려가 있는 표시 또는 광고\n- 51 -",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 104,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/해설서, 사례/합본_식품_등_온라인_부당광고_사례집.json",
+              "page": 57,
+              "span": "page 57, lines 1-4"
+            },
+            "effectiveFrom": null,
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.0304147465437788,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          }
+        ],
+        "failure": null
+      }
+    },
+    {
+      "case_id": "HONEY",
+      "request": {
+        "schemaVersion": "1.0",
+        "requestId": "verify-HONEY:s1",
+        "runId": "verify-HONEY",
+        "stage": "AI_SCREENING",
+        "claim": {
+          "sentenceId": "s1",
+          "text": "면역력 강화, 피로회복",
+          "context": "",
+          "startOffset": 0,
+          "endOffset": 12
+        },
+        "product": {
+          "title": "광고 원문 검색 검증",
+          "productCategory": "GENERAL_FOOD",
+          "mainIngredients": [],
+          "identifiers": null
+        },
+        "searchTargets": [
+          "LEGAL_PROVISION",
+          "REFERENCE_CASE"
+        ],
+        "filters": {},
+        "asOfDate": "2026-12-02",
+        "datePolicy": "IN_FORCE",
+        "topK": {
+          "LEGAL_PROVISION": 5,
+          "REFERENCE_CASE": 3
+        }
+      },
+      "same_copy_as_labels": [],
+      "derived_queries": [
+        {
+          "rule": "functional_food_confusion",
+          "text": "건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려 기능성 표시 광고"
+        }
+      ],
+      "raw": {
+        "agent_gate": "NO_EVIDENCE",
+        "has_citation": false,
+        "exact_annotation_hit": false,
+        "exact_legal_annotation_hit": false,
+        "allowed_answer_hit": false,
+        "expected_code_supported": false,
+        "code_support_rank": null,
+        "legal_results": [
+          {
+            "chunk_id": "c6e1f86dbab0f4c7:PG104:S0446",
+            "title": "건강기능식품의 기준 및 규격",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "3) 최종제품의 요건\n(1) 기능성 내용 : 면역력 증진･피로개선･혈소판 응집억제를 통한 혈\n액흐름･기억력 개선･항산화･갱년기 여성의 건강에 도\n움을 줄 수 있음\n(2) 일일섭취량\n(가) 면역력 증진 ･ 피로개선에 도움을 줄 수 있음\n: 진세노사이드 Rg1, Rb1 및 Rg3의 합계로서 3 ~ 80 mg\n- 104 -"
+          },
+          {
+            "chunk_id": "c6e1f86dbab0f4c7:PG103:S0441",
+            "title": "건강기능식품의 기준 및 규격",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "3) 최종제품의 요건\n(1) 기능성 내용\n(가) 면역력 증진·피로개선·뼈 건강에 도움을 줄 수 있음\n(나) 간 건강에 도움을 줄 수 있음[1) (2) (다)의 제조방법에 한함]\n(2) 일일섭취량\n(가) 면역력 증진 ･ 피로개선에 도움을 줄 수 있음\n: 진세노사이드 Rg1과 Rb1의 합계로서 3∼80 mg\n(나) 뼈 건강에 도움을 줄 수 있음\n: 진세노사이드 Rg1과 Rb1의 합계로서 25 mg\n(다) 간 건강에 도움을 줄 수 있음\n: 진세노사이드 Rg1과 Rb1의 합계로서 28.8 mg\n(3) 섭취 시 주의사항\n(가) 당뇨치료제 및 혈액항응고제 복용 시 섭취에 주의\n(나) 알레르기 체질 등은 개인에 따라 과민반응을 나타낼 수 있음\n(다) 이상사례 발생 시 섭취를 중단하고 전문가와 상담할 것"
+          },
+          {
+            "chunk_id": "caa14f8565f4921f:PG011:S0049",
+            "title": "부당한 표시 또는 광고로 보지 아니하는 식품등의 기능성 표시 또는 광고에 관한 규정",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "기능성\n원재료\n개별\n기준\n연번\n기능성\n영양성분\n성분\n또는\n면역력\n증진피로뼈건강\n개선에\n도움을\n인삼\n있음\n증진피로개선항산화갱년기\nEo\n[62\n건강에도움을줄수있음\n홍삼\n포화지방\n혈소판\n응집억제를\n통한'\n저\n움을줄수있음\n저\n트랜스지방\n피부건강항산화면역력\n증진에\n도움을줄\n수\n있음\n클로렐라\n저포화지방\n콜레스테롤\n도움을출수있음\n혈중\n개선에\n저트랜스지방\n피부건강항산화에\n도움을출수있음\n스피루리나\n포화지방\n혈중\n콜레스테롤\n개선에\n도움을줄수있음\n저트랜스지빙\n항산화구강에서의\n항균작용에\n도움을\n프로폴리스\n수있음\n저\n추출물\n*구강\n항균작용은\n구강에\n직접\n접촉할\n수\n있는\n형태에\n한하며\n섭취량을\n적용하지\n않음\n구아바잎\n식후\n혈당상승\n억제에\n도움을줄수있음\n저당류\n추출물\n바나바잎\n도움을줄수있음\n식후\n혈당상승\n억제에\n저당류\n추출물\n혈중'중성지질\n저포화지방\n개선혈행\n개선에\n'도움을\nDHA\nEPA\n줄'수'있음\n저\n트랜스지빙\n개선하여눈[건강에'\n함유\n유지\n건조한눈을\n'도움을\n줄수'있음\n매실추출물\n피로\n개선에\n도움을'줄'수'있음\n포화지방\n저\n혈중\n콜레스테롤개선에도움을줄수있음\n저\n트랜스지방\n구아검/구아검\n혈당상승\n억제에도움을줄수있음\n저\n당류\n식후\n10\n가수분해물\n장내\n유익균\n증식:배변활동\n원활에\n도움을\n줄\n'수\n있음\n-\n3억제에\n도움을줄수있음\n저당류\n식후\n혈당상승\n포화지방\n난소화성말토\n중성지질\n도움을출수있음\n혈중\n개선에\n덱스트린\n저트랜스지방\n배변활동\n원활에도움을'줄'수'있음\n포화지방\n저\n콜레스테롤\n개선에\n도움을\n출'수'있음\n혈중\n저트랜스지방\n대두식이섬유\n혈당상승\n억제에도움을줄수있음\n당류\n식후\n저\n배변활동\n원활에도움을줄수있음\n목이버섯\n배변활동\n[어룡ㅎ\n도움을줄수있음\n13\n식이섬유"
+          },
+          {
+            "chunk_id": "c6e1f86dbab0f4c7:PG145:S0562",
+            "title": "건강기능식품의 기준 및 규격",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "3) 최종제품의 요건\n(1) 기능성 내용 : 피로 개선에 도움을 줄 수 있음\n(2) 일일섭취량 : 구연산으로서 1 ~ 1.3 g"
+          },
+          {
+            "chunk_id": "c6e1f86dbab0f4c7:PG201:S0754",
+            "title": "건강기능식품의 기준 및 규격",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "3) 최종제품의 요건\n(1) 기능성 내용 : 스트레스로 인한 피로 개선에 도움을 줄 수 있음\n(2) 일일섭취량 : 홍경천추출물로서 200 ~ 600 mg"
+          }
+        ]
+      },
+      "priority_baseline": {
+        "agent_gate": "JUDGE_REACHED",
+        "has_citation": true,
+        "exact_annotation_hit": false,
+        "exact_legal_annotation_hit": false,
+        "allowed_answer_hit": false,
+        "expected_code_supported": false,
+        "code_support_rank": null,
+        "legal_results": [
+          {
+            "chunk_id": "426e03491e10c123:B001:R015",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 44-48",
+            "allowed_codes": [],
+            "quote": "다. 특수영양식품(영아ㆍ유아, 비만자 또는 임산부ㆍ수유부 등 특별한 영양관리        \n  가 필요한 대상을 위하여 식품과 영양성분을 배합하는 등의 방법으로 제조ㆍ             \n  가공한 식품을 말한다) 및 특수의료용도식품으로 임산부ㆍ수유부ㆍ노약자,               \n  질병 후 회복 중인 사람 또는 환자의 영양보급 등에 도움을 준다는 내용의 표            \n  시ㆍ광고"
+          },
+          {
+            "chunk_id": "caa14f8565f4921f:PG011:S0049",
+            "title": "부당한 표시 또는 광고로 보지 아니하는 식품등의 기능성 표시 또는 광고에 관한 규정",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "기능성\n원재료\n개별\n기준\n연번\n기능성\n영양성분\n성분\n또는\n면역력\n증진피로뼈건강\n개선에\n도움을\n인삼\n있음\n증진피로개선항산화갱년기\nEo\n[62\n건강에도움을줄수있음\n홍삼\n포화지방\n혈소판\n응집억제를\n통한'\n저\n움을줄수있음\n저\n트랜스지방\n피부건강항산화면역력\n증진에\n도움을줄\n수\n있음\n클로렐라\n저포화지방\n콜레스테롤\n도움을출수있음\n혈중\n개선에\n저트랜스지방\n피부건강항산화에\n도움을출수있음\n스피루리나\n포화지방\n혈중\n콜레스테롤\n개선에\n도움을줄수있음\n저트랜스지빙\n항산화구강에서의\n항균작용에\n도움을\n프로폴리스\n수있음\n저\n추출물\n*구강\n항균작용은\n구강에\n직접\n접촉할\n수\n있는\n형태에\n한하며\n섭취량을\n적용하지\n않음\n구아바잎\n식후\n혈당상승\n억제에\n도움을줄수있음\n저당류\n추출물\n바나바잎\n도움을줄수있음\n식후\n혈당상승\n억제에\n저당류\n추출물\n혈중'중성지질\n저포화지방\n개선혈행\n개선에\n'도움을\nDHA\nEPA\n줄'수'있음\n저\n트랜스지빙\n개선하여눈[건강에'\n함유\n유지\n건조한눈을\n'도움을\n줄수'있음\n매실추출물\n피로\n개선에\n도움을'줄'수'있음\n포화지방\n저\n혈중\n콜레스테롤개선에도움을줄수있음\n저\n트랜스지방\n구아검/구아검\n혈당상승\n억제에도움을줄수있음\n저\n당류\n식후\n10\n가수분해물\n장내\n유익균\n증식:배변활동\n원활에\n도움을\n줄\n'수\n있음\n-\n3억제에\n도움을줄수있음\n저당류\n식후\n혈당상승\n포화지방\n난소화성말토\n중성지질\n도움을출수있음\n혈중\n개선에\n덱스트린\n저트랜스지방\n배변활동\n원활에도움을'줄'수'있음\n포화지방\n저\n콜레스테롤\n개선에\n도움을\n출'수'있음\n혈중\n저트랜스지방\n대두식이섬유\n혈당상승\n억제에도움을줄수있음\n당류\n식후\n저\n배변활동\n원활에도움을줄수있음\n목이버섯\n배변활동\n[어룡ㅎ\n도움을줄수있음\n13\n식이섬유"
+          },
+          {
+            "chunk_id": "caa14f8565f4921f:PG013:S0051",
+            "title": "부당한 표시 또는 광고로 보지 아니하는 식품등의 기능성 표시 또는 광고에 관한 규정",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "[별표\n2]\n기능성\n범위<제4조제1항\n관련\n1기능성\n원재료\n또는\n성분별\n및1일\n섭취기준량\n기능성\n-\n기능성\n원재료\n순\n기능성\n弓[\n섭취기준량\n번\n또는\n성분\n면역력\n증진피로\nRg1과\nRb1의\n합계로\n개선에\n도\n진세노사이드\n[3~80\n릉몽\n줄\n수있음\n서\nmg\n-\n인삼\n합계로\n뼈건강에\n도움을]줄'수\n진세노사이드\nRg1과\nRb1의\n-\n있\n25 mg\n등\n서\n면역력\n증진피로개선에\n진세노사이드\nRgl\nRb1\n및\nRg3의\n도움을줄수있음\n합계로서3~80\nMg\n혈소판응집억제를\n홍을\nRgl\n및\nRg3의\n진세노사이드\nRb1\n혈액흐름항산화에\n홍삼\n도움을\n합계로서\n24~80\nmg\n줄수있음\n갱년기\nI x o\n건강에\n진세노사이드\nRb1\nRg3의\n도\nRgl\n및\n움을줄수있음\n합계로서25~80\nmg\n피부건강항산화에\n도움을\n엽록소로서8~150\n1종\nmg\n줄수\n있음\n클로렐라\n증진혈중콜레스테롤\n욱'\n엽록소로서\n125~150\nmg\n개선에\n도움을줄수\n있음\n피부건강항산화에\n도움을\n엽록소로서8~150\n6총\n줄수있음\nmg\n스피루리나\n혈중콜레스테롤\n개선에도움\n총\n엽록소로서\n40~150\nmg\n을출수있음\n항산화구강에서의\n항균작\n용에\n도움을줄수\n있음\n프로폴리스\n항균작용은\n*구강\n구강에\n6총\n플라보노이드로서\n16~17\nmg\n추출물\n접촉할수있는\n직접\n한하며\n에\n섭취량을적용하\n않음\n지\n구아바잎\n식후\n혈당상승\n억제에\n도\n6총\n폴리페놀로서\n120\nmg\n줄수있음\n추출물\n'릉몽\n바나바잎\n식후\n혈당상승\nI?\n도\n코로솔산으로서045~13 mg\n출수있음\n추출물\n움을\n혈중\n중성지질개선혈행\nEPA와\n합으로서\n05~2 g\nDHA의\n개선에\nEPA\n도움을줄수있음\nDHA\n유지\n건조한눈을개선하여\n둔\n06~1 g\nEPA와\nDHA의\n합으로서\n건강에\n도움을\n줄수있음\n13"
+          },
+          {
+            "chunk_id": "caa14f8565f4921f:PG015:S0053",
+            "title": "부당한 표시 또는 광고로 보지 아니하는 식품등의 기능성 표시 또는 광고에 관한 규정",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "기능성\n원재료\n순\n-\n기능성\n1일\n섭취기준량\n또는\n성분\n번\n배변활동\n도움을\n-\n차전자피\n이상\n식이섬유로서39g\n수\n있음\n호로파종자\n식후\n혈당상승\n억제에\n'도\n9\n12~50 g\n호로파종자\n식이섬유로서\n식이섬유\n움을\n출수있음\n피부건강장건강면역력증진\n[6국릉\n20\n겔\n총다당체\n함량으로서\n100~420\nmg\n에도움을줄수있음\n장내\n유익균\n'증식'및배변\n프락토\n프락토올리고당으로서3~8g\n원활에\n2]\n활동\n도움을\n2줄\n올리고당\n수\n있음\n'증식및유해균\n유산균\n프로바이오틱스\n제배변활동\n원활장건강\nCFU\n22\n100000000\n에도움을줄수있음\n혈중\n콜레스테롤\n개선에\n도\n홍국\n4~8 mg\n2\n총모나콜린\nK로서\n움을\n출수있음\n혈중\n콜레스테롤\n개선에\n대두단백\n대두단백으로서\n15g]이상\n도움을줄수\n있음\n폴리감마\n체내\n칼슘흡수\n촉진에\n도\n폴리감마글루탐산으로서\n60~70\nmg\n글루탐산\n릉몽\n줄수있음\n혈중\n콜레스테롤\n개선에도움\n마늘\n06~10 g\n마늘\n분말로서\n26\n을줄수\n있음\n유익균의\n증식과\n장내\n해균의\n억제도움을줄수\n라피노스\n'라피노스로서3~5g\n있음\n배변활동을\n하는데\n도움을줄\n'수'\n있음\n배변활동에\n도움을\n분말한천으로서2~5g\n줄수\n분말한천\n있음\n식이섬유로서\n16~40\ng\n[종\n유단백가수분해물로서\n150\nmg\n유단백가수\n인한'긴장완\n스트레스로\n-100으로서\n[\nCasein\n91\n분해물\n[0\n도움을\n줄\n수'있음\n27~41\nmg"
+          },
+          {
+            "chunk_id": "fffc5d1bca919a24:PG040:S0040",
+            "title": "어린이 기호식품 품질인증 현황",
+            "citation": null,
+            "allowed_codes": [],
+            "quote": "연번 식품유형 제품명 업소명 용량 강화영양성분 제품사진\n538 혼합음료 푸릇푸룻 망고스틴 (주)천호엔케어 100mL 식이섬유(g) 비타민B2(mg)\n539 혼합음료 피엘 헬스 마이키즈 바닐라맛 한미사이언스(주) 150mL 단백질(g) 칼슘(mg)\n540 혼합음료 홍유리 (주)바이오로제트 80mL 식이섬유(g) 비타민B1(mg)"
+          }
+        ]
+      },
+      "expanded": {
+        "agent_gate": "JUDGE_REACHED",
+        "has_citation": true,
+        "exact_annotation_hit": false,
+        "exact_legal_annotation_hit": false,
+        "allowed_answer_hit": false,
+        "expected_code_supported": true,
+        "code_support_rank": 2,
+        "legal_results": [
+          {
+            "chunk_id": "426e03491e10c123:B001:R015",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 44-48",
+            "allowed_codes": [],
+            "quote": "다. 특수영양식품(영아ㆍ유아, 비만자 또는 임산부ㆍ수유부 등 특별한 영양관리        \n  가 필요한 대상을 위하여 식품과 영양성분을 배합하는 등의 방법으로 제조ㆍ             \n  가공한 식품을 말한다) 및 특수의료용도식품으로 임산부ㆍ수유부ㆍ노약자,               \n  질병 후 회복 중인 사람 또는 환자의 영양보급 등에 도움을 준다는 내용의 표            \n  시ㆍ광고"
+          },
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I003",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률",
+            "citation": "제8조 제1항 제3호",
+            "allowed_codes": [
+              "3"
+            ],
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R012",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 35-38",
+            "allowed_codes": [
+              "3"
+            ],
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광        \n  고:  「건강기능식품에 관한 법률」 제3조제2호에 따른 기능성이 있는 것으로 표         \n  현하는 표시ㆍ광고. 다만, 다음 각 목의 어느 하나에 해당하는 표시ㆍ광고는 제          \n  외한다."
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R013",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 39-40",
+            "allowed_codes": [],
+            "quote": "가. 「건강기능식품에 관한 법률」 제14조에 따른 건강기능식품의 기준 및 규격        \n  에서 정한 영양성분의 기능 및 함량을 나타내는 표시ㆍ광고"
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R016",
+            "title": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": "별표 1 / 원본 줄 49-50",
+            "allowed_codes": [],
+            "quote": "라. 해당 제품이 발육기, 성장기, 임신수유기, 갱년기 등에 있는 사람의 영양보급      \n  을 목적으로 개발된 제품이라는 내용의 표시ㆍ광고"
+          }
+        ]
+      },
+      "response": {
+        "schemaVersion": "1.0",
+        "requestId": "verify-HONEY:s1",
+        "sentenceId": "s1",
+        "status": "FOUND",
+        "asOfDate": "2026-12-02",
+        "datePolicy": "IN_FORCE",
+        "indexVersion": "bm25-kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v2-annex-heading:noparent+dense-kure-v1-8b418a58-1c53c80c5773-ctx-v2-annex-heading-noparent-meta-d3ba3904c924-cfg-903c9969b549",
+        "targetStatuses": {
+          "LEGAL_PROVISION": {
+            "status": "FOUND",
+            "count": 5,
+            "failure": null
+          },
+          "REFERENCE_CASE": {
+            "status": "FOUND",
+            "count": 3,
+            "failure": null
+          }
+        },
+        "results": [
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R015",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 44-48",
+            "quote": "다. 특수영양식품(영아ㆍ유아, 비만자 또는 임산부ㆍ수유부 등 특별한 영양관리        \n  가 필요한 대상을 위하여 식품과 영양성분을 배합하는 등의 방법으로 제조ㆍ             \n  가공한 식품을 말한다) 및 특수의료용도식품으로 임산부ㆍ수유부ㆍ노약자,               \n  질병 후 회복 중인 사람 또는 환자의 영양보급 등에 도움을 준다는 내용의 표            \n  시ㆍ광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 226,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 44-48"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.022501130710085936,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "7d237411cc7cb62e",
+            "chunkId": "7d237411cc7cb62e:A008:P001:I003",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률",
+            "documentVersion": null,
+            "citation": "제8조 제1항 제3호",
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 45,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품등의표시광고에관한법률_본문.json",
+              "page": null,
+              "span": "제8조 제1항 제3호"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.016129032258064516,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R012",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 35-38",
+            "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광        \n  고:  「건강기능식품에 관한 법률」 제3조제2호에 따른 기능성이 있는 것으로 표         \n  현하는 표시ㆍ광고. 다만, 다음 각 목의 어느 하나에 해당하는 표시ㆍ광고는 제          \n  외한다.",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 171,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 35-38"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.015873015873015872,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R013",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 39-40",
+            "quote": "가. 「건강기능식품에 관한 법률」 제14조에 따른 건강기능식품의 기준 및 규격        \n  에서 정한 영양성분의 기능 및 함량을 나타내는 표시ㆍ광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 85,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 39-40"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.015625,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "LEGAL_PROVISION",
+            "documentId": "426e03491e10c123",
+            "chunkId": "426e03491e10c123:B001:R016",
+            "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "documentVersion": null,
+            "citation": "별표 1 / 원본 줄 49-50",
+            "quote": "라. 해당 제품이 발육기, 성장기, 임신수유기, 갱년기 등에 있는 사람의 영양보급      \n  을 목적으로 개발된 제품이라는 내용의 표시ㆍ광고",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 80,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+              "page": null,
+              "span": "별표 1 / 원본 줄 49-50"
+            },
+            "effectiveFrom": "2025-09-19",
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.015384615384615385,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "REFERENCE_CASE",
+            "documentId": "fc1959b68d6d1e90",
+            "chunkId": "fc1959b68d6d1e90:PG030:S0072",
+            "documentTitle": "온라인 식품·건강기능식품·의약외품·화장품 분야 부당광고 사례집",
+            "documentVersion": "20220406",
+            "citation": null,
+            "quote": "사례집\n일반식품을\n'항산화\n기억력\n저하\n지구력\n피로회복'\n등으로\n광고\n0\n:1박스\n항산화기억력\n근9\n홍삼\n진액액기스\n즙\n고등학생\n저하개선\n고3\n청소년\n11%\n45000원\nB000T6\n'항산화'\n'기억력\n저하\n개선'\n등으로\n비공보공료본R%5Y르H유무\n광고\n고객을\n비공009\n기본적립\n450원\n//o2HB/Z N\n[공식업][\n지구력피로회복\n[3000\n'지구력'\n'피로회복'\n등으로\n광고\n열심회원우\n11채팀\nR복사:\n오덧글\n202102090825조회80\n키성장에꼭필요한\n곰유우\n최적의\n조합균형잡힌구성\n키성장은\n물론\n두뇌발달까지\n단하나로\n'키성장\n키\n성장'\n등으로\n값운\n닫히기\n전에!\n성장기\n종합키성장영양제\n28",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 338,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/해설서, 사례/20220406_온라인_식품·건강기능식품·의약외품·화장품_분야_부당광고_사례집-웹게시용(표지수정).json",
+              "page": 30,
+              "span": "page 30, lines 7-71"
+            },
+            "effectiveFrom": null,
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.023923444976076555,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "REFERENCE_CASE",
+            "documentId": "fc1959b68d6d1e90",
+            "chunkId": "fc1959b68d6d1e90:PG026:S0064",
+            "documentTitle": "온라인 식품·건강기능식품·의약외품·화장품 분야 부당광고 사례집",
+            "documentVersion": "20220406",
+            "citation": null,
+            "quote": "사례\n식용유지\n커피\n등에\n키토제닉\n다이어트를\nly의Y\n다이어트로\n즉석식품류\n&\n체중감소를\n표시광고\n등에\n콜라겐\n제품에\n마카함유\n일반식품\n증강'\n피부건강\n다이어트\n-\n등의\n기능성이\n있는\n것으로\n광고\n2021929\n'면역력''피로회복'으로\n기타가공품에\n과채주스에\n'다이어트\n체중감량'\n등으로\n광고해\n일반식품을\n건강기능식품으로\n음[Y[6\n만드는\n광고\n20211022\n면역기능\n강화\n항산화효과\n피로회복등\n일반식품을\n건강기능식품으로\n오인혼동할수\n[\n있는\n표시:광고\n2021418\n피로회복\n스트레스\n일반식품해외직구\nIo受丘\n수면잠\n감소\n등의\n기능성이\n있는\n것으로\n표시:광고2021119\n수면영양제",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 327,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/해설서, 사례/20220406_온라인_식품·건강기능식품·의약외품·화장품_분야_부당광고_사례집-웹게시용(표지수정).json",
+              "page": 26,
+              "span": "page 26, lines 20-82"
+            },
+            "effectiveFrom": null,
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.02306010928961749,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          },
+          {
+            "evidenceId": null,
+            "evidenceType": "REFERENCE_CASE",
+            "documentId": "fc1959b68d6d1e90",
+            "chunkId": "fc1959b68d6d1e90:PG029:S0070",
+            "documentTitle": "온라인 식품·건강기능식품·의약외품·화장품 분야 부당광고 사례집",
+            "documentVersion": "20220406",
+            "citation": null,
+            "quote": "}:\n온라인\n10곰\n식품\n건강기능식품\n일반식품을\n향상\n등으로\n광고\n0\nSince200110\n자유거시판\n카페소가\n면역력향상을위해\n겟하세요!!\n즈\n향상'\n등으로\n광고\n득열심회원보1채팀\n1164901\n초대하기\n202000242조회2\n즐려찾는멈바\n31566\n에게시관구독수\n23171회\n우리카피업수\n1437회\n드너런\n4때대1\n네\n면며퍼개권리명도다\n머로닥회게립워발후한연다한공리미나보본보물사회하지아며글부번발무주부신그리고\n'면역체계\n건강에\n도움'\n운\n결등을\n혈액순환\n면역력\n하루한알로완벽케어해보세요\n혈액순환'\n걱정\n등으로\n광고\n없도록\n혈액순환\n문제\n없도록\n27",
+            "quoteStartOffset": 0,
+            "quoteEndOffset": 305,
+            "source": {
+              "url": null,
+              "path": "data/data_parsing/해설서, 사례/20220406_온라인_식품·건강기능식품·의약외품·화장품_분야_부당광고_사례집-웹게시용(표지수정).json",
+              "page": 29,
+              "span": "page 29, lines 1-51"
+            },
+            "effectiveFrom": null,
+            "effectiveTo": null,
+            "temporalStatus": "UNKNOWN",
+            "applicability": "UNVERIFIED",
+            "conditions": [],
+            "score": {
+              "retrieval": 0.021464646464646464,
+              "rerank": null
+            },
+            "factText": null,
+            "supportingSources": []
+          }
+        ],
+        "failure": null
+      }
+    }
+  ]
+}

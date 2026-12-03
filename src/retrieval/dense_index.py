@@ -280,9 +280,11 @@ class DenseRetriever:
         return sorted(candidates, key=lambda i: (-scores[i], self.chunks[i]["chunk_id"])), scores
 
     def search(self, query: str, k: int = 10, scope: str = "all", current_only: bool = False,
-               *, as_of_date=None, date_policy=None, filters=None) -> list[SearchHit]:
+               *, as_of_date=None, date_policy=None, filters=None, allowed_chunk_ids=None) -> list[SearchHit]:
         validate_k(k)
         candidates = self._candidates(scope, current_only, as_of_date=as_of_date, date_policy=date_policy, filters=filters)
+        if allowed_chunk_ids is not None:
+            candidates = [i for i in candidates if self.chunks[i]["chunk_id"] in allowed_chunk_ids]
         if not query.strip() or not candidates:
             return []
         order, scores = self._ranked(query, candidates)

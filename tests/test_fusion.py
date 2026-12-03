@@ -33,6 +33,9 @@ def test_fused_snapshot_filters_and_mismatch_rejection(retrieval_corpus):
     assert fused.scope_size("law", **kw) == 2
     assert {h.chunk_id for h in fused.search("광고", scope="law", **kw)} == {"z:1", "next:1"}
     assert fused.rank_of("광고", ["old:1"], **kw) == {"old:1": None}
+    assert [h.chunk_id for h in fused.search("광고", scope="law", allowed_chunk_ids={"next:1"}, **kw)] == ["next:1"]
+    assert fused.search("광고", scope="law", allowed_chunk_ids={"next:1"},
+                        as_of_date="2026-12-01", date_policy="IN_FORCE") == []
     mismatch = BM25Retriever.from_chunks(dense.chunks[:-1])
     with pytest.raises(ValueError, match="chunk"):
         FusedRetriever(mismatch, dense)
