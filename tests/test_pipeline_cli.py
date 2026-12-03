@@ -79,3 +79,15 @@ def test_routes_filter_documents_and_resume(tmp_path, monkeypatch, capsys):
     assert ids == ["D1:1", "D2:1"]                     # 다시 실행해도 중복 없음
     summary = json.loads(capsys.readouterr().out.split("\n}")[0] + "\n}")
     assert summary["resumed_skip"] == 2
+
+
+def test_rejects_filter_selects_only_rejected_chunks(tmp_path, monkeypatch):
+    src, out = _chunks(tmp_path), tmp_path / "retry.jsonl"
+    rejects = tmp_path / "rejects.jsonl"
+    rejects.write_text(json.dumps({"record_id": "ex-1", "chunk_id": "D2:1",
+                                   "document_id": "D2", "reason": "missing_key"}) + "\n",
+                       encoding="utf-8")
+    _run(monkeypatch, ["--jsonl", str(src), "--out", str(out), "--mock-llm",
+                     "--routes", "llm_nerre", "--rejects", str(rejects)])
+    rows = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
+    assert [row["source"]["chunk_id"] for row in rows] == ["D2:1"]

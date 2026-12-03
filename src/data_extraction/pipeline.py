@@ -107,6 +107,18 @@ def load_done(path: Path) -> tuple[set[str], list[str]]:
     return done, kept
 
 
+def load_rejected_chunk_ids(path: Path) -> set[str]:
+    """로더 reject JSONL에서 재추출할 청크를 중복 없이 고른다."""
+    ids = set()
+    with path.open(encoding="utf-8") as fh:
+        for line in fh:
+            if line.strip():
+                row = json.loads(line)
+                if row.get("chunk_id"):
+                    ids.add(row["chunk_id"])
+    return ids
+
+
 def bounded_map(pool, fn, items, window: int):
     """입력 순서를 지키며 병렬 실행. 동시에 대기하는 작업을 window 개로 제한해 큰 입력도 메모리에 다 올리지 않는다."""
     pending = deque()
@@ -168,6 +180,8 @@ def main() -> None:
                     help="--out 이 있으면 성공한 청크는 건너뛰고 이어서 추가. LLM 실패 레코드는 다시 추출")
     ap.add_argument("--chunk-types", default=None, help="쉼표구분 필터(예: case,record)")
     ap.add_argument("--chunk-id", default=None, help="청크 하나만 추출(예: e25157ee2a78cbf1:R005006)")
+    ap.add_argument("--rejects", type=Path, default=None,
+                    help="로더 reject JSONL의 chunk_id에 해당하는 청크만 재추출")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--stratified", type=int, default=0,
                     help="층화 샘플: chunk_type 별(record 는 문서별) N건. 무작위 --limit 은 거의 전부 record 가 된다")
@@ -198,6 +212,7 @@ def main() -> None:
     chunk_types = set(args.chunk_types.split(",")) if args.chunk_types else None
     routes = set(args.routes.split(",")) if args.routes else None
     document_ids = args.document_id.split(",") if args.document_id else [None]
+    rejected_chunk_ids = load_rejected_chunk_ids(args.rejects) if args.rejects else None
 
     # 스키마 검증기
     import jsonschema
@@ -223,6 +238,8 @@ def main() -> None:
 
     def routed():
         for chunk in all_chunks():
+            if rejected_chunk_ids is not None and chunk["chunk_id"] not in rejected_chunk_ids:
+                continue
             stats["chunks"] += 1
             if chunk["chunk_id"] in done:
                 stats["resumed_skip"] += 1

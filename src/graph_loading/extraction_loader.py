@@ -147,9 +147,18 @@ def node_props(entity: dict, label: str, source: dict) -> dict:
 
 
 def is_own_source(label: str, key: dict, source: dict) -> bool:
-    """이 레코드가 노드 자신의 원문인가. 아니면(다른 청크가 인용한 조항) 이미 있는 노드의 속성을 덮어쓰지 않는다."""
+    """이 레코드가 노드 자신의 원문인가. 아니면(다른 청크가 인용한 조항) 이미 있는 노드의 속성을 덮어쓰지 않는다.
+
+    ViolationType 의 주인은 위반 유형 시드(scripts/load_violation_type_seed_to_neo4j.py)다. 추출 레코드는
+    코드를 인용할 뿐이므로 노드를 처음 만들 때만 속성을 쓴다. 그렇지 않으면 시드의 이름이 코드 문자열로,
+    출처가 인용한 처분·사례 청크로 바뀐다.
+    """
     if label == "LegalProvision":
         return key.get("provision_id") == source.get("chunk_id")
+    if label == "LegalDocument":
+        return key.get("source_id") == source.get("document_id")
+    if label == "ViolationType":
+        return False
     return True
 
 
@@ -161,10 +170,16 @@ def _first_quote(evidence: list[dict]) -> str | None:
 
 
 def record_rows(record: dict, evidence_mode: str = "all", include: set | None = None,
-                exclude: set | None = None) -> tuple[list[dict], list[dict], Counter]:
+                exclude: set | None = None, reject=None) -> tuple[list[dict], list[dict], Counter]:
     """레코드 하나 → (노드 행, 관계 행, 통계). 행은 {"label"/"type", "key", "props"} 형태."""
     stats = Counter()
     src = record.get("source") or {}
+    def reject_item(reason: str, item: dict, kind: str) -> None:
+        if reject is not None:
+            reject({"record_id": record.get("extraction_id"), "chunk_id": src.get("chunk_id"),
+                    "document_id": src.get("document_id"), "reason": reason,
+                    "item_type": kind, "item_id": item.get("entity_id" if kind == "entity" else "relationship_id"),
+                    "raw_value": item})
     nodes, rels = [], []
     ents: dict[str, tuple[str, dict]] = {}
     ent_types: dict[str, str] = {}
@@ -173,6 +188,7 @@ def record_rows(record: dict, evidence_mode: str = "all", include: set | None = 
         label = node_label(e, e["entity_id"] in product_rows)
         if label is None:
             stats["skipped_entity:" + e["entity_type"]] += 1
+            reject_item("skipped_entity", e, "entity")
             continue
         if (include and label not in include) or (exclude and label in exclude):
             stats["filtered_entity:" + label] += 1
@@ -183,6 +199,7 @@ def record_rows(record: dict, evidence_mode: str = "all", include: set | None = 
             key = {"ingredient_occurrence_id": f"{e['entity_id']}@{src.get('chunk_id')}"}
         if not key or any(v in (None, "") for v in key.values()):
             stats["missing_key:" + label] += 1
+            reject_item("missing_key", e, "entity")
             continue
         ents[e["entity_id"]] = (label, key)
         ent_types[e["entity_id"]] = e["entity_type"]
@@ -205,9 +222,11 @@ def record_rows(record: dict, evidence_mode: str = "all", include: set | None = 
         s, o = ents.get(r["subject_id"]), ents.get(r["object_id"])
         if not s or not o:
             stats["dangling_relationship"] += 1
+            reject_item("dangling_relationship", r, "relationship")
             continue
         if not endpoint_ok(r["predicate"], ent_types[r["subject_id"]], ent_types[r["object_id"]]):
             stats["wrong_direction:" + r["predicate"]] += 1  # 온톨로지 v1.1 §5 방향·타입과 다름 → 적재 안 함
+            reject_item("wrong_direction", r, "relationship")
             continue
         status = STATUS_MAP.get(r["relationship_status"], "UNVERIFIED")
         ev_id = f"ev:{r['relationship_id']}"
@@ -290,40 +309,77 @@ def iter_records(paths: Iterable[Path]) -> Iterator[dict]:
 class Loader:
     """행을 묶음(batch)으로 모아 쓴다. session=None 이면 건수만 센다(dry-run)."""
 
-    def __init__(self, session=None, batch_size: int = 1000):
+    def __init__(self, session=None, batch_size: int = 1000, reject=None):
         self.session, self.batch_size = session, batch_size
+        self.reject = reject
         self.buffers: dict[tuple, list] = defaultdict(list)
         self.written = Counter()
+        self.write_failed = Counter()
+        self.db_unmatched = Counter()
         self.seen_nodes: dict[str, set] = defaultdict(set)
 
     # 레코드마다 반복되는 문서 노드는 처음 한 번만 쓴다(속성이 레지스트리에서 오므로 매번 같다)
     WRITE_ONCE = frozenset({"Document"})
 
-    def add_node(self, row: dict) -> None:
+    def add_node(self, row: dict, origin: dict | None = None) -> None:
         key = tuple(sorted(row["key"].items()))
         seen = self.seen_nodes[row["label"]]
         if row["label"] in self.WRITE_ONCE and key in seen:
             return
         seen.add(key)
-        self._push(("node", row["label"]), {"key": row["key"], "props": row["props"], "own": row.get("own", True)})
+        self._push(("node", row["label"]), {"key": row["key"], "props": row["props"], "own": row.get("own", True)}, origin)
 
-    def add_rel(self, row: dict) -> None:
+    def add_rel(self, row: dict, origin: dict | None = None) -> None:
         group = ("rel", row["type"], row["from"][0], row["to"][0])
-        self._push(group, {"from": row["from"][1], "to": row["to"][1], "props": row["props"]})
+        self._push(group, {"from": row["from"][1], "to": row["to"][1], "props": row["props"]}, origin)
 
-    def _push(self, group, item) -> None:
+    def _push(self, group, item, origin=None) -> None:
         buf = self.buffers[group]
-        buf.append(item)
+        buf.append((item, origin))
         if len(buf) >= self.batch_size:
             self._flush(group)
 
     def _flush(self, group) -> None:
-        rows = self.buffers.pop(group, [])
-        if not rows:
+        buffered = self.buffers.pop(group, [])
+        if not buffered:
             return
+        rows = [item for item, _ in buffered]
+        def reject_row(item, origin, reason, error=None):
+            payload = {**(origin or {}), "reason": reason, "item_type": group[0],
+                       "item_id": (item["props"].get("entity_id") or next(iter(item["key"].values())))
+                       if group[0] == "node" else
+                       (item["props"].get("relationship_id") or f"{group[1]}:{item['from']}->{item['to']}"),
+                       "raw_value": (origin or {}).get("raw_value", item)}
+            if error is not None:
+                payload["error"] = f"{type(error).__name__}: {error}"
+            self.reject(payload)
         if self.session is not None:
             query = node_query(group[1]) if group[0] == "node" else rel_query(*group[1:])
-            self.session.run(query, rows=rows).consume()
+            try:
+                result = self.session.run(query, rows=rows)
+                matched = result.single()["c"] if group[0] == "rel" and self.reject is not None else len(rows)
+                result.consume()
+            except Exception as exc:
+                if self.reject is None:
+                    raise
+                self.write_failed[group] += len(rows)
+                for item, origin in buffered:
+                    reject_row(item, origin, "write_exception", exc)
+                return
+            if matched < len(rows):
+                # MATCH가 조용히 건너뛴 행을 찾는다. 이미 성공한 관계도 MERGE라 재실행해도 동일하다.
+                for item, origin in buffered:
+                    try:
+                        one = self.session.run(query, rows=[item])
+                        exists = one.single()["c"]
+                        one.consume()
+                    except Exception as exc:
+                        self.write_failed[group] += 1
+                        reject_row(item, origin, "write_exception", exc)
+                        continue
+                    if not exists:
+                        self.db_unmatched[group] += 1
+                        reject_row(item, origin, "missing_db_endpoint")
         self.written[group] += len(rows)
 
     def flush_all(self, kind: str) -> None:
@@ -333,23 +389,31 @@ class Loader:
 
 def load(paths: list[Path], session=None, *, batch_size=1000, evidence_mode="all",
          include: set | None = None, exclude: set | None = None, ingredient_index=None,
-         mapping_report: Path | None = None, mapping_only: bool = False) -> dict:
+         mapping_report: Path | None = None, mapping_only: bool = False, reject=None) -> dict:
     """mapping_only: 이미 적재한 그래프에 원료 매핑(3차)만 더한다(1·2차 건너뜀)."""
-    loader = Loader(session, batch_size)
+    loader = Loader(session, batch_size, reject=reject)
     stats = Counter()
     t0 = time.time()
     records = 0
     for rec in ([] if mapping_only else iter_records(paths)):   # 1차: 노드
-        nodes, _, st = record_rows(rec, evidence_mode, include, exclude)
+        nodes, _, st = record_rows(rec, evidence_mode, include, exclude, reject=reject)
         stats.update(st)
         records += 1
+        raw_entities = {e["entity_id"]: e for e in rec.get("entities", [])}
         for n in nodes:
-            loader.add_node(n)
+            src = rec.get("source") or {}
+            loader.add_node(n, origin={"record_id": rec.get("extraction_id"),
+                                       "chunk_id": src.get("chunk_id"), "document_id": src.get("document_id"),
+                                       "raw_value": raw_entities.get(n["props"].get("entity_id"), n)})
     loader.flush_all("node")
     for rec in ([] if mapping_only else iter_records(paths)):   # 2차: 관계
         _, rels, _ = record_rows(rec, evidence_mode, include, exclude)
+        raw_rels = {r["relationship_id"]: r for r in rec.get("relationships", [])}
         for r in rels:
-            loader.add_rel(r)
+            src = rec.get("source") or {}
+            loader.add_rel(r, origin={"record_id": rec.get("extraction_id"),
+                                      "chunk_id": src.get("chunk_id"), "document_id": src.get("document_id"),
+                                      "raw_value": raw_rels.get(r["props"].get("relationship_id"), r)})
     loader.flush_all("rel")
     mapping = None
     if ingredient_index is not None and not ({"ProductIngredient", "Ingredient"} & (exclude or set())):
@@ -361,7 +425,10 @@ def load(paths: list[Path], session=None, *, batch_size=1000, evidence_mode="all
         if group[0] == "rel":
             rels_by_type[f"{group[2]}-{group[1]}->{group[3]}"] += n
     out = {"records": records, "unique_nodes": nodes_by_label, "relationship_rows": dict(rels_by_type),
-           "skipped": {k: v for k, v in stats.items()}, "seconds": round(time.time() - t0, 1)}
+           "skipped": {k: v for k, v in stats.items()},
+           "write_failed_rows": sum(loader.write_failed.values()),
+           "db_unmatched_rows": sum(loader.db_unmatched.values()),
+           "seconds": round(time.time() - t0, 1)}
     if mapping is not None:
         out["ingredient_mapping"] = mapping
     return out
@@ -446,39 +513,52 @@ def main() -> None:
     ap.add_argument("--mapping-only", action="store_true",
                     help="--map-ingredients 와 함께: 이미 적재한 그래프에 원료 매핑만 더함(1·2차 적재 건너뜀)")
     ap.add_argument("--database", default=None, help="대상 DB 이름(.env 값 대신)")
+    ap.add_argument("--rejects", type=Path, default=None,
+                    help="건너뛴 항목과 DB 쓰기 실패 행을 JSONL로 기록")
     args = ap.parse_args()
+    if args.target == "aura" and not args.confirm_aura and not args.dry_run:
+        raise SystemExit("팀 Aura 적재는 --confirm-aura 가 필요합니다(범위·용량 확인 후).")
     if args.mapping_only and not args.map_ingredients:
         ap.error("--mapping-only 는 --map-ingredients 와 함께 씁니다")
     paths = sorted({Path(p) for pat in args.input for p in (glob.glob(pat) or [pat])})
     include = set(args.include_labels.split(",")) if args.include_labels else None
     exclude = set(args.exclude_labels.split(",")) if args.exclude_labels else None
     opts = dict(batch_size=args.batch_size, evidence_mode=args.evidence, include=include, exclude=exclude)
+    reject_file = None
+    if args.rejects:
+        args.rejects.parent.mkdir(parents=True, exist_ok=True)
+        reject_file = args.rejects.open("w", encoding="utf-8")
+        def write_reject(item):
+            reject_file.write(json.dumps(item, ensure_ascii=False, default=str) + "\n")
+        opts["reject"] = write_reject
     if args.map_ingredients:
         from src.graph_loading.ingredient_mapping import MasterIndex
         opts["ingredient_index"] = MasterIndex.build()
         opts["mapping_only"] = args.mapping_only
         opts["mapping_report"] = Path(args.mapping_report) if args.mapping_report else \
             paths[0].parent / "ingredient_mapping_report.jsonl"
-    if args.dry_run:
-        print(json.dumps({"target": "dry-run", "inputs": [str(p) for p in paths], **load(paths, None, **opts)},
-                         ensure_ascii=False, indent=2))
-        return
-    if args.target == "aura" and not args.confirm_aura:
-        raise SystemExit("팀 Aura 적재는 --confirm-aura 가 필요합니다(범위·용량 확인 후).")
-    driver, db = connect(args.target)
-    db = args.database or db
     try:
-        with driver.session(database=db) as session:
-            if not args.no_schema:
-                for stmt in schema_statements():
-                    session.run(stmt).consume()
-            result = load(paths, session, **opts)
-            counts = {r["l"]: r["n"] for r in session.run(
-                "MATCH (n) WHERE n.load_source = $s UNWIND labels(n) AS l RETURN l, count(*) AS n", s=LOAD_SOURCE)}
+        if args.dry_run:
+            print(json.dumps({"target": "dry-run", "inputs": [str(p) for p in paths], **load(paths, None, **opts)},
+                             ensure_ascii=False, indent=2))
+            return
+        driver, db = connect(args.target)
+        db = args.database or db
+        try:
+            with driver.session(database=db) as session:
+                if not args.no_schema:
+                    for stmt in schema_statements():
+                        session.run(stmt).consume()
+                result = load(paths, session, **opts)
+                counts = {r["l"]: r["n"] for r in session.run(
+                    "MATCH (n) WHERE n.load_source = $s UNWIND labels(n) AS l RETURN l, count(*) AS n", s=LOAD_SOURCE)}
+        finally:
+            driver.close()
+        print(json.dumps({"target": args.target, **result, "graph_nodes_from_loader": counts},
+                         ensure_ascii=False, indent=2))
     finally:
-        driver.close()
-    print(json.dumps({"target": args.target, **result, "graph_nodes_from_loader": counts},
-                     ensure_ascii=False, indent=2))
+        if reject_file is not None:
+            reject_file.close()
 
 
 if __name__ == "__main__":
