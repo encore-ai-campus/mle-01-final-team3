@@ -2,10 +2,9 @@
 
 - POST /api/v1/attachments: 마케팅 담당자가 파일을 1개씩 올린다 (.pdf·.xlsx·.docx).
 - 검토 요청(POST /reviews)에는 attachmentIds만 보낸다. 합계 10MB를 넘으면 413.
-- Agent에는 작업 요청의 attachments[].url로 10분짜리 서명 URL을 준다.
-  GET /internal/v1/attachments/{attachmentId}?expires=..&sig=.. 로 내려받는다.
-  서명은 AGENT_TOKEN으로 만들고, 토큰을 바꾸는 동안에는 AGENT_TOKEN_EXTRA로 만든 서명도 받는다.
-  서버 접속 로그에는 서명 값을 가려서 남긴다 (HideSignature).
+- 첨부 파일은 검토 건에만 보관하며 Agent 작업 요청에는 포함하지 않는다.
+- 로그인한 직원은 GET /api/v1/attachments/{attachmentId}로 검토 건에 연결된 파일을 내려받는다.
+- 이전 내부 서명 URL은 호환성을 위해 유지한다. 서버 접속 로그에는 서명을 가린다.
 """
 
 import hashlib
@@ -22,11 +21,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
 from app.core.config import settings
-from app.core.deps import Marketer, get_db
+from app.core.deps import Marketer, Staff, get_db
 from app.core.errors import ApiError
 from app.core.ids import new_id
 from app.core.security import utcnow
-from app.models import Attachment, ReviewAttachment, User
+from app.models import Attachment, LegalSubmission, ReviewAttachment, User
 
 router = APIRouter()
 internal_router = APIRouter()
@@ -123,6 +122,41 @@ def check_review_attachments(db: DbSession, user: User, attachment_ids: list[str
     return ids
 
 
+def review_attachment_list(db: DbSession, review_id: str) -> list[dict]:
+    """검토 건에 저장된 파일 메타데이터. 파일 내용은 보고서 응답에 넣지 않는다."""
+    attachments = db.scalars(
+        select(Attachment)
+        .join(ReviewAttachment, ReviewAttachment.attachment_id == Attachment.id)
+        .where(ReviewAttachment.review_id == review_id)
+        .order_by(Attachment.created_at, Attachment.id)
+    ).all()
+    return [{"attachmentId": item.id, "filename": item.filename, "size": item.size} for item in attachments]
+
+
+@router.get("/attachments/{attachmentId}", response_class=FileResponse, summary="검토 건 첨부 파일 다운로드")
+def download_review_attachment(
+    attachmentId: str,
+    user: Staff,
+    db: DbSession = Depends(get_db),
+):
+    link = db.scalar(select(ReviewAttachment).where(ReviewAttachment.attachment_id == attachmentId))
+    if link is None:
+        raise ApiError(404, "NOT_FOUND", "첨부 파일을 찾을 수 없습니다.")
+    if user.role == "LEGAL" and db.scalar(
+        select(LegalSubmission.id).where(LegalSubmission.review_id == link.review_id).limit(1)
+    ) is None:
+        raise ApiError(404, "NOT_FOUND", "첨부 파일을 찾을 수 없습니다.")
+    attachment = db.get(Attachment, attachmentId)
+    if attachment is None or not _file_path(attachment.storage_key).is_file():
+        raise ApiError(404, "NOT_FOUND", "첨부 파일을 찾을 수 없습니다.")
+    return FileResponse(
+        _file_path(attachment.storage_key),
+        media_type=MEDIA_TYPES.get(attachment.content_type, "application/octet-stream"),
+        filename=attachment.filename,
+        headers={"Cache-Control": "private, no-store"},
+    )
+
+
 # ---------- Agent용 서명 URL ----------
 
 
@@ -164,7 +198,7 @@ class HideSignature(logging.Filter):
 @internal_router.get(
     "/attachments/{attachmentId}",
     summary="첨부 파일 내려받기 (Agent, 서명 URL)",
-    description="작업 요청의 attachments[].url. 10분 유효. 서명이 틀리거나 만료되면 401",
+    description="기존 내부 서명 URL. 10분 유효. 서명이 틀리거나 만료되면 401",
     response_class=FileResponse,
 )
 def download_attachment(

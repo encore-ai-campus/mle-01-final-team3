@@ -96,6 +96,7 @@ export interface BackendReviewDetail {
   channel: ReviewChannel;
   mainIngredients: string[];
   text: string;
+  attachments?: BackendReviewAttachment[];
   author: ReviewAuthor | null;
   createdAt: string;
   runStatus: RunStatus | null;
@@ -182,6 +183,7 @@ export interface LegalSubmissionDetail {
   channel: ReviewChannel;
   mainIngredients: string[];
   text: string;
+  attachments?: BackendReviewAttachment[];
   sender: ReviewAuthor | null;
   sentAt: string;
   reportRunId: string;
@@ -194,6 +196,12 @@ export interface LegalSubmissionDetail {
   decidedAt: string | null;
   reason: string | null;
   allowedActions: Extract<AllowedAction, "START_LEGAL_REVIEW" | "SEND_OPINION">[];
+}
+
+export interface BackendReviewAttachment {
+  attachmentId: string;
+  filename: string;
+  size: number;
 }
 
 export interface LegalActionResult {
@@ -404,6 +412,7 @@ export function parseLegalSubmissionDetail(payload: unknown): LegalSubmissionDet
     channel: readEnum(record.channel, ["DETAIL_PAGE", "SNS", "BANNER"], "channel", payload),
     mainIngredients: readStringArray(record.mainIngredients, "mainIngredients", payload),
     text: readString(record.text, "text", payload),
+    attachments: parseReviewAttachments(record.attachments, payload),
     sender: record.sender === null ? null : parseAuthor(record.sender, payload),
     sentAt: readString(record.sentAt, "sentAt", payload),
     reportRunId: readString(record.reportRunId, "reportRunId", payload),
@@ -495,6 +504,7 @@ export function parseBackendReviewDetail(payload: unknown): BackendReviewDetail 
     channel: readEnum(record.channel, ["DETAIL_PAGE", "SNS", "BANNER"], "channel", payload),
     mainIngredients: readStringArray(record.mainIngredients, "mainIngredients", payload),
     text: readString(record.text, "text", payload),
+    attachments: parseReviewAttachments(record.attachments, payload),
     author: record.author === null ? null : parseAuthor(record.author, payload),
     createdAt: readString(record.createdAt, "createdAt", payload),
     runStatus: readNullableEnum(record.runStatus, ["QUEUED", "RUNNING", "SUCCEEDED", "FAILED"], "runStatus", payload),
@@ -507,6 +517,18 @@ export function parseBackendReviewDetail(payload: unknown): BackendReviewDetail 
     closedAt: readNullableString(record.closedAt, "closedAt", payload),
     allowedActions: readEnumArray(record.allowedActions, ["RUN_RA", "RETRY_RUN", "RECHECK_SUGGESTION", "DISMISS_SUGGESTION", "PUBLISH", "CANCEL", "START_LEGAL_REVIEW", "SEND_OPINION"], "allowedActions", payload),
   };
+}
+
+function parseReviewAttachments(value: unknown, parent: unknown): BackendReviewAttachment[] {
+  if (value === undefined) return [];
+  return readArray(value, "attachments", parent).map((item) => {
+    const record = requireRecord(item, "attachments[]");
+    return {
+      attachmentId: readString(record.attachmentId, "attachments[].attachmentId", parent),
+      filename: readString(record.filename, "attachments[].filename", parent),
+      size: readNumber(record.size, "attachments[].size", parent),
+    };
+  });
 }
 
 function parseReport(value: unknown, parent: unknown): ReviewReport {

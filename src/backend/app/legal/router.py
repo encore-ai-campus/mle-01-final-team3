@@ -24,6 +24,7 @@ from app.core.times import to_kst
 from app.models import LegalSubmission, Report, Review, User
 from app.notifications.service import notify
 from app.reviews import codes as C
+from app.reviews.attachments import review_attachment_list
 from app.reviews.state import report_view, user_ref
 
 router = APIRouter(prefix="/legal-submissions")
@@ -78,6 +79,7 @@ def submission_detail(db: DbSession, sub: LegalSubmission, user: User) -> dict:
         "mainIngredients": review.main_ingredients or [],
         "recognitionNo": review.recognition_no,
         "text": report.reviewed_text,  # 요청 시점의 광고 문구 (재심의 보고서면 AI 추천 문구)
+        "attachments": review_attachment_list(db, review.id),
         "sender": user_ref(db.get(User, sub.sender_id)) if sub.sender_id else None,
         "sentAt": to_kst(sub.sent_at),
         "reportRunId": sub.report_run_id,

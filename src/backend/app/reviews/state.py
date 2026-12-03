@@ -27,6 +27,7 @@ from app.core.errors import ApiError
 from app.core.times import to_kst
 from app.models import LegalSubmission, Report, Review, ReviewRun, User
 from app.reviews import codes as C
+from app.reviews.attachments import review_attachment_list
 
 # ---------- 조회 ----------
 
@@ -222,6 +223,7 @@ def detail_view(db: DbSession, state: ReviewState, user: User) -> dict:
         "mainIngredients": review.main_ingredients or [],
         "recognitionNo": review.recognition_no,
         "text": review.text,
+        "attachments": review_attachment_list(db, review.id),
         "author": user_ref(state.author),
         "createdAt": to_kst(review.created_at),
         "runStatus": run.status if run else None,

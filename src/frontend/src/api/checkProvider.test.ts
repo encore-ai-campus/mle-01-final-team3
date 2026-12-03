@@ -1,9 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiCheckProvider, FixtureCheckProvider } from "./checkProvider";
 import { FixtureProvider } from "./fixtureProvider";
 import { createFixtureWorkflowStore } from "./fixtureWorkflowStore";
 
 describe("CheckDataProvider", () => {
+  afterEach(() => vi.unstubAllEnvs());
   it("does not claim API operations succeeded without a verified contract", async () => {
     const provider = new ApiCheckProvider();
     const input = {
@@ -32,6 +33,20 @@ describe("CheckDataProvider", () => {
     await expect(provider.startCheck({ title: "광고", productType: "general-food", ingredient: "원료", channel: "SNS", copy: "문구", attachments: [], attachmentFiles: [file] })).resolves.toMatchObject({ status: "ready", data: { checkId: "review-1" } });
     expect(uploadAttachment).toHaveBeenCalledWith(file);
     expect(createReview).toHaveBeenCalledWith(expect.objectContaining({ channel: "SNS", attachmentIds: ["att-1"] }));
+  });
+
+  it("keeps review attachments in the check result with download links", async () => {
+    vi.stubEnv("VITE_API_BASE_URL", "http://localhost:8000/api/v1");
+    const getReview = vi.fn().mockResolvedValue({
+      reviewId: "review-1", title: "광고", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "문구", author: null,
+      createdAt: "2026-11-30", runStatus: "SUCCEEDED", latestRunId: null, report: null, previousReport: null, suggestion: null, legal: null, closeType: null, closedAt: null, allowedActions: [],
+      attachments: [{ attachmentId: "att-1", filename: "근거자료.pdf", size: 12 }],
+    });
+    const provider = new ApiCheckProvider(null, { getReview } as never);
+
+    await expect(provider.getResult("review-1")).resolves.toMatchObject({ status: "ready", data: {
+      attachments: [{ id: "att-1", name: "근거자료.pdf", size: 12, downloadUrl: "http://localhost:8000/api/v1/attachments/att-1" }],
+    } });
   });
 
   it("sends the recognition number for functional food only", async () => {
