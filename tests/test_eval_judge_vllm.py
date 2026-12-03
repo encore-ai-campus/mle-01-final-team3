@@ -14,7 +14,7 @@ import pytest
 
 from src.model.runpod import eval_judge_vllm as V
 from src.supervisor.fixed_review import (
-    FixedSearchResult, InvalidModelOutput, Prediction, _report, judge_with_http, model_messages,
+    FixedSearchResult, InvalidModelOutput, Prediction, _report, judge_with_http, model_messages, response_schema,
 )
 from src.supervisor.review_jobs import ReviewJob
 
@@ -103,6 +103,7 @@ CASES = {
     "JSON 배열": ("[]", "stop", False),
     "내용 없음": (None, "stop", False),
     "길이 초과로 끊김": (answer(), "length", False),
+    "한 글자 출력(RunPod 실측)": (answer(violationCode="3", rationale="광", evidenceIds=["4"], caseIds=["f"]), "stop", False),
 }
 
 
@@ -118,7 +119,20 @@ def test_acceptance_matches_production(name):
 
 def test_request_body_matches_production_call():
     _, sent = production(answer())
-    assert sent == V.chat_request("qwen25-base", MESSAGES, Prediction.model_json_schema())
+    assert sent == V.chat_request("qwen25-base", MESSAGES, response_schema())
+
+
+def test_decoding_schema_replaces_full_match_patterns_with_min_length():
+    # vLLM 구조화 출력은 pattern을 문자열 전체와 맞춘다. Prediction의 \S를 그대로 보내면 모든 문자열이
+    # 공백 아닌 글자 하나로 묶인다(RunPod vLLM 0.11.0 실측). 공백만인 문자열은 응답을 받은 뒤 Prediction이 거른다.
+    schema, model = response_schema(), Prediction.model_json_schema()
+    assert '"pattern"' not in json.dumps(schema)
+    props = schema["properties"]
+    assert props["rationale"]["minLength"] == 1
+    assert props["evidenceIds"]["items"]["minLength"] == 1 and props["caseIds"]["items"]["minLength"] == 1
+    assert {"type": "string", "minLength": 1} in props["violationCode"]["anyOf"]
+    assert props["sentenceId"] == model["properties"]["sentenceId"] and props["decision"] == model["properties"]["decision"]
+    assert schema["required"] == model["required"] and schema["additionalProperties"] is False
 
 
 def test_rejection_reasons_say_which_check_failed():
@@ -163,7 +177,7 @@ def test_cli_writes_results_and_refuses_a_model_the_server_does_not_serve(tmp_pa
     dataset = tmp_path / "eval-oracle.jsonl"
     dataset.write_text(json.dumps(row(), ensure_ascii=False) + "\n", encoding="utf-8")
     schema = tmp_path / "prediction_schema.json"
-    schema.write_text(json.dumps(Prediction.model_json_schema()), encoding="utf-8")
+    schema.write_text(json.dumps(response_schema()), encoding="utf-8")
     pages = {"http://vllm/v1/models": {"data": [{"id": "qwen25-base"}]}, "http://vllm/version": {"version": "0.11.0"}}
     monkeypatch.setattr(V, "get_json", lambda url, timeout=10.0: pages[url])
     monkeypatch.setattr(V, "http_sender", lambda base_url: lambda body: completion(answer()))

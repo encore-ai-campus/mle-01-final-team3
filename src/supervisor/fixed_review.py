@@ -136,6 +136,26 @@ def model_messages(text: str, product_category: str, search: FixedSearchResult) 
     ]
 
 
+def response_schema() -> dict:
+    """vLLM 구조화 출력(response_format)에 보내는 응답 스키마.
+
+    Prediction의 Text 제약(pattern \\S)은 pydantic에서 '공백 아닌 글자가 하나 이상 있다'로 검사되지만,
+    vLLM 구조화 출력은 pattern을 문자열 전체와 맞춘다. 그대로 보내면 문자열이 공백 아닌 글자 하나로 묶여
+    판정 이유·근거 ID·코드가 모두 한 글자가 된다(RunPod vLLM 0.11.0 실측: rationale "광", evidenceIds ["4"]).
+    그래서 디코딩용으로는 pattern을 minLength 1로 바꾸고, 공백만인 문자열은 응답을 받은 뒤 Prediction 검증으로 거른다.
+    """
+    def relax(node):
+        if isinstance(node, dict):
+            if node.get("pattern") == r"\S":
+                node = {key: value for key, value in node.items() if key != "pattern"} | {"minLength": 1}
+            return {key: relax(value) for key, value in node.items()}
+        if isinstance(node, list):
+            return [relax(value) for value in node]
+        return node
+
+    return relax(Prediction.model_json_schema())
+
+
 def judge_with_http(
     client: httpx.Client,
     base_url: str,
@@ -154,7 +174,7 @@ def judge_with_http(
             "max_tokens": 512,
             "response_format": {
                 "type": "json_schema",
-                "json_schema": {"name": "ad_review", "schema": Prediction.model_json_schema()},
+                "json_schema": {"name": "ad_review", "schema": response_schema()},
             },
         },
     )
