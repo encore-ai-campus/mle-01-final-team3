@@ -295,7 +295,7 @@ import re
 import shutil
 import subprocess
 
-GUIDE = Path(B.ROOT) / "src" / "model" / "파인튜파인튜닝_구현_가이드.md"
+GUIDE = Path(B.ROOT) / "src" / "model" / "파인튜닝_구현_가이드.md"
 RUNPOD = Path(B.ROOT) / "src" / "model" / "runpod"
 
 
