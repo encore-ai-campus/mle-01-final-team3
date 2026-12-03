@@ -84,6 +84,22 @@ def test_cited_provision_keeps_its_own_chunk_and_does_not_overwrite():
     assert "ON CREATE SET n += row.props" in q and "coalesce(row.own, true)" in q
 
 
+def test_cited_legal_document_does_not_overwrite_own_document():
+    key = {"source_id": "law-document"}
+    assert EL.is_own_source("LegalDocument", key,
+                            {"document_id": "law-document", "chunk_id": "law-document:A001"})
+    assert not EL.is_own_source("LegalDocument", key,
+                                {"document_id": "citing-document", "chunk_id": "citing-document:1"})
+
+
+def test_cited_violation_type_never_overwrites_seed_node():
+    # 위반 유형 노드의 주인은 시드다. 추출 레코드는 처음 만들 때만 속성을 쓴다
+    nodes, _, _ = EL.record_rows(RECORD)
+    assert by_label(nodes)["ViolationType"][0]["own"] is False
+    assert not EL.is_own_source("ViolationType", {"code": "3", "rule_version": "v"},
+                                {"document_id": "426e03491e10c123", "chunk_id": "426e03491e10c123:B001:R012"})
+
+
 def test_status_mapping_and_unverified_has_no_domain_edge():
     _, rels, stats = EL.record_rows(RECORD)
     domain = {r["type"]: r for r in rels if r["type"] not in ("ASSERTS", "OBJECT", "CITES", "HAS_CHUNK")}
@@ -118,6 +134,71 @@ def test_queries_use_static_labels_and_keys():
     stmts = EL.schema_statements()
     assert any("FOR (n:ViolationType) ON (n.code, n.rule_version)" in s for s in stmts)
     assert any("REQUIRE n.provision_id IS UNIQUE" in s for s in stmts)
+
+
+def test_rejects_identify_skipped_items_and_original_values():
+    rejected = []
+    EL.record_rows({**RECORD, "extraction_id": "ex-test"}, reject=rejected.append)
+    by_reason = {r["reason"]: r for r in rejected}
+    skipped = by_reason["skipped_entity"]
+    assert skipped["record_id"] == "ex-test"
+    assert skipped["chunk_id"] == SRC["chunk_id"]
+    assert skipped["document_id"] == SRC["document_id"]
+    assert skipped["item_id"] == "reviewdecision:1"
+    assert skipped["raw_value"]["entity_type"] == "ReviewDecision"
+    dangling = by_reason["dangling_relationship"]
+    assert dangling["item_id"] == "r5"
+    assert dangling["raw_value"]["object_id"] == "reviewdecision:1"
+
+
+def test_failed_batch_is_recorded_and_next_batch_continues():
+    class FailingSession:
+        def __init__(self):
+            self.calls = 0
+
+        def run(self, query, **params):
+            self.calls += 1
+            if self.calls == 1:
+                raise RuntimeError("database rejected batch")
+            return self
+
+        def consume(self):
+            return self
+
+    rejected = []
+    loader = EL.Loader(FailingSession(), batch_size=1, reject=rejected.append)
+    origin = {"record_id": "ex-1", "chunk_id": "d:c", "document_id": "d"}
+    loader.add_node({"label": "Company", "key": {"company_id": "c1"},
+                     "props": {"entity_id": "c1"}}, origin=origin)
+    loader.add_node({"label": "Company", "key": {"company_id": "c2"},
+                     "props": {"entity_id": "c2"}}, origin=origin)
+    assert loader.written[("node", "Company")] == 1
+    assert rejected[0]["reason"] == "write_exception"
+    assert rejected[0]["record_id"] == "ex-1"
+    assert rejected[0]["item_id"] == "c1"
+
+
+def test_unmatched_database_relationship_is_rejected():
+    class Session:
+        def run(self, query, **params):
+            class Result:
+                def single(self):
+                    return {"c": sum(row["from"]["company_id"] == "exists"
+                                     for row in params["rows"])}
+
+                def consume(self):
+                    pass
+            return Result()
+
+    rejected = []
+    loader = EL.Loader(Session(), batch_size=2, reject=rejected.append)
+    for company in ("exists", "missing"):
+        loader.add_rel({"type": "MANUFACTURES", "from": ("Company", {"company_id": company}),
+                        "to": ("Product", {"product_id": "p"}),
+                        "props": {"relationship_id": f"r-{company}"}},
+                       origin={"record_id": "ex-1", "chunk_id": "d:c", "document_id": "d"})
+    assert [row["item_id"] for row in rejected] == ["r-missing"]
+    assert rejected[0]["reason"] == "missing_db_endpoint"
 
 
 class FakeSession:

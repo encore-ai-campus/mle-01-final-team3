@@ -152,6 +152,53 @@ def citation_structure(text: str, src: dict, cid: str) -> tuple[list, list, dict
     return entities, rels, by_article, by_law
 
 
+def resolve_exact_legal_entities(record: dict) -> dict:
+    """유일한 법령 문맥·조항 색인·문서 판본이 함께 맞는 후보에만 공식 키를 붙인다."""
+    from . import legal_parser as L, provision_index as PI
+
+    entities = record.get("entities", [])
+    laws = {N.resolve_law_name(e.get("mention")) for e in entities
+            if e.get("entity_type") == "LegalDocument"}
+    laws.discard(None)
+    if len(laws) != 1:
+        return record
+    law = next(iter(laws))
+    index = PI.load()
+    matches = []
+    for entity in entities:
+        if entity.get("entity_type") != "LegalProvision" or entity.get("official_id"):
+            continue
+        citations = L.parse_citations(entity.get("mention") or "")
+        if len(citations) != 1:
+            continue
+        resolved = L.resolve_citation(citations[0], context_law=law)
+        if resolved["resolution"] != "resolved":
+            continue
+        hits = index["provisions"].get(resolved["citation_key"], [])
+        if len(hits) != 1:
+            continue
+        hit = hits[0]
+        if index["documents"].get(hit["document_id"], {}).get("law_name") != law:
+            continue
+        matches.append((entity, hit, resolved["citation_key"]))
+    if not matches:
+        return record
+    for entity, hit, citation_key in matches:
+        entity["official_id"] = hit["provision_id"]
+        entity.setdefault("attributes", {}).update(
+            provision_id=hit["provision_id"], document_id=hit["document_id"],
+            citation_key=citation_key)
+    document_ids = {hit["document_id"] for _, hit, _ in matches}
+    if len(document_ids) == 1:
+        document_id = next(iter(document_ids))
+        for entity in entities:
+            if entity.get("entity_type") == "LegalDocument" and not entity.get("official_id") \
+                    and N.resolve_law_name(entity.get("mention")) == law:
+                entity["official_id"] = document_id
+                entity.setdefault("attributes", {})["document_id"] = document_id
+    return record
+
+
 def _to_result(chunk: dict, llm: LLMExtraction) -> dict:
     """LLM 출력 → 스키마 레코드. 환각 가드: quote 가 원문에 없으면 버린다.
 
@@ -210,8 +257,9 @@ def _to_result(chunk: dict, llm: LLMExtraction) -> dict:
             extraction_method="model_extraction", review_status="pending", confidence=0.5,
             evidence_list=[C.evidence(src, r.evidence_quote or r.predicate, "direct_text", "relationship")],
         ))
-    return C.result(chunk, f"ex-llm-{cid}", entities, relationships,
-                    notes=["풀 LLM NER/RE 결과(model_inference). 후보이며 사람 확정 아님(pending)."])
+    result = C.result(chunk, f"ex-llm-{cid}", entities, relationships,
+                      notes=["풀 LLM NER/RE 결과(model_inference). 후보이며 사람 확정 아님(pending)."])
+    return resolve_exact_legal_entities(result)
 
 
 def extract(chunk: dict, client=None, model: str = "", mock: bool = False) -> dict:
