@@ -55,9 +55,11 @@ class FusedRetriever:
                   "metadata": dense.meta.get("metadata"), "snapshot_index_version": dense.meta.get("index_version")})
         return cls(bm25, dense, depth)
 
-    def search(self, query, k=10, scope="all", current_only=False, *, as_of_date=None, date_policy=None, filters=None):
+    def search(self, query, k=10, scope="all", current_only=False, *, as_of_date=None, date_policy=None,
+               filters=None, allowed_chunk_ids=None):
         validate_k(k)
-        kw = dict(scope=scope, current_only=current_only, as_of_date=as_of_date, date_policy=date_policy, filters=filters)
+        kw = dict(scope=scope, current_only=current_only, as_of_date=as_of_date,
+                  date_policy=date_policy, filters=filters, allowed_chunk_ids=allowed_chunk_ids)
         depth = max(self.depth, k)
         return rrf_fuse({"bm25": self.bm25.search(query, depth, **kw),
                          "dense": self.dense.search(query, depth, **kw)}, k=k)

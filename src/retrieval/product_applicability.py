@@ -16,7 +16,8 @@
 앞서기 때문이다. 판정 조항:
   - 식품 등의 표시ㆍ광고에 관한 법률 제8조(부당한 표시 또는 광고행위의 금지). 제8조의2 제외.
   - 같은 법 시행령 제3조(부당한 표시 또는 광고의 내용)와 별표 1.
-  - 식품등의 부당한 표시 또는 광고의 내용 기준 고시(모든 판, 파일명 표기 차이 무시).
+  - 식품등의 부당한 표시 또는 광고의 내용 기준 고시 제2조의 세부 본문 청크.
+    현재 단일 5,126자 제2조 청크는 판정 조항 우선순위에서 제외한다.
 """
 from __future__ import annotations
 
@@ -34,14 +35,21 @@ _HFF_FOLDER = "/01_건강기능식품/"
 _LAW_FOLDER = "data/data_parsing/law/"
 _HFF_LAW_PREFIX = "건강기능식품"
 _HANGUL_ONLY = re.compile(r"[^가-힣]")
-# (파일명 한글만 남긴 값, 판정 조항 청크 ID 패턴 또는 None=문서 전체)
+_JUDGMENT_SEARCH_ROW = re.compile(
+    r"^(?:426e03491e10c123:B001:R\d+|7d237411cc7cb62e:A008:P001:I\d+)$")
+# (파일명 한글만 남긴 값, 판정 조항 청크 ID 패턴)
 _JUDGMENT_PROVISIONS = (
     ("식품등의표시광고에관한법률본문", re.compile(r":A008(?::(?:P|I|M)\d+)*$")),
     ("식품등의표시광고에관한법률시행령", re.compile(r":(?:A003|B001)(?::|$)")),
-    ("식품등의부당한표시또는광고의내용기준", None),
+    ("식품등의부당한표시또는광고의내용기준", re.compile(r":A002:(?:P|I|M)\d+(?::(?:P|I|M)\d+)*$")),
 )
 
 H = TypeVar("H")
+
+
+def is_judgment_search_candidate(chunk_id: str) -> bool:
+    """전용 검색 대상: 시행령 별표 1 행과 법 제8조제1항 각 호."""
+    return bool(_JUDGMENT_SEARCH_ROW.fullmatch(chunk_id))
 
 
 def document_product_scope(source_path: str | None) -> str | None:
@@ -73,7 +81,7 @@ def is_judgment_provision(source_path: str | None, chunk_id: str | None) -> bool
     stem = _HANGUL_ONLY.sub("", PurePosixPath((source_path or "").replace("\\", "/")).stem)
     for name, pattern in _JUDGMENT_PROVISIONS:
         if name in stem:
-            return pattern is None or bool(pattern.search(chunk_id or ""))
+            return bool(pattern.search(chunk_id or ""))
     return False
 
 
