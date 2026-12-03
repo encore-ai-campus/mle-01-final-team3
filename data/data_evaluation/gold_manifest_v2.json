@@ -1,0 +1,43 @@
+{
+  "schemaVersion": "golden-set-v2",
+  "guidelineVersion": "v2.1",
+  "asOfDate": "2026-12-02",
+  "splitFiles": {
+    "search": "search_candidates_v2.jsonl",
+    "extraction": "extraction_candidates_v2.jsonl",
+    "model": "model_candidates_v2.jsonl",
+    "all": "evaluation_candidates_v2.jsonl",
+    "validation": "validation_v2.jsonl",
+    "test": "test_v2.jsonl"
+  },
+  "splitCounts": {
+    "search": 5,
+    "extraction": 5,
+    "model": 5,
+    "all": 15,
+    "train": 0,
+    "validation": 3,
+    "test": 2
+  },
+  "recognitionNoPolicy": {
+    "sourceField": "HF_FNCLTY_MTRAL_RCOGN_NO",
+    "format": "YYYY-N",
+    "excluded": [
+      "2007-10",
+      "2007-11",
+      "2007-13",
+      "2007-7",
+      "2008-52",
+      "2010-40",
+      "2019-11",
+      "2019-2"
+    ]
+  },
+  "notes": [
+    "M0001 and M0002 use empty productFacts to match production input.",
+    "M0003 carries recognitionNo=2023-40 from the source FACT record.",
+    "Candidate records are DRAFT/HOLD and require human approval before training.",
+    "No synthetic bootstrap train rows are generated; pass --approved-train for 50 approved rows.",
+    "No additional search candidates supplied."
+  ]
+}

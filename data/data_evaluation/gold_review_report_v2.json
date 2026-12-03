@@ -1,0 +1,36 @@
+{
+  "m0005": {
+    "status": "REVIEW_REQUIRED",
+    "reason": "GENERAL_FOOD decision/evidence requires domain review"
+  },
+  "sourceRecords": {
+    "requiredRecords": [
+      "data\\data_chunking\\records\\3422fc7d2d8aad23.jsonl",
+      "data\\data_chunking\\records\\389128677e1eb090.jsonl"
+    ],
+    "available": [
+      false,
+      false
+    ],
+    "allAvailable": false
+  },
+  "approvedTrain": {
+    "status": "PENDING",
+    "count": 0
+  },
+  "labelingRules": {
+    "recognitionNoSourceField": "HF_FNCLTY_MTRAL_RCOGN_NO",
+    "generalFoodAndUnverified": null,
+    "normalization": "YYYY-N",
+    "excluded": [
+      "2007-10",
+      "2007-11",
+      "2007-13",
+      "2007-7",
+      "2008-52",
+      "2010-40",
+      "2019-11",
+      "2019-2"
+    ]
+  }
+}
