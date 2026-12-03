@@ -119,7 +119,7 @@ uv run --no-project --with pydantic --with httpx --with python-dotenv --with psy
 uv run python -m src.supervisor.review_worker <runId> --index-version <색인 버전>
 ```
 
-- 실행 전 준비: manifest와 같은 `data/data_chunking/text_chunks.jsonl`, 내려받은 KURE 임베딩 모델, 만들어 둔 색인(`scripts/build_dense_index.py`). `--index-version`을 빼면 검색기가 완성된 전체 색인 중 최신을 고른다. 검색기를 준비하지 못하면(색인 없음·모델 미설치 등) 작업을 처리하지 않고 종료한다.
+- 실행 전 준비: manifest와 같은 `data/data_chunking/text_chunks.jsonl`, 내려받은 KURE 임베딩 모델, 만들어 둔 색인(`scripts/build_dense_index.py`). `--index-version`을 빼면 검색기가 완성된 전체 색인 중 최신을 고른다. 검색기를 준비하지 못하면(색인 없음·모델 미설치 등) 작업을 처리하지 않고 종료한다. 단, 저장한 완료 통지를 재전송할 때는 검색기를 준비하지 않으므로 색인·모델이 없어도 같은 명령으로 다시 보낼 수 있다.
 - 요청(`retrieval_request`): 문장 분리 전이라 광고 문구 전체를 문장 `s1`로 보낸다. 대상 `LEGAL_PROVISION`(5건)·`REFERENCE_CASE`(3건), `datePolicy=IN_FORCE`, `asOfDate`는 심의일(한국 시간), `requestId`는 `{runId}:s1`.
 - 인정번호(개별인정형 상품 사실): 작업에 `recognitionNo`가 있고 `productCategory`가 `HEALTH_FUNCTIONAL_FOOD`일 때만 요청에 `product.identifiers.recognitionNo`와 대상 `PRODUCT_FACT`(5건)를 더한다. 백엔드가 `YYYY-N`으로 정규화해 보내고(건강기능식품이 아니면 접수 단계에서 422), 검색기는 구조화 레코드(`data/data_chunking/records/<문서ID>.jsonl`)를 읽는다. 확인된(`CONFIRMED`) 결과만 `productFacts`와 `FACT` 근거(`fact:{chunkId}`)로 모델에 들어가고, 모델이 인용하는 ID는 여전히 `law:`·`case:`뿐이다. 같은 인정번호가 서로 다른 원료를 가리키면 결과 없음(`NO_MATCH`)이다.
 - 인정번호 조회 실패의 처리(현재 동작): Agent는 법령 대상의 실패만 `SEARCH_FAILED`로 본다. 원본 레코드가 없는 환경에서는 `PRODUCT_FACT` 대상이 `FAILED`(`SOURCE_NOT_FOUND`)로 보고되지만 실패 코드를 만들지 않으므로, 인정번호가 있어도 **상품 사실 없이 판정이 진행된다.** 인정번호 조회 실패를 심의 실패로 볼지는 아직 정하지 않았다.

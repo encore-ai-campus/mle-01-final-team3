@@ -70,8 +70,12 @@ def main() -> int:
     if not os.environ.get("AGENT_DATABASE_URL"):
         parser.error("AGENT_DATABASE_URL이 필요합니다. 접수 서버와 같은 Agent 전용 DB를 지정하세요.")
 
+    store = ReviewJobStore(job_database_url())
     search: Search | None = None
-    if args.search == "live":
+    if args.search == "live" and store.pending_completion(args.run_id) is not None:
+        # 저장한 완료 통지를 다시 보내기만 하므로 검색기(모델·색인)를 준비하지 않는다
+        logger.info("저장한 완료 통지를 재전송합니다 runId=%s. 검색기는 준비하지 않습니다.", args.run_id)
+    elif args.search == "live":
         # 검색기는 모델·색인 의존성이 커서 live에서만 불러온다. 준비 실패는 작업을 건드리기 전에 알린다
         try:
             from src.retrieval.search_evidence import initialize_search, search_evidence
@@ -105,7 +109,7 @@ def main() -> int:
                 raise httpx.HTTPStatusError("Backend did not acknowledge the result.", request=response.request, response=response)
 
         try:
-            sent = run_one(ReviewJobStore(job_database_url()), args.run_id, args.snapshot, judge, notify, search)
+            sent = run_one(store, args.run_id, args.snapshot, judge, notify, search)
         except (httpx.HTTPError, httpx.InvalidURL) as exc:
             status = f" HTTP {exc.response.status_code}" if isinstance(exc, httpx.HTTPStatusError) else ""
             print(f"완료 통지 전송에 실패했습니다.{status} 저장한 결과는 같은 runId로 다시 전송할 수 있습니다.")

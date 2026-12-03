@@ -1,0 +1,82 @@
+"""워커 main(): 저장한 완료 통지를 재전송할 때는 검색기(모델·색인)를 준비하지 않는다."""
+
+import sys
+import types
+
+import pytest
+
+from src.supervisor import review_worker
+
+
+class FakeStore:
+    def __init__(self, pending):
+        self.pending = pending
+
+    def pending_completion(self, run_id):
+        return self.pending
+
+
+@pytest.fixture
+def worker(monkeypatch, tmp_path):
+    """DB·검색기·백엔드 없이 main()을 돌린다. 검색기 준비와 run_one 호출을 기록한다."""
+    calls = {"initialize": 0, "run_one": []}
+    state = {"pending": None, "init_error": None}
+
+    monkeypatch.setenv("AGENT_TOKEN", "agent-test")
+    monkeypatch.setenv("AGENT_DATABASE_URL", "postgresql://unused/agent")
+    monkeypatch.setattr(review_worker, "ReviewJobStore", lambda url: FakeStore(state["pending"]))
+
+    def initialize_search(index_version, graph_expansion):
+        calls["initialize"] += 1
+        if state["init_error"]:
+            raise state["init_error"]
+
+    def search_evidence(request):
+        raise AssertionError("이 테스트에서는 검색을 실행하지 않는다")
+
+    fake = types.ModuleType("src.retrieval.search_evidence")
+    fake.initialize_search, fake.search_evidence = initialize_search, search_evidence
+    monkeypatch.setitem(sys.modules, "src.retrieval.search_evidence", fake)
+
+    def run_one(store, run_id, snapshot, judge, notify, search=None):
+        calls["run_one"].append({"run_id": run_id, "search": search})
+        return True
+
+    monkeypatch.setattr(review_worker, "run_one", run_one)
+
+    def run(*flags, pending=None, init_error=None):
+        state["pending"], state["init_error"] = pending, init_error
+        monkeypatch.setattr(sys, "argv", ["review_worker", "run-1", "--env-file", str(tmp_path / "none.env"), *flags])
+        return review_worker.main()
+
+    run.calls = calls
+    return run
+
+
+def test_resend_skips_search_setup_even_if_it_would_fail(worker):
+    code = worker(pending={"reviewId": "r-1"}, init_error=OSError("색인 없음"))
+
+    assert code == 0
+    assert worker.calls["initialize"] == 0
+    assert worker.calls["run_one"] == [{"run_id": "run-1", "search": None}]
+
+
+def test_new_job_prepares_search_by_default(worker):
+    code = worker()
+
+    assert code == 0
+    assert worker.calls["initialize"] == 1
+    assert worker.calls["run_one"][0]["search"] is sys.modules["src.retrieval.search_evidence"].search_evidence
+
+
+def test_new_job_stops_before_work_when_search_setup_fails(worker):
+    code = worker(init_error=OSError("색인 없음"))
+
+    assert code == 1
+    assert worker.calls["run_one"] == []
+
+
+def test_fixed_mode_never_prepares_search(worker):
+    assert worker("--search", "fixed") == 0
+    assert worker.calls["initialize"] == 0
+    assert worker.calls["run_one"][0]["search"] is None
