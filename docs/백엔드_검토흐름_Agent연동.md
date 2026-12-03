@@ -106,17 +106,17 @@ uv run --no-project --with fastapi --with uvicorn --with python-dotenv --with ps
 백엔드에서 제품명 `천연벌꿀 인터넷 광고`, 제품 분류 `GENERAL_FOOD`, 문구 `면역력 강화, 피로회복`으로 첨부 없이 최초 심의를 접수한다. Agent 접수 서버와 워커를 같은 `AGENT_DATABASE_URL`로 실행한다. 워커는 `AGENT_MODEL_BASE_URL`에 판정 모델의 OpenAI 호환 `/v1` 주소, `AGENT_MODEL_NAME`에 모델 이름을 사용한다. 모델에 인증이 필요하면 `AGENT_MODEL_API_KEY`를 설정한다. 백엔드 완료 통지의 기본 주소는 `http://127.0.0.1:8000`이며 `AGENT_BACKEND_BASE_URL`로 지정할 수 있다.
 
 ```bash
-uv run --no-project --with pydantic --with httpx --with python-dotenv --with psycopg2-binary python -m src.supervisor.review_worker <runId>
+uv run --no-project --with pydantic --with httpx --with python-dotenv --with psycopg2-binary python -m src.supervisor.review_worker <runId> --search fixed
 ```
 
 완료 통지 전송이 실패하면 동일한 명령으로 저장된 결과를 재전송한다. 저장한 결과가 있으면 판정 모델을 다시 호출하지 않는다. 이 워커에서 보고서가 HTTP 422로 거부되면 `INVALID_MODEL_OUTPUT` 실패 통지를 저장하고 보낸다. 실패 통지의 `message`는 아래 '실패 코드' 표 문구 그대로이고, 자세한 원인(파일 이름, 검색 상태, 모델 오류, 422 `fieldErrors`)은 워커 로그에 `심의 실패 runId=… code=… 원인=…` 형식으로만 남긴다. 표 문구와 코드가 같은지는 `tests/test_agent_failure_messages.py`가 확인한다.
 
-### 검색기로 판정 (`--search live`)
+### 검색기로 판정 (기본값 `live`)
 
-검색기 요청·응답은 [벡터 검색 설계서 v0.2](벡터_검색_설계_v0.2.md) §11 형식(`schemaVersion` `1.0`)이고, 같은 프로세스에서 [search_evidence 어댑터](search_evidence_어댑터.md)를 함수로 호출한다. 워커는 `--search live`일 때만 검색기를 불러오며, 기본값 `fixed`는 위의 고정 근거 파일로 판정한다. 검색기 의존성(모델·색인)이 있는 루트 환경에서 실행한다.
+검색기 요청·응답은 [벡터 검색 설계서 v0.2](벡터_검색_설계_v0.2.md) §11 형식(`schemaVersion` `1.0`)이고, 같은 프로세스에서 [search_evidence 어댑터](search_evidence_어댑터.md)를 함수로 호출한다. 워커의 기본값은 `live`이며, `--search fixed`를 명시할 때만 위의 고정 근거 파일로 판정한다. 검색기 의존성(모델·색인)이 있는 루트 환경에서 실행한다.
 
 ```bash
-uv run python -m src.supervisor.review_worker <runId> --search live --index-version <색인 버전>
+uv run python -m src.supervisor.review_worker <runId> --index-version <색인 버전>
 ```
 
 - 실행 전 준비: manifest와 같은 `data/data_chunking/text_chunks.jsonl`, 내려받은 KURE 임베딩 모델, 만들어 둔 색인(`scripts/build_dense_index.py`). `--index-version`을 빼면 검색기가 완성된 전체 색인 중 최신을 고른다. 검색기를 준비하지 못하면(색인 없음·모델 미설치 등) 작업을 처리하지 않고 종료한다.
