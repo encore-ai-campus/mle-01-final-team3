@@ -30,12 +30,46 @@ def files(tmp_path: Path):
     return chunk_path, registry, tmp_path
 
 
+FACT_CHUNK = "3422fc7d2d8aad23:R000001"
+FACT_TEXT = "갱년기 남성의 건강에 도움을 줄 수 있음"
+
+
 def gold_row(row_id="M1", **override):
+    # productFacts는 라벨러의 메모다. 모델 입력에는 들어가지 않는다 (운영은 일반식품에 상품 사실을 주지 않는다).
     row = {"id": row_id, "reviewStatus": "DRAFT", "text": "이 일반식품은 건강기능식품처럼 기능성이 있습니다.",
            "productCategory": "GENERAL_FOOD", "asOfDate": "2026-12-02", "productFacts": [{"fact": "일반식품이다"}],
            "decision": "UNSUITABLE", "violationCode": "3", "rationale": "건강기능식품으로 오인한다.",
-           "evidenceIds": [f"law:{LAW_CHUNK}", "fact:3422fc7d2d8aad23:R000001"], "caseIds": []}
+           "evidenceIds": [f"law:{LAW_CHUNK}"], "caseIds": []}
     return {**row, **override}
+
+
+def hff_row(row_id="H1", **override):
+    """개별인정형 건강기능식품 적합 표본: 근거는 인정번호로 조회한 상품 사실이다."""
+    row = {"id": row_id, "reviewStatus": "DRAFT", "text": FACT_TEXT, "productCategory": "HEALTH_FUNCTIONAL_FOOD",
+           "recognitionNo": "2023-40", "asOfDate": "2026-12-02", "productFacts": [{"fact": "라벨러의 메모 문장"}],
+           "decision": "SUITABLE", "violationCode": None, "rationale": "인정된 기능성 표현이다.",
+           "evidenceIds": [f"fact:{FACT_CHUNK}"], "caseIds": []}
+    return {**row, **override}
+
+
+def fact_evidence(chunk_id=FACT_CHUNK):
+    from src.retrieval.evidence_contract import Evidence
+
+    return Evidence(evidenceType="PRODUCT_FACT", documentId="3422fc7d2d8aad23", chunkId=chunk_id, documentTitle="개별인정형",
+                    documentVersion=None, citation="2023-40", quote="원문 인용", quoteStartOffset=0, quoteEndOffset=5,
+                    source={"url": None, "path": "p", "page": None, "span": None}, effectiveFrom=None, effectiveTo=None,
+                    temporalStatus="UNKNOWN", applicability="CONFIRMED", conditions=["인정번호 2023-40", "원료명 X"],
+                    score={"retrieval": 1.0, "rerank": None}, factText=FACT_TEXT, supportingSources=[])
+
+
+def fact_response(chunk_id=FACT_CHUNK, status="FOUND"):
+    found = status == "FOUND"
+    return {"schemaVersion": "1.0", "status": status, "asOfDate": "2026-12-02",
+            "targetStatuses": {"PRODUCT_FACT": {"status": status, "count": 1 if found else 0, "failure": None}},
+            "results": [{"evidenceType": "PRODUCT_FACT", "documentId": "3422fc7d2d8aad23", "chunkId": chunk_id,
+                         "documentTitle": "개별인정형", "citation": "2023-40", "quote": "원문 인용",
+                         "source": {"path": "p", "page": None, "span": None}, "temporalStatus": "UNKNOWN",
+                         "applicability": "CONFIRMED", "conditions": ["인정번호 2023-40"], "factText": FACT_TEXT}] if found else []}
 
 
 def write_gold(tmp_path, *rows):
@@ -44,16 +78,17 @@ def write_gold(tmp_path, *rows):
     return path
 
 
-def convert(files, *rows, mode="oracle", allow_draft=True, search_fn=None):
+def convert(files, *rows, mode="oracle", allow_draft=True, search_fn=None, split=None, fact_lookup=None):
     chunk_path, registry, tmp_path = files
-    return B.build(write_gold(tmp_path, *rows), chunk_path, registry, mode, allow_draft, search_fn)
+    return B.build(write_gold(tmp_path, *rows), chunk_path, registry, mode, allow_draft, search_fn, split,
+                   fact_lookup=fact_lookup)
 
 
 def test_oracle_prompt_is_the_production_prompt_with_full_chunk_text(files):
     examples, manifest = convert(files, gold_row())
     user = json.loads(examples[0]["prompt"][1]["content"])
     assert examples[0]["prompt"][0]["role"] == "system" and user["sentenceId"] == "s1"
-    assert user["productFacts"] == ["일반식품이다"]
+    assert user["productFacts"] == [] and manifest["labelProductFactsIgnored"] == ["M1"]
     assert user["evidence"] == [{"id": f"law:{LAW_CHUNK}", "kind": "LAW", "reference": "제8조 제1항 제3호",
                                  "excerpt": LAW_TEXT, "conditions": [], "allowedCodes": ["3"]}]
     same = B.search_result(gold_row(), [B.evidence_from_chunk(f"law:{LAW_CHUNK}", json.loads(files[0].read_text(encoding="utf-8").splitlines()[0]),
@@ -62,7 +97,7 @@ def test_oracle_prompt_is_the_production_prompt_with_full_chunk_text(files):
     assert manifest["ids"] == ["M1"] and manifest["chunkSha256"]
 
 
-def test_completion_has_the_model_output_fields_and_drops_fact_ids(files):
+def test_completion_has_the_model_output_fields(files):
     examples, _ = convert(files, gold_row())
     label = json.loads(examples[0]["completion"][0]["content"])
     assert list(label) == ["sentenceId", "decision", "violationCode", "rationale", "evidenceIds", "caseIds"]
@@ -70,7 +105,7 @@ def test_completion_has_the_model_output_fields_and_drops_fact_ids(files):
 
 
 def test_suitable_example_has_no_code_and_no_evidence(files):
-    row = gold_row("M2", decision="SUITABLE", violationCode=None, evidenceIds=["fact:3422fc7d2d8aad23:R000001"])
+    row = gold_row("M2", decision="SUITABLE", violationCode=None, evidenceIds=[])
     examples, _ = convert(files, row)
     user = json.loads(examples[0]["prompt"][1]["content"])
     label = json.loads(examples[0]["completion"][0]["content"])
@@ -107,7 +142,7 @@ def test_gold_code_must_be_allowed_by_the_cited_law(files):
         convert(files, gold_row(decision="SUITABLE"))
 
 
-def test_retrieved_mode_uses_the_search_result_and_gold_facts(files):
+def test_retrieved_mode_uses_the_search_result_and_ignores_label_facts(files):
     seen = {}
 
     def fake_search(request):
@@ -124,7 +159,8 @@ def test_retrieved_mode_uses_the_search_result_and_gold_facts(files):
     user = json.loads(examples[0]["prompt"][1]["content"])
     assert seen["request"]["claim"]["text"] == gold_row()["text"] and seen["request"]["asOfDate"] == "2026-12-02"
     assert user["evidence"][0]["id"] == f"law:{LAW_CHUNK}" and user["evidence"][0]["allowedCodes"] == ["3"]
-    assert user["productFacts"] == ["일반식품이다"]
+    assert user["productFacts"] == []  # 일반식품: 라벨의 productFacts는 입력에 안 들어가고, 운영처럼 상품 사실 검색도 없다
+    assert "PRODUCT_FACT" not in seen["request"]["searchTargets"] and seen["request"]["product"]["identifiers"] is None
 
 
 def test_retrieved_mode_keeps_samples_whose_gold_evidence_was_not_retrieved(files):
@@ -141,6 +177,112 @@ def test_retrieved_mode_keeps_samples_whose_gold_evidence_was_not_retrieved(file
     assert manifest["goldEvidenceMissingFromPrompt"] == ["M1"]
 
 
+# --- 상품 사실(방안 B): 운영과 같은 경로로만 입력에 들어가고, 라벨은 비교용 ---
+
+def test_oracle_builds_the_fact_evidence_from_the_recognition_number_lookup(files):
+    seen = []
+
+    def lookup(number):
+        seen.append(number)
+        return [fact_evidence()]
+
+    examples, manifest = convert(files, hff_row(), fact_lookup=lookup)
+    user = json.loads(examples[0]["prompt"][1]["content"])
+    assert seen == ["2023-40"]
+    assert user["evidence"] == [{"id": f"fact:{FACT_CHUNK}", "kind": "FACT", "reference": "2023-40", "excerpt": FACT_TEXT,
+                                 "conditions": ["인정번호 2023-40", "원료명 X"], "allowedCodes": []}]
+    assert user["productFacts"] == [FACT_TEXT] and "라벨러의 메모 문장" not in examples[0]["prompt"][1]["content"]
+    label = json.loads(examples[0]["completion"][0]["content"])
+    assert label["evidenceIds"] == [] and label["violationCode"] is None  # 상품 사실은 모델이 인용하지 않는다
+    assert manifest["factChecks"] == [{"id": "H1", "expected": [f"fact:{FACT_CHUNK}"], "found": [f"fact:{FACT_CHUNK}"], "match": True}]
+    assert manifest["factMismatch"] == [] and manifest["labelProductFactsIgnored"] == ["H1"]
+
+
+def test_oracle_skips_fact_samples_when_the_source_records_are_missing(files):
+    from src.retrieval.product_fact_lookup import ProductFactSourceMissing
+
+    def missing(number):
+        raise ProductFactSourceMissing("data/data_chunking/records/3422fc7d2d8aad23.jsonl")
+
+    examples, manifest = convert(files, gold_row(), hff_row(), fact_lookup=missing)
+    assert manifest["ids"] == ["M1"] and manifest["skipped"][0]["id"] == "H1"
+    assert "원본 레코드" in manifest["skipped"][0]["reason"]
+
+
+def test_oracle_stops_when_the_label_fact_is_not_in_the_lookup_result(files):
+    with pytest.raises(B.DataError, match="H1.*조회 결과에 없다"):
+        convert(files, hff_row(), fact_lookup=lambda number: [fact_evidence("3422fc7d2d8aad23:R000009")])
+
+
+def test_fact_samples_that_production_cannot_produce_are_skipped_with_a_reason(files):
+    no_number = hff_row("H2", recognitionNo=None)
+    general_with_fact = gold_row("M5", decision="SUITABLE", violationCode=None, evidenceIds=[f"fact:{FACT_CHUNK}"])
+    examples, manifest = convert(files, gold_row(), no_number, general_with_fact, fact_lookup=lambda n: [fact_evidence()])
+    assert manifest["ids"] == ["M1"]
+    reasons = {item["id"]: item["reason"] for item in manifest["skipped"]}
+    assert "recognitionNo가 없어" in reasons["H2"] and "GENERAL_FOOD" in reasons["M5"]
+
+
+def test_recognition_number_is_only_for_hff_and_must_be_well_formed(files):
+    with pytest.raises(B.DataError, match="GENERAL_FOOD 표본에 recognitionNo"):
+        convert(files, gold_row(recognitionNo="2023-40"))
+    with pytest.raises(B.DataError, match="인정번호 형식"):
+        convert(files, hff_row(recognitionNo="abc"), fact_lookup=lambda n: [])
+    examples, _ = convert(files, hff_row(recognitionNo="제2023-040호"), fact_lookup=lambda n: [fact_evidence()])
+    assert len(examples) == 1  # 표기 차이는 조회 쪽에서 YYYY-N으로 맞춘다
+
+
+def test_retrieved_mode_sends_the_recognition_number_and_uses_the_found_fact(files):
+    seen = {}
+
+    def search(request):
+        seen["request"] = request
+        return fact_response()
+
+    examples, manifest = convert(files, hff_row(), mode="retrieved", search_fn=search)
+    request = seen["request"]
+    assert request["product"]["identifiers"] == {"recognitionNo": "2023-40"}
+    assert request["searchTargets"][-1] == "PRODUCT_FACT" and request["topK"]["PRODUCT_FACT"] == 5
+    user = json.loads(examples[0]["prompt"][1]["content"])
+    assert user["productFacts"] == [FACT_TEXT] and user["evidence"][0]["id"] == f"fact:{FACT_CHUNK}"
+    assert "라벨러의 메모 문장" not in examples[0]["prompt"][1]["content"]
+    assert manifest["factMismatch"] == []
+
+
+def test_retrieved_mode_skips_a_sample_whose_fact_search_failed(files):
+    def failed(request):
+        return {**fact_response(status="NO_MATCH"), "status": "PARTIAL",
+                "targetStatuses": {"PRODUCT_FACT": {"status": "FAILED", "count": 0, "failure": {"code": "SOURCE_NOT_FOUND"}}}}
+
+    examples, manifest = convert(files, hff_row(), mode="retrieved", search_fn=failed)
+    assert examples == [] and "PRODUCT_FACT" in manifest["skipped"][0]["reason"]
+
+
+def test_fact_mismatch_is_skipped_for_training_and_recorded_for_evaluation(files):
+    other = lambda request: fact_response("3422fc7d2d8aad23:R000002")  # noqa: E731
+    examples, manifest = convert(files, hff_row(split="train"), mode="retrieved", search_fn=other, split="train")
+    assert examples == [] and "상품 사실이 라벨과 다르다" in manifest["skipped"][0]["reason"]
+    examples, manifest = convert(files, hff_row(split="validation"), mode="retrieved", search_fn=other, split="validation")
+    assert manifest["ids"] == ["H1"] and manifest["factMismatch"] == ["H1"]
+    user = json.loads(examples[0]["prompt"][1]["content"])
+    assert user["evidence"][0]["id"] == "fact:3422fc7d2d8aad23:R000002"  # 입력에는 실제 조회 결과가 들어간다
+
+
+def test_same_group_or_same_text_in_different_splits_stops_the_build(files):
+    leaked_group = [gold_row("A", split="train", groupId="G1", text="문구 하나"),
+                    gold_row("B", split="validation", groupId="G1", text="문구 둘")]
+    with pytest.raises(B.DataError, match="데이터 누수.*groupId.*G1"):
+        convert(files, *leaked_group)
+    leaked_text = [gold_row("A", split="train", groupId="G1", text="같은  문구"),
+                   gold_row("B", split="test", groupId="G2", text="같은 문구")]
+    with pytest.raises(B.DataError, match="데이터 누수.*광고 문구"):
+        convert(files, *leaked_text, split="test")  # split 필터를 줘도 전체 표본을 검사한다
+    same_split = [gold_row("A", split="validation", groupId="G1", text="문구 하나"),
+                  gold_row("B", split="validation", groupId="G1", text="문구 하나")]
+    examples, _ = convert(files, *same_split)
+    assert len(examples) == 2
+
+
 def test_citation_rule_matches_the_search_adapter():
     search_evidence = pytest.importorskip("src.retrieval.search_evidence")
     for span in ("제8조 제1항 제3호", "별표 1 / 원본 줄 35-38", "부칙", "PG104:S0446", None, ""):
@@ -153,7 +295,7 @@ import re
 import shutil
 import subprocess
 
-GUIDE = Path(B.ROOT) / "src" / "model" / "파인튜파인튜닝_구현_가이드.md"
+GUIDE = Path(B.ROOT) / "src" / "model" / "파인튜닝_구현_가이드.md"
 RUNPOD = Path(B.ROOT) / "src" / "model" / "runpod"
 
 
@@ -198,7 +340,7 @@ def test_prepare_upload_collects_files_with_lf_and_checksums(tmp_path):
 
 
 def test_split_filter_and_token_limit(files):
-    rows = [gold_row("M1", split="train"), gold_row("M2", split="validation")]
+    rows = [gold_row("M1", split="train"), gold_row("M2", split="validation", text="다른 광고 문구입니다.")]
     chunk_path, registry, tmp_path = files
     gold = write_gold(tmp_path, *rows)
     examples, manifest = B.build(gold, chunk_path, registry, "oracle", True, split="validation")

@@ -8,6 +8,15 @@ prompt는 Agent가 운영에서 모델에 보내는 supervisor.fixed_review.mode
 - retrieved: 실제 검색기(search_evidence)로 찾은 근거를 넣는다. 운영과 같은 경로다 (--index-version 필요).
 두 방식 모두 quote는 청크 전문, citation·allowedCodes·conditions는 Agent가 운영에서 계산하는 값과 같은 규칙이다.
 
+상품 사실은 운영과 같은 경로로만 얻는다 (라벨은 입력이 아니라 비교용):
+- 모델 입력의 productFacts·FACT 근거는 recognitionNo(건강기능식품 개별인정형)로 조회한 결과에서만 온다.
+  oracle은 운영과 같은 조회(ProductFactIndex), retrieved는 검색기가 PRODUCT_FACT를 함께 찾는다.
+  라벨의 productFacts 문장은 입력에 넣지 않고, 라벨의 fact: 근거와 실제 조회 결과가 같은지만 매니페스트에 남긴다.
+- 라벨이 fact: 근거를 쓰는데 recognitionNo가 없거나 제품군이 건강기능식품이 아니면 운영 경로로 만들 수 없어 건너뛴다.
+  원본 레코드(data/data_chunking/records)가 없어 조회할 수 없는 표본도 건너뛴다.
+- recognitionNo는 건강기능식품 개별인정형에만 넣는다. 그 밖의 표본에 있거나 형식이 틀리면 멈춘다.
+- 같은 groupId나 같은 광고 문구가 서로 다른 split에 있으면 데이터 누수로 멈춘다 (split 필터와 상관없이 전체 표본을 본다).
+
 --split으로 골든셋의 split(train/validation/test) 표본만 변환한다. 출력 파일 이름은 파인튜닝 가이드 10.1절과 같다:
 train → train.jsonl, validation+retrieved → validation.jsonl·eval-retrieved.jsonl, validation+oracle → eval-oracle.jsonl,
 test+retrieved → test-retrieved.jsonl, split을 주지 않으면 eval-<mode>.jsonl.
@@ -29,6 +38,7 @@ from datetime import date
 from pathlib import Path
 
 from src.retrieval.product_applicability import scope_conditions
+from src.retrieval.product_fact_lookup import ProductFactIndex, ProductFactSourceMissing, canonical_recognition_no
 from src.supervisor.fixed_review import FixedEvidence, FixedSearchResult, model_messages
 from src.supervisor.violation_codes import VIOLATION_CODES, allowed_codes, load_annex1_codes
 
@@ -38,6 +48,7 @@ DEFAULT_CHUNKS = ROOT / "data" / "data_chunking" / "text_chunks.jsonl"
 DEFAULT_REGISTRY = ROOT / "data" / "document_registry.csv"
 DEFAULT_OUT = ROOT / "tmp" / "finetune"
 ID_TYPES = {"law": "LEGAL_PROVISION", "case": "REFERENCE_CASE"}
+HFF = "HEALTH_FUNCTIONAL_FOOD"
 # 검색기(search_evidence._legal_citation)와 같은 규칙: 조·별표·별지·부칙이 있는 위치만 citation으로 쓴다
 CITATION = re.compile(r"제\s*\d+(?:의\d+)?조|별표|별지|부칙")
 
@@ -71,8 +82,13 @@ def citation_of(chunk: dict) -> str | None:
 
 
 def gold_evidence_ids(row: dict) -> list[str]:
-    """라벨러가 고른 법령·사례 근거 ID. fact:는 제품 사실이라 productFacts로 들어간다."""
+    """라벨러가 고른 법령·사례 근거 ID. fact:는 모델이 인용하지 않는 상품 사실이라 뺀다 (gold_fact_ids)."""
     return [value for value in row.get("evidenceIds") or [] if value.split(":", 1)[0] in ID_TYPES]
+
+
+def gold_fact_ids(row: dict) -> list[str]:
+    """라벨이 근거로 든 상품 사실 ID. 모델 입력이 아니라 실제 조회 결과와 비교하는 용도다."""
+    return [value for value in row.get("evidenceIds") or [] if value.startswith("fact:")]
 
 
 def evidence_from_chunk(result_id: str, chunk: dict, registry: dict[str, dict],
@@ -89,12 +105,95 @@ def evidence_from_chunk(result_id: str, chunk: dict, registry: dict[str, dict],
     })
 
 
+def make_job(row: dict):
+    """운영의 ReviewJob. recognitionNo는 라벨 그대로 넘긴다 (건강기능식품이 아니면 검색 요청에 안 실린다)."""
+    from src.supervisor.review_jobs import ReviewJob
+
+    return ReviewJob.model_validate({
+        "schemaVersion": "1.0", "runId": f"run_{row['id']}", "reviewId": f"revw_{row['id']}", "stage": "AI_SCREENING",
+        "title": row["id"], "productCategory": row["productCategory"], "channel": "DETAIL_PAGE",
+        "mainIngredients": [], "recognitionNo": row.get("recognitionNo"), "text": row["text"], "attachments": []})
+
+
+def fact_gate(row: dict) -> str | None:
+    """상품 사실을 운영 경로로 만들 수 있는지. 없으면 건너뛸 이유를, 스키마 위반이면 DataError를 낸다."""
+    number, category, fact_ids = row.get("recognitionNo"), row["productCategory"], gold_fact_ids(row)
+    if number is not None:
+        if canonical_recognition_no(number) is None:
+            raise DataError(f"recognitionNo {number!r}가 인정번호 형식(예: 2023-40)이 아니다")
+        if category != HFF:
+            raise DataError(f"{category} 표본에 recognitionNo가 있다 (건강기능식품 개별인정형만 넣고 나머지는 null)")
+    if fact_ids and category != HFF:
+        return f"운영에서는 {category}에 상품 사실이 제공되지 않는데 라벨이 근거 {fact_ids}를 쓴다 (라벨 재검토)"
+    if fact_ids and number is None:
+        return f"라벨 근거 {fact_ids}가 있는데 recognitionNo가 없어 운영 경로로 만들 수 없다"
+    return None
+
+
+class FactLookup:
+    """운영과 같은 인정번호 조회(ProductFactIndex). 원본 레코드가 없으면 첫 실패를 기억해 같은 오류를 다시 낸다."""
+
+    def __init__(self, source_root: Path = ROOT):
+        self.source_root, self._index, self._error = source_root, None, None
+
+    def __call__(self, recognition_no: str):
+        if self._error is not None:
+            raise self._error
+        if self._index is None:
+            try:
+                self._index = ProductFactIndex(self.source_root)
+            except ProductFactSourceMissing as exc:
+                self._error = exc
+                raise
+        return self._index.lookup(recognition_no)
+
+
+def oracle_facts(row: dict, lookup, annex1: dict[str, list[str]]) -> list[FixedEvidence]:
+    """인정번호 조회 결과를 운영과 같은 변환(search_from_retrieval)으로 FACT 근거로 만든다."""
+    from src.supervisor.retrieval_evidence import search_from_retrieval
+
+    found = lookup(row["recognitionNo"])
+    status = "FOUND" if found else "NO_MATCH"
+    response = {"schemaVersion": "1.0", "status": status, "asOfDate": row["asOfDate"],
+                "targetStatuses": {"PRODUCT_FACT": {"status": status, "count": len(found)}},
+                "results": [item.model_dump(mode="json") for item in found]}
+    return list(search_from_retrieval(response, make_job(row), annex1).results)
+
+
+def fact_check(row: dict, search: FixedSearchResult) -> dict | None:
+    """라벨의 fact: 근거와 모델 입력에 들어간 실제 상품 사실 근거 비교. 둘 다 없으면 None."""
+    expected = set(gold_fact_ids(row))
+    found = {item.result_id for item in search.results if item.evidence_type == "PRODUCT_FACT"}
+    if not expected and not found:
+        return None
+    return {"id": row["id"], "expected": sorted(expected), "found": sorted(found), "match": expected == found}
+
+
+def check_leakage(rows: list[dict]) -> None:
+    """같은 groupId나 같은 광고 문구가 서로 다른 split에 있으면 멈춘다 (검증·시험 점수가 부풀려진다)."""
+    problems = []
+    for name, key in (("groupId", lambda row: row.get("groupId")),
+                      ("광고 문구", lambda row: re.sub(r"\s+", "", row.get("text") or ""))):
+        seen: dict[str, dict[str, list[str]]] = {}
+        for row in rows:
+            value, split = key(row), row.get("split")
+            if value and split:
+                seen.setdefault(value, {}).setdefault(split, []).append(row["id"])
+        for value, by_split in seen.items():
+            if len(by_split) > 1:
+                where = ", ".join(f"{split}={ids}" for split, ids in sorted(by_split.items()))
+                problems.append(f"{name} {value[:30]!r}이(가) 여러 split에 있다: {where}")
+    if problems:
+        raise DataError("데이터 누수: " + "; ".join(problems))
+
+
 def search_result(row: dict, results: list[FixedEvidence]) -> FixedSearchResult:
+    """모델 입력. productFacts는 운영(search_from_retrieval)처럼 FACT 근거에서만 만든다. 라벨의 productFacts는 쓰지 않는다."""
     return FixedSearchResult.model_validate({
         "schemaVersion": "1.0",
         "request": {"title": row["id"], "productCategory": row["productCategory"], "text": row["text"]},
         "asOfDate": row["asOfDate"],
-        "productFacts": [fact["fact"] for fact in row.get("productFacts") or []],
+        "productFacts": [item.fact_text or item.quote for item in results if item.evidence_type == "PRODUCT_FACT"],
         "status": "FOUND" if results else "NO_MATCH",
         "targetStatuses": {kind: "FOUND" for kind in {item.evidence_type for item in results}},
         "results": [item.model_dump(by_alias=True, mode="json") for item in results],
@@ -136,32 +235,32 @@ def build_example(row: dict, search: FixedSearchResult, strict: bool = True) -> 
 
 
 def retrieved_search(row: dict, search_fn, annex1: dict[str, list[str]]) -> FixedSearchResult:
-    """운영과 같은 경로: 검색 요청 → 응답 변환. 제품 사실은 라벨의 값을 넣는다."""
+    """운영과 같은 경로: 검색 요청(recognitionNo 포함) → 응답 변환. 상품 사실도 검색 결과에서만 온다."""
     from src.supervisor.retrieval_evidence import retrieval_request, search_from_retrieval
-    from src.supervisor.review_jobs import ReviewJob
 
-    job = ReviewJob.model_validate({
-        "schemaVersion": "1.0", "runId": f"run_{row['id']}", "reviewId": f"revw_{row['id']}", "stage": "AI_SCREENING",
-        "title": row["id"], "productCategory": row["productCategory"], "channel": "DETAIL_PAGE",
-        "mainIngredients": [], "text": row["text"], "attachments": []})
+    job = make_job(row)
     response = search_fn(retrieval_request(job, date.fromisoformat(row["asOfDate"])))
     payload = response.model_dump(mode="json") if hasattr(response, "model_dump") else response
     if payload["status"] == "FAILED":
         raise DataError(f"검색 실패: {payload.get('failure')}")
-    found = search_from_retrieval(payload, job, annex1)
-    return found.model_copy(update={"product_facts": [fact["fact"] for fact in row.get("productFacts") or []]})
+    return search_from_retrieval(payload, job, annex1)
 
 
 def build(gold_path: Path, chunk_path: Path, registry_path: Path, mode: str, allow_draft: bool,
-          search_fn=None, split: str | None = None, counter=None, max_tokens: int = 4096) -> tuple[list[dict], dict]:
-    """counter(example) → 프롬프트+정답 토큰 수. 주면 max_tokens를 넘는 표본에서 DataError."""
+          search_fn=None, split: str | None = None, counter=None, max_tokens: int = 4096,
+          fact_lookup=None) -> tuple[list[dict], dict]:
+    """counter(example) → 프롬프트+정답 토큰 수. 주면 max_tokens를 넘는 표본에서 DataError.
+
+    fact_lookup(recognition_no) → 인정번호 조회 결과(oracle에서 상품 사실 근거를 만든다). 없으면 운영과 같은 FactLookup."""
     rows = read_jsonl(gold_path)
+    check_leakage(rows)
     if split:
         rows = [row for row in rows if row.get("split") == split]
     annex1 = load_annex1_codes()
     registry = load_registry(registry_path)
+    fact_lookup = fact_lookup or FactLookup()
     chunks = load_chunks(chunk_path, {value.split(":", 1)[1] for row in rows for value in gold_evidence_ids(row)})
-    examples, ids, skipped, misses, tokens = [], [], [], [], []
+    examples, ids, skipped, misses, tokens, fact_checks, ignored_label_facts = [], [], [], [], [], [], []
     for row in rows:
         if row.get("decision") not in ("SUITABLE", "UNSUITABLE"):
             skipped.append({"id": row["id"], "reason": f"판정 없음 ({row.get('reviewStatus')}: {row.get('holdReason')})"})
@@ -169,19 +268,43 @@ def build(gold_path: Path, chunk_path: Path, registry_path: Path, mode: str, all
         if row.get("reviewStatus") != "APPROVED" and not allow_draft:
             skipped.append({"id": row["id"], "reason": f"승인 전 ({row.get('reviewStatus')}). 파일럿이면 --allow-draft"})
             continue
+        try:
+            reason = fact_gate(row)
+        except DataError as exc:
+            raise DataError(f"{row['id']}: {exc}") from exc
+        if reason:
+            skipped.append({"id": row["id"], "reason": reason})
+            continue
         if mode == "oracle":
             missing = [value for value in gold_evidence_ids(row) if value.split(":", 1)[1] not in chunks]
             if missing:
                 raise DataError(f"{row['id']}: 청크 파일에 없는 근거 {missing}")
             evidence = [evidence_from_chunk(value, chunks[value.split(":", 1)[1]], registry, annex1)
                         for value in gold_evidence_ids(row)]
+            if row.get("recognitionNo") is not None:
+                try:
+                    facts = oracle_facts(row, fact_lookup, annex1)
+                except ProductFactSourceMissing as exc:
+                    skipped.append({"id": row["id"], "reason": f"원본 레코드가 없어 인정번호를 조회할 수 없다: {exc}"})
+                    continue
+                lost = sorted(set(gold_fact_ids(row)) - {item.result_id for item in facts})
+                if lost:
+                    raise DataError(f"{row['id']}: 라벨 상품 사실 {lost}이 인정번호 {row['recognitionNo']} 조회 결과에 없다")
+                evidence += facts
             search = search_result(row, evidence)
         else:
             search = retrieved_search(row, search_fn, annex1)
+            if row.get("recognitionNo") is not None and search.target_statuses.get("PRODUCT_FACT") == "FAILED":
+                skipped.append({"id": row["id"], "reason": "상품 사실(PRODUCT_FACT) 검색이 실패했다 (원본 레코드 없음 등)"})
+                continue
         in_prompt = {item.result_id for item in search.results}
         absent = [value for value in gold_evidence_ids(row) if value not in in_prompt]
         if absent and split == "train":
             skipped.append({"id": row["id"], "reason": f"정답 근거가 검색 결과에 없음 {absent} (학습에는 쓰지 않는다)"})
+            continue
+        check = fact_check(row, search)
+        if check and not check["match"] and split == "train":
+            skipped.append({"id": row["id"], "reason": f"상품 사실이 라벨과 다르다 (라벨 {check['expected']}, 입력 {check['found']})"})
             continue
         try:
             example = build_example(row, search, strict=mode == "oracle")
@@ -196,6 +319,10 @@ def build(gold_path: Path, chunk_path: Path, registry_path: Path, mode: str, all
         ids.append(row["id"])
         if absent:
             misses.append(row["id"])
+        if check:
+            fact_checks.append(check)
+        if row.get("productFacts"):
+            ignored_label_facts.append(row["id"])
     sizes = [len(json.dumps(example["prompt"], ensure_ascii=False)) for example in examples]
     manifest = {
         "mode": mode, "gold": str(gold_path.relative_to(ROOT)) if gold_path.is_relative_to(ROOT) else str(gold_path),
@@ -203,7 +330,10 @@ def build(gold_path: Path, chunk_path: Path, registry_path: Path, mode: str, all
         "chunkSha256": hashlib.sha256(chunk_path.read_bytes()).hexdigest(),
         "reviewStatuses": dict(Counter(row.get("reviewStatus") for row in rows)),
         "decisions": dict(Counter(json.loads(e["completion"][0]["content"])["decision"] for e in examples)),
-        "ids": ids, "skipped": skipped, "goldEvidenceMissingFromPrompt": misses, "promptChars": {"max": max(sizes, default=0), "total": sum(sizes)},
+        "ids": ids, "skipped": skipped, "goldEvidenceMissingFromPrompt": misses,
+        "factChecks": fact_checks, "factMismatch": [item["id"] for item in fact_checks if not item["match"]],
+        "labelProductFactsIgnored": ignored_label_facts,
+        "promptChars": {"max": max(sizes, default=0), "total": sum(sizes)},
         "split": split, "tokens": {"max": max(tokens, default=0), "limit": max_tokens} if counter else None,
     }
     return examples, manifest
@@ -269,6 +399,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"{len(examples)}건 → {', '.join(str(o) for o in outputs)}  (건너뜀 {len(manifest['skipped'])}건, {size})")
     for item in manifest["skipped"]:
         print(f"  건너뜀 {item['id']}: {item['reason']}")
+    if manifest["factMismatch"]:
+        print(f"  상품 사실이 라벨과 다른 표본(입력에는 실제 조회 결과를 넣었다): {', '.join(manifest['factMismatch'])}")
     return 0
 
 

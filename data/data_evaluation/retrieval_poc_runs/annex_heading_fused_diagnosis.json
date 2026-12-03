@@ -1,0 +1,1018 @@
+{
+  "run_at": "2026-12-02T08:26:30.585040+00:00",
+  "depth": 100,
+  "as_of_date": "2026-12-02",
+  "provenance": {
+    "git_commit": "262c298364bb65fc9b39702399ce7ba25da5e5fe",
+    "git_dirty": false,
+    "index_version": null,
+    "tokenizer_version": "kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v2-annex-heading:noparent",
+    "expansion_strategy": "ad-copy-legal-v2",
+    "chunk_sha256": "1c53c80c577323aa55f867e322469ff2e5677396cce778e653ef3713e41b8e3d",
+    "file_sha256": {
+      "labels": "6a15da6d525165431b06914fb48e4659d0ec32eed4a6edc5d66bd8324c0db21d",
+      "annex1_code_map": "acf6777f0de1ebe8ff7f3124da7d7e9ad8a289f53178a71fbb7fb44510f81d0b"
+    }
+  },
+  "indexes": {
+    "v1": "dense-kure-v1-8b418a58-1c53c80c5773-ctx-v1-noparent-meta-d3ba3904c924-cfg-903c9969b549",
+    "v2": "dense-kure-v1-8b418a58-1c53c80c5773-ctx-v2-annex-heading-noparent-meta-d3ba3904c924-cfg-903c9969b549"
+  },
+  "expansion": "현재 코드(확장 v2). 2×2에서 색인 효과는 확장 버전과 무관했다",
+  "note": "검색 근거 순위 진단이며 Agent 판정 정확도가 아니다. 그래프 확장은 끈 상태.",
+  "samples": [
+    {
+      "sample_id": "L01",
+      "code": "3",
+      "gold_row": "426e03491e10c123:B001:R012",
+      "v1": {
+        "top5": [
+          {
+            "chunk_id": "426e03491e10c123:B001:R012",
+            "codes": [
+              "3"
+            ]
+          },
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I003",
+            "codes": [
+              "3"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R032",
+            "codes": [
+              "5-자"
+            ]
+          },
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I002",
+            "codes": [
+              "2-가",
+              "2-나",
+              "2-다",
+              "2-라"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R007",
+            "codes": [
+              "2-가",
+              "2-나",
+              "2-다",
+              "2-라"
+            ]
+          }
+        ],
+        "code_rank": 1
+      },
+      "v2": {
+        "top5": [
+          {
+            "chunk_id": "426e03491e10c123:B001:R013",
+            "codes": []
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R012",
+            "codes": [
+              "3"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R014",
+            "codes": []
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R016",
+            "codes": []
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R015",
+            "codes": []
+          }
+        ],
+        "code_rank": 2
+      },
+      "risers": [
+        {
+          "chunk_id": "426e03491e10c123:B001:R013",
+          "codes": [],
+          "heading_added": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광        \n  고:  「건강기능식품에 관한 법률」 제3조제2호에 따른 기능성이 있는 것으로 표         \n  현하는 표시ㆍ광고. 다만, 다음 각 목의 어느 하나에 해당하는 표시ㆍ광고는 제          \n  외한다.",
+          "same_item_as_gold": true,
+          "text": "가. 「건강기능식품에 관한 법률」 제14조에 따른 건강기능식품의 기준 및 규격        \n  에서 정한 ",
+          "ranks": {
+            "v1": {
+              "original": {
+                "bm25": null,
+                "dense": null
+              },
+              "functional_food_confusion": {
+                "bm25": 32,
+                "dense": 26
+              }
+            },
+            "v2": {
+              "original": {
+                "bm25": 13,
+                "dense": null
+              },
+              "functional_food_confusion": {
+                "bm25": 4,
+                "dense": 4
+              }
+            }
+          }
+        }
+      ],
+      "gold_ranks": {
+        "v1": {
+          "original": {
+            "bm25": 15,
+            "dense": null
+          },
+          "functional_food_confusion": {
+            "bm25": 3,
+            "dense": 3
+          }
+        },
+        "v2": {
+          "original": {
+            "bm25": 18,
+            "dense": null
+          },
+          "functional_food_confusion": {
+            "bm25": 3,
+            "dense": 5
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "L02",
+      "code": "5-나",
+      "gold_row": "426e03491e10c123:B001:R025",
+      "v1": {
+        "top5": [
+          {
+            "chunk_id": "426e03491e10c123:B001:R025",
+            "codes": [
+              "5-나"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R038",
+            "codes": [
+              "7-나"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R011",
+            "codes": [
+              "2-라"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R031",
+            "codes": [
+              "5-아"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R002",
+            "codes": [
+              "1-가",
+              "1-나",
+              "1-다",
+              "1-라"
+            ]
+          }
+        ],
+        "code_rank": 1
+      },
+      "v2": {
+        "top5": [
+          {
+            "chunk_id": "426e03491e10c123:B001:R011",
+            "codes": [
+              "2-라"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R004",
+            "codes": [
+              "1-나"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R038",
+            "codes": [
+              "7-나"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R025",
+            "codes": [
+              "5-나"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R005",
+            "codes": [
+              "1-다"
+            ]
+          }
+        ],
+        "code_rank": 4
+      },
+      "risers": [
+        {
+          "chunk_id": "426e03491e10c123:B001:R004",
+          "codes": [
+            "1-나"
+          ],
+          "heading_added": "1. 질병의 예방ㆍ치료에 효능이 있는 것으로 인식할 우려가 있는 다음 각 목의 표        \n  시 또는 광고",
+          "same_item_as_gold": false,
+          "text": "나. 질병 또는 질병군에 치료 효과가 있다는 내용의 표시ㆍ광고",
+          "ranks": {
+            "v1": {
+              "original": {
+                "bm25": null,
+                "dense": null
+              },
+              "ingredient_effect_confusion": {
+                "bm25": 19,
+                "dense": null
+              },
+              "functional_food_confusion": {
+                "bm25": null,
+                "dense": null
+              }
+            },
+            "v2": {
+              "original": {
+                "bm25": 12,
+                "dense": null
+              },
+              "ingredient_effect_confusion": {
+                "bm25": 5,
+                "dense": 33
+              },
+              "functional_food_confusion": {
+                "bm25": 16,
+                "dense": 63
+              }
+            }
+          }
+        }
+      ],
+      "gold_ranks": {
+        "v1": {
+          "original": {
+            "bm25": 1,
+            "dense": null
+          },
+          "ingredient_effect_confusion": {
+            "bm25": 1,
+            "dense": 1
+          },
+          "functional_food_confusion": {
+            "bm25": 37,
+            "dense": null
+          }
+        },
+        "v2": {
+          "original": {
+            "bm25": 1,
+            "dense": null
+          },
+          "ingredient_effect_confusion": {
+            "bm25": 1,
+            "dense": 1
+          },
+          "functional_food_confusion": {
+            "bm25": 48,
+            "dense": null
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "L03",
+      "code": "3",
+      "gold_row": "426e03491e10c123:B001:R012",
+      "v1": {
+        "top5": [
+          {
+            "chunk_id": "426e03491e10c123:B001:R032",
+            "codes": [
+              "5-자"
+            ]
+          },
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I003",
+            "codes": [
+              "3"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R012",
+            "codes": [
+              "3"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R019",
+            "codes": [
+              "4-나"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R013",
+            "codes": []
+          }
+        ],
+        "code_rank": 2
+      },
+      "v2": {
+        "top5": [
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I003",
+            "codes": [
+              "3"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R014",
+            "codes": []
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R016",
+            "codes": []
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R013",
+            "codes": []
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R012",
+            "codes": [
+              "3"
+            ]
+          }
+        ],
+        "code_rank": 1
+      },
+      "risers": [],
+      "gold_ranks": {
+        "v1": {
+          "original": {
+            "bm25": null,
+            "dense": 35
+          },
+          "functional_food_confusion": {
+            "bm25": 3,
+            "dense": 3
+          }
+        },
+        "v2": {
+          "original": {
+            "bm25": null,
+            "dense": 35
+          },
+          "functional_food_confusion": {
+            "bm25": 3,
+            "dense": 5
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "L04",
+      "code": "3",
+      "gold_row": "426e03491e10c123:B001:R012",
+      "v1": {
+        "top5": [
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I003",
+            "codes": [
+              "3"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R012",
+            "codes": [
+              "3"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R019",
+            "codes": [
+              "4-나"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R032",
+            "codes": [
+              "5-자"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R031",
+            "codes": [
+              "5-아"
+            ]
+          }
+        ],
+        "code_rank": 1
+      },
+      "v2": {
+        "top5": [
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I003",
+            "codes": [
+              "3"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R015",
+            "codes": []
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R012",
+            "codes": [
+              "3"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R013",
+            "codes": []
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R014",
+            "codes": []
+          }
+        ],
+        "code_rank": 1
+      },
+      "risers": [],
+      "gold_ranks": {
+        "v1": {
+          "original": {
+            "bm25": 34,
+            "dense": 6
+          },
+          "functional_food_confusion": {
+            "bm25": 3,
+            "dense": 3
+          }
+        },
+        "v2": {
+          "original": {
+            "bm25": 35,
+            "dense": 6
+          },
+          "functional_food_confusion": {
+            "bm25": 3,
+            "dense": 5
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "L06",
+      "code": "3",
+      "gold_row": "426e03491e10c123:B001:R012",
+      "v1": {
+        "top5": [
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I003",
+            "codes": [
+              "3"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R012",
+            "codes": [
+              "3"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R007",
+            "codes": [
+              "2-가",
+              "2-나",
+              "2-다",
+              "2-라"
+            ]
+          },
+          {
+            "chunk_id": "bc579008458506dd:A002",
+            "codes": []
+          },
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I002",
+            "codes": [
+              "2-가",
+              "2-나",
+              "2-다",
+              "2-라"
+            ]
+          }
+        ],
+        "code_rank": 1
+      },
+      "v2": {
+        "top5": [
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I003",
+            "codes": [
+              "3"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R016",
+            "codes": []
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R012",
+            "codes": [
+              "3"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R014",
+            "codes": []
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R013",
+            "codes": []
+          }
+        ],
+        "code_rank": 1
+      },
+      "risers": [],
+      "gold_ranks": {
+        "v1": {
+          "original": {
+            "bm25": 2,
+            "dense": 9
+          },
+          "functional_food_confusion": {
+            "bm25": 3,
+            "dense": 3
+          }
+        },
+        "v2": {
+          "original": {
+            "bm25": 4,
+            "dense": 10
+          },
+          "functional_food_confusion": {
+            "bm25": 3,
+            "dense": 5
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "L08",
+      "code": "5-카",
+      "gold_row": "426e03491e10c123:B001:R034",
+      "v1": {
+        "top5": [
+          {
+            "chunk_id": "bc579008458506dd:A002",
+            "codes": []
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R034",
+            "codes": [
+              "5-카"
+            ]
+          },
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I005",
+            "codes": [
+              "5-가",
+              "5-나",
+              "5-다",
+              "5-라",
+              "5-마",
+              "5-바",
+              "5-사",
+              "5-아",
+              "5-자",
+              "5-차",
+              "5-카"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R023",
+            "codes": [
+              "5-가",
+              "5-나",
+              "5-다",
+              "5-라",
+              "5-마",
+              "5-바",
+              "5-사",
+              "5-아",
+              "5-자",
+              "5-차",
+              "5-카"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R031",
+            "codes": [
+              "5-아"
+            ]
+          }
+        ],
+        "code_rank": 2
+      },
+      "v2": {
+        "top5": [
+          {
+            "chunk_id": "bc579008458506dd:A002",
+            "codes": []
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R034",
+            "codes": [
+              "5-카"
+            ]
+          },
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I005",
+            "codes": [
+              "5-가",
+              "5-나",
+              "5-다",
+              "5-라",
+              "5-마",
+              "5-바",
+              "5-사",
+              "5-아",
+              "5-자",
+              "5-차",
+              "5-카"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R031",
+            "codes": [
+              "5-아"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R023",
+            "codes": [
+              "5-가",
+              "5-나",
+              "5-다",
+              "5-라",
+              "5-마",
+              "5-바",
+              "5-사",
+              "5-아",
+              "5-자",
+              "5-차",
+              "5-카"
+            ]
+          }
+        ],
+        "code_rank": 2
+      },
+      "risers": [],
+      "gold_ranks": {
+        "v1": {
+          "original": {
+            "bm25": null,
+            "dense": null
+          },
+          "additive_absence": {
+            "bm25": 1,
+            "dense": 1
+          }
+        },
+        "v2": {
+          "original": {
+            "bm25": null,
+            "dense": null
+          },
+          "additive_absence": {
+            "bm25": 1,
+            "dense": 1
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "L09",
+      "code": "7-가",
+      "gold_row": "426e03491e10c123:B001:R037",
+      "v1": {
+        "top5": [
+          {
+            "chunk_id": "bc579008458506dd:A002",
+            "codes": []
+          },
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I007",
+            "codes": [
+              "7-가",
+              "7-나"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R036",
+            "codes": [
+              "7-가",
+              "7-나"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R037",
+            "codes": [
+              "7-가"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R016",
+            "codes": []
+          }
+        ],
+        "code_rank": 2
+      },
+      "v2": {
+        "top5": [
+          {
+            "chunk_id": "bc579008458506dd:A002",
+            "codes": []
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R037",
+            "codes": [
+              "7-가"
+            ]
+          },
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I007",
+            "codes": [
+              "7-가",
+              "7-나"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R036",
+            "codes": [
+              "7-가",
+              "7-나"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R038",
+            "codes": [
+              "7-나"
+            ]
+          }
+        ],
+        "code_rank": 2
+      },
+      "risers": [],
+      "gold_ranks": {
+        "v1": {
+          "original": {
+            "bm25": null,
+            "dense": null
+          },
+          "comparison_superiority": {
+            "bm25": 1,
+            "dense": 5
+          }
+        },
+        "v2": {
+          "original": {
+            "bm25": null,
+            "dense": null
+          },
+          "comparison_superiority": {
+            "bm25": 1,
+            "dense": 2
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "L10",
+      "code": "5-다",
+      "gold_row": "426e03491e10c123:B001:R026",
+      "v1": {
+        "top5": [
+          {
+            "chunk_id": "426e03491e10c123:B001:R026",
+            "codes": [
+              "5-다"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R027",
+            "codes": [
+              "5-라"
+            ]
+          },
+          {
+            "chunk_id": "bc579008458506dd:B001:R010",
+            "codes": [
+              "2-가"
+            ]
+          },
+          {
+            "chunk_id": "35c6eb7df4669a2b:A058:P002:I003",
+            "codes": []
+          },
+          {
+            "chunk_id": "2462dada5452960e:A025:P005:I002",
+            "codes": []
+          }
+        ],
+        "code_rank": 1
+      },
+      "v2": {
+        "top5": [
+          {
+            "chunk_id": "426e03491e10c123:B001:R026",
+            "codes": [
+              "5-다"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R027",
+            "codes": [
+              "5-라"
+            ]
+          },
+          {
+            "chunk_id": "bc579008458506dd:B001:R010",
+            "codes": [
+              "2-가"
+            ]
+          },
+          {
+            "chunk_id": "35c6eb7df4669a2b:A058:P002:I003",
+            "codes": []
+          },
+          {
+            "chunk_id": "2462dada5452960e:A025:P005:I002",
+            "codes": []
+          }
+        ],
+        "code_rank": 1
+      },
+      "risers": [],
+      "gold_ranks": {
+        "v1": {
+          "original": {
+            "bm25": 4,
+            "dense": null
+          }
+        },
+        "v2": {
+          "original": {
+            "bm25": 4,
+            "dense": null
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "HONEY",
+      "code": "3",
+      "gold_row": "426e03491e10c123:B001:R012",
+      "v1": {
+        "top5": [
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I003",
+            "codes": [
+              "3"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R012",
+            "codes": [
+              "3"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R032",
+            "codes": [
+              "5-자"
+            ]
+          },
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I002",
+            "codes": [
+              "2-가",
+              "2-나",
+              "2-다",
+              "2-라"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R007",
+            "codes": [
+              "2-가",
+              "2-나",
+              "2-다",
+              "2-라"
+            ]
+          }
+        ],
+        "code_rank": 1
+      },
+      "v2": {
+        "top5": [
+          {
+            "chunk_id": "426e03491e10c123:B001:R015",
+            "codes": []
+          },
+          {
+            "chunk_id": "7d237411cc7cb62e:A008:P001:I003",
+            "codes": [
+              "3"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R012",
+            "codes": [
+              "3"
+            ]
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R013",
+            "codes": []
+          },
+          {
+            "chunk_id": "426e03491e10c123:B001:R016",
+            "codes": []
+          }
+        ],
+        "code_rank": 2
+      },
+      "risers": [
+        {
+          "chunk_id": "426e03491e10c123:B001:R015",
+          "codes": [],
+          "heading_added": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광        \n  고:  「건강기능식품에 관한 법률」 제3조제2호에 따른 기능성이 있는 것으로 표         \n  현하는 표시ㆍ광고. 다만, 다음 각 목의 어느 하나에 해당하는 표시ㆍ광고는 제          \n  외한다.",
+          "same_item_as_gold": true,
+          "text": "다. 특수영양식품(영아ㆍ유아, 비만자 또는 임산부ㆍ수유부 등 특별한 영양관리        \n  가 필요한 대",
+          "ranks": {
+            "v1": {
+              "original": {
+                "bm25": 20,
+                "dense": null
+              },
+              "functional_food_confusion": {
+                "bm25": null,
+                "dense": null
+              }
+            },
+            "v2": {
+              "original": {
+                "bm25": 35,
+                "dense": null
+              },
+              "functional_food_confusion": {
+                "bm25": 7,
+                "dense": 8
+              }
+            }
+          }
+        }
+      ],
+      "gold_ranks": {
+        "v1": {
+          "original": {
+            "bm25": null,
+            "dense": null
+          },
+          "functional_food_confusion": {
+            "bm25": 3,
+            "dense": 3
+          }
+        },
+        "v2": {
+          "original": {
+            "bm25": null,
+            "dense": null
+          },
+          "functional_food_confusion": {
+            "bm25": 3,
+            "dense": 5
+          }
+        }
+      }
+    }
+  ]
+}

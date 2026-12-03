@@ -76,3 +76,16 @@ def test_smoke_benchmark_uses_cumulative_encoding_time(retrieval_corpus, monkeyp
     benchmark = json.loads((f["out_root"] / "smoke_benchmark.json").read_text())
     assert benchmark["estimated_full_seconds"] == 1200
     assert benchmark["measurement"] == "cumulative_shards"
+
+
+def test_gpu_full_command_passes_cuda_device(retrieval_corpus, monkeypatch):
+    from scripts import build_dense_index as cli
+    from src.retrieval.dense_index import build_dense_index
+    f = retrieval_corpus
+    out = build_dense_index(embedder=FakeEmbedder(), **{k: v for k, v in f.items() if k != "chunks"})
+    devices = []
+    monkeypatch.setattr(cli, "SentenceTransformerEmbedder", lambda **kw: (devices.append(kw["device"]) or FakeEmbedder()))
+    monkeypatch.setattr(cli, "build_dense_index", lambda **kw: out)
+    assert cli.main(["--full", "--allow-long-run", "--device", "cuda", "--chunk-path", str(f["chunk_path"]),
+                     "--out-root", str(f["out_root"])]) == 0
+    assert devices == ["cuda"]

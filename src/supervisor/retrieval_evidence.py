@@ -58,6 +58,9 @@ class RetrievalResult(_Model):
     effective_from: Text | None = None
     temporal_status: Literal["IN_FORCE", "SCHEDULED", "EXPIRED", "UNKNOWN"] | None = None
     conditions: list[Text] = Field(default_factory=list)
+    applicability: Literal["CANDIDATE", "UNVERIFIED", "CONFIRMED"] | None = None
+    fact_text: Text | None = None
+    supporting_sources: list[dict] = Field(default_factory=list)
 
 
 class TargetStatus(_Model):
@@ -78,8 +81,13 @@ def search_from_retrieval(response: dict, job: ReviewJob, annex1_codes: dict[str
     retrieved = RetrievalResponse.model_validate(response)
     codes = load_annex1_codes() if annex1_codes is None else annex1_codes
     results = []
+    product_facts = []
     for item in retrieved.results:
+        if item.evidence_type == "PRODUCT_FACT" and item.applicability != "CONFIRMED":
+            continue
         usable = item.evidence_type == "LEGAL_PROVISION" and item.temporal_status not in NOT_APPLICABLE
+        if item.evidence_type == "PRODUCT_FACT":
+            product_facts.append(item.fact_text or item.quote)
         results.append({
             "resultId": f"{ID_PREFIX[item.evidence_type]}:{item.chunk_id}",
             "evidenceType": item.evidence_type,
@@ -89,16 +97,19 @@ def search_from_retrieval(response: dict, job: ReviewJob, annex1_codes: dict[str
             "documentVersion": item.document_version,
             "citation": item.citation,
             "quote": item.quote,
-            "source": {"url": item.source.url, "page": item.source.page, "span": item.source.span},
+            "source": {"url": item.source.url, "path": item.source.path,
+                       "page": item.source.page, "span": item.source.span},
             "effectiveFrom": item.effective_from,
             "allowedCodes": allowed_codes(item.document_title, item.citation, item.chunk_id, codes) if usable else [],
             "conditions": item.conditions,
+            "factText": item.fact_text,
+            "supportingSources": item.supporting_sources,
         })
     return FixedSearchResult.model_validate({
         "schemaVersion": "1.0",
         "request": {"title": job.title, "productCategory": job.product_category, "text": job.text},
         "asOfDate": retrieved.as_of_date.isoformat(),
-        "productFacts": [],
+        "productFacts": product_facts,
         "status": retrieved.status,
         "targetStatuses": {target: value.status for target, value in retrieved.target_statuses.items()},
         "results": results,
@@ -114,12 +125,15 @@ def retrieval_request(job: ReviewJob, as_of: date) -> dict:
         "stage": job.stage,
         "claim": {"sentenceId": "s1", "text": job.text, "context": "", "startOffset": 0, "endOffset": len(job.text)},
         "product": {"title": job.title, "productCategory": job.product_category,
-                    "mainIngredients": list(job.main_ingredients), "identifiers": None},
-        "searchTargets": list(SEARCH_TARGETS),
+                    "mainIngredients": list(job.main_ingredients),
+                    "identifiers": {"recognitionNo": job.recognition_no} if job.recognition_no else None},
+        "searchTargets": [*SEARCH_TARGETS, *(["PRODUCT_FACT"] if job.recognition_no and
+                            job.product_category == "HEALTH_FUNCTIONAL_FOOD" else [])],
         "filters": {},
         "asOfDate": as_of.isoformat(),
         "datePolicy": "IN_FORCE",
-        "topK": dict(TOP_K),
+        "topK": {**TOP_K, **({"PRODUCT_FACT": 5} if job.recognition_no and
+                              job.product_category == "HEALTH_FUNCTIONAL_FOOD" else {})},
     }
 
 

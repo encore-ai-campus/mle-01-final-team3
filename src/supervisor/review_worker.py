@@ -78,7 +78,7 @@ def main() -> int:
         except ImportError as exc:
             parser.error(f"검색기 의존성이 없습니다({exc.name}). 루트 환경에서 `uv run python -m src.supervisor.review_worker`로 실행하세요.")
         try:
-            initialize_search(args.index_version)
+            initialize_search(args.index_version, graph_expansion=True)
         except Exception as exc:  # noqa: BLE001 - SearchFailure, 모델 미설치(OSError) 등
             code = getattr(getattr(exc, "error", None), "code", type(exc).__name__)
             print(f"검색기를 준비하지 못했습니다 ({code}): {exc}. 작업은 처리하지 않았습니다.")

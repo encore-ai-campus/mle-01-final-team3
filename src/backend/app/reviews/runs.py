@@ -183,6 +183,7 @@ def build_job(db: DbSession, run: ReviewRun) -> dict:
         "productCategory": review.product_category,
         "channel": review.channel,
         "mainIngredients": review.main_ingredients or [],
+        "recognitionNo": review.recognition_no,  # Agent가 개별인정형 제품 사실(PRODUCT_FACT)을 조회하는 키
         "text": run_input_text(run, review),
         "attachments": [
             {"attachmentId": a.id, "filename": a.filename, "url": signed_url(a.id)} for a in attachments

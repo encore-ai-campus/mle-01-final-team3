@@ -8,9 +8,10 @@
 null을 허용하는 필드에 빈 문자열·공백을 보내면 INVALID (없으면 null로 보낸다).
 """
 
+import re
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, Field
+from pydantic import AfterValidator, Field, ValidationInfo, field_validator
 
 from app.core.schemas import CamelModel, Text
 
@@ -35,14 +36,37 @@ OptText = Annotated[str | None, AfterValidator(_no_blank)]
 
 # ---------- 검토 요청 ----------
 
+# 건강기능식품 기능성원료 인정번호. 개별인정형 자료의 표기('제2023-40호', 'New제2007-13호',
+# '기능성원료인정제2021-5호', '2023-40')를 받아 YYYY-N으로 바꾼다. Agent 조회기(product_fact_lookup)와 같은 규칙.
+RECOGNITION_NO = re.compile(r"(?:기능성원료인정)?\s*(?:New)?\s*제?\s*(\d{4})\s*-\s*(\d+)\s*호?", re.I)
+
+
+def normalize_recognition_no(raw: str) -> str:
+    m = RECOGNITION_NO.fullmatch(raw.strip())
+    if not m:
+        raise ValueError("인정번호는 2023-40 또는 제2023-40호 형식이어야 합니다")
+    return f"{m.group(1)}-{int(m.group(2))}"
+
 
 class ReviewCreate(CamelModel):
     title: Annotated[Text, Field(max_length=TITLE_MAX)]  # 제품명
     product_category: ProductCategory
     channel: Channel  # 게시 채널 (필수)
     main_ingredients: list[Text] = []  # 주요 원료명 (선택). 빈 문자열 원료는 422
+    recognition_no: OptText = None  # 기능성원료 인정번호 (선택, 건강기능식품만). 저장·전달은 YYYY-N
     text: Text  # 광고 문구 원문
     attachment_ids: list[str] = []  # POST /attachments로 올린 파일 ID
+
+    @field_validator("recognition_no")
+    @classmethod
+    def _recognition_no(cls, v: str | None, info: ValidationInfo) -> str | None:
+        if v is None:
+            return None
+        # 제품군이 형식 오류면 info.data에 없다. 그때는 제품군 오류만 보여준다.
+        category = info.data.get("product_category")
+        if category is not None and category != "HEALTH_FUNCTIONAL_FOOD":
+            raise ValueError("인정번호는 건강기능식품에만 넣을 수 있습니다")
+        return normalize_recognition_no(v)
 
 
 # ---------- Agent 완료 통지 ----------

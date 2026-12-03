@@ -1,0 +1,226 @@
+{
+ "database": "kgeval",
+ "measured_at": "2026-12-02T11:57:44+0900",
+ "nodes": {
+  "Evidence": 21745,
+  "Chunk": 10369,
+  "ProductIngredient": 6597,
+  "Company": 5673,
+  "EnforcementAction": 5060,
+  "Ingredient": 1391,
+  "LegalProvision": 1293,
+  "Product": 904,
+  "FunctionalClaim": 555,
+  "AdvertisementClaim": 507,
+  "Document": 161,
+  "Case": 98,
+  "LegalDocument": 36,
+  "ViolationType": 29
+ },
+ "relationships": [
+  {
+   "from": "EnforcementAction",
+   "type": "ASSERTS",
+   "to": "Evidence",
+   "count": 10287
+  },
+  {
+   "from": "Product",
+   "type": "ASSERTS",
+   "to": "Evidence",
+   "count": 6597
+  },
+  {
+   "from": "ProductIngredient",
+   "type": "ASSERTS",
+   "to": "Evidence",
+   "count": 1558
+  },
+  {
+   "from": "LegalProvision",
+   "type": "ASSERTS",
+   "to": "Evidence",
+   "count": 1200
+  },
+  {
+   "from": "Company",
+   "type": "ASSERTS",
+   "to": "Evidence",
+   "count": 904
+  },
+  {
+   "from": "Ingredient",
+   "type": "ASSERTS",
+   "to": "Evidence",
+   "count": 555
+  },
+  {
+   "from": "Case",
+   "type": "ASSERTS",
+   "to": "Evidence",
+   "count": 515
+  },
+  {
+   "from": "AdvertisementClaim",
+   "type": "ASSERTS",
+   "to": "Evidence",
+   "count": 75
+  },
+  {
+   "from": "ViolationType",
+   "type": "ASSERTS",
+   "to": "Evidence",
+   "count": 6
+  },
+  {
+   "from": "Evidence",
+   "type": "CITES",
+   "to": "Chunk",
+   "count": 23308
+  },
+  {
+   "from": "Case",
+   "type": "CLASSIFIED_AS",
+   "to": "ViolationType",
+   "count": 10
+  },
+  {
+   "from": "EnforcementAction",
+   "type": "CLASSIFIED_AS",
+   "to": "ViolationType",
+   "count": 1
+  },
+  {
+   "from": "Product",
+   "type": "CONTAINS",
+   "to": "ProductIngredient",
+   "count": 6597
+  },
+  {
+   "from": "Case",
+   "type": "CONTAINS_EXPRESSION",
+   "to": "AdvertisementClaim",
+   "count": 505
+  },
+  {
+   "from": "EnforcementAction",
+   "type": "CONTAINS_EXPRESSION",
+   "to": "AdvertisementClaim",
+   "count": 2
+  },
+  {
+   "from": "ViolationType",
+   "type": "DEFINED_BY",
+   "to": "LegalProvision",
+   "count": 52
+  },
+  {
+   "from": "Evidence",
+   "type": "EVIDENCE_FROM",
+   "to": "LegalProvision",
+   "count": 48
+  },
+  {
+   "from": "EnforcementAction",
+   "type": "GROUNDED_IN",
+   "to": "LegalProvision",
+   "count": 5224
+  },
+  {
+   "from": "Document",
+   "type": "HAS_CHUNK",
+   "to": "Chunk",
+   "count": 10369
+  },
+  {
+   "from": "Ingredient",
+   "type": "HAS_CLAIM",
+   "to": "FunctionalClaim",
+   "count": 555
+  },
+  {
+   "from": "AdvertisementClaim",
+   "type": "INDICATES_RISK_OF",
+   "to": "ViolationType",
+   "count": 75
+  },
+  {
+   "from": "EnforcementAction",
+   "type": "ISSUED_FOR",
+   "to": "Company",
+   "count": 5060
+  },
+  {
+   "from": "Company",
+   "type": "MANUFACTURES",
+   "to": "Product",
+   "count": 904
+  },
+  {
+   "from": "Evidence",
+   "type": "OBJECT",
+   "to": "ProductIngredient",
+   "count": 6597
+  },
+  {
+   "from": "Evidence",
+   "type": "OBJECT",
+   "to": "LegalProvision",
+   "count": 5230
+  },
+  {
+   "from": "Evidence",
+   "type": "OBJECT",
+   "to": "Company",
+   "count": 5060
+  },
+  {
+   "from": "Evidence",
+   "type": "OBJECT",
+   "to": "Ingredient",
+   "count": 1558
+  },
+  {
+   "from": "Evidence",
+   "type": "OBJECT",
+   "to": "LegalDocument",
+   "count": 1200
+  },
+  {
+   "from": "Evidence",
+   "type": "OBJECT",
+   "to": "Product",
+   "count": 904
+  },
+  {
+   "from": "Evidence",
+   "type": "OBJECT",
+   "to": "FunctionalClaim",
+   "count": 555
+  },
+  {
+   "from": "Evidence",
+   "type": "OBJECT",
+   "to": "AdvertisementClaim",
+   "count": 507
+  },
+  {
+   "from": "Evidence",
+   "type": "OBJECT",
+   "to": "ViolationType",
+   "count": 86
+  },
+  {
+   "from": "LegalProvision",
+   "type": "PART_OF",
+   "to": "LegalDocument",
+   "count": 1233
+  },
+  {
+   "from": "ProductIngredient",
+   "type": "REFERS_TO",
+   "to": "Ingredient",
+   "count": 1558
+  }
+ ]
+}

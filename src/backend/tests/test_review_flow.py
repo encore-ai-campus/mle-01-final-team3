@@ -21,7 +21,7 @@ def test_create_review_returns_202_and_dispatches_job(mkt, agent):
     assert job == {
         "schemaVersion": "1.0", "runId": body["runId"], "reviewId": body["reviewId"], "stage": "AI_SCREENING",
         "title": "면역력 음료", "productCategory": "GENERAL_FOOD", "channel": "SNS", "mainIngredients": ["홍삼", "비타민C"],
-        "text": "면역력 쑥쑥", "attachments": [],
+        "recognitionNo": None, "text": "면역력 쑥쑥", "attachments": [],
         "baseReportRunId": None, "baseReport": None, "initialReport": None, "legalOpinion": None,
     }  # fmt: skip
     run = run_of(mkt, body["runId"])
@@ -51,6 +51,36 @@ def test_channel_and_ingredients_rules(mkt):
     rid = mkt.post(f"{API}/reviews", json={**body, "channel": "SNS"}).json()["reviewId"]
     d = detail(mkt, rid)
     assert d["channel"] == "SNS" and d["mainIngredients"] == []
+
+
+def test_recognition_no_is_normalized_stored_and_sent_to_agent(mkt, agent):
+    body = {"title": "t", "productCategory": "HEALTH_FUNCTIONAL_FOOD", "channel": "DETAIL_PAGE", "text": "x"}
+    # 개별인정형 자료의 여러 표기를 받아 YYYY-N으로 바꾼다
+    for raw, expected in [("제2023-40호", "2023-40"), ("New제2007-13호", "2007-13"),
+                          ("기능성원료인정제2021-05호", "2021-5"), (" 2023-40 ", "2023-40")]:  # fmt: skip
+        r = mkt.post(f"{API}/reviews", json={**body, "recognitionNo": raw})
+        assert r.status_code == 202, (raw, r.text)
+        assert agent.last()["recognitionNo"] == expected
+        assert detail(mkt, r.json()["reviewId"])["recognitionNo"] == expected
+    # 생략하면 null
+    rid = mkt.post(f"{API}/reviews", json=body).json()["reviewId"]
+    assert agent.last()["recognitionNo"] is None and detail(mkt, rid)["recognitionNo"] is None
+
+
+def test_recognition_no_rules(mkt):
+    hff = {"title": "t", "productCategory": "HEALTH_FUNCTIONAL_FOOD", "channel": "DETAIL_PAGE", "text": "x"}
+    for bad in ["2023", "제2023호", "23-40", "2023-40-1", "abc", " "]:
+        r = mkt.post(f"{API}/reviews", json={**hff, "recognitionNo": bad})
+        assert r.status_code == 422, bad
+        assert r.json()["error"]["fieldErrors"] == [{"field": "recognitionNo", "code": "INVALID"}]
+    # 건강기능식품이 아니면 인정번호를 받지 않는다
+    for category in ["GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD"]:
+        r = mkt.post(f"{API}/reviews", json={**hff, "productCategory": category, "recognitionNo": "2023-40"})
+        assert r.status_code == 422
+        assert r.json()["error"]["fieldErrors"] == [{"field": "recognitionNo", "code": "INVALID"}]
+    # 제품군 자체가 틀리면 제품군 오류만
+    r = mkt.post(f"{API}/reviews", json={**hff, "productCategory": "DRUG", "recognitionNo": "2023-40"})
+    assert [e["field"] for e in r.json()["error"]["fieldErrors"]] == ["productCategory"]
 
 
 def test_title_over_200_is_422(mkt):
