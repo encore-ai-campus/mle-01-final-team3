@@ -34,6 +34,17 @@ describe("CheckDataProvider", () => {
     expect(createReview).toHaveBeenCalledWith(expect.objectContaining({ channel: "SNS", attachmentIds: ["att-1"] }));
   });
 
+  it("sends the recognition number for functional food only", async () => {
+    const createReview = vi.fn().mockResolvedValue({ reviewId: "review-1", runId: "run-1", stage: "AI_SCREENING", runStatus: "QUEUED", location: null });
+    const provider = new ApiCheckProvider(null, { uploadAttachment: vi.fn(), createReview } as never);
+    const input = { title: "광고", productType: "health-functional-food" as const, recognitionNo: " 제2023-40호 ", ingredient: "원료", channel: "SNS", copy: "문구", attachments: [] };
+
+    await provider.startCheck(input);
+    expect(createReview).toHaveBeenCalledWith(expect.objectContaining({ recognitionNo: "제2023-40호" }));
+    await provider.startCheck({ ...input, productType: "general-food" });
+    expect(createReview).toHaveBeenLastCalledWith(expect.not.objectContaining({ recognitionNo: expect.any(String) }));
+  });
+
   it("does not start legal review again when backend auto-transitions a suitable result", async () => {
     const startLegalReview = vi.fn();
     const getReview = vi.fn().mockResolvedValue({ reviewId: "review-1", title: "광고", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "문구", author: null, createdAt: "2026-11-30", runStatus: "SUCCEEDED", latestRunId: null, report: null, previousReport: null, suggestion: null, legal: null, closeType: null, closedAt: null, allowedActions: [] });

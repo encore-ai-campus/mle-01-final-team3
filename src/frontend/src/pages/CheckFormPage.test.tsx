@@ -17,6 +17,18 @@ describe("CheckFormPage", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("광고 문구를 입력해 주세요.");
   });
 
+  it("shows recognition number only for functional food and clears it when category changes", async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><CheckFormPage provider={new FixtureCheckProvider()} /></MemoryRouter>);
+
+    const recognitionNo = screen.getByRole("textbox", { name: /기능성원료 인정번호/ });
+    await user.type(recognitionNo, "제2023-40호");
+    await user.click(screen.getByRole("radio", { name: "일반식품" }));
+    expect(screen.queryByRole("textbox", { name: /기능성원료 인정번호/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "건강기능식품" }));
+    expect(screen.getByRole("textbox", { name: /기능성원료 인정번호/ })).toHaveValue("");
+  });
+
   it("moves to the result report after a fixture check starts", async () => {
     const user = userEvent.setup();
     render(

@@ -54,6 +54,7 @@ export interface MarketingWorkflowActionInput {
 }
 
 export interface ReviewDetail extends ReviewTask {
+  recognitionNo?: string | null;
   copy: string;
   attachments: string[];
   findings?: CheckFinding[];
@@ -173,6 +174,7 @@ export type CheckProgressStatus = "completed" | "in-progress" | "skipped" | "wai
 export interface CheckInput {
   title: string;
   productType: CheckProductType;
+  recognitionNo?: string;
   ingredient: string;
   channel: string;
   copy: string;

@@ -6,7 +6,7 @@ import { PageHeader } from "../components/layout/PageHeader";
 import { AdCheckForm } from "../components/domain/AdCheckForm";
 import { Card } from "../components/ui/Card";
 
-const initialInput: CheckInput = { title: "", productType: "health-functional-food", ingredient: "", channel: "상세페이지", copy: "", attachments: [] };
+const initialInput: CheckInput = { title: "", productType: "health-functional-food", recognitionNo: "", ingredient: "", channel: "상세페이지", copy: "", attachments: [] };
 
 export function CheckFormPage({ provider }: { provider: CheckDataProvider }) {
   const navigate = useNavigate();
@@ -16,7 +16,7 @@ export function CheckFormPage({ provider }: { provider: CheckDataProvider }) {
   const [errors, setErrors] = useState<Partial<Record<keyof CheckInput, string>>>({});
   const [mutation, setMutation] = useState<DataState<CheckStartResult | CheckDraftResult> | null>(null);
   const pending = mutation?.status === "loading";
-  const update = (field: keyof CheckInput, nextValue: string) => setValue((current) => ({ ...current, [field]: field === "productType" ? nextValue as CheckInput["productType"] : nextValue }));
+  const update = (field: keyof CheckInput, nextValue: string) => setValue((current) => ({ ...current, [field]: field === "productType" ? nextValue as CheckInput["productType"] : nextValue, ...(field === "productType" && nextValue !== "health-functional-food" ? { recognitionNo: "" } : {}) }));
   const validate = () => {
     const nextErrors: Partial<Record<keyof CheckInput, string>> = {};
     if (!value.title.trim()) nextErrors.title = "광고명을 입력해 주세요.";

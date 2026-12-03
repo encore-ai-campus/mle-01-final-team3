@@ -49,6 +49,11 @@ export function AdCheckForm({ value, errors, pending, onChange, onSubmit, files,
           ))}
         </div>
       </fieldset>
+      {value.productType === "health-functional-food" ? <label className="field">
+        <span>기능성원료 인정번호 (선택)</span>
+        <input value={value.recognitionNo ?? ""} onChange={update("recognitionNo")} placeholder="예: 제2023-40호" />
+        <small className="field__hint">개별인정형 원료를 사용하는 경우 입력하세요.</small>
+      </label> : null}
       <label className="field">
         <span>주요 원료</span>
         <input value={value.ingredient} onChange={update("ingredient")} placeholder="원료명을 입력하세요" />

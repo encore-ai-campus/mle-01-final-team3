@@ -94,6 +94,7 @@ export class RestReviewFlowApi implements ReviewFlowApi {
       body: {
         title: input.title,
         productCategory: input.productCategory,
+        ...(input.recognitionNo ? { recognitionNo: input.recognitionNo } : {}),
         text: input.text,
         channel: input.channel,
         mainIngredients: input.mainIngredients ?? [],

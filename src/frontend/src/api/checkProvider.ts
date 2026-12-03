@@ -114,6 +114,7 @@ function toCreateReviewInput(input: CheckInput, attachmentIds: string[] = []) {
   return {
     title: input.title,
     productCategory: input.productType === "health-functional-food" ? "HEALTH_FUNCTIONAL_FOOD" as ProductCategory : "GENERAL_FOOD" as ProductCategory,
+    ...(input.productType === "health-functional-food" && input.recognitionNo?.trim() ? { recognitionNo: input.recognitionNo.trim() } : {}),
     text: input.copy,
     channel: toReviewChannel(input.channel),
     mainIngredients: input.ingredient.split(",").map((item) => item.trim()).filter(Boolean),
@@ -135,6 +136,7 @@ function mapDetailToCheckResult(detail: BackendReviewDetail): CheckResult {
     id: detail.reviewId,
     title: detail.title,
     productType,
+    recognitionNo: detail.recognitionNo ?? undefined,
     ingredient: detail.mainIngredients.join(", "),
     channel: detail.channel,
     copy: detail.text,

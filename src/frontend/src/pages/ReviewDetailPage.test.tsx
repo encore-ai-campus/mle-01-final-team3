@@ -17,7 +17,7 @@ describe("ReviewDetailPage", () => {
   it("renders the backend report version and structured action state", async () => {
     const reviewFlow = {
       getReview: async () => ({
-        reviewId: "revw_001", title: "홍삼 광고", productCategory: "GENERAL_FOOD", channel: "DETAIL_PAGE", mainIngredients: ["홍삼"], text: "광고 문구",
+        reviewId: "revw_001", title: "홍삼 광고", productCategory: "HEALTH_FUNCTIONAL_FOOD", recognitionNo: "2023-40", channel: "DETAIL_PAGE", mainIngredients: ["홍삼"], text: "광고 문구",
         author: { userId: "usr_001", name: "마케팅 담당자" }, createdAt: "2026-11-30T10:12:03+09:00", runStatus: "SUCCEEDED", latestRunId: "run_001",
         report: { runId: "run_001", stage: "AI_SCREENING", version: 3, reviewedText: "광고 문구", decision: "SUITABLE", summary: "적합", improvementNote: null, findings: [{ sentenceId: "s1", text: "광고 문구", decision: "SUITABLE", rationale: "문제 없음", violationCode: null, sources: [], referenceCases: [], alternativeText: null }] },
         previousReport: null, suggestion: null, legal: null, closeType: null, closedAt: null, allowedActions: [],
@@ -27,6 +27,7 @@ describe("ReviewDetailPage", () => {
     render(<MemoryRouter initialEntries={["/reviews/revw_001"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={new ApiProvider({ reviewFlow })} />} /></Routes></MemoryRouter>);
 
     expect(await screen.findByText("3차 심의")).toBeInTheDocument();
+    expect(screen.getByText("2023-40")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "법무팀 검토 요청" })).not.toBeInTheDocument();
   });
 
