@@ -17,7 +17,7 @@
     "created_at": "2026-11-30T23:36:14+00:00",
     "source_path": "data/data_chunking/structured_chunks.jsonl",
     "source_sha256": "f54ff455022b654e69d2f5b4c893ae0c34bd89f6e92f34cc842742bf2e1cf874",
-    "record_count": 2262569,
+    "record_count": 2262600,
     "rule": "chunk_type=record → records/<document_id>.jsonl, 그 외 → text_chunks.jsonl (원본 줄 그대로)",
     "storage_base": "https://drive.google.com/drive/u/0/folders/1U2_29IQEot6Rj7uvYbVzXIkl5rX0jaFq",
     "parts": [
@@ -25,19 +25,19 @@
         "path": "data/data_chunking/text_chunks.jsonl",
         "kind": "text",
         "document_id": null,
-        "record_count": 23834,
+        "record_count": 23865,
         "chunk_types": {
           "guide": 7091,
           "article": 1686,
           "paragraph": 2523,
-          "item": 3109,
-          "subitem": 293,
+          "item": 3115,
+          "subitem": 318,
           "appendix": 3592,
           "table": 87,
           "case": 5453
         },
-        "file_size_bytes": 24484217,
-        "sha256": "1c53c80c577323aa55f867e322469ff2e5677396cce778e653ef3713e41b8e3d",
+        "file_size_bytes": 24498526,
+        "sha256": "178dd5f712d2075c89c31079794469110defcd2548dc7e6b55349683a7f90849",
         "storage_uri": "https://drive.google.com/drive/u/0/folders/1U2_29IQEot6Rj7uvYbVzXIkl5rX0jaFq"
       },
       {
