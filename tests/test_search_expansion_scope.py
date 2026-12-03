@@ -33,3 +33,31 @@ def test_derived_query_searches_only_judgment_subset(monkeypatch):
     result = EvidenceSearchService()._search_target(bundle, parsed, "LEGAL_PROVISION", "original")
     assert [h.chunk_id for h in result] == ["a", "b"]
     assert calls == [("original", False), ("original", True), ("derived", True)]
+
+
+def test_guarded_strategy_filters_r012_by_clause_and_ad_copy(monkeypatch):
+    from src.retrieval import search_evidence as module
+
+    r012 = "426e03491e10c123:B001:R012"
+    monkeypatch.setattr(module, "hypothesis_queries", lambda *_: [])
+
+    class Retriever:
+        def search(self, _query, **_options):
+            return [hit(r012), hit("other")]
+
+    bundle = SimpleNamespace(retriever=Retriever(), encoder_lock=threading.RLock(),
+                             judgment_ids=frozenset({r012, "other"}))
+    service = EvidenceSearchService(legal_strategy="guarded_v8")
+    for category, text, present in [
+        ("HEALTH_FUNCTIONAL_FOOD", "면역력 강화", False),
+        ("GENERAL_FOOD", "바삭한 과자", False),
+        ("GENERAL_FOOD", "면역력 강화", True),
+        (None, "제품군 미확인", True),
+    ]:
+        parsed = SimpleNamespace(topK={"LEGAL_PROVISION": 2}, asOfDate="2026-12-03",
+                                 datePolicy="IN_FORCE", filters={}, requestId="test",
+                                 claim=SimpleNamespace(text=text),
+                                 product=SimpleNamespace(productCategory=category))
+        ids = [item.chunk_id for item in service._search_target(
+            bundle, parsed, "LEGAL_PROVISION", text)]
+        assert (r012 in ids) is present

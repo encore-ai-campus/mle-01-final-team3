@@ -32,6 +32,11 @@ from src.retrieval.evidence_contract import (
 from src.retrieval.fusion import FusedRetriever, rrf_fuse
 from src.retrieval.graph_expansion import GraphExpander, graph_expander_from_env
 from src.retrieval.legal_query_expansion import STRATEGY_VERSION, legal_queries
+from src.retrieval.legal_candidate_guard import r012_eligible
+from src.retrieval.legal_recall_v8 import (
+    STRATEGY_VERSION as V8_STRATEGY_VERSION, hypothesis_queries,
+    narrow_query_heads, preserve_exception,
+)
 from src.retrieval.product_applicability import (
     RERANK_DEPTH, is_judgment_search_candidate, prioritize, scope_conditions,
 )
@@ -184,9 +189,11 @@ class EvidenceSearchService:
 
     def __init__(self, *, index_root: Path = INDEX_ROOT, chunk_path: Path = CS.TEXT_PATH,
                  source_root: Path = ROOT, retriever: str = "fused", graph: GraphExpander | None = None,
-                 use_examples: bool = True):
+                 use_examples: bool = True, legal_strategy: str = "v7.1"):
         if retriever not in ("dense", "fused"):
             raise ValueError("retriever must be dense or fused")
+        if legal_strategy not in ("v7.1", "guarded_v8"):
+            raise ValueError("legal_strategy must be v7.1 or guarded_v8")
         self.index_root = Path(index_root).resolve()
         self.chunk_path = Path(chunk_path).resolve()
         self.source_root = Path(source_root).resolve()
@@ -199,6 +206,7 @@ class EvidenceSearchService:
         self._annex1_codes = load_annex1_codes()
         self.graph = graph
         self.use_examples = use_examples
+        self.legal_strategy = legal_strategy
 
     def initialize(self, index_version: str | None = None) -> "EvidenceSearchService":
         """Prewarm and pin the default; repeated initialization reuses caches."""
@@ -325,7 +333,9 @@ class EvidenceSearchService:
         depth = max(k, RERANK_DEPTH)
         options = dict(k=depth, scope=_SCOPES[target], as_of_date=parsed.asOfDate,
                        date_policy=parsed.datePolicy, filters=parsed.filters)
-        expansions = legal_queries(parsed.claim.text, parsed.product.productCategory) if target == "LEGAL_PROVISION" else []
+        expansions = ((hypothesis_queries if self.legal_strategy == "guarded_v8" else legal_queries)(
+            parsed.claim.text, parsed.product.productCategory) if target == "LEGAL_PROVISION" else [])
+        subset_rankings = {}
         with bundle.encoder_lock:
             hits = bundle.retriever.search(query, **options)
             subset_started = time.perf_counter()
@@ -347,13 +357,21 @@ class EvidenceSearchService:
             # Stable sort: within each existing applicability/judgment tier,
             # prefer a recorded clause to a page-only notice. Never invent one.
             hits = sorted(hits, key=lambda hit: _legal_citation(hit.source_span) is None)
+            if self.legal_strategy == "guarded_v8":
+                eligible = lambda hit: r012_eligible(hit, parsed.claim.text, parsed.product.productCategory)
+                hits = [hit for hit in hits if eligible(hit)]
+                judgment = [hit for hit in narrow_query_heads(subset_rankings, judgment) if eligible(hit)]
         ordered = prioritize(hits, parsed.product.productCategory)
         selected, reserved = (reserve_judgment_hits(ordered, judgment, k=k, slots=JUDGMENT_SLOTS,
             codes_for_hit=lambda hit: usable_codes_for_hit(hit, self._annex1_codes),
             specificity_for_hit=citation_specificity)
                               if target == "LEGAL_PROVISION" and judgment else (ordered[:k], []))
+        if target == "LEGAL_PROVISION" and self.legal_strategy == "guarded_v8":
+            selected = preserve_exception(selected, subset_rankings.get("nutrition_function_exception", []),
+                lambda hit: usable_codes_for_hit(hit, self._annex1_codes))
         logger.info("evidence search queries", extra={"request_id": parsed.requestId, "target": target,
-                    "search_strategy": STRATEGY_VERSION, "original_query": query,
+                    "search_strategy": (V8_STRATEGY_VERSION if self.legal_strategy == "guarded_v8"
+                                        else STRATEGY_VERSION), "original_query": query,
                     "derived_queries": [{"rule": q.rule, "text": q.text} for q in expansions],
                     "candidate_count": len(hits), "judgment_candidates": len(judgment),
                     "judgment_search_ms": subset_ms, "reserved_chunk_ids": reserved,
@@ -510,20 +528,20 @@ _active_service: EvidenceSearchService | None = None
 
 
 def _service(index_root=INDEX_ROOT, chunk_path=CS.TEXT_PATH, source_root=ROOT, retriever="fused",
-             graph_expansion=False, use_examples=True):
+             graph_expansion=False, use_examples=True, legal_strategy="v7.1"):
     key = (Path(index_root).resolve(), Path(chunk_path).resolve(), Path(source_root).resolve(), retriever,
-           graph_expansion, use_examples)
+           graph_expansion, use_examples, legal_strategy)
     if key not in _services:
         _services[key] = EvidenceSearchService(index_root=key[0], chunk_path=key[1], source_root=key[2], retriever=key[3],
                                                graph=graph_expander_from_env() if graph_expansion else None,
-                                               use_examples=use_examples)
+                                               use_examples=use_examples, legal_strategy=legal_strategy)
     return _services[key]
 
 
 def initialize_search(index_version: str | None = None, *, index_root: Path = INDEX_ROOT,
                       chunk_path: Path = CS.TEXT_PATH, source_root: Path = ROOT,
                       retriever: str = "fused", graph_expansion: bool = False,
-                      use_examples: bool = True) -> EvidenceSearchService:
+                      use_examples: bool = True, legal_strategy: str = "v7.1") -> EvidenceSearchService:
     """Prewarm once at startup and select the process-local default service.
 
     Configuration/index errors raise SearchFailure at startup. Request-time
@@ -534,7 +552,8 @@ def initialize_search(index_version: str | None = None, *, index_root: Path = IN
     """
     global _active_service
     with _runtime_lock:
-        service = _service(index_root, chunk_path, source_root, retriever, graph_expansion, use_examples)
+        service = _service(index_root, chunk_path, source_root, retriever, graph_expansion,
+                           use_examples, legal_strategy)
         service.initialize(index_version)
         if service.graph is not None:
             # 첫 요청이 그래프 연결 시간을 떠안지 않게 미리 연결한다. 실패해도 검색은 준비된 상태다
