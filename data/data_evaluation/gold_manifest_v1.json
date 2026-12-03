@@ -26,7 +26,8 @@
   "splitCounts": {
     "train": 61,
     "validation": 5,
-    "test": 5
+    "test": 3
   },
-  "trainStatus": "APPROVED"
+  "trainStatus": "APPROVED",
+  "evalReview": "validation·test 검수 결과(승인·보류·제외와 사유)는 model_eval_review_manifest_v1.json에 있다."
 }
