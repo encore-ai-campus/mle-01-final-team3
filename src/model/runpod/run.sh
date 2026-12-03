@@ -15,13 +15,13 @@
 #   eval-vllm oracle|retrieved [base|adapter]  결과: results/qwen25-<base|lora>-<종류>-vllm-v1
 #   stop-serve             vLLM 서버를 내린다 (학습·eval_judge.py 전에 GPU를 비운다)
 # 환경변수: HIGH_RISK_CODES="1-나 3" (검수자가 정한 고위험 코드, 비우면 지표에서 제외)
-#           ADGUARD_RUN_NAME (기본 adguard-judge-v1), VLLM_VERSION (기본 0.11.0)
+#           ADGUARD_RUN_NAME (기본 adguard-judge-v1), VLLM_VERSION (기본 0.11.0), VLLM_VENV (기본 ./.vllm-venv)
 # 가이드의 같은 명령을 한곳에 모은 것이다. 길이 한도는 4,096토큰(train_judge.py·eval_judge.py).
 set -euo pipefail
 cd "$(dirname "$0")"
 
 VENV=/tmp/adguard-train-venv
-VLLM_VENV=/tmp/vllm-venv
+VLLM_VENV="${VLLM_VENV:-$PWD/.vllm-venv}"
 VLLM_VERSION="${VLLM_VERSION:-0.11.0}"
 VLLM_PORT=8000
 RUN_NAME="${ADGUARD_RUN_NAME:-adguard-judge-v1}"
@@ -137,14 +137,28 @@ PY
       echo "vLLM 서버가 이미 떠 있습니다 (pid $(cat logs/vllm.pid)). 바꾸려면 먼저: bash run.sh stop-serve" >&2; exit 1
     fi
     if [ ! -x "$VLLM_VENV/bin/vllm" ]; then
-      # 학습 환경(torch·transformers 고정)과 섞이지 않게 따로 설치한다
-      python -m venv "$VLLM_VENV"
-      "$VLLM_VENV/bin/python" -m pip install "vllm==$VLLM_VERSION"
+      # 학습 환경과 섞이지 않게 따로 설치하되, Pod 이미지의 torch를 그대로 쓰도록 고정한다.
+      # torch·CUDA 라이브러리를 새로 받으면 10GB 안팎이라 기본 50GB 디스크가 찬다(Errno 28).
+      # 이미지의 torch가 vLLM 요구 버전과 다르면 pip가 바로 멈춘다. 그때는 VLLM_VERSION을 그 torch에 맞는 버전으로 정한다.
+      df -h "$PWD" | tail -1
+      rm -rf "$VLLM_VENV" .pip-tmp
+      mkdir -p .pip-tmp
+      python -m venv --system-site-packages "$VLLM_VENV"
+      python -c 'import torch; print("torch==" + torch.__version__)' > .pip-tmp/constraints.txt
+      # vLLM 0.11.0은 transformers 상한이 없어 5.x가 깔리는데, 5.x에는 vLLM이 쓰는 토크나이저 속성
+      # (all_special_tokens_extended)이 없어 서버가 뜨지 않는다. 학습 환경과 같은 4.57.3으로 고정한다
+      echo "transformers==4.57.3" >> .pip-tmp/constraints.txt
+      echo "고정 버전: $(tr '\n' ' ' < .pip-tmp/constraints.txt)"
+      TMPDIR="$PWD/.pip-tmp" "$VLLM_VENV/bin/python" -m pip install --no-cache-dir \
+        -c .pip-tmp/constraints.txt "vllm==$VLLM_VERSION"
+      rm -rf .pip-tmp
       "$VLLM_VENV/bin/python" -m pip freeze --local > requirements-vllm.lock
+      df -h "$PWD" | tail -1
     fi
     mkdir -p logs
     # 가이드 6절의 서빙 명령과 같은 설정. 기본 모델은 qwen25-base, 어댑터는 $RUN_NAME 이름으로 요청한다
-    nohup "$VLLM_VENV/bin/vllm" serve "$ADGUARD_BASE_DIR" --host 127.0.0.1 --port "$VLLM_PORT"       --max-model-len 8192 --served-model-name qwen25-base "${lora[@]}" > logs/vllm-serve.log 2>&1 &
+    nohup "$VLLM_VENV/bin/vllm" serve "$ADGUARD_BASE_DIR" --host 127.0.0.1 --port "$VLLM_PORT" \
+      --max-model-len 8192 --served-model-name qwen25-base "${lora[@]}" > logs/vllm-serve.log 2>&1 &
     echo $! > logs/vllm.pid
     echo "vLLM 서버 시작 (pid $!). 준비될 때까지 기다립니다. 로그: logs/vllm-serve.log"
     for _ in $(seq 1 120); do

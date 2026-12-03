@@ -339,9 +339,9 @@ def test_prepare_upload_collects_files_with_lf_and_checksums(tmp_path):
     assert "eval-oracle.jsonl" in sums and "run.sh" in sums
     assert "VIOLATION_CODES" in (tmp_path / "upload" / "codes.py").read_text(encoding="utf-8")
     # 운영 판정 호출이 vLLM에 보내는 스키마와 같아야 운영과 같은 조건의 평가가 된다
-    from src.supervisor.fixed_review import Prediction
+    from src.supervisor.fixed_review import response_schema
     schema = json.loads((tmp_path / "upload" / "prediction_schema.json").read_text(encoding="utf-8"))
-    assert schema == Prediction.model_json_schema()
+    assert schema == response_schema()
 
 
 def test_split_filter_and_token_limit(files):

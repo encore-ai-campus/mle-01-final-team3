@@ -10,7 +10,7 @@ eval_judge.py는 transformers로 제약 없이 생성해서, 지시문에 없는
   적합이면 violationCode가 null
 - 지표 이름은 eval_judge.py와 같다. 거절 사유별 건수(rejections)를 더 남긴다. 지연은 HTTP 요청 기준이다.
 
-Prediction 스키마는 prepare_upload가 저장소의 Prediction.model_json_schema()로 만든 prediction_schema.json을 쓴다.
+응답 스키마는 prepare_upload가 운영과 같은 함수(fixed_review.response_schema())로 만든 prediction_schema.json을 쓴다.
 표준 라이브러리만 쓰므로 vLLM 서버와 다른 파이썬 환경에서 실행해도 된다.
 
 사용: python3 eval_judge_vllm.py --dataset eval-oracle.jsonl --model qwen25-base --out results/qwen25-base-oracle-vllm
