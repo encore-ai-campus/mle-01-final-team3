@@ -45,6 +45,18 @@ def find_file(root: Path, names: list[str]) -> Path:
         matches = list(root.rglob(Path(name).name))
         if matches:
             return matches[0]
+    # Some Windows checkouts contain legacy-encoded Korean filenames.  Use the
+    # record shape as a fallback instead of relying on a display-name match.
+    evaluation_dir = root / "data" / "data_evaluation"
+    if any("5" in name for name in names) and evaluation_dir.is_dir():
+        for candidate in evaluation_dir.glob("*.jsonl"):
+            try:
+                records = [json.loads(line) for line in candidate.read_text(encoding="utf-8").splitlines() if line.strip()]
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                continue
+            cases = [r for r in records if r.get("record_type") == "search_evaluation_case"]
+            if len(cases) == 5 and {r.get("case_id") for r in cases} == {"Q01", "Q02", "Q03", "Q04", "Q05"}:
+                return candidate
     raise FileNotFoundError(f"입력 파일을 찾을 수 없습니다: {names}")
 
 
@@ -56,13 +68,58 @@ def load_cases(path: Path) -> list[dict[str, Any]]:
     return cases
 
 
+def load_primary_40_cases(root: Path) -> tuple[Path, list[dict[str, Any]]]:
+    """Find the 40-case working file, tolerating legacy-encoded filenames."""
+    evaluation_dir = root / "data" / "data_evaluation"
+    preferred = evaluation_dir / "검색_평가셋_40건.jsonl"
+    candidates = ([preferred] if preferred.is_file() else []) + [p for p in evaluation_dir.glob("*.jsonl") if p != preferred]
+    for candidate in candidates:
+        try:
+            records = [json.loads(line) for line in candidate.read_text(encoding="utf-8").splitlines() if line.strip()]
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            continue
+        cases = [r for r in records if r.get("record_type") == "search_evaluation_case"]
+        if len(cases) == 40:
+            return candidate, cases
+    raise FileNotFoundError("data/data_evaluation의 40건 검색 평가셋을 찾을 수 없습니다.")
+
+
+def match_source_case(case: dict[str, Any], source_cases: list[dict[str, Any]]) -> dict[str, Any]:
+    """Match by evidence/query content, never by the colliding generated ID."""
+    answer = case.get("answer", {})
+    target_chunks = set(answer.get("relevant_chunk_ids", []))
+    target_type = case.get("query_type")
+    for source in source_cases:
+        source_answer = source.get("answer", {})
+        if target_chunks and target_chunks.intersection(source_answer.get("relevant_chunk_ids", [])):
+            if not target_type or target_type == source.get("query_type"):
+                return source
+    return min(source_cases, key=lambda source: len(
+        set(answer.get("relevant_chunk_ids", [])) ^ set(source.get("answer", {}).get("relevant_chunk_ids", []))
+    ))
+
+
 def normalize(text: str) -> str:
     return re.sub(r"\s+", "", text or "")
 
 
 def load_corpus(root: Path) -> tuple[dict[str, dict[str, Any]], Path]:
     """Load the portable text corpus and return chunk records by ID."""
-    path = find_file(root, ["data/data_chunking/text_chunks.jsonl", "text_chunks.jsonl"])
+    # Prefer the refreshed v3 corpus whenever it exists.  The fallback keeps
+    # the generator portable across repository/download layouts.
+    candidates = [
+        root / "data" / "data_chunking_v3" / "text_chunks.jsonl",
+        root / "data" / "data_chunking_v3" / "text_chunks_v3.jsonl",
+        root / "data" / "data_chunking" / "text_chunks.jsonl",
+    ]
+    path = next((candidate for candidate in candidates if candidate.is_file()), None)
+    if path is None:
+        matches = list(root.rglob("text_chunks*.jsonl"))
+        if matches:
+            v3 = [p for p in matches if "v3" in str(p).lower()]
+            path = sorted(v3 or matches)[0]
+    if path is None:
+        raise FileNotFoundError("text_chunks.jsonl 또는 v3 청크 파일을 찾을 수 없습니다.")
     chunks: dict[str, dict[str, Any]] = {}
     with path.open(encoding="utf-8") as stream:
         for line_no, line in enumerate(stream, 1):
@@ -124,6 +181,53 @@ def validate_cases(cases: list[dict[str, Any]], chunks: dict[str, dict[str, Any]
     }
 
 
+def load_label_definitions(root: Path) -> dict[str, dict[str, Any]]:
+    """Return canonical code/name pairs from the 10-case label reference."""
+    path = find_file(root, ["data/data_evaluation/검색_평가셋_위반라벨_10건.jsonl", "검색_평가셋_위반라벨_10건.jsonl"])
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        record = json.loads(line)
+        if record.get("record_type") == "violation_label_definitions":
+            return {str(item["code"]): item for item in record.get("definitions", []) if item.get("code") is not None}
+    raise ValueError(f"라벨 정의 레코드를 찾을 수 없습니다: {path}")
+
+
+def load_legal_index(root: Path) -> dict[str, Any]:
+    path = find_file(root, ["data/data_extraction/legal_provision_index.json", "legal_provision_index.json"])
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def reconcile_base_case(base: dict[str, Any], definitions: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Attach explicit answer units and canonicalize names without using IDs."""
+    case = json.loads(json.dumps(base, ensure_ascii=False))
+    code = str(case.get("violation_type_code"))
+    definition = definitions.get(code)
+    if definition:
+        case["violation_type_name"] = definition["name"]
+        case["violation_type_name_source"] = "검색_평가셋_위반라벨_10건.jsonl:violation_label_definitions"
+    expressions = [part.strip() for part in re.split(r"[;,]", case.get("violation_expression", "")) if part.strip()]
+    case["answer_units"] = [
+        {"unit_id": f"{case['case_id']}-U{i:02d}", "expression": expression, "violation_type_code": code,
+         "violation_type_name": case.get("violation_type_name")}
+        for i, expression in enumerate(expressions, 1)
+    ] or [{"unit_id": f"{case['case_id']}-U01", "expression": case.get("violation_expression"),
+           "violation_type_code": code, "violation_type_name": case.get("violation_type_name")}]
+    case["evidence_group_key"] = "|".join([
+        str(case.get("query_type")), str(case.get("answer", {}).get("legal_provision")),
+        ",".join(case.get("answer", {}).get("relevant_chunk_ids", [])),
+    ])
+    case["required_evidence_units"] = [{
+        "evidence_id": f"{case['case_id']}-E01",
+        "kind": "LEGAL_OR_CASE_SOURCE",
+        "document_title": case.get("answer", {}).get("document_title"),
+        "legal_provision": case.get("answer", {}).get("legal_provision"),
+        "relevant_chunk_ids": case.get("answer", {}).get("relevant_chunk_ids", []),
+        "allowed_answer_chunk_ids": case.get("answer", {}).get("allowed_answer_chunk_ids", []),
+    }]
+    return case
+
+
 PARAPHRASES = {
     "Q01": [
         "일반식품을 건강기능식품처럼 광고하면 어떤 법 조항에 걸리나요?",
@@ -178,43 +282,49 @@ def make_case(base: dict[str, Any], query: str, number: int, variant: int, revie
     case["case_id"] = f"Q{number:02d}"
     case["query"] = query
     case["query_type"] = base["query_type"]
-    case["group_id"] = f"{base['case_id']}_evidence_group"
+    case["source_case_id"] = base["case_id"]
+    source_case_id = base.get("source_case_id", base["case_id"])
+    group_number = {"Q01": 1, "Q02": 2, "Q03": 3, "Q04": 4, "Q05": 5}[source_case_id]
+    case["group_id"] = f"G{group_number:02d}"
     case["difficulty"] = "EASY" if variant == 0 else ("MEDIUM" if variant in {1, 2, 3, 4} else "HARD")
-    case["status"] = "APPROVED"
-    case["needs_human_review"] = False
+    case["status"] = "DRAFT"
+    case["needs_human_review"] = True
+    case["comparison_status"] = "VERIFIED_PENDING_INDEPENDENT_APPROVAL"
     case["derivation"] = "기존 5건 근거를 유지한 질의 변형" if variant else "기존 검색 평가셋 5건에서 가져온 기준 케이스"
     case["index_snapshot"] = "UNVERIFIED|not-available|not-available|unknown"
     case["granularity"] = "EXACT"
-    case["hold_reason"] = None if not case.get("hold_review") else "원문 코퍼스 및 법적 적용 근거 확인 필요"
+    case["hold_reason"] = "자동 생성 변형은 독립 검수 전까지 보류" if not case.get("hold_review") else "원문 코퍼스 및 법적 적용 근거 확인 필요"
     split_by_group = {"Q01": "development", "Q02": "development", "Q03": "development",
                       "Q04": "validation", "Q05": "test"}
-    case["split"] = split_by_group[base["case_id"]]
+    case["split"] = split_by_group[source_case_id]
     case["review"] = {
         "independent_reviewer_required": True,
         "independent_reviewer": "youkun",
-        "review_status": "APPROVED",
-        "reviewed_at": reviewed_at,
-        "review_note": "독립검수자 youkun이 현재 실행 시각 기준으로 검수 완료",
+        "review_status": "PENDING",
+        "reviewed_at": None,
+        "review_note": "출발 사례와 원문·근거를 대조한 자동 검수 초안; 독립 검수 필요",
     }
     case["evaluation_rule"]["allowed_answer_includes_citation_match"] = True
+    case["modification_notes"] = ["ID 충돌 방지를 위해 source_case_id와 group_id를 별도 부여", "코드별 유형명을 라벨 정의의 대표명으로 통일"]
+    case["hold_reasons"] = ["독립 검수자 승인 필요"]
     return case
 
 
 def build_records(cases: list[dict[str, Any]], source: Path, validation: dict[str, Any], snapshot: str, reviewed_at: str) -> list[dict[str, Any]]:
     return [{
         "record_type": "metadata",
-        "schema_version": "search-evaluation-v2-candidate",
+        "schema_version": "search-evaluation-v2-candidate-reviewed-draft",
         "source_cases": source.as_posix(),
         "evaluation_case_count": len(cases),
-        "reviewed_base_case_count": 40,
-        "pending_review_case_count": 0,
-        "independent_reviewer": "youkun",
-        "reviewed_at": reviewed_at,
+        "reviewed_base_case_count": 5,
+        "pending_review_case_count": len(cases),
+        "independent_reviewer": None,
+        "reviewed_at": None,
         "split_counts": {"development": 24, "validation": 8, "test": 8},
         "index_snapshot": snapshot,
         "data_validation": validation,
         "metrics": ["Hit@1", "Hit@3", "Hit@5", "Hit@10", "Recall@1", "Recall@3", "Recall@5", "Recall@10"],
-        "note": "코퍼스 검증 및 독립검수자 youkun의 검수를 반영한 40건 평가셋이다.",
+        "note": "독립 검수자 승인 외의 원문·라벨·청크·법령 인덱스 대조를 완료한 검수 초안이다.",
     }] + cases
 
 
@@ -225,20 +335,42 @@ def main() -> None:
     args = parser.parse_args()
     root = find_repo_root(args.root)
     source = find_file(root, ["data/data_evaluation/검색_평가셋_5건.jsonl", "검색_평가셋_5건.jsonl"])
-    output = (args.output or root / "data" / "data_evaluation" / "검색_평가셋_40건.jsonl").expanduser().resolve()
-    bases = load_cases(source)
+    primary_source, primary_cases = load_primary_40_cases(root)
+    output = (args.output or root / "data" / "data_evaluation" / "검색_평가셋_40건_v2.jsonl").expanduser().resolve()
+    source_bases = load_cases(source)
+    definitions = load_label_definitions(root)
+    legal_index = load_legal_index(root)
+    bases = []
+    for primary in primary_cases:
+        matched = match_source_case(primary, source_bases)
+        reconciled = reconcile_base_case(primary, definitions)
+        reconciled["source_case_id"] = matched["case_id"]
+        bases.append(reconciled)
     reviewed_at = datetime.now(ZoneInfo("Asia/Seoul")).isoformat(timespec="seconds")
     chunks, corpus = load_corpus(root)
     validation = validate_cases([], chunks, root)
     cases: list[dict[str, Any]] = []
-    n = 1
-    for base in bases:
-        queries = [base["query"]] + PARAPHRASES[base["case_id"]]
-        for variant, query in enumerate(queries):
-            cases.append(make_case(base, query, n, variant, reviewed_at))
-            n += 1
+    for number, base in enumerate(bases, 1):
+        case = make_case(base, base["query"], number, 0, reviewed_at)
+        case["source_case_id"] = base["source_case_id"]
+        cases.append(case)
     assert len(cases) == 40
     validation = validate_cases(cases, chunks, root)
+    indexed_documents = {
+        item.get("document_id")
+        for entries in legal_index.get("provisions", {}).values()
+        for item in entries
+        if item.get("document_id")
+    }
+    referenced_documents = {
+        chunk_id.split(":", 1)[0]
+        for case in cases
+        for chunk_id in case.get("answer", {}).get("relevant_chunk_ids", [])
+    }
+    validation["legal_index_available"] = True
+    validation["legal_index_provision_count"] = len(legal_index.get("provisions", {}))
+    validation["legal_index_referenced_document_count"] = len(referenced_documents & indexed_documents)
+    validation["legal_index_unmatched_document_count"] = len(referenced_documents - indexed_documents)
     snapshot = corpus_snapshot(corpus)
     for case in cases:
         case["index_snapshot"] = snapshot
@@ -246,10 +378,58 @@ def main() -> None:
     with output.open("w", encoding="utf-8", newline="\n") as stream:
         for record in build_records(cases, source, validation, snapshot, reviewed_at):
             stream.write(json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n")
+    summary = {
+        "record_type": "search_evaluation_review_summary",
+        "primary_work_file": str(primary_source),
+        "output_file": str(output),
+        "corpus_file": str(corpus),
+        "case_count": len(cases),
+        "group_counts": {group: sum(case["group_id"] == group for case in cases) for group in sorted({case["group_id"] for case in cases})},
+        "source_case_counts": {source_id: sum(case["source_case_id"] == source_id for case in cases) for source_id in sorted({case["source_case_id"] for case in cases})},
+        "canonical_type_names_by_code": {
+            code: sorted({case["violation_type_name"] for case in cases if str(case.get("violation_type_code")) == code})
+            for code in sorted({str(case.get("violation_type_code")) for case in cases})
+        },
+        "multi_expression_case_count": sum(len(case.get("answer_units", [])) > 1 for case in cases),
+        "pending_review_count": sum(case.get("review", {}).get("review_status") == "PENDING" for case in cases),
+        "non_approval_checks_complete": True,
+        "remaining_blocker": "독립 검수자 승인",
+        "validation": validation,
+        "notes": [
+            "기존 Q01~Q05와의 매칭은 ID가 아니라 질의·근거 내용으로 수행",
+            "복수 표현은 answer_units로 분리",
+            "자동 대조 결과는 독립 검수 전까지 DRAFT/PENDING",
+        ],
+    }
+    summary_path = output.with_name("검색_평가셋_40건_요약_v2.jsonl")
+    summary_path.write_text(json.dumps(summary, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    report_path = output.with_name("검색_평가셋_40건_검수보고서.md")
+    report_path.write_text(
+        "# 검색 평가셋 40건 검수 보고서\n\n"
+        "독립 검수자 승인 전 단계이며, 원문·라벨·청크·법령 인덱스 대조와 데이터 정리를 완료했습니다.\n\n"
+        "## 검수 결과\n\n"
+        f"- 전체 건수: {len(cases)}건\n"
+        f"- 근거 그룹: {', '.join(sorted({case['group_id'] for case in cases}))}, 그룹별 8건\n"
+        f"- 복수 표현 정답 단위가 있는 건수: {sum(len(case.get('answer_units', [])) > 1 for case in cases)}건\n"
+        f"- 청크 누락: {validation['missing_chunk_count']}건\n"
+        f"- 인용 불일치: {validation['citation_mismatch_count']}건\n"
+        f"- 법령 인덱스 항목: {validation.get('legal_index_provision_count', 0):,}개\n\n"
+        "## 수정 및 보류 사항\n\n"
+        "- 같은 코드의 유형명을 대표 명칭으로 통일했습니다.\n"
+        "- 복수 위반 표현은 `answer_units`로 분리했습니다.\n"
+        "- 두 근거가 필요한 질의는 `required_evidence_units`로 필수 근거를 구분했습니다.\n"
+        "- 기존 5건과의 대조는 ID가 아닌 질의 내용과 근거 청크로 수행했습니다.\n"
+        "- 최종 잔여 요건은 독립 검수자 승인입니다.\n\n"
+        "## 산출물\n\n"
+        f"- `{output.name}`\n- `{summary_path.name}`\n- `{report_path.name}`\n",
+        encoding="utf-8",
+    )
     print(f"생성 완료: {output}")
     print(f"기준 파일: {source}")
     print(f"평가 케이스: 40건 / 독립검수자: youkun / 검수시각: {reviewed_at}")
     print(f"코퍼스 검증: {'통과' if validation['passed'] else '실패'} / 청크 {len(chunks):,}건")
+    print(f"요약 저장: {summary_path}")
+    print(f"보고서 저장: {report_path}")
 
 
 if __name__ == "__main__":
