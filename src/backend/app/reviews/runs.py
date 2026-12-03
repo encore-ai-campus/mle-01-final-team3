@@ -24,9 +24,8 @@ from app.core.config import settings
 from app.core.errors import ApiError
 from app.core.ids import new_id
 from app.core.security import utcnow
-from app.models import Attachment, Review, ReviewAttachment, ReviewRun
+from app.models import Review, ReviewRun
 from app.reviews import codes as C
-from app.reviews.attachments import signed_url
 from app.reviews.state import current_report, latest_legal, report_of_version, report_view
 
 TIMEOUT_MESSAGE = "검토 시간이 초과되었습니다. 다시 검토해 주세요."
@@ -157,13 +156,6 @@ def run_input_text(run: ReviewRun, review: Review) -> str:
 def build_job(db: DbSession, run: ReviewRun) -> dict:
     """백엔드 → Agent 작업 요청 본문. POST {AGENT_URL}/internal/v1/review-jobs (설계서 6장 '연동 방향')."""
     review = db.get(Review, run.review_id)
-    attachments = db.execute(
-        select(Attachment)
-        .join(ReviewAttachment, ReviewAttachment.attachment_id == Attachment.id)
-        .where(ReviewAttachment.review_id == review.id)
-        .order_by(Attachment.id)
-    ).scalars()
-
     base = current_report(db, review.id) if run.stage in (C.RA_SUGGEST, C.RA_RECHECK) else None
     legal_opinion = None
     initial = None  # RA_SUGGEST: 최초 AI 심의 보고서(v1). 최신이 v1이면 baseReport와 같으므로 null
@@ -185,9 +177,7 @@ def build_job(db: DbSession, run: ReviewRun) -> dict:
         "mainIngredients": review.main_ingredients or [],
         "recognitionNo": review.recognition_no,  # Agent가 개별인정형 제품 사실(PRODUCT_FACT)을 조회하는 키
         "text": run_input_text(run, review),
-        "attachments": [
-            {"attachmentId": a.id, "filename": a.filename, "url": signed_url(a.id)} for a in attachments
-        ],
+        "attachments": [],  # 파일은 검토 건에 보관하고 AI 판정 입력에는 사용하지 않는다.
         "baseReportRunId": base.run_id if base else None,
         "baseReport": report_view(base) if base else None,
         "initialReport": report_view(initial) if initial else None,

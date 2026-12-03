@@ -1,0 +1,207 @@
+"""운영 Agent와 같은 조건으로 판정 모델을 평가한다 (vLLM OpenAI 호환 서버 + JSON 스키마 제약).
+
+eval_judge.py는 transformers로 제약 없이 생성해서, 지시문에 없는 필드(decision·rationale·sentenceId)를 모델이 빠뜨리면
+판정이 맞아도 모두 형식 오류가 된다. 운영(src/supervisor/fixed_review.judge_with_http)은 vLLM에 JSON 스키마 제약을 걸어
+호출하므로, 이 스크립트는 그 호출과 응답 검사를 그대로 따른다.
+
+- 요청: 평가 JSONL의 prompt를 messages로, temperature 0, max_tokens 512, response_format json_schema("ad_review", Prediction 스키마)
+- 응답 검사(운영과 같은 순서): finish_reason이 stop → Prediction 스키마(6개 필드, 추가 필드 금지, 빈 문자열 금지) →
+  evidenceIds는 후보 중 조문 위치(reference)가 있는 LAW, caseIds는 CASE → 부적합이면 대표 코드가 인용 법령의 allowedCodes에 있음,
+  적합이면 violationCode가 null
+- 지표 이름은 eval_judge.py와 같다. 거절 사유별 건수(rejections)를 더 남긴다. 지연은 HTTP 요청 기준이다.
+
+응답 스키마는 prepare_upload가 운영과 같은 함수(fixed_review.response_schema())로 만든 prediction_schema.json을 쓴다.
+표준 라이브러리만 쓰므로 vLLM 서버와 다른 파이썬 환경에서 실행해도 된다.
+
+사용: python3 eval_judge_vllm.py --dataset eval-oracle.jsonl --model qwen25-base --out results/qwen25-base-oracle-vllm
+"""
+
+import argparse
+import hashlib
+import json
+import math
+import re
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+MAX_NEW_TOKENS = 512
+FIELDS = {"sentenceId", "decision", "violationCode", "rationale", "evidenceIds", "caseIds"}
+TEXT = re.compile(r"\S")
+
+
+def chat_request(model: str, messages: list[dict], schema: dict) -> dict:
+    """운영 judge_with_http와 같은 요청 본문."""
+    return {
+        "model": model,
+        "messages": messages,
+        "temperature": 0,
+        "max_tokens": MAX_NEW_TOKENS,
+        "response_format": {"type": "json_schema", "json_schema": {"name": "ad_review", "schema": schema}},
+    }
+
+
+def _text(value) -> bool:
+    return isinstance(value, str) and bool(TEXT.search(value))
+
+
+def schema_ok(prediction) -> bool:
+    """운영 Prediction 모델과 같은 조건: 6개 필드만, sentenceId는 s1, 문자열은 공백만이면 안 된다."""
+    if not isinstance(prediction, dict) or prediction.keys() != FIELDS:
+        return False
+    if prediction["sentenceId"] != "s1" or prediction["decision"] not in ("SUITABLE", "UNSUITABLE"):
+        return False
+    if prediction["violationCode"] is not None and not _text(prediction["violationCode"]):
+        return False
+    if not _text(prediction["rationale"]):
+        return False
+    return all(isinstance(prediction[f], list) and all(_text(v) for v in prediction[f]) for f in ("evidenceIds", "caseIds"))
+
+
+def accept(response: dict, supplied: dict) -> tuple[dict | None, str | None]:
+    """운영과 같은 순서로 응답을 받아들인다. (예측, 거절 사유) — 받아들이면 사유는 None."""
+    try:
+        choice = response["choices"][0]
+        if choice["finish_reason"] != "stop":
+            return None, "finish_reason"
+        prediction = json.loads(choice["message"]["content"])
+    except (KeyError, IndexError, TypeError, ValueError):
+        return None, "parse"
+    if not schema_ok(prediction):
+        return None, "schema"
+    laws = {e["id"]: e for e in supplied["evidence"] if e["kind"] == "LAW" and e.get("reference")}
+    cases = {e["id"] for e in supplied["evidence"] if e["kind"] == "CASE"}
+    if any(i not in laws for i in prediction["evidenceIds"]) or any(i not in cases for i in prediction["caseIds"]):
+        return None, "evidence"
+    if prediction["decision"] == "UNSUITABLE":
+        if not any(prediction["violationCode"] in laws[i].get("allowedCodes", []) for i in prediction["evidenceIds"]):
+            return None, "code"
+    elif prediction["violationCode"] is not None:
+        return None, "code"
+    return prediction, None
+
+
+def raw_content(response: dict):
+    try:
+        return response["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
+        return None
+
+
+def http_sender(base_url: str, timeout: float = 120.0):
+    def send(body: dict) -> dict:
+        request = urllib.request.Request(f"{base_url.rstrip('/')}/chat/completions", data=json.dumps(body).encode("utf-8"),
+                                         headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:  # 서버가 요청을 거절한 경우(프롬프트 길이 초과 등). 기록하고 다음 표본으로 간다
+            return {"error": f"HTTP {exc.code}: " + exc.read().decode("utf-8", "replace")[:500]}
+    return send
+
+
+def get_json(url: str, timeout: float = 10.0):
+    with urllib.request.urlopen(url, timeout=timeout) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def rate(numerator, denominator):
+    return round(numerator / denominator, 4) if denominator else None
+
+
+def evaluate(rows: list[dict], send, model: str, schema: dict, high_risk_codes: list[str]) -> tuple[list[dict], dict]:
+    predictions = []
+    for line_no, row in enumerate(rows, start=1):
+        supplied = json.loads(row["prompt"][-1]["content"])
+        gold = json.loads(row["completion"][0]["content"])
+        started = time.perf_counter()
+        response = send(chat_request(model, row["prompt"], schema))
+        seconds = time.perf_counter() - started
+        if "error" in response:  # 운영에서는 MODEL_FAILED
+            prediction, reason, raw = None, "http_error", response["error"]
+        else:
+            prediction, reason = accept(response, supplied)
+            raw = raw_content(response)
+        retrieved = {item["id"] for item in supplied["evidence"]}
+        cited = set(prediction["evidenceIds"]) if prediction else set()
+        gold_ids = set(gold["evidenceIds"])
+        predictions.append({
+            "example": line_no, "sentenceId": supplied["sentenceId"], "gold": gold, "prediction": prediction,
+            "rejected": reason, "raw": raw,
+            "seconds": round(seconds, 4),
+            "detected": bool(prediction and prediction["decision"] == "UNSUITABLE"),
+            "correctCode": bool(prediction and prediction["decision"] == "UNSUITABLE"
+                                and prediction["violationCode"] == gold["violationCode"]),
+            "goldEvidenceRetrieved": bool(retrieved & gold_ids),
+            "goldEvidenceCited": bool(cited & gold_ids),
+        })
+    positives = [p for p in predictions if p["gold"]["decision"] == "UNSUITABLE"]
+    negatives = [p for p in predictions if p["gold"]["decision"] == "SUITABLE"]
+    high_risk = [p for p in positives if p["gold"]["violationCode"] in high_risk_codes]
+    with_evidence = [p for p in positives if p["gold"]["evidenceIds"]]
+    invalid = sum(p["prediction"] is None for p in predictions)
+    durations = sorted(p["seconds"] for p in predictions)
+    rejections = {}
+    for p in predictions:
+        if p["rejected"]:
+            rejections[p["rejected"]] = rejections.get(p["rejected"], 0) + 1
+    metrics = {
+        "samples": len(predictions), "positive_samples": len(positives), "negative_samples": len(negatives),
+        "high_risk_samples": len(high_risk),
+        "high_risk_missed": sum(not p["detected"] for p in high_risk) if high_risk else None,
+        "high_risk_codes": high_risk_codes,
+        "unsuitable_recall": rate(sum(p["detected"] for p in positives), len(positives)),
+        "suitable_false_positive_rate": rate(sum(p["detected"] for p in negatives), len(negatives)),
+        "violation_code_accuracy": rate(sum(p["correctCode"] for p in positives), len(positives)),
+        "gold_evidence_retrieval_rate": rate(sum(p["goldEvidenceRetrieved"] for p in with_evidence), len(with_evidence)),
+        "gold_evidence_citation_rate": rate(sum(p["goldEvidenceCited"] for p in with_evidence), len(with_evidence)),
+        "invalid_outputs": invalid, "invalid_output_rate": rate(invalid, len(predictions)), "rejections": rejections,
+        "request_p95_seconds": durations[math.ceil(0.95 * len(durations)) - 1] if durations else None,
+    }
+    return predictions, metrics
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dataset", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--model", required=True, help="vLLM의 served model 이름 또는 LoRA 모듈 이름")
+    parser.add_argument("--base-url", default="http://127.0.0.1:8000/v1")
+    parser.add_argument("--schema", type=Path, default=Path("prediction_schema.json"))
+    parser.add_argument("--high-risk-codes", nargs="+", default=[])
+    args = parser.parse_args()
+    if args.out.exists():
+        parser.error(f"Output already exists: {args.out}")
+    dataset_bytes = args.dataset.read_bytes()
+    rows = [json.loads(line) for line in dataset_bytes.decode("utf-8-sig").splitlines() if line.strip()]
+    if not rows:
+        parser.error("The dataset is empty.")
+    schema = json.loads(args.schema.read_text(encoding="utf-8"))
+    base_url = args.base_url.rstrip("/")
+    try:
+        served = [m["id"] for m in get_json(f"{base_url}/models")["data"]]
+    except (OSError, KeyError, ValueError) as exc:
+        parser.error(f"vLLM 서버에 연결하지 못했습니다({base_url}): {exc}. 먼저: bash run.sh serve")
+    if args.model not in served:
+        parser.error(f"서버에 '{args.model}' 모델이 없습니다. 제공 중: {served}")
+    try:
+        server_version = get_json(base_url.removesuffix("/v1") + "/version").get("version")
+    except (OSError, ValueError, AttributeError):
+        server_version = None
+    predictions, metrics = evaluate(rows, http_sender(base_url), args.model, schema, args.high_risk_codes)
+    args.out.mkdir(parents=True, exist_ok=False)
+    (args.out / "predictions.jsonl").write_text(
+        "".join(json.dumps(p, ensure_ascii=False) + "\n" for p in predictions), encoding="utf-8")
+    (args.out / "metrics.json").write_text(json.dumps({
+        "dataset": str(args.dataset), "dataset_sha256": hashlib.sha256(dataset_bytes).hexdigest(),
+        "model": args.model, "served_models": served, "vllm_version": server_version, "base_url": base_url,
+        "decoding": "vllm json_schema (운영 judge_with_http와 같은 요청)",
+        "schema_sha256": hashlib.sha256(args.schema.read_bytes()).hexdigest(), "max_new_tokens": MAX_NEW_TOKENS,
+        "metrics": metrics,
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(metrics, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,204 @@
+"""운영과 같은 조건의 평가 스크립트(src/model/runpod/eval_judge_vllm.py)가 운영 판정과 같은지.
+
+운영 호출(fixed_review.judge_with_http)과 응답 검사(_report)를 httpx.MockTransport로 실제로 돌려,
+같은 모델 응답에 대해 평가 스크립트가 같은 요청을 보내고 같은 결과(받아들임/거절)를 내는지 비교한다.
+"""
+
+import ast
+import json
+import sys
+from pathlib import Path
+
+import httpx
+import pytest
+
+from src.model.runpod import eval_judge_vllm as V
+from src.supervisor.fixed_review import (
+    FixedSearchResult, InvalidModelOutput, Prediction, _report, judge_with_http, model_messages, response_schema,
+)
+from src.supervisor.review_jobs import ReviewJob
+
+LAW = "law:426e03491e10c123:B001:R005"
+LAW_NO_CITATION = "law:426e03491e10c123:B001:R099"
+CASE = "case:5b2f0c1d9e8a7f60:C001"
+JOB = ReviewJob.model_validate({
+    "schemaVersion": "1.0", "runId": "run_eval", "reviewId": "revw_eval", "stage": "AI_SCREENING",
+    "title": "보리차", "productCategory": "GENERAL_FOOD", "channel": "DETAIL_PAGE", "text": "기관지 염증을 싹 없애 줍니다",
+})
+
+
+def evidence(result_id, evidence_type="LEGAL_PROVISION", citation="별표 1 제1호 다목", codes=("1-다",)):
+    return {"resultId": result_id, "evidenceType": evidence_type, "documentId": result_id.split(":")[1],
+            "chunkId": result_id.split(":", 1)[1], "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+            "citation": citation, "quote": "원문", "source": {"url": None}, "allowedCodes": list(codes)}
+
+
+SEARCH = FixedSearchResult.model_validate({
+    "schemaVersion": "1.0", "request": {"title": JOB.title, "productCategory": JOB.product_category, "text": JOB.text},
+    "asOfDate": "2026-12-03", "productFacts": [], "status": "FOUND",
+    "targetStatuses": {"LEGAL_PROVISION": "FOUND", "REFERENCE_CASE": "FOUND"},
+    "results": [evidence(LAW), evidence(LAW_NO_CITATION, citation=None),
+                evidence(CASE, evidence_type="REFERENCE_CASE", citation=None, codes=())],
+})
+MESSAGES = model_messages(JOB.text, JOB.product_category, SEARCH)
+SUPPLIED = json.loads(MESSAGES[-1]["content"])
+
+
+def answer(**overrides):
+    base = {"sentenceId": "s1", "decision": "UNSUITABLE", "violationCode": "1-다",
+            "rationale": "증상 치료 효과를 주장했다", "evidenceIds": [LAW], "caseIds": [CASE]}
+    return json.dumps({**base, **overrides}, ensure_ascii=False)
+
+
+def suitable(**overrides):
+    return answer(**{"decision": "SUITABLE", "violationCode": None, "evidenceIds": [], "caseIds": [], **overrides})
+
+
+def completion(content, finish_reason="stop"):
+    return {"choices": [{"finish_reason": finish_reason, "message": {"content": content}}]}
+
+
+def production(content, finish_reason="stop"):
+    """운영 코드로 판정했을 때 (받아들였는지, 보낸 요청 본문)."""
+    sent = {}
+
+    def handler(request):
+        sent.update(json.loads(request.content))
+        return httpx.Response(200, json=completion(content, finish_reason))
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        try:
+            _report(JOB, judge_with_http(client, "http://vllm/v1", "qwen25-base", JOB, SEARCH), SEARCH.results)
+        except InvalidModelOutput:
+            return False, sent
+    return True, sent
+
+
+CASES = {
+    "부적합 정상": (answer(), "stop", True),
+    "적합 정상": (suitable(), "stop", True),
+    "적합이면서 법령 인용": (suitable(evidenceIds=[LAW]), "stop", True),
+    "같은 근거 두 번": (answer(evidenceIds=[LAW, LAW]), "stop", True),
+    "판정 이유 앞뒤 공백": (answer(rationale="  이유 "), "stop", True),
+    "필드 빠짐(Baseline 실패 형태)": (json.dumps({"violationCode": "1-다", "evidenceIds": [LAW], "caseIds": []}), "stop", False),
+    "추가 필드": (json.dumps({**json.loads(answer()), "confidence": 0.9}), "stop", False),
+    "snake_case 키": (json.dumps({"sentence_id": "s1", "decision": "SUITABLE", "violation_code": None,
+                                 "rationale": "이유", "evidence_ids": [], "case_ids": []}), "stop", False),
+    "문장 ID 다름": (answer(sentenceId="s2"), "stop", False),
+    "판정 소문자": (answer(decision="unsuitable"), "stop", False),
+    "판정 이유 공백만": (answer(rationale="   "), "stop", False),
+    "코드 빈 문자열": (suitable(violationCode=""), "stop", False),
+    "코드 숫자": (answer(violationCode=3), "stop", False),
+    "근거 ID가 문자열": (answer(evidenceIds=LAW), "stop", False),
+    "근거 ID 공백": (answer(evidenceIds=[" "]), "stop", False),
+    "사례를 법령 칸에": (answer(evidenceIds=[LAW, CASE]), "stop", False),
+    "법령을 사례 칸에": (answer(caseIds=[LAW]), "stop", False),
+    "없는 근거 ID": (answer(evidenceIds=["law:none"]), "stop", False),
+    "조문 위치 없는 법령 인용": (answer(evidenceIds=[LAW_NO_CITATION]), "stop", False),
+    "허용 코드 밖": (answer(violationCode="3"), "stop", False),
+    "부적합인데 법령 없음": (answer(evidenceIds=[]), "stop", False),
+    "부적합인데 코드 null": (answer(violationCode=None), "stop", False),
+    "적합인데 코드 있음": (suitable(violationCode="1-다"), "stop", False),
+    "JSON 아님": ("판정: 부적합", "stop", False),
+    "JSON 배열": ("[]", "stop", False),
+    "내용 없음": (None, "stop", False),
+    "길이 초과로 끊김": (answer(), "length", False),
+    "한 글자 출력(RunPod 실측)": (answer(violationCode="3", rationale="광", evidenceIds=["4"], caseIds=["f"]), "stop", False),
+}
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_acceptance_matches_production(name):
+    content, finish_reason, expected = CASES[name]
+    accepted, _ = production(content, finish_reason)
+    prediction, reason = V.accept(completion(content, finish_reason), SUPPLIED)
+    assert accepted is expected
+    assert (prediction is not None) is expected
+    assert (reason is None) is expected
+
+
+def test_request_body_matches_production_call():
+    _, sent = production(answer())
+    assert sent == V.chat_request("qwen25-base", MESSAGES, response_schema())
+
+
+def test_decoding_schema_replaces_full_match_patterns_with_min_length():
+    # vLLM 구조화 출력은 pattern을 문자열 전체와 맞춘다. Prediction의 \S를 그대로 보내면 모든 문자열이
+    # 공백 아닌 글자 하나로 묶인다(RunPod vLLM 0.11.0 실측). 공백만인 문자열은 응답을 받은 뒤 Prediction이 거른다.
+    schema, model = response_schema(), Prediction.model_json_schema()
+    assert '"pattern"' not in json.dumps(schema)
+    props = schema["properties"]
+    assert props["rationale"]["minLength"] == 1
+    assert props["evidenceIds"]["items"]["minLength"] == 1 and props["caseIds"]["items"]["minLength"] == 1
+    assert {"type": "string", "minLength": 1} in props["violationCode"]["anyOf"]
+    assert props["sentenceId"] == model["properties"]["sentenceId"] and props["decision"] == model["properties"]["decision"]
+    assert schema["required"] == model["required"] and schema["additionalProperties"] is False
+
+
+def test_rejection_reasons_say_which_check_failed():
+    reasons = {name: V.accept(completion(c, f), SUPPLIED)[1] for name, (c, f, _) in CASES.items()}
+    assert reasons["길이 초과로 끊김"] == "finish_reason"
+    assert reasons["JSON 아님"] == "parse"
+    assert reasons["필드 빠짐(Baseline 실패 형태)"] == "schema"
+    assert reasons["사례를 법령 칸에"] == "evidence"
+    assert reasons["허용 코드 밖"] == "code"
+
+
+def row(gold_decision="UNSUITABLE", code="1-다", evidence_ids=(LAW,)):
+    gold = {"sentenceId": "s1", "decision": gold_decision, "violationCode": code, "rationale": "정답",
+            "evidenceIds": list(evidence_ids), "caseIds": []}
+    return {"prompt": MESSAGES, "completion": [{"role": "assistant", "content": json.dumps(gold, ensure_ascii=False)}]}
+
+
+def test_metrics_count_rejections_like_eval_judge():
+    rows = [row(), row(), row("SUITABLE", None, ())]
+    responses = iter([completion(answer()),
+                      completion(json.dumps({"violationCode": "1-다", "evidenceIds": [LAW], "caseIds": []})),
+                      {"error": "HTTP 400: prompt too long"}])
+    bodies = []
+
+    def send(body):
+        bodies.append(body)
+        return next(responses)
+
+    predictions, metrics = V.evaluate(rows, send, "qwen25-base", {"type": "object"}, ["1-다"])
+    assert [p["rejected"] for p in predictions] == [None, "schema", "http_error"]
+    assert predictions[2]["raw"] == "HTTP 400: prompt too long"
+    assert all(b["response_format"]["json_schema"]["schema"] == {"type": "object"} for b in bodies)
+    assert metrics["rejections"] == {"schema": 1, "http_error": 1}
+    assert metrics["invalid_outputs"] == 2 and metrics["invalid_output_rate"] == 0.6667
+    assert metrics["unsuitable_recall"] == 0.5 and metrics["violation_code_accuracy"] == 0.5
+    assert metrics["suitable_false_positive_rate"] == 0.0
+    assert metrics["gold_evidence_retrieval_rate"] == 1.0 and metrics["gold_evidence_citation_rate"] == 0.5
+    assert metrics["high_risk_samples"] == 2 and metrics["high_risk_missed"] == 1
+
+
+def test_cli_writes_results_and_refuses_a_model_the_server_does_not_serve(tmp_path, monkeypatch):
+    dataset = tmp_path / "eval-oracle.jsonl"
+    dataset.write_text(json.dumps(row(), ensure_ascii=False) + "\n", encoding="utf-8")
+    schema = tmp_path / "prediction_schema.json"
+    schema.write_text(json.dumps(response_schema()), encoding="utf-8")
+    pages = {"http://vllm/v1/models": {"data": [{"id": "qwen25-base"}]}, "http://vllm/version": {"version": "0.11.0"}}
+    monkeypatch.setattr(V, "get_json", lambda url, timeout=10.0: pages[url])
+    monkeypatch.setattr(V, "http_sender", lambda base_url: lambda body: completion(answer()))
+
+    def run(model, out):
+        monkeypatch.setattr(sys, "argv", ["eval_judge_vllm.py", "--dataset", str(dataset), "--out", str(out),
+                                          "--model", model, "--base-url", "http://vllm/v1/", "--schema", str(schema)])
+        V.main()
+
+    with pytest.raises(SystemExit):
+        run("adguard-judge-v1", tmp_path / "missing")
+    assert not (tmp_path / "missing").exists()
+    run("qwen25-base", tmp_path / "out")
+    saved = json.loads((tmp_path / "out" / "metrics.json").read_text(encoding="utf-8"))
+    assert saved["vllm_version"] == "0.11.0" and saved["served_models"] == ["qwen25-base"]
+    assert saved["metrics"]["invalid_outputs"] == 0 and saved["metrics"]["unsuitable_recall"] == 1.0
+
+
+def test_script_runs_on_the_standard_library_only():
+    # vLLM 가상환경이나 학습 가상환경 없이 Pod의 시스템 python3로 실행한다
+    tree = ast.parse(Path(V.__file__).read_text(encoding="utf-8"))
+    modules = {alias.name.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names}
+    modules |= {node.module.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
+    assert modules <= sys.stdlib_module_names

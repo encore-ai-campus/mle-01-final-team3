@@ -3,15 +3,19 @@
 - 담당: 검토 흐름·AI 연동 담당
 - 기준: API 설계서 v5.3 (3장 실행 상태, 6장 검토 흐름·연동 방향·결과 보고서 조회, 7장 실행 상태와 공통 오류) + Agent 담당과 정한 것(9장)
 - 코드: `src/backend/app/reviews/`, `src/backend/app/agent/`
-- 테스트: `src/backend/tests/` (가짜 Agent 기준, 인증·관리자 테스트 포함 191개 통과)
+- 테스트: `src/backend/tests/` (가짜 Agent 기준, 218개 통과; 2026-12-03)
+
+> 현재 첨부 정책: 업로드된 파일은 검토 건의 참고 자료로만 저장한다. Agent 작업 요청의 `attachments`는 항상 `[]`이며 AI 판정 입력에 파일을 사용하지 않는다. 검토·법무 상세 응답은 `attachments: [{attachmentId, filename, size}]`를 반환하고, 로그인한 직원은 아래 다운로드 API로 파일을 받을 수 있다. 법무 담당자는 해당 검토 건이 법무에 제출된 뒤에만 받을 수 있다. 아래 서명 URL 관련 설명과 과거 HTTP 연결 확인은 이전 연동 방식의 기록이다.
 
 ## 1. API 목록
 
 | 방향 | API | 설명 | 성공 |
 |---|---|---|---|
 | 프론트 → 백엔드 | `POST /api/v1/attachments` | 파일 첨부 (.pdf·.xlsx·.docx) | 201 |
+| 프론트 → 백엔드 | `GET /api/v1/attachments/{attachmentId}` | 검토 건에 연결된 첨부 다운로드 (직원 인증 필요) | 200 |
 | 프론트 → 백엔드 | `POST /api/v1/reviews` | 신규 검토. 검토 건과 AI 심의 실행을 만든다 | 202 |
 | 프론트 → 백엔드 | `GET /api/v1/reviews/{reviewId}` | AI 검토 보고서 | 200 |
+| 프론트 → 백엔드 | `GET /api/v1/legal-submissions/{submissionId}` | 법무 상세·검토 건 첨부 목록 | 200 |
 | 프론트 → 백엔드 | `POST /api/v1/reviews/{reviewId}/ra-runs` | AI 추천 요청 (RA_SUGGEST) | 202 |
 | 프론트 → 백엔드 | `POST /api/v1/reviews/{reviewId}/ra-runs/{runId}/recheck` | 추천 문구 [재작성] (RA_RECHECK) | 202 |
 | 프론트 → 백엔드 | `POST /api/v1/reviews/{reviewId}/ra-runs/{runId}/dismiss` | 추천 문구 [닫기] | 200 |
@@ -19,7 +23,7 @@
 | 프론트 → 백엔드 | `POST /api/v1/review-runs/{runId}/retry` | 실패한 실행 [다시 검토] | 202 |
 | 백엔드 → Agent | `POST {AGENT_URL}/internal/v1/review-jobs` | 작업 요청 | 202 (이미 끝난 runId는 200) |
 | Agent → 백엔드 | `POST /internal/v1/review-runs/{runId}/completion` | 완료 통지 | 200 |
-| Agent → 백엔드 | `GET /internal/v1/attachments/{attachmentId}?expires=..&sig=..` | 첨부 내려받기 (서명 URL, 10분) | 200 |
+| Agent → 백엔드 | `GET /internal/v1/attachments/{attachmentId}?expires=..&sig=..` | 이전 서명 URL 경로 (현재 작업 요청에서 발급하지 않음) | 200 |
 
 - 202 응답에는 `Location: /api/v1/review-runs/{runId}` 헤더가 붙는다.
 - 실행을 만드는 API(reviews, ra-runs, recheck, retry)는 `Idempotency-Key`를 받는다. 같은 키로 다시 보내면 처음 응답을 그대로 돌려주고 Agent에도 한 번만 보낸다.
@@ -137,7 +141,7 @@ uv run python -m src.supervisor.review_worker <runId> --index-version <색인 �
 | `mainIngredients` | 주요 원료명 배열. 없으면 `[]` |
 | `recognitionNo` | 기능성원료 인정번호(선택, 건강기능식품만). 백엔드가 `YYYY-N`(예: `2023-40`)으로 정규화해 보낸다. 없으면 `null`. Agent는 이 값으로 개별인정형 상품 사실을 조회한다 (아래 '검색기로 판정') |
 | `text` | 이번에 심의할 문구. AI 심의·AI 추천은 원문, 재심의는 [재작성]한 추천 문구 |
-| `attachments[]` | `attachmentId`, `filename`, `url`(서명 URL, 10분) |
+| `attachments[]` | 현재 항상 빈 배열 `[]`. 파일은 검토 건에만 보관하며 Agent에 전달하지 않는다. |
 | `baseReportRunId`, `baseReport` | RA_SUGGEST·RA_RECHECK: 최신 보고서 (응답의 `report`와 같은 형식). AI 심의는 null |
 | `initialReport` | RA_SUGGEST만: 최초 AI 심의 보고서(v1, `baseReport`와 같은 형식). 최신 보고서가 v1이면(재심의 전) null. 다른 단계는 null |
 | `legalOpinion` | RA_SUGGEST만: 최신 보고서로 법무 검토 의견을 받았으면 그 내용, 아니면 null |
@@ -385,7 +389,7 @@ Agent가 보내는 코드와 `message`는 아래 '실패 코드' 표에 정해�
 
 ## 8. 확인 결과
 
-### 가짜 Agent 테스트 (`uv run pytest tests`, 인증·관리자 테스트 포함 191개 통과)
+### 가짜 Agent 테스트 (`pytest tests`, 2026-12-03 기준 218개 통과)
 
 진짜 Agent 대신 작업 요청을 기록만 하는 가짜 Agent를 끼우고, 완료 통지는 테스트가 Agent 대신 보낸다.
 
@@ -404,7 +408,7 @@ Agent가 보내는 코드와 `message`는 아래 '실패 코드' 표에 정해�
 | 지연 완료 통지 | 시간 초과 뒤 SUCCEEDED → 409, 보고서 저장 안 됨 / FAILED → 200 무시 | test_run_failures.py |
 | 중복 완료 통지 | 같은 상태 → 200, 처음 결과 유지 / 다른 상태 → 409 / 추천 문구 중복도 처음 것 유지 | test_run_failures.py |
 | 검증 규칙 | 6장 표의 모든 규칙과 fieldErrors 경로, 토큰 401, runId·reviewId 404, 제목 200자 초과 422 | test_completion_validation.py, test_review_flow.py |
-| 첨부 | 업로드 201·415·413, 파일 이름 255자 초과 422, 합계 10MB, 남의 파일·없는 파일·이미 쓴 파일 422, 서명 URL 다운로드(MIME 응답)·위조 401 | test_attachments.py |
+| 첨부 | 업로드 201·415·413, 파일 이름 255자 초과 422, 합계 10MB, 남의 파일·없는 파일·이미 쓴 파일 422, 검토 건별 목록·직원 다운로드 권한, Agent에는 빈 배열 전달 | test_attachments.py |
 | 시각 형식 | 검토·실행·관리자 API 모두 `+09:00` 초 단위 (테스트 DB를 UTC로 두고 확인), 오프셋 없는 `from`/`to`는 한국시간 | test_times.py |
 | 중복 클릭 | 같은 Idempotency-Key → 같은 runId, 작업 요청 1번 / 다른 내용 → 409 | test_review_flow.py |
 | 동시 요청 | 다른 세션이 검토 건 행을 잠근 동안 AI 추천 요청·재시도 2개가 잠금을 기다리고, 풀린 뒤 202 하나·409 하나, 실행은 하나만 생김 | test_review_locks.py |
@@ -413,7 +417,7 @@ Agent가 보내는 코드와 `message`는 아래 '실패 코드' 표에 정해�
 | 검토 접수 | 미로그인·비활성 계정 401, 잘못된 제품 분류 422, 저장 중 오류 시 검토 건·첨부 연결·실행·활동 로그·멱등성 키 모두 롤백(Agent 요청 없음, 같은 키로 다시 보내면 정상 접수) | test_review_request.py |
 | 정리 명령 | 24시간 지난 중복 방지 키 삭제(지운 키는 새 요청으로 처리), 24시간 지나도록 검토 건에 안 붙은 첨부 삭제(최근 파일·붙은 파일은 남김, 지운 첨부로 요청하면 422), DB에 없는 파일은 1시간 지난 것만 삭제, 폴더 밖 경로 거부, `--dry-run`은 아무것도 지우지 않음 | test_maintenance.py |
 
-### HTTP 연결 확인
+### 이전 HTTP 연결 확인 (현재 첨부 정책 변경 전)
 
 실제 서버와 HTTP로 동작하는 가짜 Agent 서버를 따로 띄워서 확인했다. 결과는 다음과 같다.
 

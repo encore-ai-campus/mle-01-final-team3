@@ -315,7 +315,8 @@ def test_runpod_scripts_match_the_guide_code_and_use_the_4096_limit():
 def test_run_script_has_valid_bash_syntax_and_lists_every_command():
     script = (RUNPOD / "run.sh").read_text(encoding="utf-8")
     assert "\r" not in script
-    for command in ("setup)", "model)", "baseline)", "smoke)", "train)", "eval-adapter)"):
+    for command in ("setup)", "model)", "baseline)", "smoke)", "train)", "eval-adapter)", "serve)", "eval-vllm)",
+                    "stop-serve)"):
         assert command in script
     bash = shutil.which("bash")
     if bash:
@@ -331,12 +332,16 @@ def test_prepare_upload_collects_files_with_lf_and_checksums(tmp_path):
     (data / "eval-oracle.manifest.json").write_text("{}\n", encoding="utf-8")
     files = U.prepare(tmp_path / "upload", data)
     names = {path.name for path in files}
-    assert {"run.sh", "train_judge.py", "eval_judge.py", "codes.py", "source-commit.txt", "eval-oracle.jsonl",
-            "SHA256SUMS"} <= names
+    assert {"run.sh", "train_judge.py", "eval_judge.py", "eval_judge_vllm.py", "codes.py", "source-commit.txt",
+            "prediction_schema.json", "eval-oracle.jsonl", "SHA256SUMS"} <= names
     assert b"\r" not in (tmp_path / "upload" / "run.sh").read_bytes()
     sums = (tmp_path / "upload" / "SHA256SUMS").read_text(encoding="utf-8")
     assert "eval-oracle.jsonl" in sums and "run.sh" in sums
     assert "VIOLATION_CODES" in (tmp_path / "upload" / "codes.py").read_text(encoding="utf-8")
+    # 운영 판정 호출이 vLLM에 보내는 스키마와 같아야 운영과 같은 조건의 평가가 된다
+    from src.supervisor.fixed_review import response_schema
+    schema = json.loads((tmp_path / "upload" / "prediction_schema.json").read_text(encoding="utf-8"))
+    assert schema == response_schema()
 
 
 def test_split_filter_and_token_limit(files):

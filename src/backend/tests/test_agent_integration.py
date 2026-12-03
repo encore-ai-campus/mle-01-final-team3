@@ -11,7 +11,7 @@ from app.agent import client as agent_client
 from app.agent.client import send_review_job as real_send_review_job  # autouse 가짜 Agent로 바뀌기 전의 실제 함수
 from app.core.config import settings
 from app.main import app
-from app.reviews.attachments import HideSignature
+from app.reviews.attachments import HideSignature, signed_url
 from tests.conftest import AGENT_TOKEN
 from tests.helpers import API, INTERNAL, TEMP_ERROR, new_review
 
@@ -99,13 +99,13 @@ def test_empty_tokens_reject_everything(mkt, monkeypatch):
     assert _completion(AGENT_TOKEN, run, rev).status_code == 401
 
 
-def test_signed_url_survives_token_switch(mkt, agent, monkeypatch):
-    """2단계에서 보내는 토큰을 새 토큰으로 바꿔도, 바꾸기 전에 발급한 첨부 URL은 10분 동안 그대로 쓸 수 있다."""
+def test_signed_url_survives_token_switch(mkt, monkeypatch):
+    """기존 내부 서명 URL은 토큰 교체 중에도 만료 전까지 검증된다."""
     att = mkt.post(
         f"{API}/attachments", files={"file": ("근거자료.pdf", b"%PDF-1.4 test")}, data={"purpose": "AD_COPY"}
     ).json()["attachmentId"]
     new_review(mkt, attachmentIds=[att])
-    old_url = urlsplit(agent.last()["attachments"][0]["url"])  # 이전 토큰으로 서명됨
+    old_url = urlsplit(signed_url(att))  # 이전 토큰으로 서명됨
 
     # 2단계: 보내는 토큰 = 새 토큰, 이전 토큰은 받는 토큰으로만 남긴다
     monkeypatch.setattr(settings, "agent_token", NEW_TOKEN)
