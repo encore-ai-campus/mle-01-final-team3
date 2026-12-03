@@ -346,9 +346,60 @@ def test_split_filter_and_token_limit(files):
     examples, manifest = B.build(gold, chunk_path, registry, "oracle", True, split="validation")
     assert manifest["ids"] == ["M2"] and manifest["split"] == "validation"
     examples, manifest = B.build(gold, chunk_path, registry, "oracle", True, counter=lambda e: 300, max_tokens=4096)
+    assert manifest["tokens"] == {"max": 300, "limit": 4096} and manifest["tokenOverflow"] == []
+
+
+def test_samples_over_the_token_limit_are_skipped_and_recorded(files):
+    # 학습·평가 스크립트가 4,096토큰을 넘는 입력을 받지 않으니, 멈추지 않고 그 표본만 빼서 남긴다
+    chunk_path, registry, tmp_path = files
+    gold = write_gold(tmp_path, gold_row("M1"), gold_row("M2", text="다른 광고 문구입니다."))
+    sizes = {"M1": 5000, "M2": 300}
+
+    def counter(example):
+        text = json.loads(example["prompt"][1]["content"])["text"]
+        return sizes["M1" if text == gold_row()["text"] else "M2"]
+
+    examples, manifest = B.build(gold, chunk_path, registry, "oracle", True, counter=counter, max_tokens=4096)
+    assert manifest["ids"] == ["M2"] and manifest["tokenOverflow"] == ["M1"]
+    assert manifest["skipped"] == [{"id": "M1", "reason": "프롬프트+정답 5000토큰이 한도 4096를 넘는다"}]
     assert manifest["tokens"] == {"max": 300, "limit": 4096}
-    with pytest.raises(B.DataError, match="한도 4096"):
-        B.build(gold, chunk_path, registry, "oracle", True, counter=lambda e: 5000, max_tokens=4096)
+
+
+def test_cli_manifest_records_how_the_data_was_made(files, monkeypatch):
+    chunk_path, registry, tmp_path = files
+    gold = write_gold(tmp_path, gold_row("M1"))
+    monkeypatch.setattr(B, "record_hashes", lambda root=B.ROOT: {"3422fc7d2d8aad23.jsonl": "abc"})
+    out = tmp_path / "out" / "eval-oracle.jsonl"
+    assert B.main(["--gold", str(gold), "--mode", "oracle", "--allow-draft", "--chunks", str(chunk_path),
+                   "--registry", str(registry), "--out", str(out)]) == 0
+    provenance = json.loads(out.with_suffix(".manifest.json").read_text(encoding="utf-8"))["provenance"]
+    assert provenance["search"] is None and provenance["tokenizer"] is None  # oracle은 검색을 쓰지 않는다
+    assert provenance["productFactRecords"] == {"3422fc7d2d8aad23.jsonl": "abc"}
+    assert provenance["sourceCommit"] is None or len(provenance["sourceCommit"].split()[0]) == 40
+
+
+def test_retrieved_settings_recorded_in_the_manifest_match_the_search_call(files, monkeypatch):
+    from src.retrieval import search_evidence as S
+    from src.retrieval.legal_query_expansion import STRATEGY_VERSION
+
+    calls = []
+    monkeypatch.setattr(S, "initialize_search", lambda version, **kw: calls.append((version, kw)))
+    monkeypatch.setattr(S, "search_evidence", lambda request: {
+        "schemaVersion": "1.0", "status": "FOUND", "asOfDate": "2026-12-02",
+        "targetStatuses": {"LEGAL_PROVISION": {"status": "FOUND", "count": 1, "failure": None}},
+        "results": [{"evidenceType": "LEGAL_PROVISION", "documentId": "7d237411cc7cb62e", "chunkId": LAW_CHUNK,
+                     "documentTitle": ACT, "citation": "제8조 제1항 제3호", "quote": LAW_TEXT,
+                     "source": {"path": "p", "page": None, "span": "제8조 제1항 제3호"}, "temporalStatus": "IN_FORCE",
+                     "conditions": []}]})
+    chunk_path, registry, tmp_path = files
+    out = tmp_path / "eval-retrieved.jsonl"
+    assert B.main(["--gold", str(write_gold(tmp_path, gold_row("M1"))), "--mode", "retrieved", "--allow-draft",
+                   "--index-version", "idx-v9", "--chunks", str(chunk_path), "--registry", str(registry),
+                   "--out", str(out)]) == 0
+    search = json.loads(out.with_suffix(".manifest.json").read_text(encoding="utf-8"))["provenance"]["search"]
+    assert calls == [("idx-v9", {"chunk_path": chunk_path, "retriever": "fused", "graph_expansion": False})]
+    assert search == {"indexVersion": "idx-v9", "retriever": "fused", "graphExpansion": False,
+                      "queryExpansion": STRATEGY_VERSION}
 
 
 def test_training_split_skips_samples_whose_gold_evidence_was_not_retrieved(files):
