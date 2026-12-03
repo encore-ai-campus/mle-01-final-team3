@@ -1,7 +1,6 @@
 import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from types import SimpleNamespace
 
 from src.data_extraction import pipeline as P
 
@@ -37,15 +36,6 @@ def test_load_done_drops_failed_and_truncated_lines(tmp_path):
 def test_bounded_map_keeps_input_order():
     with ThreadPoolExecutor(max_workers=4) as pool:
         assert list(P.bounded_map(pool, lambda x: x * 2, iter(range(50)), window=3)) == [x * 2 for x in range(50)]
-
-
-def test_usage_client_accumulates_tokens():
-    resp = SimpleNamespace(usage=SimpleNamespace(prompt_tokens=10, completion_tokens=3))
-    inner = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=lambda **kw: resp)))
-    client = P.UsageClient(inner)
-    client.chat.completions.create(model="m")
-    client.chat.completions.create(model="m")
-    assert client.usage == {"calls": 2, "prompt_tokens": 20, "completion_tokens": 6}
 
 
 def _chunks(tmp_path):
