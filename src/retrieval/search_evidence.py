@@ -235,22 +235,25 @@ class EvidenceSearchService:
             raise SearchFailure("SOURCE_VERIFICATION_FAILED", f"Cannot verify chunk {hit.chunk_id}: {exc}") from exc
 
     def _search_target(self, bundle, parsed, target, query):
-        """Retrieve original text plus bounded law queries under identical policy."""
+        """원 질의는 전체 범위, 확장 질의는 법령 판정 행 집합 안에서만 검색한다."""
         k = parsed.topK[target]
         depth = max(k, RERANK_DEPTH)
         options = dict(k=depth, scope=_SCOPES[target], as_of_date=parsed.asOfDate,
                        date_policy=parsed.datePolicy, filters=parsed.filters)
         expansions = legal_queries(parsed.claim.text, parsed.product.productCategory) if target == "LEGAL_PROVISION" else []
         with bundle.encoder_lock:
-            rankings = {"original": bundle.retriever.search(query, **options)}
-            for derived in expansions:
-                rankings[derived.rule] = bundle.retriever.search(derived.text, **options)
+            hits = bundle.retriever.search(query, **options)
             subset_started = time.perf_counter()
-            judgment = (bundle.retriever.search(query, **(options | {
-                "k": len(bundle.judgment_ids), "allowed_chunk_ids": bundle.judgment_ids}))
-                        if target == "LEGAL_PROVISION" and bundle.judgment_ids else [])
+            judgment = []
+            if target == "LEGAL_PROVISION" and bundle.judgment_ids:
+                subset_options = options | {"k": len(bundle.judgment_ids),
+                                            "allowed_chunk_ids": bundle.judgment_ids}
+                subset_rankings = {"original": bundle.retriever.search(query, **subset_options)}
+                for derived in expansions:
+                    subset_rankings[derived.rule] = bundle.retriever.search(derived.text, **subset_options)
+                judgment = (rrf_fuse(subset_rankings, k=len(bundle.judgment_ids))
+                            if expansions else subset_rankings["original"])
             subset_ms = round((time.perf_counter() - subset_started) * 1000, 1) if target == "LEGAL_PROVISION" else None
-        hits = rrf_fuse(rankings, k=depth * len(rankings)) if expansions else rankings["original"]
         if target == "LEGAL_PROVISION":
             # Stable sort: within each existing applicability/judgment tier,
             # prefer a recorded clause to a page-only notice. Never invent one.
