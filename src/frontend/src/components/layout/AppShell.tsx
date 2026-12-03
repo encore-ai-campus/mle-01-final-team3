@@ -13,9 +13,10 @@ interface AppShellProps {
   onLogout?: () => void;
   provider?: DataProvider;
   workDepartment?: WorkDepartment;
+  apiMode?: boolean;
 }
 
-export function AppShell({ children, currentPath, currentSearch = "", user, onNavigate, onLogout, provider, workDepartment }: AppShellProps) {
+export function AppShell({ children, currentPath, currentSearch = "", user, onNavigate, onLogout, provider, workDepartment, apiMode = false }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [inboxBadge, setInboxBadge] = useState(false);
 
@@ -52,6 +53,8 @@ export function AppShell({ children, currentPath, currentSearch = "", user, onNa
         onClose={() => setSidebarOpen(false)}
         onLogout={onLogout}
         inboxBadge={inboxBadge}
+        apiMode={apiMode}
+        workDepartment={workDepartment}
       />
       <div className="shell__content">
         <header className="shell__header">
