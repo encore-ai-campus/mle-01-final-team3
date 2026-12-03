@@ -1,11 +1,9 @@
-"""첨부 파일: 올리기, 검토 요청에 붙이기, Agent 서명 URL로 내려받기."""
-
-from urllib.parse import urlsplit
+"""첨부 파일: 올리기, 검토 건 연결, 직원 권한별 내려받기."""
 
 from fastapi.testclient import TestClient
 
 from app.main import app
-from tests.helpers import API
+from tests.helpers import API, finish
 
 PDF = b"%PDF-1.4 test"
 
@@ -14,7 +12,7 @@ def upload(c, name="근거자료.pdf", data=PDF):
     return c.post(f"{API}/attachments", files={"file": (name, data)}, data={"purpose": "AD_COPY"})
 
 
-def test_upload_and_attach_to_review(mkt, agent):
+def test_upload_and_attach_to_review_without_sending_file_to_agent(mkt, legal, agent, agent_http):
     r = upload(mkt)
     assert r.status_code == 201
     att = r.json()
@@ -23,17 +21,29 @@ def test_upload_and_attach_to_review(mkt, agent):
     rv = mkt.post(f"{API}/reviews", json={"title": "첨부 광고", "productCategory": "GENERAL_FOOD", "channel": "SNS", "text": "문구",
                                          "attachmentIds": [att["attachmentId"]]})  # fmt: skip
     assert rv.status_code == 202
-    job_att = agent.last()["attachments"]
-    assert [a["attachmentId"] for a in job_att] == [att["attachmentId"]] and job_att[0]["filename"] == "근거자료.pdf"
+    assert agent.last()["attachments"] == []
+    review_id, run_id = rv.json()["reviewId"], rv.json()["runId"]
+    expected = [{"attachmentId": att["attachmentId"], "filename": "근거자료.pdf", "size": len(PDF)}]
+    assert mkt.get(f"{API}/reviews/{review_id}").json()["attachments"] == expected
 
-    # Agent가 서명 URL로 내려받는다 (로그인 없이)
-    url = urlsplit(job_att[0]["url"])
-    got = TestClient(app).get(f"{url.path}?{url.query}")
+    url = f"{API}/attachments/{att['attachmentId']}"
+    assert TestClient(app).get(url).status_code == 401
+    assert legal.get(url).status_code == 404  # 법무 제출 전에는 법무팀에 공개하지 않음
+    got = mkt.get(url)
     assert got.status_code == 200 and got.content == PDF
-    assert got.headers["content-type"] == "application/pdf"  # 저장은 "pdf", 내려받을 때 MIME
+    assert got.headers["content-type"] == "application/pdf"
 
-    bad = TestClient(app).get(url.path + "?" + url.query.replace("sig=", "sig=0"))
-    assert bad.status_code == 401
+    finish(agent_http, run_id, review_id, "SUITABLE")
+    submission_id = mkt.get(f"{API}/reviews/{review_id}").json()["legal"]["submissionId"]
+    assert legal.get(f"{API}/legal-submissions/{submission_id}").json()["attachments"] == expected
+    assert legal.get(url).content == PDF
+
+
+def test_unlinked_attachment_cannot_be_downloaded(mkt, legal):
+    attachment_id = upload(mkt).json()["attachmentId"]
+    url = f"{API}/attachments/{attachment_id}"
+    assert mkt.get(url).status_code == 404
+    assert legal.get(url).status_code == 404
 
 
 def test_unsupported_type_415(mkt):

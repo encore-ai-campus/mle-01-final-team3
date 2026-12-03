@@ -48,7 +48,7 @@ def hff_row(row_id="H1", **override):
     row = {"id": row_id, "reviewStatus": "DRAFT", "text": FACT_TEXT, "productCategory": "HEALTH_FUNCTIONAL_FOOD",
            "recognitionNo": "2023-40", "asOfDate": "2026-12-02", "productFacts": [{"fact": "라벨러의 메모 문장"}],
            "decision": "SUITABLE", "violationCode": None, "rationale": "인정된 기능성 표현이다.",
-           "evidenceIds": [f"fact:{FACT_CHUNK}"], "caseIds": []}
+           "evidenceIds": [f"law:{LAW_CHUNK}", f"fact:{FACT_CHUNK}"], "caseIds": []}
     return {**row, **override}
 
 
@@ -64,12 +64,29 @@ def fact_evidence(chunk_id=FACT_CHUNK):
 
 def fact_response(chunk_id=FACT_CHUNK, status="FOUND"):
     found = status == "FOUND"
-    return {"schemaVersion": "1.0", "status": status, "asOfDate": "2026-12-02",
-            "targetStatuses": {"PRODUCT_FACT": {"status": status, "count": 1 if found else 0, "failure": None}},
-            "results": [{"evidenceType": "PRODUCT_FACT", "documentId": "3422fc7d2d8aad23", "chunkId": chunk_id,
-                         "documentTitle": "개별인정형", "citation": "2023-40", "quote": "원문 인용",
-                         "source": {"path": "p", "page": None, "span": None}, "temporalStatus": "UNKNOWN",
-                         "applicability": "CONFIRMED", "conditions": ["인정번호 2023-40"], "factText": FACT_TEXT}] if found else []}
+    fact = {"evidenceType": "PRODUCT_FACT", "documentId": "3422fc7d2d8aad23", "chunkId": chunk_id,
+            "documentTitle": "개별인정형", "citation": "2023-40", "quote": "원문 인용",
+            "source": {"path": "p", "page": None, "span": None}, "temporalStatus": "UNKNOWN",
+            "applicability": "CONFIRMED", "conditions": ["인정번호 2023-40"], "factText": FACT_TEXT}
+    return {"schemaVersion": "1.0", "status": "FOUND", "asOfDate": "2026-12-02",
+            "targetStatuses": {"PRODUCT_FACT": {"status": status, "count": 1 if found else 0, "failure": None},
+                               "LEGAL_PROVISION": {"status": "FOUND", "count": 1, "failure": None}},
+            "results": ([fact] if found else []) + [law_result(LAW_CHUNK, "제8조 제1항 제3호")]}
+
+
+OTHER_LAW_CHUNK = "7d237411cc7cb62e:A008:P001:I002"
+
+
+def law_result(chunk_id=OTHER_LAW_CHUNK, citation="제8조 제1항 제2호"):
+    return {"evidenceType": "LEGAL_PROVISION", "documentId": chunk_id.split(":")[0], "chunkId": chunk_id,
+            "documentTitle": ACT, "citation": citation, "quote": "법령 원문",
+            "source": {"path": "p", "page": None, "span": citation}, "temporalStatus": "IN_FORCE", "conditions": []}
+
+
+def law_response(*results):
+    return {"schemaVersion": "1.0", "status": "FOUND", "asOfDate": "2026-12-02",
+            "targetStatuses": {"LEGAL_PROVISION": {"status": "FOUND", "count": len(results), "failure": None}},
+            "results": list(results)}
 
 
 def write_gold(tmp_path, *rows):
@@ -104,12 +121,24 @@ def test_completion_has_the_model_output_fields(files):
     assert label["evidenceIds"] == [f"law:{LAW_CHUNK}"] and label["caseIds"] == []
 
 
-def test_suitable_example_has_no_code_and_no_evidence(files):
-    row = gold_row("M2", decision="SUITABLE", violationCode=None, evidenceIds=[])
+def test_suitable_example_with_law_evidence_has_no_code(files):
+    row = gold_row("M2", decision="SUITABLE", violationCode=None)
     examples, _ = convert(files, row)
-    user = json.loads(examples[0]["prompt"][1]["content"])
     label = json.loads(examples[0]["completion"][0]["content"])
-    assert user["evidence"] == [] and label["violationCode"] is None and label["evidenceIds"] == []
+    assert label["decision"] == "SUITABLE" and label["violationCode"] is None and label["evidenceIds"] == [f"law:{LAW_CHUNK}"]
+
+
+def test_inputs_production_never_sends_to_the_model_are_skipped(files):
+    # oracle에서 정답 근거가 없는 적합 표본은 근거 0개 프롬프트가 된다. 운영은 NO_EVIDENCE로 끝나 모델을 부르지 않는다
+    # (RunPod Baseline: 이런 5건에서 모델이 AD02·CA001 같은 ID를 지어냈다)
+    empty = gold_row("M2", decision="SUITABLE", violationCode=None, evidenceIds=[])
+    examples, manifest = convert(files, gold_row(), empty)
+    assert manifest["ids"] == ["M1"] and manifest["noModelCall"] == ["M2"]
+    assert "NO_EVIDENCE" in manifest["skipped"][0]["reason"]
+    # retrieved: 조문 위치가 없는 법령만 검색돼도 운영은 모델을 부르지 않는다
+    uncited = law_response(law_result(HFF_CHUNK, citation=None))
+    examples, manifest = convert(files, gold_row(), mode="retrieved", search_fn=lambda request: uncited)
+    assert examples == [] and manifest["noModelCall"] == ["M1"]
 
 
 def test_hff_only_document_gets_the_category_condition(files):
@@ -164,14 +193,7 @@ def test_retrieved_mode_uses_the_search_result_and_ignores_label_facts(files):
 
 
 def test_retrieved_mode_keeps_samples_whose_gold_evidence_was_not_retrieved(files):
-    def other_result(request):
-        return {"schemaVersion": "1.0", "status": "FOUND", "asOfDate": "2026-12-02",
-                "targetStatuses": {"LEGAL_PROVISION": {"status": "FOUND", "count": 1, "failure": None}},
-                "results": [{"evidenceType": "LEGAL_PROVISION", "documentId": "aaaaaaaaaaaaaaaa", "chunkId": HFF_CHUNK,
-                             "documentTitle": "건강기능식품의 기준 및 규격", "citation": None, "quote": "건강기능식품의 기준",
-                             "source": {"path": "p", "page": 3, "span": None}, "temporalStatus": "IN_FORCE", "conditions": []}]}
-
-    examples, manifest = convert(files, gold_row(), mode="retrieved", search_fn=other_result)
+    examples, manifest = convert(files, gold_row(), mode="retrieved", search_fn=lambda request: law_response(law_result()))
     label = json.loads(examples[0]["completion"][0]["content"])
     assert label["evidenceIds"] == [f"law:{LAW_CHUNK}"] and label["violationCode"] == "3"
     assert manifest["goldEvidenceMissingFromPrompt"] == ["M1"]
@@ -189,11 +211,12 @@ def test_oracle_builds_the_fact_evidence_from_the_recognition_number_lookup(file
     examples, manifest = convert(files, hff_row(), fact_lookup=lookup)
     user = json.loads(examples[0]["prompt"][1]["content"])
     assert seen == ["2023-40"]
-    assert user["evidence"] == [{"id": f"fact:{FACT_CHUNK}", "kind": "FACT", "reference": "2023-40", "excerpt": FACT_TEXT,
-                                 "conditions": ["인정번호 2023-40", "원료명 X"], "allowedCodes": []}]
+    assert user["evidence"][0]["id"] == f"law:{LAW_CHUNK}"
+    assert user["evidence"][1] == {"id": f"fact:{FACT_CHUNK}", "kind": "FACT", "reference": "2023-40", "excerpt": FACT_TEXT,
+                                   "conditions": ["인정번호 2023-40", "원료명 X"], "allowedCodes": []}
     assert user["productFacts"] == [FACT_TEXT] and "라벨러의 메모 문장" not in examples[0]["prompt"][1]["content"]
     label = json.loads(examples[0]["completion"][0]["content"])
-    assert label["evidenceIds"] == [] and label["violationCode"] is None  # 상품 사실은 모델이 인용하지 않는다
+    assert label["evidenceIds"] == [f"law:{LAW_CHUNK}"] and label["violationCode"] is None  # 상품 사실은 모델이 인용하지 않는다
     assert manifest["factChecks"] == [{"id": "H1", "expected": [f"fact:{FACT_CHUNK}"], "found": [f"fact:{FACT_CHUNK}"], "match": True}]
     assert manifest["factMismatch"] == [] and manifest["labelProductFactsIgnored"] == ["H1"]
 
@@ -339,9 +362,9 @@ def test_prepare_upload_collects_files_with_lf_and_checksums(tmp_path):
     assert "eval-oracle.jsonl" in sums and "run.sh" in sums
     assert "VIOLATION_CODES" in (tmp_path / "upload" / "codes.py").read_text(encoding="utf-8")
     # 운영 판정 호출이 vLLM에 보내는 스키마와 같아야 운영과 같은 조건의 평가가 된다
-    from src.supervisor.fixed_review import Prediction
+    from src.supervisor.fixed_review import response_schema
     schema = json.loads((tmp_path / "upload" / "prediction_schema.json").read_text(encoding="utf-8"))
-    assert schema == Prediction.model_json_schema()
+    assert schema == response_schema()
 
 
 def test_split_filter_and_token_limit(files):
@@ -408,16 +431,9 @@ def test_retrieved_settings_recorded_in_the_manifest_match_the_search_call(files
 
 
 def test_training_split_skips_samples_whose_gold_evidence_was_not_retrieved(files):
-    def other(request):
-        return {"schemaVersion": "1.0", "status": "FOUND", "asOfDate": "2026-12-02",
-                "targetStatuses": {"LEGAL_PROVISION": {"status": "FOUND", "count": 1, "failure": None}},
-                "results": [{"evidenceType": "LEGAL_PROVISION", "documentId": "aaaaaaaaaaaaaaaa", "chunkId": HFF_CHUNK,
-                             "documentTitle": "x", "citation": None, "quote": "건강기능식품의 기준",
-                             "source": {"path": "p", "page": 3, "span": None}, "temporalStatus": "IN_FORCE", "conditions": []}]}
-
     chunk_path, registry, tmp_path = files
     gold = write_gold(tmp_path, gold_row("M1", split="train"))
-    examples, manifest = B.build(gold, chunk_path, registry, "retrieved", True, other, split="train")
+    examples, manifest = B.build(gold, chunk_path, registry, "retrieved", True, lambda request: law_response(law_result()), split="train")
     assert examples == [] and "정답 근거가 검색 결과에 없음" in manifest["skipped"][0]["reason"]
 
 
