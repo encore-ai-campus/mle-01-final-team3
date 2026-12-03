@@ -76,6 +76,7 @@ payload = result.model_dump(mode="json")  # 계약의 camelCase 키를 갖는 di
 - 반환 타입은 `SearchResult`이며 dict가 필요하면 `model_dump(mode="json")`를 사용한다.
 - `targetStatuses`는 요청 대상별 `{status, count, failure}`이다. 전체 status는 FOUND/NO_MATCH/PARTIAL/FAILED로 집계한다. NO_MATCH는 검색 정상 완료이며 적합 판정이 아니다.
 - LEGAL_PROVISION은 law, REFERENCE_CASE는 reference 범위에서 각각 topK까지 검색한다. 결과는 요청 대상 순서와 각 대상 검색 순서를 유지한다.
+- 그래프 짝 조항(`initialize_search(..., graph_expansion=True)`, 심의 워커가 사용): LEGAL_PROVISION topK 결과 뒤에, 각 결과와 **위반 유형 하나**로 묶인 짝 조항을 Neo4j `(ViolationType)-[:DEFINED_BY]->(LegalProvision)`에서 찾아 덧붙인다. 별표 1 행 → 법 제8조제1항 해당 호, 유형이 하나뿐인 호 → 별표 1 행이며 제5호처럼 유형이 여럿인 호는 확장하지 않는다. 짝 조항도 같은 범위·날짜 정책·`filters`·원문 대조를 통과해야 하고, `score.retrieval`은 출발 결과 값을 물려받으며 `supportingSources`에 출발 청크를 적는다. 따라서 LEGAL_PROVISION `count`는 topK보다 클 수 있다. Neo4j 장애·지연(쿼리 2초, 연결 5초)은 실패가 아니라 확장 생략이며 60초 동안 그래프 조회를 쉰다. 설정: `SEARCH_GRAPH_EXPANSION=off`, `SEARCH_GRAPH_NEO4J_URI/_USER/_PASSWORD`(없으면 `NEO4J_LOCAL_*`), `SEARCH_GRAPH_NEO4J_DATABASE`(기본 `kgeval`). 구현: `src/retrieval/graph_expansion.py`.
 - ALLOWED_PHRASE/PRODUCT_FACT는 그래프·구조화 검색 제공자가 없어 대상별 `UNSUPPORTED_TARGET`이다. 지원 대상의 성공 결과와 함께 요청하면 PARTIAL이 될 수 있다. 미지원 대상만 요청하면 모델을 적재하지 않고 FAILED를 반환한다.
 - 한 대상에서 시간 초과·검색 오류·출처 검증 실패가 발생하면 해당 대상의 미완료 결과는 전부 버리고 나머지 대상 결과를 유지한다. TIMEOUT/SEARCH_ERROR만 재시도 가능한 오류로 표시한다.
 - `quote`는 로드한 원본 청크 text 전체이며 오프셋은 `[0, len(text))`다. 청크 ID·원문·출처 위치를 대조하고 저장된 원천 파일 존재를 확인한다. 인용·위치가 다르거나 원천 파일이 없으면 SOURCE_VERIFICATION_FAILED이다.

@@ -117,6 +117,8 @@ uv run python -m src.supervisor.review_worker <runId> --search live --index-vers
 
 - 실행 전 준비: manifest와 같은 `data/data_chunking/text_chunks.jsonl`, 내려받은 KURE 임베딩 모델, 만들어 둔 색인(`scripts/build_dense_index.py`). `--index-version`을 빼면 검색기가 완성된 전체 색인 중 최신을 고른다. 검색기를 준비하지 못하면(색인 없음·모델 미설치 등) 작업을 처리하지 않고 종료한다.
 - 요청(`retrieval_request`): 문장 분리 전이라 광고 문구 전체를 문장 `s1`로 보낸다. 대상 `LEGAL_PROVISION`(5건)·`REFERENCE_CASE`(3건), `datePolicy=IN_FORCE`, `asOfDate`는 심의일(한국 시간), `requestId`는 `{runId}:s1`.
+- 인정번호(개별인정형 상품 사실): 작업에 `recognitionNo`가 있고 `productCategory`가 `HEALTH_FUNCTIONAL_FOOD`일 때만 요청에 `product.identifiers.recognitionNo`와 대상 `PRODUCT_FACT`(5건)를 더한다. 백엔드가 `YYYY-N`으로 정규화해 보내고(건강기능식품이 아니면 접수 단계에서 422), 검색기는 구조화 레코드(`data/data_chunking/records/<문서ID>.jsonl`)를 읽는다. 확인된(`CONFIRMED`) 결과만 `productFacts`와 `FACT` 근거(`fact:{chunkId}`)로 모델에 들어가고, 모델이 인용하는 ID는 여전히 `law:`·`case:`뿐이다. 같은 인정번호가 서로 다른 원료를 가리키면 결과 없음(`NO_MATCH`)이다.
+- 인정번호 조회 실패의 처리(현재 동작): Agent는 법령 대상의 실패만 `SEARCH_FAILED`로 본다. 원본 레코드가 없는 환경에서는 `PRODUCT_FACT` 대상이 `FAILED`(`SOURCE_NOT_FOUND`)로 보고되지만 실패 코드를 만들지 않으므로, 인정번호가 있어도 **상품 사실 없이 판정이 진행된다.** 인정번호 조회 실패를 심의 실패로 볼지는 아직 정하지 않았다.
 - 응답은 `search_from_retrieval()`로 고정 근거와 같은 내부 형식으로 바꾸고 `fixed_review.evaluate_search()`로 판정한다. 판정·보고서 규칙과 실패 코드는 고정 근거와 같다. 검색기가 응답에 담은 실패 사유는 워커 로그에만 남긴다.
 
 - 모델이 인용할 ID는 `law:{chunkId}`, `case:{chunkId}`다. 검색기의 `evidenceId`는 항상 null이라 Agent가 만든다.
@@ -133,6 +135,7 @@ uv run python -m src.supervisor.review_worker <runId> --search live --index-vers
 | `title`, `productCategory` | 제품명, 제품 분류 (HEALTH_FUNCTIONAL_FOOD·GENERAL_FOOD·CHILDREN_PREFERRED_FOOD) |
 | `channel` | 게시 채널: DETAIL_PAGE·SNS·BANNER (필수) |
 | `mainIngredients` | 주요 원료명 배열. 없으면 `[]` |
+| `recognitionNo` | 기능성원료 인정번호(선택, 건강기능식품만). 백엔드가 `YYYY-N`(예: `2023-40`)으로 정규화해 보낸다. 없으면 `null`. Agent는 이 값으로 개별인정형 상품 사실을 조회한다 (아래 '검색기로 판정') |
 | `text` | 이번에 심의할 문구. AI 심의·AI 추천은 원문, 재심의는 [재작성]한 추천 문구 |
 | `attachments[]` | `attachmentId`, `filename`, `url`(서명 URL, 10분) |
 | `baseReportRunId`, `baseReport` | RA_SUGGEST·RA_RECHECK: 최신 보고서 (응답의 `report`와 같은 형식). AI 심의는 null |
@@ -151,6 +154,7 @@ uv run python -m src.supervisor.review_worker <runId> --search live --index-vers
   "productCategory": "GENERAL_FOOD",
   "channel": "DETAIL_PAGE",
   "mainIngredients": ["홍삼", "비타민C"],
+  "recognitionNo": null,
   "text": "하루 한 포로 면역력 개선에 도움을 줄 수 있습니다.",
   "attachments": [
     {"attachmentId": "att_001", "filename": "근거자료.pdf",
