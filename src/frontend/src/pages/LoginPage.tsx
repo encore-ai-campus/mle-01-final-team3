@@ -20,7 +20,7 @@ const roleOptions: Array<{ value: LoginRole; label: string }> = [
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login } = useAuth();
+  const { login, isLoggingIn } = useAuth();
   const useFixtures = import.meta.env.VITE_USE_FIXTURES !== "false";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -45,7 +45,9 @@ export function LoginPage() {
       });
       navigate(state?.from ?? "/", { replace: true });
     } catch (loginError) {
-      setError(loginError instanceof Error ? loginError.message : "로그인에 실패했습니다.");
+      const message = typeof loginError === "object" && loginError !== null && "message" in loginError
+        && typeof loginError.message === "string" ? loginError.message : "로그인에 실패했습니다.";
+      setError(message);
     }
   };
 
@@ -56,7 +58,7 @@ export function LoginPage() {
         <p className="eyebrow">FOOD GUARD</p>
         <h1 id="login-title">로그인</h1>
         <p className="login-card__description">식품 광고 사전 검토 시스템에 접속합니다.</p>
-        <form className="login-form" onSubmit={submit}>
+        <form className="login-form" onSubmit={submit} aria-busy={isLoggingIn}>
           <TextField label="이메일 주소" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required={!useFixtures} />
           <TextField label="비밀번호" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required={!useFixtures} />
           <fieldset className="login-role-fieldset" aria-describedby={error ? "login-error" : undefined}>
@@ -72,7 +74,7 @@ export function LoginPage() {
             {error ? <p id="login-error" className="field__error" role="alert">{error}</p> : null}
           </fieldset>
           <div className="login-form__actions">
-            <Button type="submit">로그인</Button>
+            <Button type="submit" disabled={isLoggingIn}>{isLoggingIn ? "로그인 중..." : "로그인"}</Button>
             <Button type="button" variant="secondary" onClick={() => navigate(-1)}>나가기</Button>
           </div>
         </form>

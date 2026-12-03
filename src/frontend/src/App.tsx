@@ -15,7 +15,6 @@ import { ReviewsPage } from "./pages/ReviewsPage";
 import { CheckFormPage } from "./pages/CheckFormPage";
 import { CheckResultPage } from "./pages/CheckResultPage";
 import { ProgressPage } from "./pages/ProgressPage";
-import { WorkflowPage } from "./pages/WorkflowPage";
 import { EmployeesPage } from "./pages/EmployeesPage";
 import { EmployeeFormPage } from "./pages/EmployeeFormPage";
 import { EmployeeDetailPage } from "./pages/EmployeeDetailPage";
@@ -50,10 +49,38 @@ function AppRoutes() {
 
   const department = isAdmin ? "관리자" : workflowRole === "legal" ? "법무팀" : workflowRole === "marketing" ? "마케팅팀" : "소속 확인 필요";
   const shellRole = useFixtures ? (isAdmin ? "admin" : "reviewer") : user?.role;
-  const canUseLegalSubmissions = isAdmin || workflowRole === "legal";
-  return <AppShell currentPath={location.pathname} currentSearch={location.search} user={{ name: user?.name ?? (isAdmin ? "관리자" : "로그인 사용자"), department, role: shellRole }} onNavigate={(path) => navigate(path)} onLogout={() => { void logout(); }} provider={provider} workDepartment={workDepartment ?? undefined}><Routes><Route path="/" element={<DashboardPage provider={provider} />} /><Route path="/checks/new" element={<CheckFormPage provider={checkProvider} />} /><Route path="/checks/:checkId" element={<CheckResultPage provider={checkProvider} />} /><Route path="/progress" element={<ProgressPage provider={checkProvider} />} /><Route path="/progress/:checkId" element={<ProgressPage provider={checkProvider} />} /><Route path="/reviews" element={<ReviewsPage provider={provider} />} /><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={provider} workflowRole={workflowRole} />} /><Route path="/reviews/:reviewId/reports/:reportStage" element={<ReviewReportPage provider={provider} />} /><Route path="/legal-submissions" element={canUseLegalSubmissions ? <LegalSubmissionsPage provider={provider} /> : <AccessDeniedPage />} /><Route path="/legal-submissions/:submissionId" element={canUseLegalSubmissions ? <LegalSubmissionsPage provider={provider} /> : <AccessDeniedPage />} /><Route path="/workflow" element={isAdmin ? <WorkflowPage /> : <AccessDeniedPage />} /><Route path="/employees" element={isAdmin ? provider.adminUsers ? <AdminEmployeesPage api={provider.adminUsers} /> : <EmployeesPage provider={provider} /> : <AccessDeniedPage />} /><Route path="/employees/new" element={isAdmin ? provider.adminUsers ? <AdminEmployeeFormPage api={provider.adminUsers} /> : <EmployeeFormPage provider={provider} /> : <AccessDeniedPage />} /><Route path="/employees/:employeeId" element={isAdmin ? provider.adminUsers ? <AdminEmployeeDetailPage api={provider.adminUsers} /> : <EmployeeDetailPage provider={provider} canDelete /> : <AccessDeniedPage />} /><Route path="/account" element={<AccountPage provider={provider} />} /><Route path="/privacy-policy" element={<PrivacyPolicyPage />} /><Route path="/notifications" element={<NotificationsPage provider={provider} />} /><Route path="*" element={<NotFoundPage />} /></Routes></AppShell>;
+  const canUseMarketingRoutes = useFixtures || workflowRole === "marketing";
+  const canUseLegalSubmissions = useFixtures ? isAdmin || workflowRole === "legal" : workflowRole === "legal";
+  const accessDenied = <AccessDeniedPage apiMode={!useFixtures} />;
+  return <AppShell currentPath={location.pathname} currentSearch={location.search}
+    user={{ name: user?.name ?? (isAdmin ? "관리자" : "로그인 사용자"), department, role: shellRole }}
+    onNavigate={(path) => navigate(path)} onLogout={() => { void logout(); }}
+    provider={provider} workDepartment={workDepartment ?? undefined} apiMode={!useFixtures}>
+    <Routes>
+      <Route path="/" element={!useFixtures && isAdmin ? <Navigate to="/employees" replace /> : <DashboardPage provider={provider} />} />
+      <Route path="/checks/new" element={canUseMarketingRoutes ? <CheckFormPage provider={checkProvider} /> : accessDenied} />
+      <Route path="/checks/:checkId" element={canUseMarketingRoutes ? <CheckResultPage provider={checkProvider} /> : accessDenied} />
+      <Route path="/progress" element={canUseMarketingRoutes ? <ProgressPage provider={checkProvider} /> : accessDenied} />
+      <Route path="/progress/:checkId" element={canUseMarketingRoutes ? <ProgressPage provider={checkProvider} /> : accessDenied} />
+      <Route path="/reviews" element={canUseMarketingRoutes ? <ReviewsPage provider={provider} /> : accessDenied} />
+      <Route path="/reviews/:reviewId" element={canUseMarketingRoutes ? <ReviewDetailPage provider={provider} workflowRole={workflowRole} /> : accessDenied} />
+      <Route path="/reviews/:reviewId/reports/:reportStage" element={canUseMarketingRoutes ? <ReviewReportPage provider={provider} /> : accessDenied} />
+      <Route path="/legal-submissions" element={canUseLegalSubmissions ? <LegalSubmissionsPage provider={provider} /> : accessDenied} />
+      <Route path="/legal-submissions/:submissionId" element={canUseLegalSubmissions ? <LegalSubmissionsPage provider={provider} /> : accessDenied} />
+      <Route path="/employees" element={isAdmin ? provider.adminUsers ? <AdminEmployeesPage api={provider.adminUsers} /> : <EmployeesPage provider={provider} /> : accessDenied} />
+      <Route path="/employees/new" element={isAdmin ? provider.adminUsers ? <AdminEmployeeFormPage api={provider.adminUsers} /> : <EmployeeFormPage provider={provider} /> : accessDenied} />
+      <Route path="/employees/:employeeId" element={isAdmin ? provider.adminUsers ? <AdminEmployeeDetailPage api={provider.adminUsers} /> : <EmployeeDetailPage provider={provider} canDelete /> : accessDenied} />
+      <Route path="/account" element={<AccountPage provider={provider} />} />
+      <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+      <Route path="/notifications" element={<NotificationsPage provider={provider} />} />
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  </AppShell>;
 }
 
-function AccessDeniedPage() { return <section className="state-panel"><span className="eyebrow">ADMIN</span><h1>관리자 권한이 필요합니다</h1><p>직원 관리와 업무 흐름은 관리자 계정으로 확인할 수 있습니다.</p></section>; }
+function AccessDeniedPage({ apiMode = false }: { apiMode?: boolean }) {
+  if (apiMode) return <section className="state-panel"><span className="eyebrow">403</span><h1>이 화면을 사용할 권한이 없습니다</h1><p>계정의 업무 권한을 확인해 주세요.</p></section>;
+  return <section className="state-panel"><span className="eyebrow">ADMIN</span><h1>관리자 권한이 필요합니다</h1><p>직원 관리는 관리자 계정으로 확인할 수 있습니다.</p></section>;
+}
 function NotFoundPage() { return <section className="state-panel"><span className="eyebrow">404</span><h1>페이지를 찾을 수 없습니다</h1><p>요청한 화면이 존재하지 않습니다.</p></section>; }
 export default function App() { return <BrowserRouter><AuthProvider><AppRoutes /></AuthProvider></BrowserRouter>; }

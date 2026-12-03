@@ -11,6 +11,7 @@ describe("App routes", () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
     sessionStorage.clear();
   });
 
@@ -29,6 +30,36 @@ describe("App routes", () => {
     render(<App />);
     expect(screen.getByRole("heading", { name: "광고 문구 검사" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "자동 검사 시작" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "임시 저장" })).not.toBeInTheDocument();
+  });
+
+  it("removes the fixed workflow screen", async () => {
+    window.history.pushState({}, "", "/workflow");
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "페이지를 찾을 수 없습니다" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["ADMIN", "/", "직원 관리", ["대시보드", "검토함", "광고 문구 검사", "법무 검토 제출"]],
+    ["MARKETING", "/legal-submissions", "이 화면을 사용할 권한이 없습니다", ["법무 검토 제출", "직원 관리"]],
+    ["LEGAL", "/reviews", "이 화면을 사용할 권한이 없습니다", ["검토함", "광고 문구 검사", "직원 관리"]],
+  ] as const)("matches API navigation and routes for %s", async (role, path, heading, hiddenLinks) => {
+    vi.stubEnv("VITE_USE_FIXTURES", "false");
+    vi.stubEnv("VITE_API_BASE_URL", "http://backend.test/api/v1");
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      const endpoint = new URL(url).pathname;
+      const body = endpoint === "/api/v1/me"
+        ? { userId: "usr_1", name: role, email: `${role.toLowerCase()}@example.com`, role, mustChangePassword: false }
+        : endpoint === "/api/v1/admin/users"
+          ? { items: [], nextCursor: null }
+          : { unreadCount: 0, menuBadges: { inbox: false, sentList: false } };
+      return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+    }));
+    window.history.pushState({}, "", path);
+    render(<App />);
+
+    expect(await screen.findByRole("heading", { name: heading })).toBeInTheDocument();
+    for (const label of hiddenLinks) expect(screen.queryByRole("link", { name: label })).not.toBeInTheDocument();
   });
 
   it("renders the unknown route state", () => {

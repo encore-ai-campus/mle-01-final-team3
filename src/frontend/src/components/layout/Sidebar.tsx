@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { UserRole } from "../../types/domain";
+import type { WorkDepartment } from "../../utils/workBadge";
 import { withRouteContext } from "../../utils/routeContext";
 
 export interface ShellUser {
@@ -17,6 +18,8 @@ interface SidebarProps {
   onClose: () => void;
   onLogout?: () => void;
   inboxBadge?: boolean;
+  apiMode?: boolean;
+  workDepartment?: WorkDepartment;
 }
 
 interface NavigationItem {
@@ -57,7 +60,7 @@ function SidebarLink({ item, active, currentSearch, onNavigate, onClose, classNa
   );
 }
 
-export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, onClose, onLogout, inboxBadge = false }: SidebarProps) {
+export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, onClose, onLogout, inboxBadge = false, apiMode = false, workDepartment }: SidebarProps) {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
   const accountMenuItemRefs = useRef<Array<HTMLAnchorElement | HTMLButtonElement | null>>([]);
@@ -100,7 +103,9 @@ export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, on
         <span>Food Guard</span>
       </div>
       <nav className="sidebar__nav" aria-label="주요 메뉴">
-        {navItems.filter((item) => item.path !== "/legal-submissions" || user.role === "admin" || user.department === "법무팀").map((item) => <SidebarLink key={item.path} item={item} currentSearch={currentSearch} active={isCurrent(item.path)} onNavigate={onNavigate} onClose={onClose} badge={inboxBadge && (user.department === "법무팀" ? item.path === "/legal-submissions" : item.path === "/reviews")} />)}
+        {navItems.filter((item) => apiMode
+          ? user.role !== "admin" && (workDepartment === "legal" ? ["/", "/legal-submissions"].includes(item.path) : workDepartment === "marketing" && ["/", "/checks/new", "/reviews"].includes(item.path))
+          : item.path !== "/legal-submissions" || user.role === "admin" || user.department === "법무팀").map((item) => <SidebarLink key={item.path} item={item} currentSearch={currentSearch} active={isCurrent(item.path)} onNavigate={onNavigate} onClose={onClose} badge={inboxBadge && (user.department === "법무팀" ? item.path === "/legal-submissions" : item.path === "/reviews")} />)}
         {user.role === "admin" ? <>
           <div className="sidebar__group" role="group" aria-label="직원 관리">
             <SidebarLink item={{ path: "/employees", label: "직원 관리", icon: "♙" }} currentSearch={currentSearch} active={isCurrent("/employees")} onNavigate={onNavigate} onClose={onClose} />

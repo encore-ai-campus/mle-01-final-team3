@@ -5,7 +5,7 @@ import type { CheckDataProvider } from "../types/api";
 import { RestReviewFlowApi, type ReviewFlowApi } from "./reviewFlowApi";
 import { mapReviewFindingToDomain } from "./reviewFlowMappers";
 import { pollReviewRun } from "./runPolling";
-import type { BackendReviewDetail, ReviewChannel, ProductCategory } from "./reviewFlowTypes";
+import type { BackendReviewDetail, ReviewChannel, ProductCategory, ReviewRun } from "./reviewFlowTypes";
 import type {
   CheckDraftResult,
   CheckInput,
@@ -46,7 +46,11 @@ export class ApiCheckProvider implements CheckDataProvider {
   }
 
   public getProgress(checkId: string): Promise<DataState<CheckProgress>> {
-    return Promise.resolve(this.notConfigured(`getProgress(${checkId})`));
+    if (!this.reviewFlow) return Promise.resolve(this.notConfigured(`getProgress(${checkId})`));
+    return this.reviewFlow.getReview(checkId).then(async (detail) => {
+      const run = detail.latestRunId ? await this.reviewFlow!.getRun(detail.latestRunId) : null;
+      return { status: "ready" as const, data: mapDetailToCheckProgress(detail, run) };
+    }).catch((error) => ({ status: "error" as const, error: toProviderError(error) }));
   }
 
   public requestRecommendation(checkId: string): Promise<DataState<CheckRecommendationResult>> {
@@ -140,6 +144,33 @@ function mapDetailToCheckResult(detail: BackendReviewDetail): CheckResult {
     nextStep: detail.suggestion?.text ?? "검토 결과를 확인해 주세요.",
     marketingJudgment: judgment,
     recommendations: detail.suggestion ? [detail.suggestion.text] : [],
+  };
+}
+
+function mapDetailToCheckProgress(detail: BackendReviewDetail, run: ReviewRun | null): CheckProgress {
+  const runStatus = run?.runStatus ?? detail.runStatus;
+  const error = run?.error ?? null;
+  const runStage = run?.stage ?? detail.report?.stage ?? "AI_SCREENING";
+  const runStepStatus = runStatus === "SUCCEEDED" ? "completed" : runStatus === "FAILED" ? "skipped" : runStatus === "QUEUED" || runStatus === "RUNNING" ? "in-progress" : "waiting";
+  const legalStatus = detail.legal?.legalStatus;
+  const legalStepStatus = legalStatus === "OPINION_SENT" ? "completed" : legalStatus ? "in-progress" : "waiting";
+  const steps = [
+    { id: "AI_SCREENING", label: "AI 검토", status: runStage === "AI_SCREENING" ? runStepStatus : detail.report ? "completed" : "waiting", owner: "AI", detail: runStage === "AI_SCREENING" ? runStatus ?? "대기" : "선행 검토" },
+    { id: "RA_SUGGEST", label: "RA 추천", status: runStage === "RA_SUGGEST" ? runStepStatus : runStage === "RA_RECHECK" ? "completed" : "waiting", owner: "RA", detail: runStage === "RA_SUGGEST" ? runStatus ?? "대기" : "후속 검토" },
+    { id: "RA_RECHECK", label: "RA 재검토", status: runStage === "RA_RECHECK" ? runStepStatus : "waiting", owner: "RA", detail: runStage === "RA_RECHECK" ? runStatus ?? "대기" : "후속 검토" },
+    { id: "LEGAL_REVIEW", label: "법무 검토", status: legalStepStatus, owner: "법무", detail: legalStatus ?? "자동 전환 대기" },
+  ] satisfies CheckProgress["steps"];
+  const currentStep = legalStatus ? "LEGAL_REVIEW" : runStage;
+  return {
+    id: detail.reviewId,
+    title: detail.title,
+    currentStep,
+    owner: legalStatus ? "법무" : runStage.startsWith("RA") ? "RA" : "AI",
+    requestedAt: detail.createdAt,
+    steps,
+    history: [],
+    runStatus,
+    error,
   };
 }
 

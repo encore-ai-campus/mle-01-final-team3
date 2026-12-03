@@ -10,6 +10,7 @@ export type AuthDepartment = "marketing" | "legal";
 export interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
+  isLoggingIn: boolean;
   department: AuthDepartment | null;
   user: Account | null;
   login: (input: LoginInput & { department?: AuthDepartment }) => Promise<void>;

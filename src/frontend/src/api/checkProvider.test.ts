@@ -43,6 +43,42 @@ describe("CheckDataProvider", () => {
     expect(startLegalReview).not.toHaveBeenCalled();
   });
 
+  it.each(["QUEUED", "RUNNING", "SUCCEEDED", "FAILED"] as const)("maps backend %s progress state", async (runStatus) => {
+    const getReview = vi.fn().mockResolvedValue({
+      reviewId: "review-1", title: "광고 검토", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "광고 문구", author: null,
+      createdAt: "2026-12-01T09:00:00+09:00", runStatus, latestRunId: "run-1", report: null, previousReport: null, suggestion: null, legal: null, closeType: null, closedAt: null, allowedActions: [],
+    });
+    const getRun = vi.fn().mockResolvedValue({
+      reviewId: "review-1", runId: "run-1", stage: "AI_SCREENING", runStatus, attempt: 1, updatedAt: "2026-12-01T09:01:00+09:00", startedAt: null, finishedAt: null,
+      error: runStatus === "FAILED" ? { code: "RUN_FAILED", message: "분석 서비스 응답 실패", retryable: true } : null,
+    });
+    const provider = new ApiCheckProvider(null, { getReview, getRun } as never);
+
+    const progress = await provider.getProgress("review-1");
+
+    expect(progress).toMatchObject({ status: "ready", data: { id: "review-1", runStatus } });
+    if (progress.status === "ready" && runStatus === "FAILED") {
+      expect(progress.data.error).toEqual({ code: "RUN_FAILED", message: "분석 서비스 응답 실패", retryable: true });
+    }
+    expect(getRun).toHaveBeenCalledWith("run-1");
+  });
+
+  it("uses the backend run stage for RA progress", async () => {
+    const getReview = vi.fn().mockResolvedValue({
+      reviewId: "review-1", title: "광고 검토", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "광고 문구", author: null,
+      createdAt: "2026-12-01T09:00:00+09:00", runStatus: "RUNNING", latestRunId: "run-ra", report: null, previousReport: null, suggestion: null, legal: null, closeType: null, closedAt: null, allowedActions: [],
+    });
+    const getRun = vi.fn().mockResolvedValue({
+      reviewId: "review-1", runId: "run-ra", stage: "RA_RECHECK", runStatus: "RUNNING", attempt: 1, updatedAt: "2026-12-01T09:01:00+09:00", startedAt: null, finishedAt: null, error: null,
+    });
+    const provider = new ApiCheckProvider(null, { getReview, getRun } as never);
+
+    const progress = await provider.getProgress("review-1");
+
+    expect(progress).toMatchObject({ status: "ready", data: { currentStep: "RA_RECHECK", owner: "RA" } });
+    if (progress.status === "ready") expect(progress.data.steps.find((step) => step.id === "RA_RECHECK")?.status).toBe("in-progress");
+  });
+
   it("provides an isolated fixture result and progress flow", async () => {
     const provider = new FixtureCheckProvider();
     const result = await provider.getResult("fixture-check-1");

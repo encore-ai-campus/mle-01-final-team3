@@ -233,3 +233,4 @@ output
 .vercel/
 .env.local
 output
+.worktrees/

@@ -8,7 +8,7 @@ describe("App", () => {
     sessionStorage.setItem("food-ad-review:authenticated", "true");
     render(<App />);
 
-    expect(screen.getByRole("main")).toBeInTheDocument();
+    expect(await screen.findByRole("main")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "로그인" })).toBeInTheDocument();
   });
 });
