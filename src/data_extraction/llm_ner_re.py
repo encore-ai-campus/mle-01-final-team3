@@ -88,15 +88,13 @@ class LLMExtraction(BaseModel):
     relationships: list[LLMRel] = []
 
 
+def build_user_prompt(text: str) -> str:
+    return f"[텍스트]\n{text[:3000]}\n\n개체와 관계를 JSON 으로 추출해라."
+
+
 def _call_llm(client, model: str, text: str) -> LLMExtraction:
-    resp = client.chat.completions.create(
-        model=model, temperature=0, response_format={"type": "json_object"},
-        messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": f"[텍스트]\n{text[:3000]}\n\n개체와 관계를 JSON 으로 추출해라."},
-        ],
-    )
-    return LLMExtraction.model_validate_json(resp.choices[0].message.content or "{}")
+    """client: llm_chain.LangChainLLM (model 은 실행기에 이미 묶여 있어 쓰지 않는다)."""
+    return client.invoke(SYSTEM_PROMPT, build_user_prompt(text), LLMExtraction)
 
 
 def provision_label(c: dict) -> str:

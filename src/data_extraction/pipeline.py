@@ -31,8 +31,6 @@ import time
 from collections import Counter, deque
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from threading import Lock
-from types import SimpleNamespace
 
 # 패키지/스크립트 양쪽 실행 지원
 try:
@@ -130,26 +128,6 @@ def bounded_map(pool, fn, items, window: int):
         yield pending.popleft().result()
 
 
-class UsageClient:
-    """OpenAI 클라이언트를 감싸 chat.completions.create 의 토큰 사용량을 스레드 안전하게 누적한다."""
-
-    def __init__(self, client):
-        self._client = client
-        self._lock = Lock()
-        self.usage: Counter = Counter()
-        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
-
-    def _create(self, **kwargs):
-        resp = self._client.chat.completions.create(**kwargs)
-        u = getattr(resp, "usage", None)
-        with self._lock:
-            self.usage["calls"] += 1
-            if u is not None:
-                self.usage["prompt_tokens"] += u.prompt_tokens or 0
-                self.usage["completion_tokens"] += u.completion_tokens or 0
-        return resp
-
-
 def handle_ocr_caption(chunk, client, model, use_llm) -> dict | None:
     rec = PE.extract_from_chunk(chunk)
     if rec is None:
@@ -206,8 +184,8 @@ def main() -> None:
             use_llm = False
         else:
             model = model or os.environ.get("OPENAI_MODEL") or "gpt-4o-mini"
-            from openai import OpenAI
-            client = UsageClient(OpenAI(max_retries=5))
+            from src.data_extraction.llm_chain import openai_llm
+            client = openai_llm(model, max_retries=5)   # LangChain LCEL 실행기(토큰 사용량 누적)
 
     chunk_types = set(args.chunk_types.split(",")) if args.chunk_types else None
     routes = set(args.routes.split(",")) if args.routes else None
@@ -272,7 +250,7 @@ def main() -> None:
             stats["processed"] += 1
             if stats["processed"] % 200 == 0:
                 out.flush()
-                usage = dict(client.usage) if isinstance(client, UsageClient) else {}
+                usage = dict(client.usage) if client is not None else {}
                 print(f"[진행] {stats['processed']}건 처리, {time.monotonic() - started:.0f}초, "
                       f"LLM 실패 {stats['llm_failed']}, {usage}", file=sys.stderr, flush=True)
             if rec is None:
@@ -300,7 +278,7 @@ def main() -> None:
         "route_counts": dict(route_counts),
         "route_filtered": stats["route_filtered"],
         "llm_failed": stats["llm_failed"],
-        "llm_usage": dict(client.usage) if isinstance(client, UsageClient) else {},
+        "llm_usage": dict(client.usage) if client is not None else {},
         "elapsed_sec": round(time.monotonic() - started, 1),
         "records_written": stats["schema_valid"] + stats["schema_invalid"],
         "no_output": stats["no_output"],
