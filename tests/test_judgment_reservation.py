@@ -51,3 +51,62 @@ def test_existing_annex_row_is_kept_and_new_reserved_hits_lead(protected_codes):
                                                 codes_for_hit=lambda h: codes[h.chunk_id])
     assert reserved == ["x", "y", "z"]
     assert [h.chunk_id for h in selected] == ["x", "y", "z", "a", annex]
+
+
+ANNEX = "426e03491e10c123:B001:R"
+LAW_I003 = "7d237411cc7cb62e:A008:P001:I003"
+
+
+def annex_hit(row, text):
+    h = hit(f"{ANNEX}{row}")
+    h.text = text
+    return h
+
+
+def test_specificity_levels():
+    from src.retrieval.search_evidence import citation_specificity
+    assert citation_specificity(hit(LAW_I003)) == 0
+    assert citation_specificity(annex_hit("012", "3. 건강기능식품이 아닌 것을")) == 1
+    assert citation_specificity(annex_hit("031", "아. 「건강기능식품에 관한 법률」")) == 2
+
+
+def _reserve(original, judgment, codes):
+    from src.retrieval.search_evidence import citation_specificity
+    return reserve_judgment_hits(original, judgment, k=5, slots=3,
+                                 codes_for_hit=lambda h: codes[h.chunk_id],
+                                 specificity_for_hit=citation_specificity)
+
+
+def test_annex_row_is_reserved_even_when_law_item_covers_its_code():
+    law, r012 = hit(LAW_I003), annex_hit("012", "3. 건강기능식품이 아닌 것을")
+    original = [law, *(hit(c) for c in "abcd")]
+    codes = {LAW_I003: ["3"], r012.chunk_id: ["3"], **{c: [] for c in "abcd"}}
+    selected, reserved = _reserve(original, [r012], codes)
+    assert reserved == [r012.chunk_id]
+    assert [h.chunk_id for h in selected] == [r012.chunk_id, LAW_I003, "a", "b", "c"]
+
+
+def test_subitem_is_reserved_even_when_item_header_covers_its_code():
+    header = annex_hit("023", "5. 소비자를 기만하는 표시 또는 광고")
+    r031 = annex_hit("031", "아. 「건강기능식품에 관한 법률」")
+    original = [header, *(hit(c) for c in "abcd")]
+    codes = {header.chunk_id: ["5-가", "5-아"], r031.chunk_id: ["5-아"], **{c: [] for c in "abcd"}}
+    _, reserved = _reserve(original, [r031], codes)
+    assert reserved == [r031.chunk_id]
+
+
+def test_less_specific_hit_is_skipped_when_annex_row_already_covers_it():
+    r012 = annex_hit("012", "3. 건강기능식품이 아닌 것을")
+    law = hit(LAW_I003)
+    original = [r012, *(hit(c) for c in "abcd")]
+    codes = {LAW_I003: ["3"], r012.chunk_id: ["3"], **{c: [] for c in "abcd"}}
+    _, reserved = _reserve(original, [law], codes)
+    assert reserved == []
+
+
+def test_same_specificity_with_same_code_is_still_skipped():
+    r040, r041 = annex_hit("040", "가. 판매 사례품"), annex_hit("041", "나. 미풍양속")
+    original = [r040, *(hit(c) for c in "abcd")]
+    codes = {r040.chunk_id: ["8"], r041.chunk_id: ["8"], **{c: [] for c in "abcd"}}
+    _, reserved = _reserve(original, [r041], codes)
+    assert reserved == []

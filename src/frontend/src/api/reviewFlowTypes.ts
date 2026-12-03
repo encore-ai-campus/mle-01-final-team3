@@ -90,6 +90,7 @@ export interface LegalInfo {
 
 export interface BackendReviewDetail {
   reviewId: string;
+  recognitionNo?: string | null;
   title: string;
   productCategory: ProductCategory;
   channel: ReviewChannel;
@@ -174,6 +175,7 @@ export interface BackendDashboard {
 
 export interface LegalSubmissionDetail {
   submissionId: string;
+  recognitionNo?: string | null;
   reviewId: string;
   title: string;
   productCategory: ProductCategory;
@@ -241,6 +243,7 @@ export interface ReviewClosed {
 
 export interface CreateReviewInput {
   title: string;
+  recognitionNo?: string;
   productCategory: ProductCategory;
   text: string;
   channel: ReviewChannel;
@@ -394,6 +397,7 @@ export function parseLegalSubmissionDetail(payload: unknown): LegalSubmissionDet
   const record = requireRecord(payload, "법무 상세 응답");
   return {
     submissionId: readString(record.submissionId, "submissionId", payload),
+    recognitionNo: readNullableString(record.recognitionNo ?? null, "recognitionNo", payload),
     reviewId: readString(record.reviewId, "reviewId", payload),
     title: readString(record.title, "title", payload),
     productCategory: readEnum(record.productCategory, ["HEALTH_FUNCTIONAL_FOOD", "GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD"], "productCategory", payload),
@@ -485,6 +489,7 @@ export function parseBackendReviewDetail(payload: unknown): BackendReviewDetail 
   const record = requireRecord(payload, "검토 상세 응답");
   return {
     reviewId: readString(record.reviewId, "reviewId", payload),
+    recognitionNo: readNullableString(record.recognitionNo ?? null, "recognitionNo", payload),
     title: readString(record.title, "title", payload),
     productCategory: readEnum(record.productCategory, ["HEALTH_FUNCTIONAL_FOOD", "GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD"], "productCategory", payload),
     channel: readEnum(record.channel, ["DETAIL_PAGE", "SNS", "BANNER"], "channel", payload),

@@ -37,7 +37,8 @@ from src.retrieval.fusion import rrf_fuse
 from src.retrieval.legal_query_expansion import STRATEGY_VERSION, legal_queries
 from src.retrieval.product_applicability import RERANK_DEPTH, prioritize
 from src.retrieval.search_evidence import (
-    JUDGMENT_SLOTS, _legal_citation, initialize_search, reserve_judgment_hits, usable_codes_for_hit,
+    JUDGMENT_SLOTS, _legal_citation, initialize_search,
+    citation_specificity, reserve_judgment_hits, usable_codes_for_hit,
 )
 from src.supervisor.retrieval_evidence import TOP_K, retrieval_request, search_from_retrieval
 from src.supervisor.violation_codes import load_annex1_codes
@@ -100,7 +101,8 @@ def stages(bundle, row: dict, golds: list[str], subset_depth: int, annex1_codes:
                     if expansions else subset_rankings["original"])
     ordered = prioritize(sorted(orig, key=lambda h: _legal_citation(h.source_span) is None), category)
     final = (reserve_judgment_hits(ordered, judgment, k=LAW_K, slots=JUDGMENT_SLOTS,
-             codes_for_hit=lambda hit: usable_codes_for_hit(hit, annex1_codes))[0]
+             codes_for_hit=lambda hit: usable_codes_for_hit(hit, annex1_codes),
+             specificity_for_hit=citation_specificity)[0]
              if judgment else ordered[:LAW_K])
     orig_ids = [h.chunk_id for h in orig]
     final_ids = [h.chunk_id for h in final]

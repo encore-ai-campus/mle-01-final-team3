@@ -48,8 +48,28 @@ def usable_codes_for_hit(hit, annex1_codes):
                          hit.chunk_id, annex1_codes)
 
 
-def reserve_judgment_hits(original, judgment, *, k: int, slots: int, codes_for_hit):
-    """기존 판정 행·코드를 보존하고 예약 결과를 앞에, 기존 결과를 원래 순서로 둔다."""
+_ANNEX1_ROW = re.compile(r"^426e03491e10c123:B001:R\d+$")
+_ANNEX1_SUBITEM = re.compile(r"^\s*[가-하]\s*\.")
+
+
+def citation_specificity(hit) -> int:
+    """코드 근거의 구체성: 별표 1 목 행 2 > 별표 1 호 머리 행 1 > 그 밖(법 제8조제1항 각 호 등) 0.
+
+    법 제N호와 별표 "N." 머리 행은 하위 목 코드를 모두 덮으므로, 코드만으로 중복을 거르면
+    라벨이 인용하는 구체 행(R012·R019·R031 등)이 예약되지 못한다.
+    """
+    if not _ANNEX1_ROW.fullmatch(hit.chunk_id or ""):
+        return 0
+    return 2 if _ANNEX1_SUBITEM.match(getattr(hit, "text", "") or "") else 1
+
+
+def reserve_judgment_hits(original, judgment, *, k: int, slots: int, codes_for_hit,
+                          specificity_for_hit=lambda hit: 0):
+    """기존 판정 행·코드를 보존하고 예약 결과를 앞에, 기존 결과를 원래 순서로 둔다.
+
+    후보는 자기와 같거나 더 구체적인 결과가 그 코드를 모두 덮을 때만 중복으로 본다.
+    specificity_for_hit 기본값(모두 0)은 코드만 보는 이전 동작과 같다.
+    """
     keep = list(original[:k])
     reserved = []
     for hit in judgment:
@@ -58,8 +78,11 @@ def reserve_judgment_hits(original, judgment, *, k: int, slots: int, codes_for_h
         if hit.chunk_id in {h.chunk_id for h in keep + reserved}:
             continue
         old_codes = {code for h in keep + reserved for code in codes_for_hit(h)}
+        level = specificity_for_hit(hit)
+        covered_codes = {code for h in keep + reserved if specificity_for_hit(h) >= level
+                         for code in codes_for_hit(h)}
         new_codes = set(codes_for_hit(hit))
-        if not new_codes - old_codes:
+        if not new_codes - covered_codes:
             continue
         if len(keep) + len(reserved) < k:
             reserved.append(hit)
@@ -260,7 +283,8 @@ class EvidenceSearchService:
             hits = sorted(hits, key=lambda hit: _legal_citation(hit.source_span) is None)
         ordered = prioritize(hits, parsed.product.productCategory)
         selected, reserved = (reserve_judgment_hits(ordered, judgment, k=k, slots=JUDGMENT_SLOTS,
-            codes_for_hit=lambda hit: usable_codes_for_hit(hit, self._annex1_codes))
+            codes_for_hit=lambda hit: usable_codes_for_hit(hit, self._annex1_codes),
+            specificity_for_hit=citation_specificity)
                               if target == "LEGAL_PROVISION" and judgment else (ordered[:k], []))
         logger.info("evidence search queries", extra={"request_id": parsed.requestId, "target": target,
                     "search_strategy": STRATEGY_VERSION, "original_query": query,

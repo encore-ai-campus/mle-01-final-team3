@@ -15,7 +15,7 @@ interface AdCheckFormProps {
   onFilesChange: (files: File[]) => void;
 }
 
-const allowedExtensions = ["pdf", "txt", "doc", "docx", "xls", "xlsx"];
+const allowedExtensions = ["pdf", "docx", "xlsx"];
 
 export function AdCheckForm({ value, errors, pending, onChange, onSubmit, files, onFilesChange }: AdCheckFormProps) {
   const [fileError, setFileError] = useState<string | null>(null);
@@ -49,6 +49,11 @@ export function AdCheckForm({ value, errors, pending, onChange, onSubmit, files,
           ))}
         </div>
       </fieldset>
+      {value.productType === "health-functional-food" ? <label className="field">
+        <span>기능성원료 인정번호 (선택)</span>
+        <input value={value.recognitionNo ?? ""} onChange={update("recognitionNo")} placeholder="예: 제2023-40호" />
+        <small className="field__hint">개별인정형 원료를 사용하는 경우 입력하세요.</small>
+      </label> : null}
       <label className="field">
         <span>주요 원료</span>
         <input value={value.ingredient} onChange={update("ingredient")} placeholder="원료명을 입력하세요" />
@@ -69,8 +74,8 @@ export function AdCheckForm({ value, errors, pending, onChange, onSubmit, files,
       </label>
       <div className="field">
         <span>첨부 파일</span>
-        <input type="file" multiple accept=".pdf,.txt,.doc,.docx,.xls,.xlsx" onChange={updateFiles} aria-label="첨부 파일" aria-describedby="check-attachments-hint" />
-        <small id="check-attachments-hint" className="field__hint">PDF, TXT, DOC, DOCX, XLS, XLSX 파일을 첨부할 수 있습니다.</small>
+        <input type="file" multiple accept=".pdf,.docx,.xlsx" onChange={updateFiles} aria-label="첨부 파일" aria-describedby="check-attachments-hint" />
+        <small id="check-attachments-hint" className="field__hint">PDF, DOCX, XLSX 파일을 첨부할 수 있습니다.</small>
         {fileError ? <small className="field__error" role="alert">{fileError}</small> : null}
         {files.length > 0 ? <ul className="attachment-list">{files.map((file) => <li key={`${file.name}-${file.lastModified}`}><span>{file.name}</span><button type="button" className="button button--ghost button--compact" onClick={() => removeFile(file)} aria-label={`${file.name} 삭제`}>삭제</button></li>)}</ul> : null}
       </div>
