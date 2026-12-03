@@ -145,7 +145,10 @@ PY
       mkdir -p .pip-tmp
       python -m venv --system-site-packages "$VLLM_VENV"
       python -c 'import torch; print("torch==" + torch.__version__)' > .pip-tmp/constraints.txt
-      echo "기존 torch 사용: $(cat .pip-tmp/constraints.txt)"
+      # vLLM 0.11.0은 transformers 상한이 없어 5.x가 깔리는데, 5.x에는 vLLM이 쓰는 토크나이저 속성
+      # (all_special_tokens_extended)이 없어 서버가 뜨지 않는다. 학습 환경과 같은 4.57.3으로 고정한다
+      echo "transformers==4.57.3" >> .pip-tmp/constraints.txt
+      echo "고정 버전: $(tr '\n' ' ' < .pip-tmp/constraints.txt)"
       TMPDIR="$PWD/.pip-tmp" "$VLLM_VENV/bin/python" -m pip install --no-cache-dir \
         -c .pip-tmp/constraints.txt "vllm==$VLLM_VERSION"
       rm -rf .pip-tmp
