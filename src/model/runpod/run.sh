@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # RunPod Pod에서 판정 모델 Baseline 측정과 LoRA 학습을 실행한다 (파인튜닝 가이드 10.3~10.5절).
 #
-# 올릴 파일(같은 폴더): run.sh train_judge.py eval_judge.py codes.py source-commit.txt
-#   eval-oracle.jsonl eval-retrieved.jsonl (학습 시 train.jsonl validation.jsonl도)
+# 올릴 파일(같은 폴더): prepare_upload가 모은 파일 전부. run.sh train_judge.py eval_judge.py eval_judge_vllm.py
+#   codes.py prediction_schema.json source-commit.txt eval-oracle.jsonl eval-retrieved.jsonl (학습 시 train.jsonl validation.jsonl도)
 # 사용:   bash run.sh <명령> [인자]
 #   setup                  환경·패키지 고정, GPU 확인 (처음 한 번. Pod를 다시 만들면 다시)
 #   model                  기본 모델(Qwen2.5-7B-Instruct) 커밋 고정 후 내려받기
@@ -10,13 +10,20 @@
 #   smoke                  2스텝 학습으로 학습 경로·저장 확인
 #   train                  LoRA 본 학습
 #   eval-adapter oracle|retrieved 학습한 어댑터 평가. 결과: results/qwen25-lora-<종류>-v1
+# 운영과 같은 조건(vLLM + JSON 스키마 제약 + 운영 응답 검사)의 평가:
+#   serve [base|adapter]   vLLM 서버를 백그라운드로 띄운다. adapter면 LoRA도 함께 올린다. 로그: logs/vllm-serve.log
+#   eval-vllm oracle|retrieved [base|adapter]  결과: results/qwen25-<base|lora>-<종류>-vllm-v1
+#   stop-serve             vLLM 서버를 내린다 (학습·eval_judge.py 전에 GPU를 비운다)
 # 환경변수: HIGH_RISK_CODES="1-나 3" (검수자가 정한 고위험 코드, 비우면 지표에서 제외)
-#           ADGUARD_RUN_NAME (기본 adguard-judge-v1)
+#           ADGUARD_RUN_NAME (기본 adguard-judge-v1), VLLM_VERSION (기본 0.11.0)
 # 가이드의 같은 명령을 한곳에 모은 것이다. 길이 한도는 4,096토큰(train_judge.py·eval_judge.py).
 set -euo pipefail
 cd "$(dirname "$0")"
 
 VENV=/tmp/adguard-train-venv
+VLLM_VENV=/tmp/vllm-venv
+VLLM_VERSION="${VLLM_VERSION:-0.11.0}"
+VLLM_PORT=8000
 RUN_NAME="${ADGUARD_RUN_NAME:-adguard-judge-v1}"
 export HF_HOME="$PWD/.hf-cache"
 export ADGUARD_RUN_NAME="$RUN_NAME"
@@ -38,6 +45,14 @@ kind_file() {  # oracle|retrieved → 평가 파일
     oracle|retrieved) echo "eval-$1.jsonl" ;;
     *) echo "평가 종류는 oracle 또는 retrieved입니다." >&2; exit 2 ;;
   esac
+}
+
+vllm_running() {
+  [ -s logs/vllm.pid ] && kill -0 "$(cat logs/vllm.pid)" 2>/dev/null
+}
+
+vllm_healthy() {
+  python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:$VLLM_PORT/health', timeout=3)" 2>/dev/null
 }
 
 high_risk() {
@@ -107,8 +122,68 @@ PY
     python eval_judge.py --dataset "$file" $(high_risk) --adapter "artifacts/$RUN_NAME" --out "results/qwen25-lora-$1-v1"
     cat "results/qwen25-lora-$1-v1/metrics.json"
     ;;
+  serve)
+    mode="${1:-base}"
+    base_dir
+    lora=()
+    case "$mode" in
+      base) ;;
+      adapter)
+        [ -f "artifacts/$RUN_NAME/adapter_config.json" ] || { echo "어댑터가 없습니다: artifacts/$RUN_NAME" >&2; exit 1; }
+        lora=(--enable-lora --max-lora-rank 16 --lora-modules "$RUN_NAME=artifacts/$RUN_NAME") ;;
+      *) echo "serve 인자는 base 또는 adapter입니다." >&2; exit 2 ;;
+    esac
+    if vllm_running; then
+      echo "vLLM 서버가 이미 떠 있습니다 (pid $(cat logs/vllm.pid)). 바꾸려면 먼저: bash run.sh stop-serve" >&2; exit 1
+    fi
+    if [ ! -x "$VLLM_VENV/bin/vllm" ]; then
+      # 학습 환경(torch·transformers 고정)과 섞이지 않게 따로 설치한다
+      python -m venv "$VLLM_VENV"
+      "$VLLM_VENV/bin/python" -m pip install "vllm==$VLLM_VERSION"
+      "$VLLM_VENV/bin/python" -m pip freeze --local > requirements-vllm.lock
+    fi
+    mkdir -p logs
+    # 가이드 6절의 서빙 명령과 같은 설정. 기본 모델은 qwen25-base, 어댑터는 $RUN_NAME 이름으로 요청한다
+    nohup "$VLLM_VENV/bin/vllm" serve "$ADGUARD_BASE_DIR" --host 127.0.0.1 --port "$VLLM_PORT"       --max-model-len 8192 --served-model-name qwen25-base "${lora[@]}" > logs/vllm-serve.log 2>&1 &
+    echo $! > logs/vllm.pid
+    echo "vLLM 서버 시작 (pid $!). 준비될 때까지 기다립니다. 로그: logs/vllm-serve.log"
+    for _ in $(seq 1 120); do
+      if vllm_healthy; then
+        python3 -c "import json, urllib.request; print(json.load(urllib.request.urlopen('http://127.0.0.1:$VLLM_PORT/v1/models'))['data'])"
+        exit 0
+      fi
+      vllm_running || { echo "서버가 종료됐습니다. 로그 끝부분:" >&2; tail -n 40 logs/vllm-serve.log >&2; exit 1; }
+      sleep 5
+    done
+    echo "10분 안에 준비되지 않았습니다. 로그를 확인하세요: logs/vllm-serve.log" >&2; exit 1
+    ;;
+  eval-vllm)
+    file=$(kind_file "${1:-}")
+    case "${2:-base}" in
+      base) model=qwen25-base; tag=qwen25-base ;;
+      adapter) model="$RUN_NAME"; tag=qwen25-lora ;;
+      *) echo "모델은 base 또는 adapter입니다." >&2; exit 2 ;;
+    esac
+    vllm_healthy || { echo "vLLM 서버가 없습니다. 먼저: bash run.sh serve ${2:-base}" >&2; exit 1; }
+    # 표준 라이브러리만 쓰므로 시스템 python3로 실행한다
+    # shellcheck disable=SC2046
+    python3 eval_judge_vllm.py --dataset "$file" --model "$model" $(high_risk) --out "results/$tag-$1-vllm-v1"
+    cat "results/$tag-$1-vllm-v1/metrics.json"
+    ;;
+  stop-serve)
+    if vllm_running; then
+      pid=$(cat logs/vllm.pid)
+      kill "$pid"
+      for _ in $(seq 1 60); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+      echo "vLLM 서버를 내렸습니다."
+    else
+      echo "떠 있는 vLLM 서버가 없습니다."
+    fi
+    rm -f logs/vllm.pid
+    nvidia-smi --query-gpu=memory.used,memory.total --format=csv
+    ;;
   *)
-    sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,/^set -euo pipefail/{/^#/s/^# \{0,1\}//p}' "$0"
     exit 2
     ;;
 esac
