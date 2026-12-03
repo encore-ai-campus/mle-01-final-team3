@@ -17,6 +17,18 @@ describe("CheckFormPage", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("광고 문구를 입력해 주세요.");
   });
 
+  it("shows recognition number only for functional food and clears it when category changes", async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><CheckFormPage provider={new FixtureCheckProvider()} /></MemoryRouter>);
+
+    const recognitionNo = screen.getByRole("textbox", { name: /기능성원료 인정번호/ });
+    await user.type(recognitionNo, "제2023-40호");
+    await user.click(screen.getByRole("radio", { name: "일반식품" }));
+    expect(screen.queryByRole("textbox", { name: /기능성원료 인정번호/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "건강기능식품" }));
+    expect(screen.getByRole("textbox", { name: /기능성원료 인정번호/ })).toHaveValue("");
+  });
+
   it("moves to the result report after a fixture check starts", async () => {
     const user = userEvent.setup();
     render(
@@ -59,5 +71,17 @@ describe("CheckFormPage", () => {
     await user.upload(screen.getByLabelText("첨부 파일"), file);
 
     expect(screen.getByText("광고문서.pdf")).toBeInTheDocument();
+  });
+
+  it("accepts only PDF, DOCX, and XLSX attachments", async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    render(<MemoryRouter><CheckFormPage provider={new FixtureCheckProvider()} /></MemoryRouter>);
+    const input = screen.getByLabelText("첨부 파일") as HTMLInputElement;
+    expect(input.accept).toBe(".pdf,.docx,.xlsx");
+    await user.upload(input, new File(["text"], "근거.txt", { type: "text/plain" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("첨부할 수 없는 형식");
+    expect(screen.queryByText("근거.txt")).not.toBeInTheDocument();
+    await user.upload(input, new File(["word"], "근거.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }));
+    expect(screen.getByText("근거.docx")).toBeInTheDocument();
   });
 });

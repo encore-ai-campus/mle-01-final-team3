@@ -87,6 +87,7 @@ export function mapReviewDetailToDomain(detail: BackendReviewDetail): ReviewDeta
     pdfUrl: `/reviews/${encodeURIComponent(detail.reviewId)}/report.pdf`,
     report,
     channel: detail.channel,
+    recognitionNo: detail.recognitionNo ?? null,
     mainIngredients: detail.mainIngredients,
     runStatus: detail.runStatus,
     latestRunId: detail.latestRunId,
@@ -100,6 +101,7 @@ export function mapReviewDetailToDomain(detail: BackendReviewDetail): ReviewDeta
 export function mapLegalSubmissionDetailToDomain(detail: LegalSubmissionDetail): ReviewDetail {
   const mapped = mapReviewDetailToDomain({
     reviewId: detail.reviewId,
+    recognitionNo: detail.recognitionNo ?? null,
     title: detail.title,
     productCategory: detail.productCategory,
     channel: detail.channel,

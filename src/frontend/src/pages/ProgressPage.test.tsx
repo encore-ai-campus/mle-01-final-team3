@@ -29,6 +29,7 @@ describe("ProgressPage", () => {
 
     expect(await screen.findByRole("heading", { name: "실행 상태" })).toBeInTheDocument();
     expect(screen.getAllByText("RUNNING").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("heading", { name: "처리 기록" })).not.toBeInTheDocument();
   });
 
   it("renders backend failure details when the run fails", async () => {

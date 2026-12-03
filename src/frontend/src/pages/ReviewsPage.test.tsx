@@ -30,6 +30,15 @@ describe("ReviewsPage", () => {
     expect(await screen.findByText("조건에 맞는 검토 보고서가 없습니다.")).toBeInTheDocument();
   });
 
+  it("keeps the review list area when the API request fails", async () => {
+    const reviewFlow = { listReviews: vi.fn().mockRejectedValue(new TypeError("Failed to fetch")) } as unknown as ReviewFlowApi;
+    render(<MemoryRouter><ReviewsPage provider={new ApiProvider({ reviewFlow })} /></MemoryRouter>);
+
+    expect(await screen.findByText("데이터를 불러오지 못했습니다.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "검토 목록" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "다시 시도" })).toBeInTheDocument();
+  });
+
   it("offers an explicit demo report entry when the API is not configured", async () => {
     render(<MemoryRouter><ReviewsPage provider={new ApiProvider()} /></MemoryRouter>);
     expect(await screen.findByText(/검증된 API 연결이 설정되지 않았습니다/)).toBeInTheDocument();
