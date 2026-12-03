@@ -1,5 +1,5 @@
 import { FixtureCheckProvider } from "./checkFixtureProvider";
-import { createRestClient } from "./apiConfig";
+import { createRestClient, getApiBaseUrl } from "./apiConfig";
 import type { RestClient } from "./restClient";
 import type { CheckDataProvider } from "../types/api";
 import { RestReviewFlowApi, type ReviewFlowApi } from "./reviewFlowApi";
@@ -129,6 +129,7 @@ function toReviewChannel(channel: string): ReviewChannel {
 }
 
 function mapDetailToCheckResult(detail: BackendReviewDetail): CheckResult {
+  const baseUrl = getApiBaseUrl();
   const productType = detail.productCategory === "HEALTH_FUNCTIONAL_FOOD" ? "health-functional-food" : "general-food";
   const findings = detail.report?.findings.map(mapReviewFindingToDomain) ?? [];
   const judgment = detail.report?.decision === "SUITABLE" ? "approved" as const : detail.report?.decision === "UNSUITABLE" ? "rejected" as const : undefined;
@@ -140,7 +141,13 @@ function mapDetailToCheckResult(detail: BackendReviewDetail): CheckResult {
     ingredient: detail.mainIngredients.join(", "),
     channel: detail.channel,
     copy: detail.text,
-    attachments: [],
+    attachments: (detail.attachments ?? []).map((item) => ({
+      id: item.attachmentId,
+      name: item.filename,
+      size: item.size,
+      type: "",
+      ...(baseUrl ? { downloadUrl: `${baseUrl}/attachments/${encodeURIComponent(item.attachmentId)}` } : {}),
+    })),
     findings,
     reviewId: detail.reviewId,
     nextStep: detail.suggestion?.text ?? "검토 결과를 확인해 주세요.",

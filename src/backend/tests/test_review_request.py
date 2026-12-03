@@ -69,4 +69,5 @@ def test_error_while_saving_rolls_back_everything(mkt, agent, monkeypatch):
     r = mkt.post(f"{API}/reviews", json=body, headers=headers)
     assert r.status_code == 202
     assert _count(Review) == 1 and _count(ReviewAttachment) == 1 and _count(ReviewRun) == 1
-    assert agent.last()["attachments"][0]["attachmentId"] == att
+    assert agent.last()["attachments"] == []
+    assert mkt.get(f"{API}/reviews/{r.json()['reviewId']}").json()["attachments"][0]["attachmentId"] == att

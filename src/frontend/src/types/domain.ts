@@ -57,6 +57,7 @@ export interface ReviewDetail extends ReviewTask {
   recognitionNo?: string | null;
   copy: string;
   attachments: string[];
+  attachmentFiles?: { id: string; name: string; size: number }[];
   findings?: CheckFinding[];
   evidencePath?: string[];
   canDecide: boolean;
@@ -187,6 +188,7 @@ export interface CheckAttachment {
   name: string;
   size: number;
   type: string;
+  downloadUrl?: string;
 }
 
 export interface EvidenceReference {
