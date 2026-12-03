@@ -49,7 +49,7 @@ def usable_codes_for_hit(hit, annex1_codes):
 
 
 def reserve_judgment_hits(original, judgment, *, k: int, slots: int, codes_for_hit):
-    """기존 코드 근거를 보존하며 최대 J칸을 전용 검색 결과로 채운다."""
+    """기존 판정 행·코드를 보존하고 예약 결과를 앞에, 기존 결과를 원래 순서로 둔다."""
     keep = list(original[:k])
     reserved = []
     for hit in judgment:
@@ -65,13 +65,16 @@ def reserve_judgment_hits(original, judgment, *, k: int, slots: int, codes_for_h
             reserved.append(hit)
             continue
         for index in reversed(range(len(keep))):
+            # 코드가 비어 있어도 적합 예외를 뒷받침할 수 있는 기존 판정 행은 보호한다.
+            if is_judgment_search_candidate(keep[index].chunk_id):
+                continue
             remaining = keep[:index] + keep[index + 1:] + reserved
             covered = {code for h in remaining for code in codes_for_hit(h)} | new_codes
             if old_codes <= covered:
                 keep.pop(index)
                 reserved.append(hit)
                 break
-    selected = reserved + keep
+    selected = [*reserved, *keep]
     return selected[:k], [hit.chunk_id for hit in reserved]
 
 
