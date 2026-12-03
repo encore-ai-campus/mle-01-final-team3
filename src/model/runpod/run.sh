@@ -21,7 +21,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 VENV=/tmp/adguard-train-venv
-VLLM_VENV="${VLLM_VENV:-$PWD/.vllm-venv}"  # torch·CUDA 라이브러리까지 10GB 안팎이라 컨테이너 디스크(/tmp)가 아닌 볼륨에 둔다
+VLLM_VENV="${VLLM_VENV:-$PWD/.vllm-venv}"
 VLLM_VERSION="${VLLM_VERSION:-0.11.0}"
 VLLM_PORT=8000
 RUN_NAME="${ADGUARD_RUN_NAME:-adguard-judge-v1}"
@@ -137,14 +137,20 @@ PY
       echo "vLLM 서버가 이미 떠 있습니다 (pid $(cat logs/vllm.pid)). 바꾸려면 먼저: bash run.sh stop-serve" >&2; exit 1
     fi
     if [ ! -x "$VLLM_VENV/bin/vllm" ]; then
-      # 학습 환경(torch·transformers 고정)과 섞이지 않게 따로 설치한다. 설치 중 임시 파일도 볼륨에 두고 pip 캐시는 쓰지 않는다
+      # 학습 환경과 섞이지 않게 따로 설치하되, Pod 이미지의 torch를 그대로 쓰도록 고정한다.
+      # torch·CUDA 라이브러리를 새로 받으면 10GB 안팎이라 기본 50GB 디스크가 찬다(Errno 28).
+      # 이미지의 torch가 vLLM 요구 버전과 다르면 pip가 바로 멈춘다. 그때는 VLLM_VERSION을 그 torch에 맞는 버전으로 정한다.
       df -h "$PWD" | tail -1
       rm -rf "$VLLM_VENV" .pip-tmp
       mkdir -p .pip-tmp
-      python -m venv "$VLLM_VENV"
-      TMPDIR="$PWD/.pip-tmp" "$VLLM_VENV/bin/python" -m pip install --no-cache-dir "vllm==$VLLM_VERSION"
+      python -m venv --system-site-packages "$VLLM_VENV"
+      python -c 'import torch; print("torch==" + torch.__version__)' > .pip-tmp/constraints.txt
+      echo "기존 torch 사용: $(cat .pip-tmp/constraints.txt)"
+      TMPDIR="$PWD/.pip-tmp" "$VLLM_VENV/bin/python" -m pip install --no-cache-dir \
+        -c .pip-tmp/constraints.txt "vllm==$VLLM_VERSION"
       rm -rf .pip-tmp
       "$VLLM_VENV/bin/python" -m pip freeze --local > requirements-vllm.lock
+      df -h "$PWD" | tail -1
     fi
     mkdir -p logs
     # 가이드 6절의 서빙 명령과 같은 설정. 기본 모델은 qwen25-base, 어댑터는 $RUN_NAME 이름으로 요청한다
