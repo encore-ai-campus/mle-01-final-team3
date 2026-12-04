@@ -186,6 +186,7 @@ function toReviewFlowQuery(query: ReviewQuery): import("./reviewFlowTypes").Revi
     legalStatus: mappedLegalStatus,
     author: query.assignee,
     cursor: query.cursor,
+    limit: query.limit,
     productCategory: query.productCategory,
     stage: query.stage,
     result: mappedResult,

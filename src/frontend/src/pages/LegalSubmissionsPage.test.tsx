@@ -24,7 +24,7 @@ describe("LegalSubmissionsPage", () => {
     render(<MemoryRouter><LegalSubmissionsPage provider={new ApiProvider({ reviewFlow })} /></MemoryRouter>);
 
     expect(await screen.findByText("데이터를 불러오지 못했습니다.")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "제출 목록" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "보고서 목록" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "다시 시도" })).toBeInTheDocument();
   });
 
