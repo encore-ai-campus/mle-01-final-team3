@@ -4,13 +4,16 @@ eval_judge.py는 transformers로 제약 없이 생성해서, 지시문에 없는
 판정이 맞아도 모두 형식 오류가 된다. 운영(src/supervisor/fixed_review.judge_with_http)은 vLLM에 JSON 스키마 제약을 걸어
 호출하므로, 이 스크립트는 그 호출과 응답 검사를 그대로 따른다.
 
-- 요청: 평가 JSONL의 prompt를 messages로, temperature 0, max_tokens 512, response_format json_schema("ad_review", Prediction 스키마)
+- 요청: 평가 JSONL의 prompt를 messages로, temperature 0, max_tokens 512, response_format json_schema("ad_review", 요청별 스키마).
+  요청별 스키마는 Prediction 스키마의 evidenceIds·caseIds·violationCode를 프롬프트의 후보(조문 위치가 있는 LAW ID,
+  CASE ID, 그 법령들의 allowedCodes)로 좁힌 것이다 (운영 fixed_review.response_schema(evidence)와 같다)
 - 응답 검사(운영과 같은 순서): finish_reason이 stop → Prediction 스키마(6개 필드, 추가 필드 금지, 빈 문자열 금지) →
   evidenceIds는 후보 중 조문 위치(reference)가 있는 LAW, caseIds는 CASE → 부적합이면 대표 코드가 인용 법령의 allowedCodes에 있음,
   적합이면 violationCode가 null
 - 지표 이름은 eval_judge.py와 같다. 거절 사유별 건수(rejections)를 더 남긴다. 지연은 HTTP 요청 기준이다.
 
-응답 스키마는 prepare_upload가 운영과 같은 함수(fixed_review.response_schema())로 만든 prediction_schema.json을 쓴다.
+기본 스키마는 prepare_upload가 운영과 같은 함수(fixed_review.response_schema())로 만든 prediction_schema.json이고,
+표본마다 narrow_schema()로 좁혀 보낸다.
 표준 라이브러리만 쓰므로 vLLM 서버와 다른 파이썬 환경에서 실행해도 된다.
 
 사용: python3 eval_judge_vllm.py --dataset eval-oracle.jsonl --model qwen25-base --out results/qwen25-base-oracle-vllm
@@ -40,6 +43,25 @@ def chat_request(model: str, messages: list[dict], schema: dict) -> dict:
         "max_tokens": MAX_NEW_TOKENS,
         "response_format": {"type": "json_schema", "json_schema": {"name": "ad_review", "schema": schema}},
     }
+
+
+def narrow_schema(schema: dict, evidence: list[dict]) -> dict:
+    """운영 fixed_review.narrow_schema와 같다: 근거 ID·사례 ID·위반 코드를 이번 요청의 후보로 좁힌다."""
+    laws = [item for item in evidence if item["kind"] == "LAW" and item.get("reference")]
+    law_ids = list(dict.fromkeys(item["id"] for item in laws))
+    case_ids = list(dict.fromkeys(item["id"] for item in evidence if item["kind"] == "CASE"))
+    codes = list(dict.fromkeys(code for item in laws for code in item.get("allowedCodes", [])))
+
+    def choices(values):
+        return {"type": "array", "items": {"type": "string", "enum": values}} if values else {"type": "array", "maxItems": 0}
+
+    properties = {
+        **schema["properties"],
+        "violationCode": {"anyOf": [{"type": "string", "enum": codes}, {"type": "null"}]} if codes else {"type": "null"},
+        "evidenceIds": choices(law_ids),
+        "caseIds": choices(case_ids),
+    }
+    return {**schema, "properties": properties}
 
 
 def _text(value) -> bool:
@@ -116,7 +138,7 @@ def evaluate(rows: list[dict], send, model: str, schema: dict, high_risk_codes: 
         supplied = json.loads(row["prompt"][-1]["content"])
         gold = json.loads(row["completion"][0]["content"])
         started = time.perf_counter()
-        response = send(chat_request(model, row["prompt"], schema))
+        response = send(chat_request(model, row["prompt"], narrow_schema(schema, supplied["evidence"])))
         seconds = time.perf_counter() - started
         if "error" in response:  # 운영에서는 MODEL_FAILED
             prediction, reason, raw = None, "http_error", response["error"]
@@ -196,7 +218,7 @@ def main():
     (args.out / "metrics.json").write_text(json.dumps({
         "dataset": str(args.dataset), "dataset_sha256": hashlib.sha256(dataset_bytes).hexdigest(),
         "model": args.model, "served_models": served, "vllm_version": server_version, "base_url": base_url,
-        "decoding": "vllm json_schema (운영 judge_with_http와 같은 요청)",
+        "decoding": "vllm json_schema, 요청별 후보 ID·허용 코드로 좁힘 (운영 judge_with_http와 같은 요청)",
         "schema_sha256": hashlib.sha256(args.schema.read_bytes()).hexdigest(), "max_new_tokens": MAX_NEW_TOKENS,
         "metrics": metrics,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
