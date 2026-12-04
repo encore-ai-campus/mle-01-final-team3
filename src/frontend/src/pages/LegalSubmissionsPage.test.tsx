@@ -4,10 +4,21 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider } from "../api/apiProvider";
 import type { ReviewFlowApi } from "../api/reviewFlowApi";
+import type { DataProvider } from "../types/api";
 import { LegalSubmissionsPage } from "./LegalSubmissionsPage";
 
 describe("LegalSubmissionsPage", () => {
   afterEach(() => vi.unstubAllEnvs());
+  it("uses the same inbox table for fixture legal reviews", async () => {
+    const provider = { listReviews: vi.fn().mockResolvedValue({ status: "ready", data: [{
+      id: "fixture-review-1", title: "홍삼 광고", status: "legal-pending", judgment: "approved", assignee: null,
+      sentAt: "2026-12-04T10:00:00+09:00", processedAt: null,
+    }] }) } as unknown as DataProvider;
+    render(<MemoryRouter><LegalSubmissionsPage provider={provider} /></MemoryRouter>);
+    expect(await screen.findByRole("heading", { name: "검토함" })).toBeInTheDocument();
+    expect(await screen.findByRole("columnheader", { name: "AI 판정" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "결과 보기" })).toHaveAttribute("href", "/reviews/fixture-review-1");
+  });
   it("keeps the submission list area when the API request fails", async () => {
     const reviewFlow = { listLegalSubmissions: vi.fn().mockRejectedValue(new TypeError("Failed to fetch")) } as unknown as ReviewFlowApi;
     render(<MemoryRouter><LegalSubmissionsPage provider={new ApiProvider({ reviewFlow })} /></MemoryRouter>);
@@ -65,7 +76,9 @@ describe("LegalSubmissionsPage", () => {
     render(<MemoryRouter initialEntries={["/legal-submissions/sub_001"]}><Routes><Route path="/legal-submissions/:submissionId" element={<LegalSubmissionsPage provider={provider} />} /></Routes></MemoryRouter>);
     const user = userEvent.setup();
     expect(await screen.findByText("AI 요약")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "적합 처리" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "적합" })).toBeDisabled();
+    expect(screen.getByRole("heading", { name: "검토한 광고 문구" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "검토 포인트" })).toBeInTheDocument();
     await user.type(screen.getByRole("textbox", { name: "의견" }), "법무 의견");
     await user.click(screen.getByRole("button", { name: "검토 의견 전송" }));
     expect(screen.getByRole("dialog", { name: "검토 의견을 전송하시겠습니까?" })).toBeInTheDocument();

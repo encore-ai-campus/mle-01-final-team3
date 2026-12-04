@@ -63,6 +63,15 @@ export function AppShell({ children, currentPath, currentSearch = "", user, onNa
       {sidebarOpen ? (
         <button type="button" className="shell__backdrop" aria-label="배경 닫기" onClick={() => setSidebarOpen(false)} />
       ) : null}
+      <header className="shell__header">
+        <strong className="shell__brand">CoSafy</strong>
+        <span className="shell__breadcrumb">{user.department} / {locationLabel}</span>
+        <div className="shell__header-actions">
+          {provider && workDepartment ? <WorkBadge provider={provider} department={workDepartment} currentPath={currentPath} currentSearch={currentSearch} onNavigate={onNavigate} onOpen={openNotifications} /> : <button type="button" className="work-badge" aria-label="알림 열기" onClick={openNotifications}>♧</button>}
+          <button type="button" className="shell__home" aria-label="홈" onClick={() => onNavigate(withRouteContext("/", currentSearch))}>⌂</button>
+        </div>
+        {notificationsOpen ? <div className="shell__notification-popover"><NotificationPanel state={notificationState} recentOnly onMarkAllRead={markNotificationsRead} onClose={() => setNotificationsOpen(false)} onNavigate={(path) => { setNotificationsOpen(false); onNavigate(withRouteContext(path, currentSearch)); }} /></div> : null}
+      </header>
       <Sidebar
         currentPath={currentPath}
         currentSearch={currentSearch}
@@ -76,15 +85,6 @@ export function AppShell({ children, currentPath, currentSearch = "", user, onNa
         workDepartment={workDepartment}
       />
       <div className="shell__content">
-        <header className="shell__header">
-          <strong className="shell__brand">CoSafy</strong>
-          <span className="shell__breadcrumb">{user.department} / {locationLabel}</span>
-          <div className="shell__header-actions">
-            {provider && workDepartment ? <WorkBadge provider={provider} department={workDepartment} currentPath={currentPath} currentSearch={currentSearch} onNavigate={onNavigate} onOpen={openNotifications} /> : <button type="button" className="work-badge" aria-label="알림 열기" onClick={openNotifications}>♧</button>}
-            <button type="button" className="shell__home" aria-label="홈" onClick={() => onNavigate(withRouteContext("/", currentSearch))}>⌂</button>
-          </div>
-          {notificationsOpen ? <div className="shell__notification-popover"><NotificationPanel state={notificationState} recentOnly onMarkAllRead={markNotificationsRead} onClose={() => setNotificationsOpen(false)} onNavigate={(path) => { setNotificationsOpen(false); onNavigate(withRouteContext(path, currentSearch)); }} /></div> : null}
-        </header>
         <main className="shell__main">{children}</main>
       </div>
     </div>

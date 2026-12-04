@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { DataProvider } from "../types/api";
 import type { LegalSubmissionListItem } from "../api/reviewFlowTypes";
+import type { ReviewTask } from "../types/domain";
 import { PageHeader } from "../components/layout/PageHeader";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
@@ -12,10 +13,40 @@ import type { DataState } from "../types/domain";
 
 const statusText = { PENDING: "검토 대기", IN_REVIEW: "검토 중", OPINION_SENT: "검토 완료" } as const;
 const decisionText = { SUITABLE: "적합", UNSUITABLE: "부적합" } as const;
+type InboxStatus = keyof typeof statusText;
+interface InboxRow {
+  submissionId: string;
+  title: string;
+  decision: "SUITABLE" | "UNSUITABLE" | null;
+  legalStatus: InboxStatus;
+  reviewerName: string | null;
+  sentAt: string;
+  decidedAt: string | null;
+  detailPath: string;
+}
+
+function fromApi(item: LegalSubmissionListItem): InboxRow {
+  return {
+    submissionId: item.submissionId, title: item.title ?? item.reviewId, decision: item.decision,
+    legalStatus: item.legalStatus, reviewerName: item.reviewer?.name ?? null,
+    sentAt: item.sentAt, decidedAt: item.decidedAt,
+    detailPath: `/legal-submissions/${encodeURIComponent(item.submissionId)}`,
+  };
+}
+
+function fromFixture(item: ReviewTask): InboxRow {
+  return {
+    submissionId: item.id, title: item.title,
+    decision: item.judgment === "approved" ? "SUITABLE" : item.judgment === "rejected" ? "UNSUITABLE" : null,
+    legalStatus: item.status === "legal-pending" ? "PENDING" : item.status === "legal-in-progress" ? "IN_REVIEW" : "OPINION_SENT",
+    reviewerName: item.assignee, sentAt: item.sentAt, decidedAt: item.processedAt,
+    detailPath: `/reviews/${encodeURIComponent(item.id)}`,
+  };
+}
 
 export function LegalReviewInbox({ provider }: { provider: DataProvider }) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [state, setState] = useState<DataState<LegalSubmissionListItem[]>>({ status: "loading" });
+  const [state, setState] = useState<DataState<InboxRow[]>>({ status: "loading" });
   const [revision, setRevision] = useState(0);
   const reviewer = searchParams.get("reviewer") ?? undefined;
   const decidedPeriod = searchParams.get("decidedPeriod") as "TODAY" | "LAST_7_DAYS" | null;
@@ -24,9 +55,16 @@ export function LegalReviewInbox({ provider }: { provider: DataProvider }) {
 
   useEffect(() => {
     const flow = provider.reviewFlow;
-    if (!flow) { setState({ status: "not-configured", message: "법무 검토함 API가 설정되지 않았습니다." }); return; }
     let active = true;
     setState({ status: "loading" });
+    if (!flow) {
+      void provider.listReviews({ processingStatus: "legal-pending" }).then((result) => {
+        if (active) setState(result.status === "ready" ? { status: "ready", data: result.data.filter((item) => item.status.startsWith("legal-")).map(fromFixture) } : result);
+      }).catch((reason: unknown) => {
+        if (active) setState({ status: "error", error: { kind: "unknown", message: reason instanceof Error ? reason.message : "검토함을 불러오지 못했습니다." } });
+      });
+      return () => { active = false; };
+    }
     void (async () => {
       const items: LegalSubmissionListItem[] = [];
       const seen = new Set<string>();
@@ -38,7 +76,7 @@ export function LegalReviewInbox({ provider }: { provider: DataProvider }) {
         seen.add(page.nextCursor);
         cursor = page.nextCursor;
       } while (cursor);
-      if (active) setState({ status: "ready", data: items });
+      if (active) setState({ status: "ready", data: items.map(fromApi) });
     })().catch((reason: unknown) => {
       if (active) setState({ status: "error", error: { kind: "unknown", message: reason instanceof Error ? reason.message : "검토함을 불러오지 못했습니다." } });
     });
@@ -53,7 +91,7 @@ export function LegalReviewInbox({ provider }: { provider: DataProvider }) {
   const pageValue = Number(searchParams.get("page") ?? "1");
   const page = Number.isInteger(pageValue) && pageValue > 0 ? pageValue : 1;
   const filtered = useMemo(() => state.status !== "ready" ? [] : state.data.filter((item) => {
-    const textMatch = !query || [item.title, item.reviewer?.name].some((value) => value?.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+    const textMatch = !query || [item.title, item.reviewerName].some((value) => value?.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
     return textMatch && (!decision || item.decision === decision) && (!status || item.legalStatus === status);
   }), [state, query, decision, status]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -84,13 +122,13 @@ export function LegalReviewInbox({ provider }: { provider: DataProvider }) {
         <Button variant="secondary" onClick={load}>새로고침</Button>
       </div>
       {state.status === "ready" ? <DataTable rows={rows} getRowKey={(item) => item.submissionId} emptyState={<div className="report-empty"><strong>검토할 보고서가 없습니다.</strong><p>마케팅팀이 보고서를 전송하면 이곳에 표시됩니다.</p></div>} columns={[
-        { key: "title", header: "보고서", render: (item) => item.title ?? item.reviewId },
+        { key: "title", header: "보고서", render: (item) => item.title },
         { key: "decision", header: "AI 판정", render: (item) => <Badge tone={item.decision === "SUITABLE" ? "success" : item.decision === "UNSUITABLE" ? "danger" : "neutral"}>{item.decision ? decisionText[item.decision] : "판정 보류"}</Badge> },
         { key: "status", header: "처리 상태", render: (item) => <Badge tone={item.legalStatus === "OPINION_SENT" ? "success" : item.legalStatus === "IN_REVIEW" ? "info" : "neutral"}>{statusText[item.legalStatus]}</Badge> },
-        { key: "reviewer", header: "담당자", render: (item) => item.reviewer?.name ?? "—" },
+        { key: "reviewer", header: "담당자", render: (item) => item.reviewerName ?? "—" },
         { key: "sent", header: "접수일", render: (item) => item.sentAt.slice(0, 10) },
         { key: "decided", header: "처리일", render: (item) => item.decidedAt?.slice(0, 10) ?? "—" },
-        { key: "view", header: "", render: (item) => <Link className="button button--secondary" to={`/legal-submissions/${encodeURIComponent(item.submissionId)}`}>결과 보기</Link> },
+        { key: "view", header: "", render: (item) => <Link className="button button--secondary" to={item.detailPath}>결과 보기</Link> },
       ]} /> : <div className="table-empty">조회 후 표시됩니다.</div>}
       {state.status === "ready" && filtered.length > 0 ? <div className="list-pagination"><Button variant="secondary" disabled={currentPage === 1} onClick={() => goPage(currentPage - 1)}>이전</Button><span>{currentPage} / {pageCount}</span><Button variant="secondary" disabled={currentPage >= pageCount} onClick={() => goPage(currentPage + 1)}>다음</Button></div> : null}
     </Card>
