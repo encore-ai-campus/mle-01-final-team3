@@ -3,8 +3,9 @@
 입력
   --sample   표본 청크(JSONL)                     기본 data/data_evaluation/extraction_eval/sample_chunks.jsonl
   --results  파이프라인 추출 결과(JSONL)            기본 …/extraction_results.jsonl
-  --gold     정답 후보(공통 라벨링 기준 v1 §4 형식)  기본 data/data_evaluation/extraction_candidates_v1.jsonl
-             (승인본이 생기면 extraction_gold_v1.jsonl). reviewStatus=HOLD 는 기준 v1 §2-4 에 따라 점수 분모에서 뺀다.
+  --gold     정답(공통 라벨링 기준 §4 형식)          기본 data/data_extraction/extraction_gold_v1.jsonl (검수 승인본)
+             검수 전 후보는 data/data_evaluation/extraction_candidates_v1.jsonl. reviewStatus=HOLD 는 기준 v1 §2-4 에 따라
+             점수 분모에서 뺀다.
 출력
   …/quality_report.json  (경로별·전체 수치, 오류 목록)
 
@@ -198,7 +199,7 @@ def evaluate(sample_path: Path, results_path: Path, gold_path: Path) -> dict:
     for c in agg.values():
         total.update(c)
     return {
-        "gold_file": str(gold_path.relative_to(ROOT)),
+        "gold_file": _display_path(gold_path),
         "gold_scored_by_status": dict(statuses),
         "gold_hold_excluded": held,
         "by_route": {route: summarize(c) for route, c in sorted(agg.items())},
@@ -207,11 +208,20 @@ def evaluate(sample_path: Path, results_path: Path, gold_path: Path) -> dict:
     }
 
 
+def _display_path(path: Path) -> str:
+    """저장소 안 경로는 저장소 기준 상대경로로, 밖이면 절대경로로 보여 준다(상대 --gold 입력도 허용)."""
+    resolved = path.resolve()
+    try:
+        return str(resolved.relative_to(ROOT))
+    except ValueError:
+        return str(resolved)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--sample", type=Path, default=EVAL_DIR / "sample_chunks.jsonl")
     ap.add_argument("--results", type=Path, default=EVAL_DIR / "extraction_results.jsonl")
-    ap.add_argument("--gold", type=Path, default=ROOT / "data" / "data_evaluation" / "extraction_candidates_v1.jsonl")
+    ap.add_argument("--gold", type=Path, default=ROOT / "data" / "data_extraction" / "extraction_gold_v1.jsonl")
     ap.add_argument("--out", type=Path, default=EVAL_DIR / "quality_report.json")
     args = ap.parse_args()
     report = evaluate(args.sample, args.results, args.gold)

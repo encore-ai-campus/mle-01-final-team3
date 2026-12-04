@@ -2,6 +2,52 @@
 
 식품 광고 검토에 필요한 법령·사례·제품 자료를 원문 출처와 함께 찾고, 검토 결과와 후속 업무에 연결하는 프로젝트입니다.
 
+## 로컬 실행 순서
+
+아래 명령은 별도 표시가 없으면 **저장소 루트**에서 실행합니다. Python 3.12 이상과 `uv`, Node.js와 npm, PostgreSQL 17, 로컬 Neo4j가 필요합니다. Dense 검색에는 KURE-v1 모델과 원문 청크가 필요하고, 실제 심의에는 OpenAI 호환 판정 모델이 필요합니다. 백엔드 DB와 Agent DB는 별도로 만듭니다.
+
+1. **데이터와 환경 변수 준비.** `data/data_chunking/text_chunks.jsonl`, `data/document_registry.csv`, `data/document_status.csv`를 같은 릴리스로 준비합니다. 원문 청크와 생성 색인은 Git에 포함되지 않을 수 있습니다. 루트의 `.env.example`을 `.env`로 복사하고 `DATABASE_URL`, `AGENT_DATABASE_URL`, `AGENT_TOKEN`, `AGENT_URL`, `NEO4J_LOCAL_*`, `AGENT_MODEL_BASE_URL`, `AGENT_MODEL_NAME`을 로컬 환경에 맞게 채웁니다. 백엔드와 Agent는 같은 `AGENT_TOKEN`을 사용합니다. 판정 모델에 인증이 필요하면 `AGENT_MODEL_API_KEY`도 설정합니다. 자세한 DB 설정은 [백엔드 README](src/backend/README.md)를 참고하세요.
+2. **검색 색인 준비.** 고정 revision의 `nlpai-lab/KURE-v1`을 로컬 Hugging Face 캐시에 준비한 뒤 아래 명령을 실행합니다. 스모크 실행은 전체 작업 시간을 추정합니다. 전체 실행이 10분을 넘는 경우 소요 시간과 실행 환경을 확인한 뒤 `--allow-long-run`을 붙입니다. 색인은 `tmp/retrieval/dense/<index_version>/`에 저장되며, 이후 워커에서 그 버전을 지정할 수 있습니다.
+
+   ```powershell
+   uv sync
+   uv run python scripts/build_dense_index.py --smoke 500
+   uv run python scripts/build_dense_index.py --full
+   # 10분 초과가 확인된 경우: uv run python scripts/build_dense_index.py --full --allow-long-run
+   uv run python -m src.supervisor.build_annex1_code_map
+   ```
+
+3. **Neo4j 그래프 준비.** 로컬 `kgeval` DB를 만들고 `.env`의 `NEO4J_LOCAL_URI`, `NEO4J_LOCAL_USER`, `NEO4J_LOCAL_PASSWORD`를 설정합니다. 검색기의 그래프 확장 기본 DB도 `kgeval`입니다. [광고 심의 핵심 범위 적재 절차](docs/전수_적재_로더.md#광고-심의-핵심-범위-적재-2026-12-03)에 따라 추출 결과 `legal.jsonl`, `structured.jsonl`, `llm.jsonl`을 생성한 다음, 범위와 `schema_invalid=0`을 확인하고 적재합니다. 추출의 LLM 경로에는 `OPENAI_API_KEY`가 필요합니다. 이미 같은 청크 릴리스로 만든 추출 결과가 있다면 재사용할 수 있습니다.
+
+   ```powershell
+   uv run python -m src.graph_loading.extraction_loader --input output/extraction_core/legal.jsonl output/extraction_core/structured.jsonl output/extraction_core/llm.jsonl --dry-run
+   uv run python scripts/load_violation_type_seed_to_neo4j.py --target local --database kgeval
+   uv run python -m src.graph_loading.extraction_loader --input output/extraction_core/legal.jsonl output/extraction_core/structured.jsonl output/extraction_core/llm.jsonl --target local --database kgeval --evidence text
+   ```
+
+4. **백엔드와 Agent 접수 서버 실행.** PostgreSQL에 백엔드용 `adguard`와 Agent 전용 `adguard_agent` DB를 만들고, 서로 다른 접속 주소를 `.env`에 설정합니다. 아래 서버 명령은 각각 별도 터미널에서 계속 실행합니다. Agent 접수 서버는 작업을 DB에 저장하며, 테이블은 처음 실행할 때 생성됩니다.
+
+   ```powershell
+   cd src/backend
+   uv run alembic upgrade head
+   uv run uvicorn app.main:app --reload
+   ```
+
+   ```powershell
+   # 새 터미널, 저장소 루트
+   uv run uvicorn src.supervisor.main:create_app_from_env --factory --host 127.0.0.1 --port 9000 --env-file .env
+   ```
+
+5. **접수된 심의 실행.** 백엔드에서 검토를 요청한 뒤 해당 `runId`로 워커를 실행합니다. 워커는 현재 자동 상주 프로세스가 아니라 **작업 한 건을 처리하는 명령**입니다. `--index-version`을 생략하면 완성된 전체 색인 중 최신 버전을 선택합니다. 결과는 백엔드로 완료 통지됩니다. 완료 통지에 실패했다면 같은 `runId`로 다시 실행해 저장된 결과를 재전송합니다.
+
+   ```powershell
+   uv run python -m src.supervisor.review_worker '실제-runId' --index-version '실제-색인-버전'
+   ```
+
+6. **화면 실행.** `src/frontend`에서 `npm.cmd install` 후 `npm.cmd run dev`를 실행합니다. 실제 API 대신 화면 흐름만 확인할 때는 루트 `.env`에서 `VITE_USE_FIXTURES=true`로 설정합니다. API 연동 모드는 [프런트엔드 README](src/frontend/README.md)를 참고하세요. 백엔드 API 문서는 `http://localhost:8000/docs`, Vite 기본 화면은 `http://localhost:5173`입니다.
+
+Agent 접수·워커의 요청 형식과 고정 근거 시연은 [백엔드·Agent 연동 문서](docs/백엔드_검토흐름_Agent연동.md#agent-접수-서비스-실행)에 있습니다. 검색 방식과 그래프 확장 조건은 [근거 검색 전략](docs/근거검색_전략.md)을 참고하세요.
+
 ## 시장과 문제
 
 **일반식품 온라인 부당광고 적발 건수**가 2022년 8,813건, 2025년 14,254건으로 늘어나고 있습니다. 
