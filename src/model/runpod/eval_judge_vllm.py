@@ -5,8 +5,9 @@ eval_judge.py는 transformers로 제약 없이 생성해서, 지시문에 없는
 호출하므로, 이 스크립트는 그 호출과 응답 검사를 그대로 따른다.
 
 - 요청: 평가 JSONL의 prompt를 messages로, temperature 0, max_tokens 512, response_format json_schema("ad_review", 요청별 스키마).
-  요청별 스키마는 Prediction 스키마의 evidenceIds·caseIds·violationCode를 프롬프트의 후보(조문 위치가 있는 LAW ID,
-  CASE ID, 그 법령들의 allowedCodes)로 좁힌 것이다 (운영 fixed_review.response_schema(evidence)와 같다)
+  요청별 스키마는 프롬프트의 후보(조문 위치가 있는 LAW ID, CASE ID, 그 법령들의 allowedCodes)와 판정·코드·근거 조합으로
+  좁힌 것이다: 적합이면 코드 null, 부적합이면 코드마다 갈래를 두고 첫 근거는 그 코드를 허용하는 법령, 인용은 최대 2개
+  (운영 fixed_review.response_schema(evidence)와 같다)
 - 응답 검사(운영과 같은 순서): finish_reason이 stop → Prediction 스키마(6개 필드, 추가 필드 금지, 빈 문자열 금지) →
   evidenceIds는 후보 중 조문 위치(reference)가 있는 LAW, caseIds는 CASE → 부적합이면 대표 코드가 인용 법령의 allowedCodes에 있음,
   적합이면 violationCode가 null
@@ -45,23 +46,112 @@ def chat_request(model: str, messages: list[dict], schema: dict) -> dict:
     }
 
 
+MAX_CITATIONS = 2
+
+
 def narrow_schema(schema: dict, evidence: list[dict]) -> dict:
-    """운영 fixed_review.narrow_schema와 같다: 근거 ID·사례 ID·위반 코드를 이번 요청의 후보로 좁힌다."""
+    """운영 fixed_review.narrow_schema와 같다: 후보 ID와 판정·코드·근거 조합으로 스키마를 좁힌다."""
     laws = [item for item in evidence if item["kind"] == "LAW" and item.get("reference")]
     law_ids = list(dict.fromkeys(item["id"] for item in laws))
     case_ids = list(dict.fromkeys(item["id"] for item in evidence if item["kind"] == "CASE"))
     codes = list(dict.fromkeys(code for item in laws for code in item.get("allowedCodes", [])))
 
-    def choices(values):
-        return {"type": "array", "items": {"type": "string", "enum": values}} if values else {"type": "array", "maxItems": 0}
+    def choices(values, **extra):
+        if not values:
+            return {"type": "array", "maxItems": 0}
+        return {"type": "array", **extra, "items": {"type": "string", "enum": values}, "maxItems": MAX_CITATIONS}
 
-    properties = {
-        **schema["properties"],
-        "violationCode": {"anyOf": [{"type": "string", "enum": codes}, {"type": "null"}]} if codes else {"type": "null"},
-        "evidenceIds": choices(law_ids),
-        "caseIds": choices(case_ids),
-    }
-    return {**schema, "properties": properties}
+    def branch(**overrides):
+        properties = {key: overrides.get(key, value) for key, value in schema["properties"].items()}
+        return {**schema, "properties": properties}
+
+    cases = choices(case_ids)
+    if not codes:
+        return branch(violationCode={"type": "null"}, evidenceIds=choices(law_ids), caseIds=cases)
+    suitable = branch(decision={"type": "string", "const": "SUITABLE"}, violationCode={"type": "null"},
+                      evidenceIds=choices(law_ids), caseIds=cases)
+    unsuitable = [
+        branch(decision={"type": "string", "const": "UNSUITABLE"}, violationCode={"type": "string", "const": code},
+               evidenceIds=choices(law_ids, prefixItems=[{"type": "string", "enum": list(dict.fromkeys(
+                   item["id"] for item in laws if code in item.get("allowedCodes", [])))}], minItems=1),
+               caseIds=cases)
+        for code in codes
+    ]
+    return {"anyOf": [suitable, *unsuitable]}
+
+
+# 실험용 변형 (운영 기본값은 production). 운영 코드는 바꾸지 않고 평가에서만 켠다
+VARIANTS = ("production", "evidence-first", "evidence-first-hint")
+EVIDENCE_FIRST_ORDER = ("sentenceId", "rationale", "evidenceIds", "decision", "violationCode", "caseIds")
+HINT = (" 먼저 판정 이유를 쓰고, 후보 법령 중 광고 문구에 직접 해당하는 가장 구체적인 조항(allowedCodes가 하나인 행 등)을 "
+        "evidenceIds 첫 번째에 넣은 뒤 그 조항의 allowedCodes에서 위반 코드를 고르세요. 직접 해당하는 조항이 없으면 적합입니다.")
+
+
+def evidence_first_schema(schema: dict, evidence: list[dict]) -> dict:
+    """실험: 이유 → 근거 → 판정 → 코드 순서로 쓰게 하고, 갈래를 근거 기준으로 나눈다.
+
+    운영(narrow_schema)은 코드를 먼저 정하고 그 코드를 허용하는 근거를 고르게 한다. 여기서는 첫 근거(법령)를 먼저 고르고
+    코드는 그 법령의 allowedCodes에서만 고른다. 후보 선택 실패(정답 행이 있는데 다른 행을 고름)를 줄이는지 보는 실험이다.
+    인용 수 상한, 허용 코드가 없을 때 적합으로 몰지 않는 규칙은 운영과 같다. 응답 검사(accept)는 운영과 같다."""
+    laws = [item for item in evidence if item["kind"] == "LAW" and item.get("reference")]
+    law_ids = list(dict.fromkeys(item["id"] for item in laws))
+    case_ids = list(dict.fromkeys(item["id"] for item in evidence if item["kind"] == "CASE"))
+    coded = {}
+    for item in laws:
+        coded.setdefault(item["id"], [])
+        coded[item["id"]] = list(dict.fromkeys(coded[item["id"]] + list(item.get("allowedCodes", []))))
+    coded = {law_id: codes for law_id, codes in coded.items() if codes}
+
+    def choices(values, **extra):
+        if not values:
+            return {"type": "array", "maxItems": 0}
+        return {"type": "array", **extra, "items": {"type": "string", "enum": values}, "maxItems": MAX_CITATIONS}
+
+    def branch(**overrides):
+        properties = {key: overrides.get(key, schema["properties"][key]) for key in EVIDENCE_FIRST_ORDER}
+        return {**schema, "properties": properties}
+
+    cases = choices(case_ids)
+    if not coded:
+        return branch(violationCode={"type": "null"}, evidenceIds=choices(law_ids), caseIds=cases)
+    suitable = branch(decision={"type": "string", "const": "SUITABLE"}, violationCode={"type": "null"},
+                      evidenceIds=choices(law_ids), caseIds=cases)
+    unsuitable = [
+        branch(evidenceIds=choices(law_ids, prefixItems=[{"type": "string", "enum": [law_id]}], minItems=1),
+               decision={"type": "string", "const": "UNSUITABLE"}, violationCode={"type": "string", "enum": codes},
+               caseIds=cases)
+        for law_id, codes in coded.items()
+    ]
+    return {"anyOf": [suitable, *unsuitable]}
+
+
+def trim_laws(messages: list[dict], max_laws: int) -> list[dict]:
+    """실험: 프롬프트의 법령 근거를 앞에서부터 max_laws개만 남긴다 (0이면 그대로). 사례·상품 사실은 그대로 둔다.
+
+    법령 순서는 검색 순위이고 그래프로 붙은 법 제8조 조항이 대부분 뒤에 온다. 오답 후보를 줄이면 정답 행 선택이
+    나아지는지 보는 실험이다. 운영에서라면 검색 topK나 Agent의 후보 필터로 같은 효과를 낸다."""
+    if not max_laws:
+        return messages
+    *head, user = messages
+    request = json.loads(user["content"])
+    kept, laws = [], 0
+    for item in request["evidence"]:
+        if item["kind"] == "LAW":
+            laws += 1
+            if laws > max_laws:
+                continue
+        kept.append(item)
+    return [*head, {**user, "content": json.dumps({**request, "evidence": kept}, ensure_ascii=False)}]
+
+
+def request_parts(messages: list[dict], schema: dict, evidence: list[dict], variant: str) -> tuple[list[dict], dict]:
+    """변형에 따라 모델에 보낼 messages와 스키마. production은 운영 judge_with_http와 같다."""
+    if variant == "production":
+        return messages, narrow_schema(schema, evidence)
+    if variant == "evidence-first-hint":
+        system, *rest = messages
+        messages = [{**system, "content": system["content"] + HINT}, *rest]
+    return messages, evidence_first_schema(schema, evidence)
 
 
 def _text(value) -> bool:
@@ -132,13 +222,16 @@ def rate(numerator, denominator):
     return round(numerator / denominator, 4) if denominator else None
 
 
-def evaluate(rows: list[dict], send, model: str, schema: dict, high_risk_codes: list[str]) -> tuple[list[dict], dict]:
+def evaluate(rows: list[dict], send, model: str, schema: dict, high_risk_codes: list[str],
+             variant: str = "production", max_laws: int = 0) -> tuple[list[dict], dict]:
     predictions = []
     for line_no, row in enumerate(rows, start=1):
-        supplied = json.loads(row["prompt"][-1]["content"])
+        prompt = trim_laws(row["prompt"], max_laws)  # 0이면 평가 JSONL의 prompt 그대로
+        supplied = json.loads(prompt[-1]["content"])
         gold = json.loads(row["completion"][0]["content"])
         started = time.perf_counter()
-        response = send(chat_request(model, row["prompt"], narrow_schema(schema, supplied["evidence"])))
+        messages, request_schema = request_parts(prompt, schema, supplied["evidence"], variant)
+        response = send(chat_request(model, messages, request_schema))
         seconds = time.perf_counter() - started
         if "error" in response:  # 운영에서는 MODEL_FAILED
             prediction, reason, raw = None, "http_error", response["error"]
@@ -192,6 +285,10 @@ def main():
     parser.add_argument("--base-url", default="http://127.0.0.1:8000/v1")
     parser.add_argument("--schema", type=Path, default=Path("prediction_schema.json"))
     parser.add_argument("--high-risk-codes", nargs="+", default=[])
+    parser.add_argument("--variant", choices=VARIANTS, default="production",
+                        help="실험용. evidence-first: 이유→근거→판정→코드 순서·근거 기준 갈래, -hint: 시스템 프롬프트 지시 추가")
+    parser.add_argument("--max-laws", type=int, default=0,
+                        help="실험용. 프롬프트의 법령 근거를 앞에서부터 이 개수만 남긴다 (0이면 그대로)")
     args = parser.parse_args()
     if args.out.exists():
         parser.error(f"Output already exists: {args.out}")
@@ -211,14 +308,20 @@ def main():
         server_version = get_json(base_url.removesuffix("/v1") + "/version").get("version")
     except (OSError, ValueError, AttributeError):
         server_version = None
-    predictions, metrics = evaluate(rows, http_sender(base_url), args.model, schema, args.high_risk_codes)
+    if args.max_laws < 0:
+        parser.error("--max-laws는 0 이상입니다.")
+    predictions, metrics = evaluate(rows, http_sender(base_url), args.model, schema, args.high_risk_codes, args.variant,
+                                    args.max_laws)
     args.out.mkdir(parents=True, exist_ok=False)
     (args.out / "predictions.jsonl").write_text(
         "".join(json.dumps(p, ensure_ascii=False) + "\n" for p in predictions), encoding="utf-8")
     (args.out / "metrics.json").write_text(json.dumps({
         "dataset": str(args.dataset), "dataset_sha256": hashlib.sha256(dataset_bytes).hexdigest(),
         "model": args.model, "served_models": served, "vllm_version": server_version, "base_url": base_url,
-        "decoding": "vllm json_schema, 요청별 후보 ID·허용 코드로 좁힘 (운영 judge_with_http와 같은 요청)",
+        "decoding": ("vllm json_schema, 요청별 후보·판정·코드·근거 조합으로 좁힘 (운영 judge_with_http와 같은 요청)"
+                     if args.variant == "production" and not args.max_laws else
+                     f"실험 변형 {args.variant}, 법령 후보 {args.max_laws or '전부'} (운영과 다른 요청)"),
+        "variant": args.variant, "max_laws": args.max_laws,
         "schema_sha256": hashlib.sha256(args.schema.read_bytes()).hexdigest(), "max_new_tokens": MAX_NEW_TOKENS,
         "metrics": metrics,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

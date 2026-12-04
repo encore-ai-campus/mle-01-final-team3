@@ -16,7 +16,9 @@
 #   stop-serve             vLLM 서버를 내린다 (학습·eval_judge.py 전에 GPU를 비운다)
 # 환경변수: HIGH_RISK_CODES="1-나 3" (검수자가 정한 고위험 코드, 비우면 지표에서 제외)
 #           ADGUARD_RUN_NAME (기본 adguard-judge-v1), VLLM_VERSION (기본 0.11.0), VLLM_VENV (기본 ./.vllm-venv)
-#           VLLM_EVAL_TAG (기본 vllm-v2: 요청별 후보 ID·허용 코드로 좁힌 스키마. vllm-v1은 좁히기 전 결과)
+#           VLLM_EVAL_TAG (기본 vllm-v3: 판정·코드·근거 조합까지 좁힌 스키마. v2는 후보 ID·코드만, v1은 좁히기 전)
+#           VLLM_EVAL_VARIANT (실험용, 기본 production. evidence-first | evidence-first-hint. 결과 폴더 끝에 붙는다)
+#           VLLM_EVAL_MAX_LAWS (실험용, 기본 0=전부. 프롬프트 법령 근거를 앞에서부터 N개만 남김. 결과 폴더 끝에 -topN)
 # 가이드의 같은 명령을 한곳에 모은 것이다. 길이 한도는 4,096토큰(train_judge.py·eval_judge.py).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -25,7 +27,9 @@ VENV=/tmp/adguard-train-venv
 VLLM_VENV="${VLLM_VENV:-$PWD/.vllm-venv}"
 VLLM_VERSION="${VLLM_VERSION:-0.11.0}"
 VLLM_PORT=8000
-VLLM_EVAL_TAG="${VLLM_EVAL_TAG:-vllm-v2}"
+VLLM_EVAL_TAG="${VLLM_EVAL_TAG:-vllm-v3}"
+VLLM_EVAL_VARIANT="${VLLM_EVAL_VARIANT:-production}"
+VLLM_EVAL_MAX_LAWS="${VLLM_EVAL_MAX_LAWS:-0}"
 RUN_NAME="${ADGUARD_RUN_NAME:-adguard-judge-v1}"
 export HF_HOME="$PWD/.hf-cache"
 export ADGUARD_RUN_NAME="$RUN_NAME"
@@ -184,7 +188,10 @@ PY
     # 표준 라이브러리만 쓰므로 시스템 python3로 실행한다
     # shellcheck disable=SC2046
     out="results/$tag-$1-$VLLM_EVAL_TAG"
-    python3 eval_judge_vllm.py --dataset "$file" --model "$model" $(high_risk) --out "$out"
+    [ "$VLLM_EVAL_VARIANT" = production ] || out="$out-$VLLM_EVAL_VARIANT"
+    [ "$VLLM_EVAL_MAX_LAWS" = 0 ] || out="$out-top$VLLM_EVAL_MAX_LAWS"
+    python3 eval_judge_vllm.py --dataset "$file" --model "$model" $(high_risk) --variant "$VLLM_EVAL_VARIANT" \
+      --max-laws "$VLLM_EVAL_MAX_LAWS" --out "$out"
     cat "$out/metrics.json"
     ;;
   stop-serve)
