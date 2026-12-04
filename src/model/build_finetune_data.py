@@ -28,6 +28,11 @@ test+retrieved → test-retrieved.jsonl, split을 주지 않으면 eval-<mode>.j
 학습·평가 스크립트(train_judge.py·eval_judge.py)가 4,096토큰을 넘는 입력을 받지 않기 때문이다.
 매니페스트의 provenance에는 커밋, 검색 설정(색인 버전·검색 방식·질의 확장 전략·그래프 확장), 원본 레코드 해시를 남긴다.
 
+retrieved는 운영 워커(review_worker)처럼 그래프 짝 조항 확장을 켜고 검색한다. 접속 정보는 워커와 같은 저장소 .env의
+SEARCH_GRAPH_NEO4J_URI·_USER·_PASSWORD·_DATABASE다. 검색기는 그래프 조회가 실패해도 오류 없이 확장만 생략하는데,
+그러면 그 표본의 입력이 운영과 달라지므로 접속 정보가 없거나 조회가 한 번이라도 실패하면 변환을 멈춘다.
+변환에 실제로 쓴 짝 조항 수와 해시를 provenance.search.graph에 남긴다. 끄는 것(--no-graph)은 이전 데이터와 비교할 때만 쓴다.
+
 판정이 없는 표본(HOLD 등)과 승인 전(DRAFT) 표본은 기본으로 거절한다. 파일럿 점검에만 --allow-draft를 쓴다.
 JSONL에는 모델 입력과 정답만 넣고, 표본 id·근거·건너뛴 표본은 같은 이름의 .manifest.json에 남긴다.
 """
@@ -36,6 +41,7 @@ import argparse
 import csv
 import hashlib
 import json
+import logging
 import re
 import subprocess
 import sys
@@ -43,6 +49,9 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+from src.retrieval import graph_expansion
 from src.retrieval.product_applicability import scope_conditions
 from src.retrieval.product_fact_lookup import ProductFactIndex, ProductFactSourceMissing, canonical_recognition_no
 from src.supervisor import fixed_review
@@ -56,9 +65,9 @@ DEFAULT_REGISTRY = ROOT / "data" / "document_registry.csv"
 DEFAULT_OUT = ROOT / "tmp" / "finetune"
 ID_TYPES = {"law": "LEGAL_PROVISION", "case": "REFERENCE_CASE"}
 HFF = "HEALTH_FUNCTIONAL_FOOD"
-# retrieved 변환의 검색 설정. 매니페스트에 그대로 남긴다 (운영 워커는 graph_expansion=True를 쓴다)
-# 운영 워커와 같은 법령 검색 전략으로 근거를 찾아야 학습·서빙 입력이 어긋나지 않는다
-SEARCH_SETTINGS = {"retriever": "fused", "graph_expansion": False, "legal_strategy": "guarded_v8"}
+# retrieved 변환의 검색 설정. 운영 워커(review_worker)와 같은 법령 검색 전략·그래프 확장으로 근거를 찾아야
+# 학습·서빙 입력이 어긋나지 않는다. 매니페스트에 그대로 남긴다
+SEARCH_SETTINGS = {"retriever": "fused", "graph_expansion": True, "legal_strategy": "guarded_v8"}
 # 검색기(search_evidence._legal_citation)와 같은 규칙: 조·별표·별지·부칙이 있는 위치만 citation으로 쓴다
 CITATION = re.compile(r"제\s*\d+(?:의\d+)?조|별표|별지|부칙")
 
@@ -278,6 +287,56 @@ def retrieved_search(row: dict, search_fn, annex1: dict[str, list[str]]) -> Fixe
     return search_from_retrieval(payload, job, annex1)
 
 
+class GraphRecorder:
+    """검색기의 그래프 확장기를 감싸 변환에 실제로 쓴 짝 조항을 모으고, 그래프 조회 실패 경고를 센다.
+
+    검색기는 그래프 조회가 실패하면 확장만 생략하고 잠시 조회를 쉰다. 그동안의 표본은 운영 입력과 다르므로
+    실패가 하나라도 있으면 변환을 멈춘다. 검색기 준비(연결 예열) 전에 만들어 예열 실패도 센다."""
+
+    def __init__(self):
+        self.graph, self.links, self.failures = None, set(), []
+        self._handler = logging.Handler(logging.WARNING)
+        self._handler.emit = lambda record: self.failures.append(
+            f"{record.getMessage()}: {getattr(record, 'error', '')}")
+        graph_expansion.logger.addHandler(self._handler)
+
+    def wrap(self, graph):
+        self.graph, self.name = graph, graph.name
+        return self
+
+    def paired_provisions(self, chunk_ids):
+        links = self.graph.paired_provisions(chunk_ids)
+        self.links.update(links)
+        return links
+
+    def summary(self) -> dict:
+        pairs = sorted([link.origin_chunk_id, link.chunk_id, link.code] for link in self.links)
+        return {"name": self.name, "database": getattr(self.graph, "database", None), "pairsUsed": len(pairs),
+                "pairsSha256": hashlib.sha256(json.dumps(pairs, ensure_ascii=False).encode()).hexdigest()}
+
+    def close(self) -> None:
+        graph_expansion.logger.removeHandler(self._handler)
+
+
+def start_search(index_version: str, chunk_path: Path, graph: bool = True) -> GraphRecorder | None:
+    """retrieved 검색기를 운영 워커와 같은 설정으로 준비한다. graph면 .env의 접속 정보로 그래프 확장을 켜고 기록기를 돌려준다."""
+    from src.retrieval.search_evidence import initialize_search
+
+    recorder = None
+    if graph:
+        load_dotenv(ROOT / ".env")  # 운영 워커와 같은 설정 파일
+        recorder = GraphRecorder()
+    service = initialize_search(index_version, chunk_path=chunk_path, **{**SEARCH_SETTINGS, "graph_expansion": graph})
+    if recorder is None:
+        return None
+    if service.graph is None or recorder.failures:
+        recorder.close()
+        raise DataError("그래프 확장 접속 정보(.env의 SEARCH_GRAPH_NEO4J_URI·_USER·_PASSWORD·_DATABASE)가 없다" if service.graph is None
+                        else f"그래프에 연결하지 못했다 ({recorder.failures[0]})")
+    service.graph = recorder.wrap(service.graph)
+    return recorder
+
+
 def build(gold_path: Path, chunk_path: Path, registry_path: Path, mode: str, allow_draft: bool,
           search_fn=None, split: str | None = None, counter=None, max_tokens: int = 4096,
           fact_lookup=None, provenance: dict | None = None) -> tuple[list[dict], dict]:
@@ -434,26 +493,36 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
     parser.add_argument("--index-version", help="retrieved에서 쓸 색인 버전")
     parser.add_argument("--allow-draft", action="store_true", help="승인 전(DRAFT) 표본도 파일럿 점검용으로 변환한다")
+    parser.add_argument("--no-graph", action="store_true",
+                        help="retrieved에서 그래프 짝 조항 확장을 끈다. 운영 워커는 켜므로 이전 데이터와 비교할 때만 쓴다")
     args = parser.parse_args(argv)
-    search_fn, search_config = None, None
-    if args.mode == "retrieved":
-        if not args.index_version:
-            parser.error("retrieved에는 --index-version이 필요하다")
-        from src.retrieval.legal_recall_v8 import STRATEGY_VERSION
-        from src.retrieval.search_evidence import initialize_search, search_evidence
-        initialize_search(args.index_version, chunk_path=args.chunks, **SEARCH_SETTINGS)
-        search_fn = search_evidence
-        search_config = {"indexVersion": args.index_version, "retriever": SEARCH_SETTINGS["retriever"],
-                         "graphExpansion": SEARCH_SETTINGS["graph_expansion"], "queryExpansion": STRATEGY_VERSION}
-    provenance = {"sourceCommit": source_commit(), "search": search_config, "tokenizer": args.tokenizer,
-                  "productFactRecords": record_hashes()}
+    if args.mode == "retrieved" and not args.index_version:
+        parser.error("retrieved에는 --index-version이 필요하다")
+    search_fn, search_config, recorder = None, None, None
     try:
+        if args.mode == "retrieved":
+            from src.retrieval.legal_recall_v8 import STRATEGY_VERSION
+            from src.retrieval.search_evidence import search_evidence
+            recorder = start_search(args.index_version, args.chunks, graph=not args.no_graph)
+            search_fn = search_evidence
+            search_config = {"indexVersion": args.index_version, "retriever": SEARCH_SETTINGS["retriever"],
+                             "graphExpansion": not args.no_graph, "queryExpansion": STRATEGY_VERSION}
+        provenance = {"sourceCommit": source_commit(), "search": search_config, "tokenizer": args.tokenizer,
+                      "productFactRecords": record_hashes()}
         counter = token_counter(args.tokenizer) if args.tokenizer else None
         examples, manifest = build(args.gold, args.chunks, args.registry, args.mode, args.allow_draft, search_fn,
                                    args.split, counter, args.max_tokens, provenance=provenance)
+        if recorder:
+            if recorder.failures:
+                raise DataError(f"그래프 조회가 {len(recorder.failures)}번 실패해 일부 표본에서 짝 조항이 빠졌다 "
+                                f"({recorder.failures[0]}). 연결을 확인하고 다시 변환한다")
+            search_config["graph"] = recorder.summary()
     except DataError as exc:
         print(f"변환 실패: {exc}", file=sys.stderr)
         return 1
+    finally:
+        if recorder:
+            recorder.close()
     outputs = [args.out] if args.out else [DEFAULT_OUT / name for name in default_outputs(args.split, args.mode)]
     for out in outputs:
         write(examples, manifest, out)

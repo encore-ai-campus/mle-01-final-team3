@@ -406,29 +406,106 @@ def test_cli_manifest_records_how_the_data_was_made(files, monkeypatch):
     assert provenance["sourceCommit"] is None or len(provenance["sourceCommit"].split()[0]) == 40
 
 
+SEARCH_PAYLOAD = {
+    "schemaVersion": "1.0", "status": "FOUND", "asOfDate": "2026-12-02",
+    "targetStatuses": {"LEGAL_PROVISION": {"status": "FOUND", "count": 1, "failure": None}},
+    "results": [{"evidenceType": "LEGAL_PROVISION", "documentId": "7d237411cc7cb62e", "chunkId": LAW_CHUNK,
+                 "documentTitle": ACT, "citation": "제8조 제1항 제3호", "quote": LAW_TEXT,
+                 "source": {"path": "p", "page": None, "span": "제8조 제1항 제3호"}, "temporalStatus": "IN_FORCE",
+                 "conditions": []}]}
+
+
+def run_retrieved(files, *extra):
+    chunk_path, registry, tmp_path = files
+    out = tmp_path / "eval-retrieved.jsonl"
+    code = B.main(["--gold", str(write_gold(tmp_path, gold_row("M1"))), "--mode", "retrieved", "--allow-draft",
+                   "--index-version", "idx-v9", "--chunks", str(chunk_path), "--registry", str(registry),
+                   "--out", str(out), *extra])
+    manifest = out.with_suffix(".manifest.json")
+    return code, json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else None
+
+
 def test_retrieved_settings_recorded_in_the_manifest_match_the_search_call(files, monkeypatch):
     from src.retrieval import search_evidence as S
     from src.retrieval.legal_recall_v8 import STRATEGY_VERSION
 
     calls = []
     monkeypatch.setattr(S, "initialize_search", lambda version, **kw: calls.append((version, kw)))
-    monkeypatch.setattr(S, "search_evidence", lambda request: {
-        "schemaVersion": "1.0", "status": "FOUND", "asOfDate": "2026-12-02",
-        "targetStatuses": {"LEGAL_PROVISION": {"status": "FOUND", "count": 1, "failure": None}},
-        "results": [{"evidenceType": "LEGAL_PROVISION", "documentId": "7d237411cc7cb62e", "chunkId": LAW_CHUNK,
-                     "documentTitle": ACT, "citation": "제8조 제1항 제3호", "quote": LAW_TEXT,
-                     "source": {"path": "p", "page": None, "span": "제8조 제1항 제3호"}, "temporalStatus": "IN_FORCE",
-                     "conditions": []}]})
-    chunk_path, registry, tmp_path = files
-    out = tmp_path / "eval-retrieved.jsonl"
-    assert B.main(["--gold", str(write_gold(tmp_path, gold_row("M1"))), "--mode", "retrieved", "--allow-draft",
-                   "--index-version", "idx-v9", "--chunks", str(chunk_path), "--registry", str(registry),
-                   "--out", str(out)]) == 0
-    search = json.loads(out.with_suffix(".manifest.json").read_text(encoding="utf-8"))["provenance"]["search"]
-    assert calls == [("idx-v9", {"chunk_path": chunk_path, "retriever": "fused", "graph_expansion": False,
+    monkeypatch.setattr(S, "search_evidence", lambda request: SEARCH_PAYLOAD)
+    code, manifest = run_retrieved(files, "--no-graph")
+    assert code == 0
+    assert calls == [("idx-v9", {"chunk_path": files[0], "retriever": "fused", "graph_expansion": False,
                                  "legal_strategy": "guarded_v8"})]
-    assert search == {"indexVersion": "idx-v9", "retriever": "fused", "graphExpansion": False,
-                      "queryExpansion": STRATEGY_VERSION}
+    assert manifest["provenance"]["search"] == {"indexVersion": "idx-v9", "retriever": "fused", "graphExpansion": False,
+                                                "queryExpansion": STRATEGY_VERSION}
+
+
+def fake_graph_search(monkeypatch, graph, warn_on_start=False, warn_on_search=False):
+    """검색기를 흉내 낸다: 준비할 때 그래프 연결을 예열하고, 검색할 때 법령 결과의 짝 조항을 그래프에서 찾는다."""
+    from types import SimpleNamespace
+
+    from src.retrieval import graph_expansion, search_evidence as S
+
+    service, calls = SimpleNamespace(graph=graph), []
+
+    def initialize(version, **kw):
+        calls.append(kw)
+        if warn_on_start:
+            graph_expansion.logger.warning("graph expansion skipped", extra={"error": "ServiceUnavailable: 예열"})
+        return service
+
+    def search(request):
+        service.graph.paired_provisions([LAW_CHUNK])
+        if warn_on_search:
+            graph_expansion.logger.warning("graph expansion skipped", extra={"error": "ServiceUnavailable: 검색"})
+        return SEARCH_PAYLOAD
+
+    monkeypatch.setattr(B, "load_dotenv", lambda path: calls.append(path))
+    monkeypatch.setattr(S, "initialize_search", initialize)
+    monkeypatch.setattr(S, "search_evidence", search)
+    return calls
+
+
+def test_retrieved_searches_with_graph_expansion_like_the_worker_and_records_the_pairs_used(files, monkeypatch):
+    from types import SimpleNamespace
+
+    from src.retrieval.graph_expansion import GraphLink, logger
+
+    link = GraphLink("426e03491e10c123:B001:R012", LAW_CHUNK, "3")
+    graph = SimpleNamespace(name="fake-graph", database="kg", paired_provisions=lambda ids: [link])
+    calls = fake_graph_search(monkeypatch, graph)
+    handlers = list(logger.handlers)
+    code, manifest = run_retrieved(files)
+    assert code == 0
+    # 운영 워커처럼 저장소 .env를 읽고 그래프 확장을 켠다
+    assert calls == [B.ROOT / ".env", {"chunk_path": files[0], "retriever": "fused", "graph_expansion": True,
+                                           "legal_strategy": "guarded_v8"}]
+    search = manifest["provenance"]["search"]
+    assert search["graphExpansion"] is True
+    assert search["graph"]["name"] == "fake-graph" and search["graph"]["database"] == "kg"
+    assert search["graph"]["pairsUsed"] == 1 and len(search["graph"]["pairsSha256"]) == 64
+    assert logger.handlers == handlers  # 실패 기록기는 변환이 끝나면 떼어 낸다
+
+
+@pytest.mark.parametrize("connected, warn_on_start, warn_on_search, message", [
+    (False, False, False, "접속 정보"),
+    (True, True, False, "그래프에 연결하지 못했다 (graph expansion skipped: ServiceUnavailable: 예열)"),
+    (True, False, True, "그래프 조회가 1번 실패해 일부 표본에서 짝 조항이 빠졌다"),
+])
+def test_retrieved_stops_when_graph_expansion_is_missing_or_fails(files, monkeypatch, capsys, connected, warn_on_start,
+                                                                   warn_on_search, message):
+    """검색기는 그래프 실패를 오류 없이 넘기므로, 변환기가 멈추지 않으면 운영과 다른 입력이 학습 데이터에 섞인다."""
+    from types import SimpleNamespace
+
+    from src.retrieval.graph_expansion import logger
+
+    graph = SimpleNamespace(name="fake-graph", paired_provisions=lambda ids: []) if connected else None
+    fake_graph_search(monkeypatch, graph, warn_on_start, warn_on_search)
+    handlers = list(logger.handlers)
+    code, manifest = run_retrieved(files)
+    assert code == 1 and manifest is None
+    assert message in capsys.readouterr().err
+    assert logger.handlers == handlers
 
 
 def test_training_split_skips_samples_whose_gold_evidence_was_not_retrieved(files):
