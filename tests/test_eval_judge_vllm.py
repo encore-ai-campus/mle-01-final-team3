@@ -124,27 +124,76 @@ def test_request_body_matches_production_call():
     assert sent["response_format"]["json_schema"]["schema"] == response_schema(SUPPLIED["evidence"])
 
 
-def test_request_schema_offers_only_the_candidates_production_accepts():
-    props = response_schema(SUPPLIED["evidence"])["properties"]
-    assert props["evidenceIds"]["items"]["enum"] == [LAW]  # 조문 위치 없는 법령·사례는 법령 칸 후보가 아니다
-    assert props["caseIds"]["items"]["enum"] == [CASE]
-    assert props["violationCode"] == {"anyOf": [{"type": "string", "enum": ["1-다"]}, {"type": "null"}]}
+def valid(schema, content) -> bool:
+    try:
+        return jsonschema.Draft202012Validator(schema).is_valid(json.loads(content))
+    except (TypeError, ValueError):
+        return False  # JSON이 아니면 디코딩 단계에서 나올 수 없다
+
+
+def test_request_schema_ties_decision_code_and_evidence_together():
+    schema = response_schema(SUPPLIED["evidence"])
+    suitable, unsuitable = schema["anyOf"]  # 허용 코드가 1-다 하나라 부적합 갈래도 하나다
+    assert suitable["properties"]["decision"]["const"] == "SUITABLE"
+    assert suitable["properties"]["violationCode"] == {"type": "null"}
+    assert suitable["properties"]["evidenceIds"]["items"]["enum"] == [LAW]  # 조문 위치 없는 법령·사례는 후보가 아니다
+    props = unsuitable["properties"]
+    assert props["decision"]["const"] == "UNSUITABLE" and props["violationCode"]["const"] == "1-다"
+    assert props["evidenceIds"]["prefixItems"] == [{"type": "string", "enum": [LAW]}]
+    assert props["evidenceIds"]["minItems"] == 1 and props["evidenceIds"]["maxItems"] == 2
+    assert props["caseIds"]["items"]["enum"] == [CASE] and props["caseIds"]["maxItems"] == 2
+    # 필드 순서가 그대로라 모델은 코드를 먼저 정하고 그 코드를 허용하는 근거를 고른다
+    assert list(props) == list(response_schema()["properties"])
 
 
 @pytest.mark.parametrize("name", CASES)
 def test_request_schema_never_blocks_an_answer_production_accepts(name):
-    """좁힌 스키마는 운영이 받아들이는 응답을 하나도 막지 않고, 후보 밖 ID·코드는 막는다."""
+    """좁힌 스키마는 운영이 받아들이는 응답을 막지 않고, 운영이 거절할 조합은 막는다."""
     content, finish_reason, expected = CASES[name]
-    schema = response_schema(SUPPLIED["evidence"])
-    try:
-        valid = jsonschema.Draft202012Validator(schema).is_valid(json.loads(content))
-    except (TypeError, ValueError):
-        valid = False  # JSON이 아니면 디코딩 단계에서 나올 수 없다
+    ok = valid(response_schema(SUPPLIED["evidence"]), content)
     if expected and finish_reason == "stop":
-        assert valid
+        assert ok
     if name in {"사례를 법령 칸에", "법령을 사례 칸에", "없는 근거 ID", "조문 위치 없는 법령 인용", "허용 코드 밖",
-                "한 글자 출력(RunPod 실측)"}:
-        assert not valid
+                "한 글자 출력(RunPod 실측)", "부적합인데 법령 없음", "부적합인데 코드 null", "적합인데 코드 있음"}:
+        assert not ok
+
+
+RICH = FixedSearchResult.model_validate({
+    **SEARCH.model_dump(by_alias=True, mode="json"),
+    "results": [evidence(LAW), evidence("law:426e03491e10c123:B001:R004", citation="별표 1 제1호 나목", codes=("1-나",)),
+                evidence("law:7d237411cc7cb62e:A008:P001:I001", citation="제8조 제1항 제1호", codes=("1-가", "1-나", "1-다")),
+                evidence("law:aaaa:M002", citation="제2조", codes=()), evidence(LAW_NO_CITATION, citation=None),
+                evidence(CASE, evidence_type="REFERENCE_CASE", citation=None, codes=())],
+})
+
+
+def test_every_answer_the_request_schema_allows_passes_the_production_check():
+    """스키마를 통과한 응답은 운영 _report도 받아들인다. 거꾸로 운영이 받아들이는데 스키마가 막는 경우는
+    3개 이상 인용과 코드를 허용하는 법령을 두 번째에 둔 인용, 이 두 가지뿐이다."""
+    import itertools
+
+    supplied = json.loads(model_messages(JOB.text, JOB.product_category, RICH)[-1]["content"])
+    schema = response_schema(supplied["evidence"])
+    ids = [item.result_id for item in RICH.results]
+    lists = [list(c) for n in range(4) for c in itertools.product(ids, repeat=n)]
+    allowed = blocked = 0
+    for decision, code, evidence_ids, case_ids in itertools.product(
+            ("SUITABLE", "UNSUITABLE"), (None, "1-가", "1-나", "1-다", "3"), lists, ([], [CASE])):
+        content = answer(decision=decision, violationCode=code, evidenceIds=evidence_ids, caseIds=case_ids)
+        try:
+            _report(JOB, Prediction.model_validate_json(content), RICH.results)
+            accepted = True
+        except InvalidModelOutput:
+            accepted = False
+        if valid(schema, content):
+            allowed += 1
+            assert accepted, content
+        elif accepted:
+            blocked += 1
+            laws = list(dict.fromkeys(evidence_ids))
+            assert len(evidence_ids) > 2 or (decision == "UNSUITABLE" and code not in {
+                c for item in RICH.results if item.result_id == evidence_ids[0] for c in item.allowed_codes}), (content, laws)
+    assert allowed and blocked
 
 
 EVIDENCE_SETS = {
@@ -157,6 +206,18 @@ EVIDENCE_SETS = {
                      {"id": "law:x:I001", "kind": "LAW", "reference": "제8조", "allowedCodes": ["1-가", "1-다"]},
                      {"id": "fact:1", "kind": "FACT", "reference": None, "allowedCodes": []}],
 }
+# vLLM 0.11.0(v1/structured_output/backend_xgrammar.has_xgrammar_unsupported_json_features)이 xgrammar 대신
+# 다른 엔진으로 넘기는 키워드. 운영 스키마는 이 키워드를 쓰지 않아 Pod와 운영 모두 xgrammar로 디코딩한다
+XGRAMMAR_UNSUPPORTED = {"multipleOf", "uniqueItems", "contains", "minContains", "maxContains", "format",
+                        "minProperties", "maxProperties", "propertyNames", "patternProperties"}
+
+
+def keys(node):
+    if isinstance(node, dict):
+        return set(node) | {k for value in node.values() for k in keys(value)}
+    if isinstance(node, list):
+        return {k for value in node for k in keys(value)}
+    return set()
 
 
 @pytest.mark.parametrize("name", EVIDENCE_SETS)
@@ -165,14 +226,23 @@ def test_request_schema_matches_production_for_every_evidence_shape(name):
     schema = response_schema(evidence)
     assert V.narrow_schema(response_schema(), evidence) == schema
     jsonschema.Draft202012Validator.check_schema(schema)
-    props = schema["properties"]
-    if name == "허용 코드 없는 법령만":
-        assert props["violationCode"] == {"type": "null"} and props["caseIds"] == {"type": "array", "maxItems": 0}
-    if name == "조문 위치 있는 법령 없음":
-        assert props["evidenceIds"] == {"type": "array", "maxItems": 0}
+    assert not keys(schema) & XGRAMMAR_UNSUPPORTED
+    if name in ("허용 코드 없는 법령만", "조문 위치 있는 법령 없음"):
+        # 허용 코드가 없으면 판정을 적합으로 몰지 않는다: 코드 null만 허용하고 부적합은 _report가 거절한다
+        props = schema["properties"]
+        assert props["decision"] == response_schema()["properties"]["decision"]
+        assert props["violationCode"] == {"type": "null"}
+        if name == "허용 코드 없는 법령만":
+            assert props["caseIds"] == {"type": "array", "maxItems": 0}
+        if name == "조문 위치 있는 법령 없음":
+            assert props["evidenceIds"] == {"type": "array", "maxItems": 0}
+            assert props["caseIds"]["items"]["enum"] == [CASE]
     if name == "코드 겹침·상품 사실":
-        assert props["violationCode"]["anyOf"][0]["enum"] == ["1-다", "1-가"]
-        assert props["evidenceIds"]["items"]["enum"] == [LAW, "law:x:I001"]
+        branches = {b["properties"]["violationCode"].get("const"): b["properties"]["evidenceIds"] for b in schema["anyOf"]}
+        assert list(branches) == [None, "1-다", "1-가"]
+        assert branches["1-다"]["prefixItems"][0]["enum"] == [LAW, "law:x:I001"]
+        assert branches["1-가"]["prefixItems"][0]["enum"] == ["law:x:I001"]
+        assert branches["1-가"]["items"]["enum"] == [LAW, "law:x:I001"]
 
 
 def test_decoding_schema_replaces_full_match_patterns_with_min_length():
