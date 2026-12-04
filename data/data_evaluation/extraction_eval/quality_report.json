@@ -1,14 +1,9 @@
 {
- "gold_file": "data\\data_evaluation\\extraction_candidates_v1.jsonl",
+ "gold_file": "data\\data_extraction\\extraction_gold_v1.jsonl",
  "gold_scored_by_status": {
-  "DRAFT": 36
+  "APPROVED": 34
  },
- "gold_hold_excluded": [
-  "E0031",
-  "E0036",
-  "E0037",
-  "E0038"
- ],
+ "gold_hold_excluded": [],
  "by_route": {
   "legal": {
    "chunks": 10,
@@ -49,7 +44,7 @@
    }
   },
   "llm_nerre": {
-   "chunks": 10,
+   "chunks": 9,
    "entity": {
     "tp": 9,
     "pred": 12,
@@ -125,19 +120,19 @@
    }
   },
   "structured": {
-   "chunks": 10,
+   "chunks": 9,
    "entity": {
-    "tp": 29,
-    "pred": 29,
-    "gold": 29,
+    "tp": 27,
+    "pred": 27,
+    "gold": 27,
     "precision": 1.0,
     "recall": 1.0,
     "f1": 1.0
    },
    "relation": {
-    "tp": 19,
-    "pred": 19,
-    "gold": 19,
+    "tp": 18,
+    "pred": 18,
+    "gold": 18,
     "precision": 1.0,
     "recall": 1.0,
     "f1": 1.0
@@ -154,7 +149,7 @@
    },
    "direction_violations": 0,
    "traceability": {
-    "evidence_total": 48,
+    "evidence_total": 45,
     "chunk_resolved_rate": 1.0,
     "quote_in_chunk_rate": 1.0,
     "legal_evidence": 0,
@@ -164,19 +159,19 @@
   }
  },
  "overall": {
-  "chunks": 36,
+  "chunks": 34,
   "entity": {
-   "tp": 113,
-   "pred": 116,
-   "gold": 114,
+   "tp": 111,
+   "pred": 114,
+   "gold": 112,
    "precision": 0.974,
    "recall": 0.991,
-   "f1": 0.983
+   "f1": 0.982
   },
   "relation": {
-   "tp": 81,
-   "pred": 81,
-   "gold": 81,
+   "tp": 80,
+   "pred": 80,
+   "gold": 80,
    "precision": 1.0,
    "recall": 1.0,
    "f1": 1.0
@@ -193,7 +188,7 @@
   },
   "direction_violations": 0,
   "traceability": {
-   "evidence_total": 197,
+   "evidence_total": 194,
    "chunk_resolved_rate": 1.0,
    "quote_in_chunk_rate": 1.0,
    "legal_evidence": 36,
