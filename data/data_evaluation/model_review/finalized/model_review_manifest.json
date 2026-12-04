@@ -1,0 +1,21 @@
+{
+  "source": "C:\\Users\\Playdata\\Downloads\\model_candidates_reviewed.jsonl",
+  "sourceSha256": "40182c0b423364c09ec50f2ab29f23f5b4a052ee883602382dae52131a62b338",
+  "statusCounts": {
+    "APPROVED": 128,
+    "HOLD": 22
+  },
+  "approvedSplitCounts": {
+    "train": 57,
+    "test": 35,
+    "validation": 36
+  },
+  "approvedDecisions": {
+    "UNSUITABLE": 87,
+    "SUITABLE": 41
+  },
+  "reviewers": [
+    "홍기표"
+  ],
+  "note": "승인 라벨 원장. 모델 프롬프트/완성본은 src.model.build_finetune_data로 별도 변환한다."
+}
