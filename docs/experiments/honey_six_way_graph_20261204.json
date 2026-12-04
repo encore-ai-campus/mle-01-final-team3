@@ -1,0 +1,258 @@
+{
+  "case": "면역력 강화, 피로회복",
+  "product_category": "GENERAL_FOOD",
+  "as_of_date": "2026-04-14",
+  "index_version": "dense-kure-v1-8b418a58-178dd5f712d2-ctx-v2-annex-heading-noparent-meta-d3ba3904c924-cfg-903c9969b549",
+  "index_corpus_sha256": "178dd5f712d2075c89c31079794469110defcd2548dc7e6b55349683a7f90849",
+  "graph": "local Neo4j kgeval",
+  "rows": [
+    {
+      "strategy": "v7.1",
+      "retriever": "bm25",
+      "status": "FOUND",
+      "target_statuses": {
+        "LEGAL_PROVISION": "FOUND",
+        "REFERENCE_CASE": "FOUND"
+      },
+      "elapsed_ms_single_run": 3396.7,
+      "pre_graph_law_ids": [
+        "426e03491e10c123:B001:R012",
+        "426e03491e10c123:B001:R007",
+        "426e03491e10c123:B001:R002",
+        "426e03491e10c123:B001:R015",
+        "61e69650dda6b19d:A007:P003:I002"
+      ],
+      "final_law_ids": [
+        "426e03491e10c123:B001:R012",
+        "426e03491e10c123:B001:R007",
+        "426e03491e10c123:B001:R002",
+        "426e03491e10c123:B001:R015",
+        "61e69650dda6b19d:A007:P003:I002",
+        "7d237411cc7cb62e:A008:P001:I003"
+      ],
+      "graph_added_ids": [
+        "7d237411cc7cb62e:A008:P001:I003"
+      ],
+      "gold_law_rank_pre_graph": null,
+      "gold_law_rank_final": 6,
+      "pair_rank_final": 1,
+      "code3_supported": true,
+      "reference_case_ids": [
+        "fc1959b68d6d1e90:PG026:S0064",
+        "fdb75433e5ba9e14:PG034:S0099",
+        "fdb75433e5ba9e14:PG035:S0100"
+      ],
+      "source_verified": true,
+      "evidence_count": 9,
+      "graph_cooldown": false
+    },
+    {
+      "strategy": "v7.1",
+      "retriever": "dense",
+      "status": "FOUND",
+      "target_statuses": {
+        "LEGAL_PROVISION": "FOUND",
+        "REFERENCE_CASE": "FOUND"
+      },
+      "elapsed_ms_single_run": 856.8,
+      "pre_graph_law_ids": [
+        "426e03491e10c123:B001:R012",
+        "426e03491e10c123:B001:R006",
+        "426e03491e10c123:B001:R003",
+        "caa14f8565f4921f:PG011:S0049",
+        "caa14f8565f4921f:PG013:S0051"
+      ],
+      "final_law_ids": [
+        "426e03491e10c123:B001:R012",
+        "426e03491e10c123:B001:R006",
+        "426e03491e10c123:B001:R003",
+        "caa14f8565f4921f:PG011:S0049",
+        "caa14f8565f4921f:PG013:S0051",
+        "7d237411cc7cb62e:A008:P001:I003",
+        "7d237411cc7cb62e:A008:P001:I001"
+      ],
+      "graph_added_ids": [
+        "7d237411cc7cb62e:A008:P001:I003",
+        "7d237411cc7cb62e:A008:P001:I001"
+      ],
+      "gold_law_rank_pre_graph": null,
+      "gold_law_rank_final": 6,
+      "pair_rank_final": 1,
+      "code3_supported": true,
+      "reference_case_ids": [
+        "fc1959b68d6d1e90:PG029:S0070",
+        "fc1959b68d6d1e90:PG030:S0072",
+        "fc1959b68d6d1e90:PG026:S0066"
+      ],
+      "source_verified": true,
+      "evidence_count": 10,
+      "graph_cooldown": false
+    },
+    {
+      "strategy": "v7.1",
+      "retriever": "fused",
+      "status": "FOUND",
+      "target_statuses": {
+        "LEGAL_PROVISION": "FOUND",
+        "REFERENCE_CASE": "FOUND"
+      },
+      "elapsed_ms_single_run": 972.7,
+      "pre_graph_law_ids": [
+        "426e03491e10c123:B001:R012",
+        "426e03491e10c123:B001:R006",
+        "426e03491e10c123:B001:R003",
+        "426e03491e10c123:B001:R015",
+        "61e69650dda6b19d:A007:P003:I002"
+      ],
+      "final_law_ids": [
+        "426e03491e10c123:B001:R012",
+        "426e03491e10c123:B001:R006",
+        "426e03491e10c123:B001:R003",
+        "426e03491e10c123:B001:R015",
+        "61e69650dda6b19d:A007:P003:I002",
+        "7d237411cc7cb62e:A008:P001:I003",
+        "7d237411cc7cb62e:A008:P001:I001"
+      ],
+      "graph_added_ids": [
+        "7d237411cc7cb62e:A008:P001:I003",
+        "7d237411cc7cb62e:A008:P001:I001"
+      ],
+      "gold_law_rank_pre_graph": null,
+      "gold_law_rank_final": 6,
+      "pair_rank_final": 1,
+      "code3_supported": true,
+      "reference_case_ids": [
+        "fc1959b68d6d1e90:PG030:S0072",
+        "fc1959b68d6d1e90:PG026:S0064",
+        "fc1959b68d6d1e90:PG029:S0070"
+      ],
+      "source_verified": true,
+      "evidence_count": 10,
+      "graph_cooldown": false
+    },
+    {
+      "strategy": "guarded_v8",
+      "retriever": "bm25",
+      "status": "FOUND",
+      "target_statuses": {
+        "LEGAL_PROVISION": "FOUND",
+        "REFERENCE_CASE": "FOUND"
+      },
+      "elapsed_ms_single_run": 461.7,
+      "pre_graph_law_ids": [
+        "426e03491e10c123:B001:R012",
+        "426e03491e10c123:B001:R007",
+        "426e03491e10c123:B001:R002",
+        "426e03491e10c123:B001:R015",
+        "61e69650dda6b19d:A007:P003:I002"
+      ],
+      "final_law_ids": [
+        "426e03491e10c123:B001:R012",
+        "426e03491e10c123:B001:R007",
+        "426e03491e10c123:B001:R002",
+        "426e03491e10c123:B001:R015",
+        "61e69650dda6b19d:A007:P003:I002",
+        "7d237411cc7cb62e:A008:P001:I003"
+      ],
+      "graph_added_ids": [
+        "7d237411cc7cb62e:A008:P001:I003"
+      ],
+      "gold_law_rank_pre_graph": null,
+      "gold_law_rank_final": 6,
+      "pair_rank_final": 1,
+      "code3_supported": true,
+      "reference_case_ids": [
+        "fc1959b68d6d1e90:PG026:S0064",
+        "fdb75433e5ba9e14:PG034:S0099",
+        "fdb75433e5ba9e14:PG035:S0100"
+      ],
+      "source_verified": true,
+      "evidence_count": 9,
+      "graph_cooldown": false
+    },
+    {
+      "strategy": "guarded_v8",
+      "retriever": "dense",
+      "status": "FOUND",
+      "target_statuses": {
+        "LEGAL_PROVISION": "FOUND",
+        "REFERENCE_CASE": "FOUND"
+      },
+      "elapsed_ms_single_run": 685.4,
+      "pre_graph_law_ids": [
+        "426e03491e10c123:B001:R012",
+        "426e03491e10c123:B001:R006",
+        "426e03491e10c123:B001:R003",
+        "caa14f8565f4921f:PG011:S0049",
+        "caa14f8565f4921f:PG013:S0051"
+      ],
+      "final_law_ids": [
+        "426e03491e10c123:B001:R012",
+        "426e03491e10c123:B001:R006",
+        "426e03491e10c123:B001:R003",
+        "caa14f8565f4921f:PG011:S0049",
+        "caa14f8565f4921f:PG013:S0051",
+        "7d237411cc7cb62e:A008:P001:I003",
+        "7d237411cc7cb62e:A008:P001:I001"
+      ],
+      "graph_added_ids": [
+        "7d237411cc7cb62e:A008:P001:I003",
+        "7d237411cc7cb62e:A008:P001:I001"
+      ],
+      "gold_law_rank_pre_graph": null,
+      "gold_law_rank_final": 6,
+      "pair_rank_final": 1,
+      "code3_supported": true,
+      "reference_case_ids": [
+        "fc1959b68d6d1e90:PG029:S0070",
+        "fc1959b68d6d1e90:PG030:S0072",
+        "fc1959b68d6d1e90:PG026:S0066"
+      ],
+      "source_verified": true,
+      "evidence_count": 10,
+      "graph_cooldown": false
+    },
+    {
+      "strategy": "guarded_v8",
+      "retriever": "fused",
+      "status": "FOUND",
+      "target_statuses": {
+        "LEGAL_PROVISION": "FOUND",
+        "REFERENCE_CASE": "FOUND"
+      },
+      "elapsed_ms_single_run": 1329.4,
+      "pre_graph_law_ids": [
+        "426e03491e10c123:B001:R012",
+        "426e03491e10c123:B001:R006",
+        "426e03491e10c123:B001:R003",
+        "426e03491e10c123:B001:R015",
+        "61e69650dda6b19d:A007:P003:I002"
+      ],
+      "final_law_ids": [
+        "426e03491e10c123:B001:R012",
+        "426e03491e10c123:B001:R006",
+        "426e03491e10c123:B001:R003",
+        "426e03491e10c123:B001:R015",
+        "61e69650dda6b19d:A007:P003:I002",
+        "7d237411cc7cb62e:A008:P001:I003",
+        "7d237411cc7cb62e:A008:P001:I001"
+      ],
+      "graph_added_ids": [
+        "7d237411cc7cb62e:A008:P001:I003",
+        "7d237411cc7cb62e:A008:P001:I001"
+      ],
+      "gold_law_rank_pre_graph": null,
+      "gold_law_rank_final": 6,
+      "pair_rank_final": 1,
+      "code3_supported": true,
+      "reference_case_ids": [
+        "fc1959b68d6d1e90:PG030:S0072",
+        "fc1959b68d6d1e90:PG026:S0064",
+        "fc1959b68d6d1e90:PG029:S0070"
+      ],
+      "source_verified": true,
+      "evidence_count": 10,
+      "graph_cooldown": false
+    }
+  ]
+}
