@@ -24,6 +24,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import re
 import time
 import urllib.error
@@ -207,10 +208,15 @@ def raw_content(response: dict):
         return None
 
 
-def http_sender(base_url: str, timeout: float = 120.0):
+def auth_headers(api_key: str) -> dict:
+    """vLLM을 키(VLLM_API_KEY)와 함께 띄웠을 때 /v1 요청에 필요한 헤더. 운영 judge_with_http와 같은 Bearer 형식."""
+    return {"Authorization": f"Bearer {api_key}"} if api_key else {}
+
+
+def http_sender(base_url: str, timeout: float = 120.0, api_key: str = ""):
     def send(body: dict) -> dict:
         request = urllib.request.Request(f"{base_url.rstrip('/')}/chat/completions", data=json.dumps(body).encode("utf-8"),
-                                         headers={"Content-Type": "application/json"})
+                                         headers={"Content-Type": "application/json", **auth_headers(api_key)})
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 return json.loads(response.read().decode("utf-8"))
@@ -219,8 +225,8 @@ def http_sender(base_url: str, timeout: float = 120.0):
     return send
 
 
-def get_json(url: str, timeout: float = 10.0):
-    with urllib.request.urlopen(url, timeout=timeout) as response:
+def get_json(url: str, timeout: float = 10.0, api_key: str = ""):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=auth_headers(api_key)), timeout=timeout) as response:
         return json.loads(response.read().decode("utf-8"))
 
 
@@ -309,8 +315,14 @@ def main():
         parser.error("The dataset is empty.")
     schema = json.loads(args.schema.read_text(encoding="utf-8"))
     base_url = args.base_url.rstrip("/")
+    # 서버를 키와 함께 띄웠으면(run.sh serve의 VLLM_API_KEY) 같은 키로 요청한다. 키는 기록하지 않는다
+    api_key = os.environ.get("VLLM_API_KEY", "")
     try:
-        served = [m["id"] for m in get_json(f"{base_url}/models")["data"]]
+        served = [m["id"] for m in get_json(f"{base_url}/models", api_key=api_key)["data"]]
+    except urllib.error.HTTPError as exc:
+        if exc.code in (401, 403):
+            parser.error(f"vLLM 서버가 인증을 거절했습니다(HTTP {exc.code}). VLLM_API_KEY를 서버를 띄울 때와 같은 값으로 설정하세요.")
+        parser.error(f"vLLM 서버에 연결하지 못했습니다({base_url}): {exc}. 먼저: bash run.sh serve")
     except (OSError, KeyError, ValueError) as exc:
         parser.error(f"vLLM 서버에 연결하지 못했습니다({base_url}): {exc}. 먼저: bash run.sh serve")
     if args.model not in served:
@@ -321,7 +333,7 @@ def main():
         server_version = None
     if args.max_laws < 0:
         parser.error("--max-laws는 0 이상입니다.")
-    predictions, metrics = evaluate(rows, http_sender(base_url), args.model, schema, args.high_risk_codes, args.variant,
+    predictions, metrics = evaluate(rows, http_sender(base_url, api_key=api_key), args.model, schema, args.high_risk_codes, args.variant,
                                     args.max_laws, args.chat_template_kwargs)
     args.out.mkdir(parents=True, exist_ok=False)
     (args.out / "predictions.jsonl").write_text(
@@ -335,6 +347,7 @@ def main():
                     + (f", 채팅 템플릿 옵션 {json.dumps(args.chat_template_kwargs)} (운영 요청에도 같은 옵션 필요)"
                        if args.chat_template_kwargs else ""),
         "variant": args.variant, "max_laws": args.max_laws, "chat_template_kwargs": args.chat_template_kwargs,
+        "auth": "Bearer (VLLM_API_KEY)" if api_key else None,
         "schema_sha256": hashlib.sha256(args.schema.read_bytes()).hexdigest(), "max_new_tokens": MAX_NEW_TOKENS,
         "metrics": metrics,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

@@ -22,6 +22,8 @@
 #           ADGUARD_BASE_MODEL (기본 Qwen/Qwen2.5-7B-Instruct. Qwen/Qwen3-8B도 등록됨). 모델 폴더·서버 이름·결과 이름이 모델별로 나뉜다:
 #             Qwen2.5-7B → models/qwen25-7b, 서버 이름 qwen25-base, 결과 qwen25-*
 #             Qwen3-8B   → models/qwen3-8b, 서버 이름 qwen3-8b-base, 결과 qwen3-8b-* (평가 요청에서 생각 모드를 끔)
+#           VLLM_HOST (기본 127.0.0.1 = Pod 안에서만 접속). Agent가 밖에서 부르게 하려면 0.0.0.0 (VLLM_API_KEY 필수)
+#           VLLM_API_KEY (vLLM이 요구할 키. serve와 eval-vllm이 같은 값을 쓴다. Agent의 AGENT_MODEL_API_KEY에 같은 값)
 # 가이드의 같은 명령을 한곳에 모은 것이다. 길이 한도는 4,096토큰(train_judge.py·eval_judge.py).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -30,6 +32,7 @@ VENV=/tmp/adguard-train-venv
 VLLM_VENV="${VLLM_VENV:-$PWD/.vllm-venv}"
 VLLM_VERSION="${VLLM_VERSION:-0.11.0}"
 VLLM_PORT=8000
+VLLM_HOST="${VLLM_HOST:-127.0.0.1}"
 VLLM_EVAL_TAG="${VLLM_EVAL_TAG:-vllm-v3}"
 VLLM_EVAL_VARIANT="${VLLM_EVAL_VARIANT:-production}"
 VLLM_EVAL_MAX_LAWS="${VLLM_EVAL_MAX_LAWS:-0}"
@@ -157,6 +160,10 @@ PY
     if vllm_running; then
       echo "vLLM 서버가 이미 떠 있습니다 (pid $(cat logs/vllm.pid)). 바꾸려면 먼저: bash run.sh stop-serve" >&2; exit 1
     fi
+    # 밖에서 접속할 수 있게 열면 키 없이는 띄우지 않는다. 키는 명령줄이 아니라 환경 변수로 넘겨 ps에 보이지 않게 한다
+    if [ "$VLLM_HOST" != 127.0.0.1 ] && [ -z "${VLLM_API_KEY:-}" ]; then
+      echo "외부 접속(VLLM_HOST=$VLLM_HOST)에는 VLLM_API_KEY가 필요합니다. 예: export VLLM_API_KEY=\$(openssl rand -hex 24)" >&2; exit 2
+    fi
     if [ ! -x "$VLLM_VENV/bin/vllm" ]; then
       # 학습 환경과 섞이지 않게 따로 설치하되, Pod 이미지의 torch를 그대로 쓰도록 고정한다.
       # torch·CUDA 라이브러리를 새로 받으면 10GB 안팎이라 기본 50GB 디스크가 찬다(Errno 28).
@@ -178,13 +185,31 @@ PY
     fi
     mkdir -p logs
     # 가이드 6절의 서빙 명령과 같은 설정. 기본 모델은 $SERVED_BASE(예: qwen25-base), 어댑터는 $RUN_NAME 이름으로 요청한다
-    nohup "$VLLM_VENV/bin/vllm" serve "$ADGUARD_BASE_DIR" --host 127.0.0.1 --port "$VLLM_PORT" \
+    # VLLM_API_KEY가 있으면 vLLM이 환경 변수에서 읽어 /v1 요청마다 Bearer 키를 요구한다 (/health는 키 없이 열림)
+    nohup "$VLLM_VENV/bin/vllm" serve "$ADGUARD_BASE_DIR" --host "$VLLM_HOST" --port "$VLLM_PORT" \
       --max-model-len 8192 --served-model-name "$SERVED_BASE" "${lora[@]}" > logs/vllm-serve.log 2>&1 &
     echo $! > logs/vllm.pid
     echo "vLLM 서버 시작 (pid $!). 준비될 때까지 기다립니다. 로그: logs/vllm-serve.log"
     for _ in $(seq 1 120); do
       if vllm_healthy; then
-        python3 -c "import json, urllib.request; print(json.load(urllib.request.urlopen('http://127.0.0.1:$VLLM_PORT/v1/models'))['data'])"
+        # 제공 모델 목록. 키를 걸었으면 키 없는 요청이 막히는지도 확인한다 (키는 출력하지 않는다)
+        VLLM_PORT="$VLLM_PORT" python3 - <<'PY'
+import json, os, urllib.error, urllib.request
+url = f"http://127.0.0.1:{os.environ['VLLM_PORT']}/v1/models"
+key = os.environ.get("VLLM_API_KEY", "")
+if key:
+    try:
+        urllib.request.urlopen(url, timeout=5)
+        raise SystemExit("VLLM_API_KEY를 설정했는데 키 없는 요청이 통과했습니다. vLLM의 키 설정을 확인하세요.")
+    except urllib.error.HTTPError as exc:
+        print(f"인증 확인: 키 없는 요청은 HTTP {exc.code}로 거절됨")
+request = urllib.request.Request(url, headers={"Authorization": f"Bearer {key}"} if key else {})
+print(json.load(urllib.request.urlopen(request, timeout=5))["data"])
+PY
+        if [ "$VLLM_HOST" != 127.0.0.1 ]; then
+          echo "Agent의 AGENT_MODEL_BASE_URL: https://${RUNPOD_POD_ID:-<pod-id>}-$VLLM_PORT.proxy.runpod.net/v1"
+          echo "  RunPod Pod 설정에서 HTTP 포트 $VLLM_PORT 를 노출해야 합니다. AGENT_MODEL_NAME은 위 목록의 id, AGENT_MODEL_API_KEY는 VLLM_API_KEY와 같은 값"
+        fi
         exit 0
       fi
       vllm_running || { echo "서버가 종료됐습니다. 로그 끝부분:" >&2; tail -n 40 logs/vllm-serve.log >&2; exit 1; }
