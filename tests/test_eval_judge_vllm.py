@@ -438,3 +438,44 @@ def test_max_laws_is_recorded(tmp_path, monkeypatch):
     V.main()
     saved = json.loads((tmp_path / "out" / "metrics.json").read_text(encoding="utf-8"))
     assert saved["max_laws"] == 3 and saved["variant"] == "production" and "운영과 다른 요청" in saved["decoding"]
+
+
+def test_chat_template_kwargs_are_added_only_when_given():
+    schema = response_schema(SUPPLIED["evidence"])
+    plain = V.chat_request("qwen25-base", MESSAGES, schema)
+    assert "chat_template_kwargs" not in plain  # 없으면 운영 요청과 같다
+    qwen3 = V.chat_request("qwen3-8b-base", MESSAGES, schema, {"enable_thinking": False})
+    assert qwen3 == {**plain, "model": "qwen3-8b-base", "chat_template_kwargs": {"enable_thinking": False}}
+
+
+def test_cli_passes_and_records_chat_template_kwargs(tmp_path, monkeypatch):
+    dataset = tmp_path / "eval-oracle.jsonl"
+    dataset.write_text(json.dumps(row(), ensure_ascii=False) + "\n", encoding="utf-8")
+    schema = tmp_path / "prediction_schema.json"
+    schema.write_text(json.dumps(response_schema()), encoding="utf-8")
+    pages = {"http://vllm/v1/models": {"data": [{"id": "qwen3-8b-base"}]}, "http://vllm/version": {"version": "0.11.0"}}
+    bodies = []
+    monkeypatch.setattr(V, "get_json", lambda url, timeout=10.0: pages[url])
+    monkeypatch.setattr(V, "http_sender", lambda base_url: lambda body: bodies.append(body) or completion(answer()))
+
+    def run(out, *extra):
+        monkeypatch.setattr(sys, "argv", ["eval_judge_vllm.py", "--dataset", str(dataset), "--out", str(tmp_path / out),
+                                          "--model", "qwen3-8b-base", "--base-url", "http://vllm/v1", "--schema", str(schema),
+                                          *extra])
+        V.main()
+
+    run("ok", "--chat-template-kwargs", '{"enable_thinking": false}')
+    saved = json.loads((tmp_path / "ok" / "metrics.json").read_text(encoding="utf-8"))
+    assert bodies[0]["chat_template_kwargs"] == {"enable_thinking": False}
+    assert saved["chat_template_kwargs"] == {"enable_thinking": False} and "enable_thinking" in saved["decoding"]
+    with pytest.raises(SystemExit):
+        run("bad", "--chat-template-kwargs", "[1]")
+    assert not (tmp_path / "bad").exists()
+
+
+def test_run_sh_keeps_qwen25_names_and_registers_qwen3_without_thinking():
+    script = (Path(V.__file__).parent / "run.sh").read_text(encoding="utf-8")
+    assert 'BASE_MODEL="${ADGUARD_BASE_MODEL:-Qwen/Qwen2.5-7B-Instruct}"' in script
+    assert "Qwen/Qwen2.5-7B-Instruct) BASE_KEY=qwen25-7b; BASE_TAG=qwen25;" in script  # 기존 qwen25-base·qwen25-* 이름 유지
+    assert """Qwen/Qwen3-8B) BASE_KEY=qwen3-8b; BASE_TAG=qwen3-8b; CHAT_KWARGS='{"enable_thinking": false}'""" in script
+    assert '--served-model-name "$SERVED_BASE"' in script and "qwen25-7b.revision" not in script

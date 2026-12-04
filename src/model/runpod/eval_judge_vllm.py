@@ -35,15 +35,21 @@ FIELDS = {"sentenceId", "decision", "violationCode", "rationale", "evidenceIds",
 TEXT = re.compile(r"\S")
 
 
-def chat_request(model: str, messages: list[dict], schema: dict) -> dict:
-    """운영 judge_with_http와 같은 요청 본문."""
-    return {
+def chat_request(model: str, messages: list[dict], schema: dict, chat_template_kwargs: dict | None = None) -> dict:
+    """운영 judge_with_http와 같은 요청 본문.
+
+    chat_template_kwargs는 기본 모델의 채팅 템플릿 옵션이다(vLLM chat completions의 chat_template_kwargs).
+    예: Qwen3의 생각 모드 끄기 {"enable_thinking": false}. 없으면 운영 요청과 글자까지 같다."""
+    body = {
         "model": model,
         "messages": messages,
         "temperature": 0,
         "max_tokens": MAX_NEW_TOKENS,
         "response_format": {"type": "json_schema", "json_schema": {"name": "ad_review", "schema": schema}},
     }
+    if chat_template_kwargs:
+        body["chat_template_kwargs"] = chat_template_kwargs
+    return body
 
 
 MAX_CITATIONS = 2
@@ -223,7 +229,8 @@ def rate(numerator, denominator):
 
 
 def evaluate(rows: list[dict], send, model: str, schema: dict, high_risk_codes: list[str],
-             variant: str = "production", max_laws: int = 0) -> tuple[list[dict], dict]:
+             variant: str = "production", max_laws: int = 0,
+             chat_template_kwargs: dict | None = None) -> tuple[list[dict], dict]:
     predictions = []
     for line_no, row in enumerate(rows, start=1):
         prompt = trim_laws(row["prompt"], max_laws)  # 0이면 평가 JSONL의 prompt 그대로
@@ -231,7 +238,7 @@ def evaluate(rows: list[dict], send, model: str, schema: dict, high_risk_codes: 
         gold = json.loads(row["completion"][0]["content"])
         started = time.perf_counter()
         messages, request_schema = request_parts(prompt, schema, supplied["evidence"], variant)
-        response = send(chat_request(model, messages, request_schema))
+        response = send(chat_request(model, messages, request_schema, chat_template_kwargs))
         seconds = time.perf_counter() - started
         if "error" in response:  # 운영에서는 MODEL_FAILED
             prediction, reason, raw = None, "http_error", response["error"]
@@ -289,7 +296,11 @@ def main():
                         help="실험용. evidence-first: 이유→근거→판정→코드 순서·근거 기준 갈래, -hint: 시스템 프롬프트 지시 추가")
     parser.add_argument("--max-laws", type=int, default=0,
                         help="실험용. 프롬프트의 법령 근거를 앞에서부터 이 개수만 남긴다 (0이면 그대로)")
+    parser.add_argument("--chat-template-kwargs", type=json.loads, default=None,
+                        help='기본 모델의 채팅 템플릿 옵션(JSON 객체). 예: Qwen3 생각 모드 끄기 \'{"enable_thinking": false}\'')
     args = parser.parse_args()
+    if args.chat_template_kwargs is not None and not isinstance(args.chat_template_kwargs, dict):
+        parser.error("--chat-template-kwargs는 JSON 객체입니다.")
     if args.out.exists():
         parser.error(f"Output already exists: {args.out}")
     dataset_bytes = args.dataset.read_bytes()
@@ -311,7 +322,7 @@ def main():
     if args.max_laws < 0:
         parser.error("--max-laws는 0 이상입니다.")
     predictions, metrics = evaluate(rows, http_sender(base_url), args.model, schema, args.high_risk_codes, args.variant,
-                                    args.max_laws)
+                                    args.max_laws, args.chat_template_kwargs)
     args.out.mkdir(parents=True, exist_ok=False)
     (args.out / "predictions.jsonl").write_text(
         "".join(json.dumps(p, ensure_ascii=False) + "\n" for p in predictions), encoding="utf-8")
@@ -320,8 +331,10 @@ def main():
         "model": args.model, "served_models": served, "vllm_version": server_version, "base_url": base_url,
         "decoding": ("vllm json_schema, 요청별 후보·판정·코드·근거 조합으로 좁힘 (운영 judge_with_http와 같은 요청)"
                      if args.variant == "production" and not args.max_laws else
-                     f"실험 변형 {args.variant}, 법령 후보 {args.max_laws or '전부'} (운영과 다른 요청)"),
-        "variant": args.variant, "max_laws": args.max_laws,
+                     f"실험 변형 {args.variant}, 법령 후보 {args.max_laws or '전부'} (운영과 다른 요청)")
+                    + (f", 채팅 템플릿 옵션 {json.dumps(args.chat_template_kwargs)} (운영 요청에도 같은 옵션 필요)"
+                       if args.chat_template_kwargs else ""),
+        "variant": args.variant, "max_laws": args.max_laws, "chat_template_kwargs": args.chat_template_kwargs,
         "schema_sha256": hashlib.sha256(args.schema.read_bytes()).hexdigest(), "max_new_tokens": MAX_NEW_TOKENS,
         "metrics": metrics,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
