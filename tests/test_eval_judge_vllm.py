@@ -326,3 +326,68 @@ def test_script_runs_on_the_standard_library_only():
     modules = {alias.name.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names}
     modules |= {node.module.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
     assert modules <= sys.stdlib_module_names
+
+
+def test_production_variant_sends_exactly_what_production_sends():
+    messages, schema = V.request_parts(MESSAGES, response_schema(), SUPPLIED["evidence"], "production")
+    assert messages == MESSAGES and schema == response_schema(SUPPLIED["evidence"])
+
+
+def test_evidence_first_variant_picks_evidence_before_the_verdict():
+    """실험 변형: 이유 → 근거 → 판정 → 코드 순서, 첫 근거를 고르면 코드는 그 법령의 허용 코드에서만 고른다."""
+    supplied = json.loads(model_messages(JOB.text, JOB.product_category, RICH)[-1]["content"])
+    messages, schema = V.request_parts(MESSAGES, response_schema(), supplied["evidence"], "evidence-first")
+    assert messages == MESSAGES  # 프롬프트는 그대로
+    suitable, *unsuitable = schema["anyOf"]
+    assert list(suitable["properties"]) == list(V.EVIDENCE_FIRST_ORDER)
+    assert suitable["properties"]["decision"]["const"] == "SUITABLE" and suitable["properties"]["violationCode"] == {"type": "null"}
+    by_law = {b["properties"]["evidenceIds"]["prefixItems"][0]["enum"][0]: b["properties"]["violationCode"]["enum"]
+              for b in unsuitable}
+    assert by_law == {LAW: ["1-다"], "law:426e03491e10c123:B001:R004": ["1-나"],
+                      "law:7d237411cc7cb62e:A008:P001:I001": ["1-가", "1-나", "1-다"]}  # 허용 코드 없는 M002는 첫 근거가 못 된다
+    assert not keys(schema) & XGRAMMAR_UNSUPPORTED
+    jsonschema.Draft202012Validator.check_schema(schema)
+
+
+def test_every_answer_the_evidence_first_schema_allows_passes_the_production_check():
+    import itertools
+
+    supplied = json.loads(model_messages(JOB.text, JOB.product_category, RICH)[-1]["content"])
+    schema = V.evidence_first_schema(response_schema(), supplied["evidence"])
+    ids = [item.result_id for item in RICH.results]
+    allowed = 0
+    for decision, code, evidence_ids, case_ids in itertools.product(
+            ("SUITABLE", "UNSUITABLE"), (None, "1-가", "1-나", "1-다", "3"),
+            [list(c) for n in range(3) for c in itertools.product(ids, repeat=n)], ([], [CASE])):
+        content = answer(decision=decision, violationCode=code, evidenceIds=evidence_ids, caseIds=case_ids)
+        if valid(schema, content):
+            allowed += 1
+            assert V.accept(completion(content), supplied)[1] is None, content
+    assert allowed
+
+
+def test_hint_variant_only_appends_to_the_system_prompt():
+    messages, schema = V.request_parts(MESSAGES, response_schema(), SUPPLIED["evidence"], "evidence-first-hint")
+    assert messages[0]["content"] == MESSAGES[0]["content"] + V.HINT and messages[1:] == MESSAGES[1:]
+    assert schema == V.evidence_first_schema(response_schema(), SUPPLIED["evidence"])
+    assert MESSAGES[0]["content"] != messages[0]["content"]  # 원본 messages는 바꾸지 않는다
+
+
+def test_variant_is_recorded_and_production_is_the_default(tmp_path, monkeypatch):
+    dataset = tmp_path / "eval-retrieved.jsonl"
+    dataset.write_text(json.dumps(row(), ensure_ascii=False) + "\n", encoding="utf-8")
+    schema = tmp_path / "prediction_schema.json"
+    schema.write_text(json.dumps(response_schema()), encoding="utf-8")
+    pages = {"http://vllm/v1/models": {"data": [{"id": "qwen25-base"}]}, "http://vllm/version": {"version": "0.11.0"}}
+    bodies = []
+    monkeypatch.setattr(V, "get_json", lambda url, timeout=10.0: pages[url])
+    monkeypatch.setattr(V, "http_sender", lambda base_url: lambda body: bodies.append(body) or completion(answer()))
+    for variant, out in ((None, "default"), ("evidence-first", "first")):
+        argv = ["eval_judge_vllm.py", "--dataset", str(dataset), "--out", str(tmp_path / out), "--model", "qwen25-base",
+                "--base-url", "http://vllm/v1", "--schema", str(schema)] + (["--variant", variant] if variant else [])
+        monkeypatch.setattr(sys, "argv", argv)
+        V.main()
+    saved = [json.loads((tmp_path / out / "metrics.json").read_text(encoding="utf-8")) for out in ("default", "first")]
+    assert [s["variant"] for s in saved] == ["production", "evidence-first"]
+    assert bodies[0]["response_format"]["json_schema"]["schema"] == response_schema(SUPPLIED["evidence"])
+    assert list(bodies[1]["response_format"]["json_schema"]["schema"]["anyOf"][0]["properties"]) == list(V.EVIDENCE_FIRST_ORDER)
