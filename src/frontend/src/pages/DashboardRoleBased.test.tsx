@@ -44,7 +44,8 @@ describe("role-based dashboard", () => {
   it("renders legal metrics, legal task links, and legal submission detail links", async () => {
     render(<MemoryRouter><DashboardPage provider={providerWith(legalDashboard)} /></MemoryRouter>);
 
-    expect(await screen.findByText("이번 달 접수")).toBeInTheDocument();
+    expect(await screen.findByText("8")).toBeInTheDocument();
+    expect(screen.getByText("이번 달 접수")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /검토 대기/ })).toHaveAttribute("href", "/legal-submissions?status=PENDING");
     expect(screen.getByRole("link", { name: "홍삼 광고" })).toHaveAttribute("href", "/legal-submissions/sub_001");
   });

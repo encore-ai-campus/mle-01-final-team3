@@ -10,7 +10,8 @@ export function mapBackendDashboardToDomain(dashboard: BackendDashboard): Dashbo
     ]
     : [
       { id: "received-this-month", label: "이번 달 접수", value: dashboard.summary.receivedThisMonth },
-      { id: "opinion-sent-this-month", label: "이번 달 의견 전송", value: dashboard.summary.opinionSentThisMonth },
+      { id: "legal-suitable", label: "검토 적합", value: "—" },
+      { id: "legal-unsuitable", label: "검토 부적합", value: "—" },
     ];
   const tasks: DashboardTask[] = "unsuitableToAct" in dashboard.tasks
     ? [
@@ -35,6 +36,7 @@ function mapDashboardRecentReport(item: BackendDashboardRow): DashboardRecentRep
       status: mapListStatus(item),
       judgment: item.decision ? mapJudgment(item.decision) : "pending",
       processedAt: item.decidedAt ?? item.closedAt,
+      submittedAt: item.sentAt ?? item.createdAt,
       detailPath: `/reviews/${encodeURIComponent(item.reviewId)}`,
     };
   }
@@ -45,6 +47,7 @@ function mapDashboardRecentReport(item: BackendDashboardRow): DashboardRecentRep
     status: mapLegalSubmissionStatus(item.legalStatus),
     judgment: mapJudgment(item.decision),
     processedAt: item.decidedAt,
+    submittedAt: item.sentAt,
     detailPath: `/legal-submissions/${encodeURIComponent(item.submissionId)}`,
   };
 }

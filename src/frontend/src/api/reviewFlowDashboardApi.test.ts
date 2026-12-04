@@ -47,7 +47,7 @@ describe("backend dashboard contract", () => {
 
     const dashboard = await (api as RestReviewFlowApi & { getDashboard(): Promise<typeof payload> }).getDashboard();
 
-    expect(fetchImpl).toHaveBeenCalledWith("http://localhost:8000/api/v1/dashboard", expect.objectContaining({ credentials: "include" }));
+    expect(fetchImpl).toHaveBeenCalledWith("http://localhost:8000/api/v1/dashboard?recentLimit=10", expect.objectContaining({ credentials: "include" }));
     expect(dashboard.role).toBe(payload.role);
     expect(dashboard.asOf).toBe(payload.asOf);
     expect(dashboard.summary).toEqual(payload.summary);

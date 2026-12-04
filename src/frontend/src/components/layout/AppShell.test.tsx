@@ -5,6 +5,22 @@ import { AppShell } from "./AppShell";
 import type { DataProvider } from "../../types/api";
 
 describe("AppShell", () => {
+  it("opens recent notifications from the top bar and routes to their report", async () => {
+    const onNavigate = vi.fn();
+    const provider = {
+      listReviews: vi.fn().mockResolvedValue({ status: "ready", data: [] }),
+      listNotifications: vi.fn().mockResolvedValue({ status: "ready", data: { notifications: [
+        { id: "recent", title: "검토 요청", message: "새 요청", createdAt: new Date().toISOString(), read: false, targetPath: "/legal-submissions/sub_001" },
+        { id: "old", title: "오래된 알림", message: "지난 요청", createdAt: "2020-01-01T00:00:00Z", read: true },
+      ] } }),
+    } as unknown as DataProvider;
+    render(<AppShell currentPath="/" user={{ name: "법무 담당", department: "legal", role: "reviewer" }} onNavigate={onNavigate} provider={provider} workDepartment="legal"><p>본문</p></AppShell>);
+    await userEvent.setup().click(await screen.findByRole("button", { name: "처리할 업무 없음" }));
+    expect(await screen.findByText("새 요청")).toBeInTheDocument();
+    expect(screen.queryByText("오래된 알림")).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: /검토 요청 새 요청/ }));
+    expect(onNavigate).toHaveBeenCalledWith("/legal-submissions/sub_001");
+  });
   it("marks the legal inbox menu seen when its list is opened in API mode", () => {
     const markMenuSeen = vi.fn().mockResolvedValue({ unreadCount: 2, menuBadges: { inbox: false, sentList: false } });
     const provider = { reviewFlow: { markMenuSeen, getNotificationSummary: vi.fn().mockResolvedValue({ unreadCount: 2, menuBadges: { inbox: true, sentList: false } }) } } as unknown as DataProvider;

@@ -358,6 +358,7 @@ function mapBackendNotifications(payload: NotificationListResponse): Notificatio
     message: item.message,
     createdAt: item.createdAt,
     read: item.readAt !== null,
+    targetPath: item.target ? `${item.type === "SUBMISSION_RECEIVED" || item.type === "LEGAL_REASSIGN_NEEDED" ? "/legal-submissions" : "/reviews"}/${encodeURIComponent(item.target)}` : null,
   })) };
 }
 

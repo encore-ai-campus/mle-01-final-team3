@@ -202,7 +202,7 @@ describe("backend review flow contract", () => {
     const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl }));
 
     await expect(api.listNotifications()).resolves.toEqual(payload);
-    expect(fetchImpl).toHaveBeenCalledWith("http://localhost:8000/api/v1/notifications", expect.objectContaining({ credentials: "include" }));
+    expect(fetchImpl).toHaveBeenCalledWith("http://localhost:8000/api/v1/notifications?limit=100", expect.objectContaining({ credentials: "include" }));
   });
 
   it("marks all notifications read through the backend endpoint", async () => {

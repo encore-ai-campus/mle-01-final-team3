@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider } from "../api/apiProvider";
@@ -29,5 +30,47 @@ describe("LegalSubmissionsPage", () => {
     render(<MemoryRouter initialEntries={["/legal-submissions/sub_001"]}><Routes><Route path="/legal-submissions/:submissionId" element={<LegalSubmissionsPage provider={new ApiProvider({ reviewFlow })} />} /></Routes></MemoryRouter>);
 
     expect(await screen.findByRole("link", { name: "법무참고.pdf" })).toHaveAttribute("href", "http://localhost:8000/api/v1/attachments/att_001");
+  });
+
+  it("filters legal inbox rows and paginates API results", async () => {
+    const items = Array.from({ length: 11 }, (_, index) => ({
+      submissionId: `sub_${index}`, reviewId: `revw_${index}`, title: `광고 ${index}`,
+      reportRunId: "run_001", stage: "AI_SCREENING", decision: index === 10 ? "UNSUITABLE" : "SUITABLE",
+      legalStatus: "PENDING", reviewer: null, sentAt: "2026-12-04T10:00:00+09:00", decidedAt: null, allowedActions: [],
+    }));
+    const listLegalSubmissions = vi.fn().mockResolvedValue({ items, nextCursor: null });
+    const provider = new ApiProvider({ reviewFlow: { listLegalSubmissions } as unknown as ReviewFlowApi });
+    render(<MemoryRouter><LegalSubmissionsPage provider={provider} /></MemoryRouter>);
+    const user = userEvent.setup();
+    expect(await screen.findAllByRole("link", { name: "결과 보기" })).toHaveLength(10);
+    expect(screen.getByText("1 / 2")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "다음" }));
+    expect(screen.getByText("광고 10")).toBeInTheDocument();
+    await user.selectOptions(screen.getByRole("combobox", { name: "AI 판정" }), "UNSUITABLE");
+    expect(screen.getByText("광고 10")).toBeInTheDocument();
+    expect(screen.queryByText("광고 0")).not.toBeInTheDocument();
+    expect(listLegalSubmissions).toHaveBeenCalledWith(expect.objectContaining({ limit: 100 }));
+  });
+
+  it("sends a legal opinion after confirmation without claiming a legal verdict", async () => {
+    const detail = {
+      submissionId: "sub_001", reviewId: "revw_001", title: "홍삼 광고", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "광고 문구",
+      attachments: [], sender: null, sentAt: "2026-12-04T10:00:00+09:00", reportRunId: "run_001", stage: "AI_SCREENING", decision: "SUITABLE",
+      report: { runId: "run_001", stage: "AI_SCREENING", version: 1, reviewedText: "광고 문구", decision: "SUITABLE", summary: "AI 요약", improvementNote: null, findings: [] },
+      legalStatus: "IN_REVIEW", reviewer: null, startedAt: null, decidedAt: null, reason: null, allowedActions: ["SEND_OPINION"],
+    };
+    const getLegalSubmission = vi.fn().mockResolvedValueOnce(detail).mockResolvedValue({ ...detail, legalStatus: "OPINION_SENT", reason: "법무 의견", allowedActions: [] });
+    const sendLegalOpinion = vi.fn().mockResolvedValue({});
+    const provider = new ApiProvider({ reviewFlow: { getLegalSubmission, sendLegalOpinion } as unknown as ReviewFlowApi });
+    render(<MemoryRouter initialEntries={["/legal-submissions/sub_001"]}><Routes><Route path="/legal-submissions/:submissionId" element={<LegalSubmissionsPage provider={provider} />} /></Routes></MemoryRouter>);
+    const user = userEvent.setup();
+    expect(await screen.findByText("AI 요약")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "적합 처리" })).toBeDisabled();
+    await user.type(screen.getByRole("textbox", { name: "의견" }), "법무 의견");
+    await user.click(screen.getByRole("button", { name: "검토 의견 전송" }));
+    expect(screen.getByRole("dialog", { name: "검토 의견을 전송하시겠습니까?" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "전송" }));
+    await waitFor(() => expect(sendLegalOpinion).toHaveBeenCalledWith("sub_001", "법무 의견"));
+    expect(await screen.findByRole("status")).toHaveTextContent("법무 검토 의견을 전송했습니다.");
   });
 });

@@ -1,6 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { DataProvider } from "../../types/api";
 import type { WorkDepartment } from "../../utils/workBadge";
+import type { DataState, NotificationFeed } from "../../types/domain";
+import { withRouteContext } from "../../utils/routeContext";
+import { NotificationPanel } from "../domain/NotificationPanel";
 import { Sidebar, type ShellUser } from "./Sidebar";
 import { WorkBadge } from "./WorkBadge";
 
@@ -19,6 +22,22 @@ interface AppShellProps {
 export function AppShell({ children, currentPath, currentSearch = "", user, onNavigate, onLogout, provider, workDepartment, apiMode = false }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [inboxBadge, setInboxBadge] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationState, setNotificationState] = useState<DataState<NotificationFeed>>({ status: "loading" });
+  const openNotifications = () => {
+    if (notificationsOpen) { setNotificationsOpen(false); return; }
+    setNotificationsOpen(true);
+    setNotificationState({ status: "loading" });
+    if (provider) void provider.listNotifications().then(setNotificationState).catch(() => setNotificationState({ status: "error", error: { kind: "unknown", message: "알림을 불러오지 못했습니다." } }));
+    else setNotificationState({ status: "not-configured", message: "알림을 불러올 수 없습니다." });
+  };
+  const markNotificationsRead = () => {
+    void provider?.markNotificationsRead().then((result) => {
+      setNotificationState(result);
+      if (result.status === "ready") window.dispatchEvent(new Event("notifications-changed"));
+    });
+  };
+  const locationLabel = currentPath === "/" ? "대시보드" : currentPath.startsWith("/legal-submissions") || currentPath.startsWith("/reviews") ? "검토함" : currentPath.startsWith("/checks") ? "광고 문구 검사" : currentPath.startsWith("/employees") ? "직원 관리" : currentPath.startsWith("/account") ? "내 정보" : "업무";
 
   useEffect(() => {
     const flow = provider?.reviewFlow;
@@ -58,7 +77,13 @@ export function AppShell({ children, currentPath, currentSearch = "", user, onNa
       />
       <div className="shell__content">
         <header className="shell__header">
-          {provider && workDepartment ? <WorkBadge provider={provider} department={workDepartment} currentPath={currentPath} currentSearch={currentSearch} onNavigate={onNavigate} /> : null}
+          <strong className="shell__brand">CoSafy</strong>
+          <span className="shell__breadcrumb">{user.department} / {locationLabel}</span>
+          <div className="shell__header-actions">
+            {provider && workDepartment ? <WorkBadge provider={provider} department={workDepartment} currentPath={currentPath} currentSearch={currentSearch} onNavigate={onNavigate} onOpen={openNotifications} /> : <button type="button" className="work-badge" aria-label="알림 열기" onClick={openNotifications}>♧</button>}
+            <button type="button" className="shell__home" aria-label="홈" onClick={() => onNavigate(withRouteContext("/", currentSearch))}>⌂</button>
+          </div>
+          {notificationsOpen ? <div className="shell__notification-popover"><NotificationPanel state={notificationState} recentOnly onMarkAllRead={markNotificationsRead} onClose={() => setNotificationsOpen(false)} onNavigate={(path) => { setNotificationsOpen(false); onNavigate(withRouteContext(path, currentSearch)); }} /></div> : null}
         </header>
         <main className="shell__main">{children}</main>
       </div>

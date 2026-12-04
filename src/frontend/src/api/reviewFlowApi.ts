@@ -114,7 +114,7 @@ export class RestReviewFlowApi implements ReviewFlowApi {
   }
 
   public async listNotifications(): Promise<NotificationListResponse> {
-    return parseNotificationListResponse((await this.client.request<unknown>("notifications")).data);
+    return parseNotificationListResponse((await this.client.request<unknown>("notifications?limit=100")).data);
   }
 
   public async markNotificationsRead(): Promise<void> {
@@ -130,7 +130,7 @@ export class RestReviewFlowApi implements ReviewFlowApi {
   }
 
   public async getDashboard(): Promise<BackendDashboard> {
-    return parseBackendDashboard((await this.client.request<unknown>("dashboard")).data);
+    return parseBackendDashboard((await this.client.request<unknown>("dashboard?recentLimit=10")).data);
   }
 
   public async getReview(reviewId: string): Promise<BackendReviewDetail> {
