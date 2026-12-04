@@ -1,0 +1,49 @@
+{
+  "target": "aura",
+  "database": "9ce17d97",
+  "captured_at": "2026-12-03T06:00:00.579162+00:00",
+  "nodes_by_label": {
+    "Advertisement": 30,
+    "AdvertisementClaim": 589,
+    "AllowedPhrase": 16,
+    "Case": 100,
+    "Chunk": 14964,
+    "Company": 5041,
+    "Document": 47,
+    "EnforcementAction": 5119,
+    "Evidence": 670,
+    "FunctionalClaim": 1101,
+    "Ingredient": 871,
+    "LegalDocument": 42,
+    "LegalProvision": 7634,
+    "Product": 105,
+    "ProductIngredient": 3,
+    "ViolationType": 29
+  },
+  "relationships_by_type": {
+    "ASSERTS": 622,
+    "CITES": 675,
+    "CLASSIFIED_AS": 11,
+    "CONTAINS": 3,
+    "CONTAINS_EXPRESSION": 475,
+    "DEFINED_BY": 52,
+    "EVIDENCE_FROM": 48,
+    "GROUNDED_IN": 5224,
+    "HAS_CHUNK": 14964,
+    "HAS_CLAIM": 1105,
+    "INDICATES_RISK_OF": 76,
+    "ISSUED_FOR": 5074,
+    "MANUFACTURES": 7,
+    "OBJECT": 618,
+    "PART_OF": 7634
+  },
+  "violation_type_duplicate_keys": [],
+  "duplicate_relationship_pairs": [],
+  "provision_source_mismatches": 0,
+  "defined_by": {
+    "types": 29,
+    "links": 52
+  },
+  "paired_provisions": 26,
+  "untraced_evidence": 0
+}
