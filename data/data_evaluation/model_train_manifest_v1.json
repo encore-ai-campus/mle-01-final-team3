@@ -3,19 +3,19 @@
   "guidelineVersion": "v2.0",
   "split": "train",
   "sourceType": "SYNTHETIC",
-  "labeler": "claude-draft (AI가 후보 작성)",
+  "labeler": "sooals-check (AI가 후보 작성)",
   "reviewer": "gipyohong",
   "reviewedAt": "2026-12-03",
   "generation": "합성 광고 문구·판정·이유는 AI가 후보로 작성했고, 근거 인용문(evidenceSnapshot.quote)은 data/data_chunking/text_chunks.jsonl 원문에서 자동으로 가져왔다. 검수자가 전 건을 검토해 승인·보류를 정했다. 실제 광고·제품이 아니다.",
   "reviewed": {
     "file": "model_train_candidates_v1.jsonl",
-    "sha256": "e24cda4b58ba6a967b55c2ed633c1f479bb8cdf870d79a7628bbb01f98112e22",
+    "sha256": "8ba5a1c7f081b64257784e0362fffb956ec18fd85fa4bfd2b594c55d103ac933",
     "count": 66,
     "note": "APPROVED와 HOLD를 모두 담은 검수 결과"
   },
   "approved": {
     "file": "train.jsonl",
-    "sha256": "b16371f3e9606cdf498193faad1ea1950df1548bdf6fc9278362b0adf15e2781",
+    "sha256": "47cfc4f8718aa1e8eda33f6c53a7f3c13509ce52cf62401a35817f33f1f24c8e",
     "count": 61,
     "note": "APPROVED만 담은 승인 파일"
   },
