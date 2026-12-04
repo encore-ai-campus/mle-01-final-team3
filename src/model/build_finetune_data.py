@@ -57,7 +57,8 @@ DEFAULT_OUT = ROOT / "tmp" / "finetune"
 ID_TYPES = {"law": "LEGAL_PROVISION", "case": "REFERENCE_CASE"}
 HFF = "HEALTH_FUNCTIONAL_FOOD"
 # retrieved 변환의 검색 설정. 매니페스트에 그대로 남긴다 (운영 워커는 graph_expansion=True를 쓴다)
-SEARCH_SETTINGS = {"retriever": "fused", "graph_expansion": False}
+# 운영 워커와 같은 법령 검색 전략으로 근거를 찾아야 학습·서빙 입력이 어긋나지 않는다
+SEARCH_SETTINGS = {"retriever": "fused", "graph_expansion": False, "legal_strategy": "guarded_v8"}
 # 검색기(search_evidence._legal_citation)와 같은 규칙: 조·별표·별지·부칙이 있는 위치만 citation으로 쓴다
 CITATION = re.compile(r"제\s*\d+(?:의\d+)?조|별표|별지|부칙")
 
@@ -438,7 +439,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.mode == "retrieved":
         if not args.index_version:
             parser.error("retrieved에는 --index-version이 필요하다")
-        from src.retrieval.legal_query_expansion import STRATEGY_VERSION
+        from src.retrieval.legal_recall_v8 import STRATEGY_VERSION
         from src.retrieval.search_evidence import initialize_search, search_evidence
         initialize_search(args.index_version, chunk_path=args.chunks, **SEARCH_SETTINGS)
         search_fn = search_evidence
