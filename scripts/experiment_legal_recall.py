@@ -19,7 +19,7 @@ from src.retrieval.legal_candidate_guard import (
     ANNEX1_R012, GUARD_VERSION, clause_applicable, functional_claim_signal,
     reservation_rejection,
 )
-from src.retrieval.legal_recall_v8 import hypothesis_queries, narrow_query_heads, preserve_exception
+from src.retrieval.legal_recall_v8 import hypothesis_queries, narrow_head_ids, narrow_query_heads, preserve_exception
 from src.retrieval.product_applicability import RERANK_DEPTH, prioritize
 from src.retrieval.search_evidence import (
     JUDGMENT_SLOTS, _legal_citation, citation_specificity, example_ranking,
@@ -49,7 +49,8 @@ def is_penalty_row(hit) -> bool:
 
 def select_laws(original: list, judgment: list, codes, *, category: str | None = None,
                 slots: int = JUDGMENT_SLOTS,
-                preserve: bool = True, demote_penalties: bool = False, k: int = 5) -> list:
+                preserve: bool = True, demote_penalties: bool = False, k: int = 5,
+                specific_first_ids=frozenset()) -> list:
     ordered = prioritize(sorted(original, key=lambda h: _legal_citation(h.source_span) is None), category)
     if demote_penalties:
         ordered = sorted(ordered, key=is_penalty_row)
@@ -57,7 +58,8 @@ def select_laws(original: list, judgment: list, codes, *, category: str | None =
         return ordered[:k]
     if preserve:
         return reserve_judgment_hits(ordered, judgment, k=k, slots=slots,
-            codes_for_hit=codes, specificity_for_hit=citation_specificity)[0]
+            codes_for_hit=codes, specificity_for_hit=citation_specificity,
+            specific_first_ids=specific_first_ids)[0]
     # Replacement experiment: fixed judgment slots; compare its losses to preservation.
     chosen = judgment[:slots]
     seen = {h.chunk_id for h in chosen}
@@ -94,7 +96,8 @@ def guarded_selection(original: list, subset: dict[str, list], fused: list, code
 
     original_kept = [hit for hit in original if allowed(hit)]
     judgment_kept = [hit for hit in narrow_query_heads(subset, fused) if allowed(hit)]
-    selected = select_laws(original_kept, judgment_kept, codes, category=category)
+    selected = select_laws(original_kept, judgment_kept, codes, category=category,
+                           specific_first_ids=narrow_head_ids(subset))
     return preserve_exception(selected, subset.get("nutrition_function_exception", []), codes), rejected
 
 

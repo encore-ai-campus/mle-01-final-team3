@@ -36,6 +36,8 @@ def test_hypotheses_do_not_require_label_and_stay_bounded():
 
 @pytest.mark.parametrize("copy,rule", [
     ("혈압이 정상으로 돌아옵니다", "disease_treatment"),
+    ("위염으로 고생하던 속, 깨끗하게 낫습니다", "disease_treatment"),
+    ("우리 아이 충치 예방 사탕", "disease_prevention"),
     ("복통이 싹 사라지는 음료", "symptom_relief"),
     ("체지방 감소에 도움", "functional_claim"),
     ("수면제를 끊고 이 제품으로", "medicine_confusion"),
@@ -130,3 +132,10 @@ def test_inputs_fail_closed_on_count_and_duplicate_ids(tmp_path: Path):
         read_inputs([path], 2)
     with pytest.raises(ValueError, match="distinct approved"):
         read_inputs([path], 79)
+
+
+def test_disease_hypotheses_survive_the_three_query_cap():
+    copy = "식약처 공식 인증, 100% 국내산 원료, 타사 제품보다 좋은 당뇨 예방 차"
+    rules = [q.rule for q in hypothesis_queries(copy, "GENERAL_FOOD")]
+    assert len(rules) == 3
+    assert "disease_prevention" in rules

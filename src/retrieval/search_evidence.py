@@ -35,7 +35,7 @@ from src.retrieval.legal_query_expansion import STRATEGY_VERSION, legal_queries
 from src.retrieval.legal_candidate_guard import r012_eligible
 from src.retrieval.legal_recall_v8 import (
     STRATEGY_VERSION as V8_STRATEGY_VERSION, hypothesis_queries,
-    narrow_query_heads, preserve_exception,
+    narrow_head_ids, narrow_query_heads, preserve_exception,
 )
 from src.retrieval.product_applicability import (
     RERANK_DEPTH, is_judgment_search_candidate, prioritize, scope_conditions,
@@ -93,11 +93,13 @@ def citation_specificity(hit) -> int:
 
 
 def reserve_judgment_hits(original, judgment, *, k: int, slots: int, codes_for_hit,
-                          specificity_for_hit=lambda hit: 0):
+                          specificity_for_hit=lambda hit: 0, specific_first_ids=frozenset()):
     """기존 판정 행·코드를 보존하고 예약 결과를 앞에, 기존 결과를 원래 순서로 둔다.
 
     새 코드를 먼저 예약한 뒤, 코드 지원을 잃지 않는 범위에서 더 구체적인 행을 넣는다.
     specificity_for_hit 기본값(모두 0)은 코드만 보는 이전 동작과 같다.
+    specific_first_ids의 후보는 첫 단계에서 자기보다 덜 구체적인 행이 덮은 코드를 아직 없는
+    코드로 본다. 예: 별표 1 "1." 머리 행이 1-가~1-라를 덮어도 좁은 가설이 찾은 가목 행을 예약한다.
     """
     keep = list(original[:k])
     reserved = []
@@ -125,8 +127,11 @@ def reserve_judgment_hits(original, judgment, *, k: int, slots: int, codes_for_h
         if hit.chunk_id in {h.chunk_id for h in keep + reserved}:
             continue
         old_codes = {code for h in keep + reserved for code in codes_for_hit(h)}
+        level = specificity_for_hit(hit) if hit.chunk_id in specific_first_ids else 0
+        covered_codes = {code for h in keep + reserved if specificity_for_hit(h) >= level
+                         for code in codes_for_hit(h)}
         new_codes = set(codes_for_hit(hit))
-        if new_codes - old_codes:
+        if new_codes - covered_codes:
             add_without_losing_codes(hit, new_codes, old_codes)
 
     # 남은 칸을 채우거나 덜 구체적인 예약 근거를 교체한다. 코드 집합은 보존한다.
@@ -362,9 +367,10 @@ class EvidenceSearchService:
                 hits = [hit for hit in hits if eligible(hit)]
                 judgment = [hit for hit in narrow_query_heads(subset_rankings, judgment) if eligible(hit)]
         ordered = prioritize(hits, parsed.product.productCategory)
+        specific_first = narrow_head_ids(subset_rankings) if self.legal_strategy == "guarded_v8" else frozenset()
         selected, reserved = (reserve_judgment_hits(ordered, judgment, k=k, slots=JUDGMENT_SLOTS,
             codes_for_hit=lambda hit: usable_codes_for_hit(hit, self._annex1_codes),
-            specificity_for_hit=citation_specificity)
+            specificity_for_hit=citation_specificity, specific_first_ids=specific_first)
                               if target == "LEGAL_PROVISION" and judgment else (ordered[:k], []))
         if target == "LEGAL_PROVISION" and self.legal_strategy == "guarded_v8":
             selected = preserve_exception(selected, subset_rankings.get("nutrition_function_exception", []),
