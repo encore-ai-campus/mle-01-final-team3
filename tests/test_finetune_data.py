@@ -408,7 +408,7 @@ def test_cli_manifest_records_how_the_data_was_made(files, monkeypatch):
 
 def test_retrieved_settings_recorded_in_the_manifest_match_the_search_call(files, monkeypatch):
     from src.retrieval import search_evidence as S
-    from src.retrieval.legal_query_expansion import STRATEGY_VERSION
+    from src.retrieval.legal_recall_v8 import STRATEGY_VERSION
 
     calls = []
     monkeypatch.setattr(S, "initialize_search", lambda version, **kw: calls.append((version, kw)))
@@ -425,7 +425,8 @@ def test_retrieved_settings_recorded_in_the_manifest_match_the_search_call(files
                    "--index-version", "idx-v9", "--chunks", str(chunk_path), "--registry", str(registry),
                    "--out", str(out)]) == 0
     search = json.loads(out.with_suffix(".manifest.json").read_text(encoding="utf-8"))["provenance"]["search"]
-    assert calls == [("idx-v9", {"chunk_path": chunk_path, "retriever": "fused", "graph_expansion": False})]
+    assert calls == [("idx-v9", {"chunk_path": chunk_path, "retriever": "fused", "graph_expansion": False,
+                                 "legal_strategy": "guarded_v8"})]
     assert search == {"indexVersion": "idx-v9", "retriever": "fused", "graphExpansion": False,
                       "queryExpansion": STRATEGY_VERSION}
 

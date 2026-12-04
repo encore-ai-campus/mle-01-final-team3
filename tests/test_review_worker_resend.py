@@ -19,15 +19,16 @@ class FakeStore:
 @pytest.fixture
 def worker(monkeypatch, tmp_path):
     """DB·검색기·백엔드 없이 main()을 돌린다. 검색기 준비와 run_one 호출을 기록한다."""
-    calls = {"initialize": 0, "run_one": []}
+    calls = {"initialize": 0, "run_one": [], "legal_strategy": []}
     state = {"pending": None, "init_error": None}
 
     monkeypatch.setenv("AGENT_TOKEN", "agent-test")
     monkeypatch.setenv("AGENT_DATABASE_URL", "postgresql://unused/agent")
     monkeypatch.setattr(review_worker, "ReviewJobStore", lambda url: FakeStore(state["pending"]))
 
-    def initialize_search(index_version, graph_expansion):
+    def initialize_search(index_version, graph_expansion, legal_strategy):
         calls["initialize"] += 1
+        calls["legal_strategy"].append(legal_strategy)
         if state["init_error"]:
             raise state["init_error"]
 
@@ -67,6 +68,12 @@ def test_new_job_prepares_search_by_default(worker):
     assert code == 0
     assert worker.calls["initialize"] == 1
     assert worker.calls["run_one"][0]["search"] is sys.modules["src.retrieval.search_evidence"].search_evidence
+    assert worker.calls["legal_strategy"] == ["guarded_v8"]
+
+
+def test_legal_strategy_can_roll_back_to_v7_1(worker):
+    assert worker("--legal-strategy", "v7.1") == 0
+    assert worker.calls["legal_strategy"] == ["v7.1"]
 
 
 def test_new_job_stops_before_work_when_search_setup_fails(worker):
