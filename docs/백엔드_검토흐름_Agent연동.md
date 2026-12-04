@@ -111,6 +111,21 @@ uv run --no-project --with pydantic --with httpx --with python-dotenv --with psy
 
 완료 통지 전송이 실패하면 동일한 명령으로 저장된 결과를 재전송한다. 저장한 결과가 있으면 판정 모델을 다시 호출하지 않는다. 이 워커에서 보고서가 HTTP 422로 거부되면 `INVALID_MODEL_OUTPUT` 실패 통지를 저장하고 보낸다. 실패 통지의 `message`는 아래 '실패 코드' 표 문구 그대로이고, 자세한 원인(파일 이름, 검색 상태, 모델 오류, 422 `fieldErrors`)은 워커 로그에 `심의 실패 runId=… code=… 원인=…` 형식으로만 남긴다. 표 문구와 코드가 같은지는 `tests/test_agent_failure_messages.py`가 확인한다.
 
+### 판정 모델 연결 (RunPod vLLM, 2026-12-04)
+
+- 연동 모델: Qwen2.5-7B-Instruct 기본 모델(`qwen25-base`). 12/04 검색 근거 평가(28건)에서 LoRA v1(`adguard-judge-v1`)은 적합 문구 7건을 모두 부적합으로 판정해(오탐 7/7) 연동에 쓰지 않는다. Qwen3-8B는 Qwen2.5와 비슷하고 응답이 느려(p95 9.5초, Qwen2.5 7.4초) 바꾸지 않는다.
+- 응답 스키마: 조건부 응답 스키마 v3를 쓴다. `judge_with_http`가 요청마다 모델이 받은 근거로 스키마를 만들어, 판정·위반 코드·인용 근거가 서로 맞는 답만 생성되게 한다(부적합이면 그 코드를 허용하는 법령 근거를 첫 인용으로, 근거·사례는 각각 최대 2건). 같은 평가에서 운영 검사 거절이 11건(v1) → 0건(v3)이 됐다.
+- 접속 방법은 둘 중 하나다. 키 값은 저장소·문서·메신저에 올리지 않는다.
+
+| 방법 | Pod | Agent `.env` |
+| --- | --- | --- |
+| RunPod HTTP 프록시 | `export VLLM_API_KEY=$(openssl rand -hex 24)` 후 `VLLM_HOST=0.0.0.0 bash run.sh serve base`, Pod 설정에서 HTTP 포트 8000 노출 | `AGENT_MODEL_BASE_URL=https://<pod-id>-8000.proxy.runpod.net/v1`<br>`AGENT_MODEL_NAME=qwen25-base`<br>`AGENT_MODEL_API_KEY=`(Pod의 `VLLM_API_KEY`와 같은 값) |
+| SSH 터널 | `bash run.sh serve base` (Pod 안 127.0.0.1에만 열림, 키 선택) | 로컬에서 `ssh -N -L 18000:127.0.0.1:8000 root@<Pod IP> -p <SSH 포트>`<br>`AGENT_MODEL_BASE_URL=http://127.0.0.1:18000/v1` (백엔드 기본 포트 8000과 겹치지 않게 18000) |
+
+- `run.sh serve`는 `VLLM_HOST`가 127.0.0.1이 아니면 `VLLM_API_KEY` 없이 서버를 띄우지 않는다. 키는 명령줄이 아니라 환경 변수로 넘기고(vLLM이 `VLLM_API_KEY`를 읽음), 서버가 뜨면 키 없는 요청이 401로 막히는지 확인해 출력한다. `/health`는 키 없이 열려 있고 `/v1/*`만 키가 필요하다.
+- 같은 셸에서 `bash run.sh eval-vllm …`을 실행하면 평가 스크립트도 `VLLM_API_KEY`를 Bearer로 붙인다. 키가 틀리면 HTTP 401로 바로 멈추고, `metrics.json`에는 키 값 없이 `auth` 항목만 남긴다.
+- 연결 확인(로컬, DB·백엔드 없이): `uv run python scripts/check_agent_model.py`는 `.env`의 `AGENT_MODEL_*`로 인증 → 모델 목록 → 천연벌꿀 고정 근거 판정을 운영 코드(`fixed_review.evaluate` + `judge_with_http`)로 돌리고 결과와 응답 시간을 출력한다. `--repeat 5`는 같은 판정을 반복해 응답 시간과 결과가 매번 같은지 보고, `--live --text "…"`는 운영 검색기(v8.1 + 결합 검색 + 그래프)로 근거를 찾아 판정한다.
+
 ### 검색기로 판정 (기본값 `live`)
 
 검색기 요청·응답은 [벡터 검색 설계서 v0.2](벡터_검색_설계_v0.2.md) §11 형식(`schemaVersion` `1.0`)이고, 같은 프로세스에서 [search_evidence 어댑터](search_evidence_어댑터.md)를 함수로 호출한다. 워커의 기본값은 `live`이며, `--search fixed`를 명시할 때만 위의 고정 근거 파일로 판정한다. 검색기 의존성(모델·색인)이 있는 루트 환경에서 실행한다.

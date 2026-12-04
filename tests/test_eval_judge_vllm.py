@@ -303,8 +303,8 @@ def test_cli_writes_results_and_refuses_a_model_the_server_does_not_serve(tmp_pa
     schema = tmp_path / "prediction_schema.json"
     schema.write_text(json.dumps(response_schema()), encoding="utf-8")
     pages = {"http://vllm/v1/models": {"data": [{"id": "qwen25-base"}]}, "http://vllm/version": {"version": "0.11.0"}}
-    monkeypatch.setattr(V, "get_json", lambda url, timeout=10.0: pages[url])
-    monkeypatch.setattr(V, "http_sender", lambda base_url: lambda body: completion(answer()))
+    monkeypatch.setattr(V, "get_json", lambda url, timeout=10.0, api_key="": pages[url])
+    monkeypatch.setattr(V, "http_sender", lambda base_url, api_key="": lambda body: completion(answer()))
 
     def run(model, out):
         monkeypatch.setattr(sys, "argv", ["eval_judge_vllm.py", "--dataset", str(dataset), "--out", str(out),
@@ -380,8 +380,8 @@ def test_variant_is_recorded_and_production_is_the_default(tmp_path, monkeypatch
     schema.write_text(json.dumps(response_schema()), encoding="utf-8")
     pages = {"http://vllm/v1/models": {"data": [{"id": "qwen25-base"}]}, "http://vllm/version": {"version": "0.11.0"}}
     bodies = []
-    monkeypatch.setattr(V, "get_json", lambda url, timeout=10.0: pages[url])
-    monkeypatch.setattr(V, "http_sender", lambda base_url: lambda body: bodies.append(body) or completion(answer()))
+    monkeypatch.setattr(V, "get_json", lambda url, timeout=10.0, api_key="": pages[url])
+    monkeypatch.setattr(V, "http_sender", lambda base_url, api_key="": lambda body: bodies.append(body) or completion(answer()))
     for variant, out in ((None, "default"), ("evidence-first", "first")):
         argv = ["eval_judge_vllm.py", "--dataset", str(dataset), "--out", str(tmp_path / out), "--model", "qwen25-base",
                 "--base-url", "http://vllm/v1", "--schema", str(schema)] + (["--variant", variant] if variant else [])
@@ -430,11 +430,120 @@ def test_max_laws_is_recorded(tmp_path, monkeypatch):
     schema = tmp_path / "prediction_schema.json"
     schema.write_text(json.dumps(response_schema()), encoding="utf-8")
     pages = {"http://vllm/v1/models": {"data": [{"id": "qwen25-base"}]}, "http://vllm/version": {"version": "0.11.0"}}
-    monkeypatch.setattr(V, "get_json", lambda url, timeout=10.0: pages[url])
-    monkeypatch.setattr(V, "http_sender", lambda base_url: lambda body: completion(answer()))
+    monkeypatch.setattr(V, "get_json", lambda url, timeout=10.0, api_key="": pages[url])
+    monkeypatch.setattr(V, "http_sender", lambda base_url, api_key="": lambda body: completion(answer()))
     monkeypatch.setattr(sys, "argv", ["eval_judge_vllm.py", "--dataset", str(dataset), "--out", str(tmp_path / "out"),
                                       "--model", "qwen25-base", "--base-url", "http://vllm/v1", "--schema", str(schema),
                                       "--max-laws", "3"])
     V.main()
     saved = json.loads((tmp_path / "out" / "metrics.json").read_text(encoding="utf-8"))
     assert saved["max_laws"] == 3 and saved["variant"] == "production" and "운영과 다른 요청" in saved["decoding"]
+
+
+def test_chat_template_kwargs_are_added_only_when_given():
+    schema = response_schema(SUPPLIED["evidence"])
+    plain = V.chat_request("qwen25-base", MESSAGES, schema)
+    assert "chat_template_kwargs" not in plain  # 없으면 운영 요청과 같다
+    qwen3 = V.chat_request("qwen3-8b-base", MESSAGES, schema, {"enable_thinking": False})
+    assert qwen3 == {**plain, "model": "qwen3-8b-base", "chat_template_kwargs": {"enable_thinking": False}}
+
+
+def test_cli_passes_and_records_chat_template_kwargs(tmp_path, monkeypatch):
+    dataset = tmp_path / "eval-oracle.jsonl"
+    dataset.write_text(json.dumps(row(), ensure_ascii=False) + "\n", encoding="utf-8")
+    schema = tmp_path / "prediction_schema.json"
+    schema.write_text(json.dumps(response_schema()), encoding="utf-8")
+    pages = {"http://vllm/v1/models": {"data": [{"id": "qwen3-8b-base"}]}, "http://vllm/version": {"version": "0.11.0"}}
+    bodies = []
+    monkeypatch.setattr(V, "get_json", lambda url, timeout=10.0, api_key="": pages[url])
+    monkeypatch.setattr(V, "http_sender", lambda base_url, api_key="": lambda body: bodies.append(body) or completion(answer()))
+
+    def run(out, *extra):
+        monkeypatch.setattr(sys, "argv", ["eval_judge_vllm.py", "--dataset", str(dataset), "--out", str(tmp_path / out),
+                                          "--model", "qwen3-8b-base", "--base-url", "http://vllm/v1", "--schema", str(schema),
+                                          *extra])
+        V.main()
+
+    run("ok", "--chat-template-kwargs", '{"enable_thinking": false}')
+    saved = json.loads((tmp_path / "ok" / "metrics.json").read_text(encoding="utf-8"))
+    assert bodies[0]["chat_template_kwargs"] == {"enable_thinking": False}
+    assert saved["chat_template_kwargs"] == {"enable_thinking": False} and "enable_thinking" in saved["decoding"]
+    with pytest.raises(SystemExit):
+        run("bad", "--chat-template-kwargs", "[1]")
+    assert not (tmp_path / "bad").exists()
+
+
+def test_run_sh_keeps_qwen25_names_and_registers_qwen3_without_thinking():
+    script = (Path(V.__file__).parent / "run.sh").read_text(encoding="utf-8")
+    assert 'BASE_MODEL="${ADGUARD_BASE_MODEL:-Qwen/Qwen2.5-7B-Instruct}"' in script
+    assert "Qwen/Qwen2.5-7B-Instruct) BASE_KEY=qwen25-7b; BASE_TAG=qwen25;" in script  # 기존 qwen25-base·qwen25-* 이름 유지
+    assert """Qwen/Qwen3-8B) BASE_KEY=qwen3-8b; BASE_TAG=qwen3-8b; CHAT_KWARGS='{"enable_thinking": false}'""" in script
+    assert '--served-model-name "$SERVED_BASE"' in script and "qwen25-7b.revision" not in script
+
+
+class FakeResponse:
+    def __init__(self, payload):
+        self.payload = payload
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self):
+        return json.dumps(self.payload).encode("utf-8")
+
+
+def test_requests_carry_the_api_key_only_when_one_is_set(monkeypatch):
+    seen = []
+
+    def urlopen(request, timeout):
+        seen.append(request.get_header("Authorization"))
+        return FakeResponse({"data": []})
+
+    monkeypatch.setattr(V.urllib.request, "urlopen", urlopen)
+    V.get_json("http://vllm/v1/models", api_key="secret")
+    V.get_json("http://vllm/v1/models")
+    V.http_sender("http://vllm/v1", api_key="secret")({"model": "qwen25-base"})
+    V.http_sender("http://vllm/v1")({"model": "qwen25-base"})
+    assert seen == ["Bearer secret", None, "Bearer secret", None]  # 운영 judge_with_http와 같은 Bearer 형식
+
+
+def test_cli_uses_vllm_api_key_explains_a_rejection_and_never_records_the_key(tmp_path, monkeypatch, capsys):
+    dataset = tmp_path / "eval-oracle.jsonl"
+    dataset.write_text(json.dumps(row(), ensure_ascii=False) + "\n", encoding="utf-8")
+    schema = tmp_path / "prediction_schema.json"
+    schema.write_text(json.dumps(response_schema()), encoding="utf-8")
+    pages = {"http://vllm/v1/models": {"data": [{"id": "qwen25-base"}]}, "http://vllm/version": {"version": "0.11.0"}}
+    keys = []
+
+    def get_json(url, timeout=10.0, api_key=""):
+        if url.endswith("/v1/models") and api_key != "right-key":
+            raise V.urllib.error.HTTPError(url, 401, "Unauthorized", {}, None)
+        return pages[url]
+
+    monkeypatch.setattr(V, "get_json", get_json)
+    monkeypatch.setattr(V, "http_sender", lambda base_url, api_key="": keys.append(api_key) or (lambda body: completion(answer())))
+
+    def run(out):
+        monkeypatch.setattr(sys, "argv", ["eval_judge_vllm.py", "--dataset", str(dataset), "--out", str(tmp_path / out),
+                                          "--model", "qwen25-base", "--base-url", "http://vllm/v1", "--schema", str(schema)])
+        V.main()
+
+    monkeypatch.setenv("VLLM_API_KEY", "wrong-key")
+    with pytest.raises(SystemExit):
+        run("rejected")
+    assert "HTTP 401" in capsys.readouterr().err and not (tmp_path / "rejected").exists()
+    monkeypatch.setenv("VLLM_API_KEY", "right-key")
+    run("ok")
+    saved = (tmp_path / "ok" / "metrics.json").read_text(encoding="utf-8")
+    assert keys == ["right-key"] and json.loads(saved)["auth"] == "Bearer (VLLM_API_KEY)"
+    assert "right-key" not in saved  # 키 값은 결과 파일에 남기지 않는다
+
+
+def test_run_sh_keeps_vllm_local_unless_a_key_is_set():
+    script = (Path(V.__file__).parent / "run.sh").read_text(encoding="utf-8")
+    assert 'VLLM_HOST="${VLLM_HOST:-127.0.0.1}"' in script and '--host "$VLLM_HOST"' in script
+    assert 'if [ "$VLLM_HOST" != 127.0.0.1 ] && [ -z "${VLLM_API_KEY:-}" ]; then' in script  # 키 없이 외부로 열지 않는다
+    assert "--api-key" not in script  # 키는 명령줄(ps에 보임)이 아니라 환경 변수로 넘긴다
