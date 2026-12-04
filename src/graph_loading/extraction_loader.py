@@ -42,6 +42,7 @@ import os
 import sys
 import time
 from collections import Counter, defaultdict
+from contextlib import nullcontext
 from functools import lru_cache
 from pathlib import Path
 from typing import Iterable, Iterator
@@ -298,12 +299,60 @@ def schema_statements() -> list[str]:
 
 
 # ---------------------------------------------------------------- 실행
-def iter_records(paths: Iterable[Path]) -> Iterator[dict]:
+def _record_error(record) -> str | None:
+    if not isinstance(record, dict):
+        return "record must be an object"
+    if not isinstance(record.get("source"), dict):
+        return "source must be an object"
+    if any(not isinstance(record["source"].get(field), str) or
+           not record["source"][field].strip() for field in ("document_id", "chunk_id")):
+        return "source must include document_id and chunk_id"
+    for name, fields in (("entities", ("entity_id", "entity_type")),
+                         ("relationships", ("relationship_id", "subject_id", "predicate",
+                                             "object_id", "relationship_status"))):
+        items = record.get(name)
+        if not isinstance(items, list):
+            return f"{name} must be an array"
+        for index, item in enumerate(items):
+            if not isinstance(item, dict) or any(not isinstance(item.get(field), str) or
+                                                 not item[field].strip() for field in fields):
+                return f"{name}[{index}] has a missing or invalid identifier"
+            if name == "entities" and not isinstance(item.get("attributes", {}), dict):
+                return f"{name}[{index}].attributes must be an object"
+            if name == "relationships":
+                evidence = item.get("evidence", [])
+                if not isinstance(evidence, list) or any(not isinstance(ev, dict) for ev in evidence):
+                    return f"{name}[{index}].evidence must be an array of objects"
+                if any(ev.get("source") is not None and not isinstance(ev["source"], dict)
+                       for ev in evidence):
+                    return f"{name}[{index}].evidence source must be an object"
+    return None
+
+
+def iter_records(paths: Iterable[Path], *, reject=None, invalid: Counter | None = None,
+                 skip_invalid: bool = False) -> Iterator[dict]:
     for path in paths:
         with Path(path).open(encoding="utf-8") as fh:
-            for line in fh:
-                if line.strip():
-                    yield json.loads(line)
+            for line_number, line in enumerate(fh, 1):
+                if not line.strip():
+                    continue
+                try:
+                    record = json.loads(line)
+                except json.JSONDecodeError as exc:
+                    reason, error, record = "invalid_json", str(exc), None
+                else:
+                    error = _record_error(record)
+                    reason = "invalid_record" if error else None
+                if reason:
+                    if invalid is not None:
+                        invalid[reason] += 1
+                    if reject is not None:
+                        reject({"reason": reason, "path": str(path), "line": line_number,
+                                "error": error, "raw_value": line.rstrip("\r\n")})
+                    elif not skip_invalid:
+                        raise ValueError(f"{path}:{line_number}: {reason}: {error}")
+                    continue
+                yield record
 
 
 class Loader:
@@ -393,9 +442,10 @@ def load(paths: list[Path], session=None, *, batch_size=1000, evidence_mode="all
     """mapping_only: 이미 적재한 그래프에 원료 매핑(3차)만 더한다(1·2차 건너뜀)."""
     loader = Loader(session, batch_size, reject=reject)
     stats = Counter()
+    invalid = Counter()
     t0 = time.time()
     records = 0
-    for rec in ([] if mapping_only else iter_records(paths)):   # 1차: 노드
+    for rec in ([] if mapping_only else iter_records(paths, reject=reject, invalid=invalid)):   # 1차: 노드
         nodes, _, st = record_rows(rec, evidence_mode, include, exclude, reject=reject)
         stats.update(st)
         records += 1
@@ -406,7 +456,7 @@ def load(paths: list[Path], session=None, *, batch_size=1000, evidence_mode="all
                                        "chunk_id": src.get("chunk_id"), "document_id": src.get("document_id"),
                                        "raw_value": raw_entities.get(n["props"].get("entity_id"), n)})
     loader.flush_all("node")
-    for rec in ([] if mapping_only else iter_records(paths)):   # 2차: 관계
+    for rec in ([] if mapping_only else iter_records(paths, skip_invalid=True)):   # 2차: 관계
         _, rels, _ = record_rows(rec, evidence_mode, include, exclude)
         raw_rels = {r["relationship_id"]: r for r in rec.get("relationships", [])}
         for r in rels:
@@ -426,6 +476,7 @@ def load(paths: list[Path], session=None, *, batch_size=1000, evidence_mode="all
             rels_by_type[f"{group[2]}-{group[1]}->{group[3]}"] += n
     out = {"records": records, "unique_nodes": nodes_by_label, "relationship_rows": dict(rels_by_type),
            "skipped": {k: v for k, v in stats.items()},
+           "invalid_records": sum(invalid.values()), "invalid_by_reason": dict(invalid),
            "write_failed_rows": sum(loader.write_failed.values()),
            "db_unmatched_rows": sum(loader.db_unmatched.values()),
            "seconds": round(time.time() - t0, 1)}
@@ -441,37 +492,55 @@ def map_ingredients(paths: list[Path], loader: "Loader", index, *, evidence_mode
     표본에 없던 원료 마스터도 원본 레코드로 노드·Document·Chunk 를 함께 만든다(추출과 같은 키).
     """
     from src.graph_loading import ingredient_mapping as IM
-    report, seen_pi, seen_master = [], set(), set()
+    seen_pi, seen_master = set(), set()
+    match_status, matched_by_rule = Counter(), Counter()
     pending_rels: list[dict] = []
-    for rec in iter_records(paths):
-        nodes, _, _ = record_rows(rec, evidence_mode)
-        for pi in IM.product_ingredients(nodes):
-            pi_id = pi["key"]["ingredient_occurrence_id"]
-            if pi_id in seen_pi:
-                continue
-            seen_pi.add(pi_id)
-            match = index.match(pi["props"].get("name") or "", pi["props"].get("official_id"))
-            report.append(IM.report_row(pi, match))
-            if match.status != "matched":
-                continue
-            master = match.masters[0]
-            if master.ingredient_id not in seen_master:
-                seen_master.add(master.ingredient_id)
-                m_nodes, m_rels, _ = record_rows(IM.SM.extract(master.chunk), evidence_mode)
-                for n in m_nodes:
-                    loader.add_node(n)
-                pending_rels.extend(m_rels)
-            r_nodes, r_rels = IM.refers_to_rows(pi, master, match.rule)
-            for n in r_nodes:
-                loader.add_node(n)
-            pending_rels.extend(r_rels)
-    loader.flush_all("node")
-    for r in pending_rels:
-        loader.add_rel(r)
-    loader.flush_all("rel")
     if report_path:
-        IM.write_report(report, Path(report_path))
-    return {**IM.summarize(report), "masters_linked": len(seen_master),
+        Path(report_path).parent.mkdir(parents=True, exist_ok=True)
+    report_file = Path(report_path).open("w", encoding="utf-8") if report_path else nullcontext(None)
+
+    def flush_pending() -> None:
+        loader.flush_all("node")
+        for relationship in pending_rels:
+            loader.add_rel(relationship)
+        loader.flush_all("rel")
+        pending_rels.clear()
+
+    with report_file as report:
+        for rec in iter_records(paths, skip_invalid=True):
+            nodes, _, _ = record_rows(rec, evidence_mode)
+            for pi in IM.product_ingredients(nodes):
+                pi_id = pi["key"]["ingredient_occurrence_id"]
+                if pi_id in seen_pi:
+                    continue
+                seen_pi.add(pi_id)
+                match = index.match(pi["props"].get("name") or "", pi["props"].get("official_id"))
+                match_status[match.status] += 1
+                if match.status == "matched":
+                    matched_by_rule[match.rule] += 1
+                if report is not None:
+                    report.write(json.dumps(IM.report_row(pi, match), ensure_ascii=False) + "\n")
+                if match.status != "matched":
+                    continue
+                master = match.masters[0]
+                if master.ingredient_id not in seen_master:
+                    seen_master.add(master.ingredient_id)
+                    m_nodes, m_rels, _ = record_rows(IM.SM.extract(master.chunk), evidence_mode)
+                    for n in m_nodes:
+                        loader.add_node(n)
+                    pending_rels.extend(m_rels)
+                r_nodes, r_rels = IM.refers_to_rows(pi, master, match.rule)
+                for n in r_nodes:
+                    loader.add_node(n)
+                pending_rels.extend(r_rels)
+                if len(pending_rels) >= loader.batch_size:
+                    flush_pending()
+        flush_pending()
+    total = sum(match_status.values())
+    return {"product_ingredients": total, "by_status": dict(match_status),
+            "matched_by_rule": dict(matched_by_rule),
+            "matched_rate": round(match_status["matched"] / total, 4) if total else None,
+            "masters_linked": len(seen_master),
             "report": str(report_path) if report_path else None}
 
 
@@ -515,6 +584,8 @@ def main() -> None:
     ap.add_argument("--database", default=None, help="대상 DB 이름(.env 값 대신)")
     ap.add_argument("--rejects", type=Path, default=None,
                     help="건너뛴 항목과 DB 쓰기 실패 행을 JSONL로 기록")
+    ap.add_argument("--fail-on-rejects", action="store_true",
+                    help="건너뛴 항목 또는 입력 오류가 있으면 결과 출력 후 종료 코드 2")
     args = ap.parse_args()
     if args.target == "aura" and not args.confirm_aura and not args.dry_run:
         raise SystemExit("팀 Aura 적재는 --confirm-aura 가 필요합니다(범위·용량 확인 후).")
@@ -525,11 +596,15 @@ def main() -> None:
     exclude = set(args.exclude_labels.split(",")) if args.exclude_labels else None
     opts = dict(batch_size=args.batch_size, evidence_mode=args.evidence, include=include, exclude=exclude)
     reject_file = None
-    if args.rejects:
-        args.rejects.parent.mkdir(parents=True, exist_ok=True)
-        reject_file = args.rejects.open("w", encoding="utf-8")
+    rejected = Counter()
+    if args.rejects or args.fail_on_rejects:
+        if args.rejects:
+            args.rejects.parent.mkdir(parents=True, exist_ok=True)
+            reject_file = args.rejects.open("w", encoding="utf-8")
         def write_reject(item):
-            reject_file.write(json.dumps(item, ensure_ascii=False, default=str) + "\n")
+            rejected[item["reason"]] += 1
+            if reject_file is not None:
+                reject_file.write(json.dumps(item, ensure_ascii=False, default=str) + "\n")
         opts["reject"] = write_reject
     if args.map_ingredients:
         from src.graph_loading.ingredient_mapping import MasterIndex
@@ -539,8 +614,11 @@ def main() -> None:
             paths[0].parent / "ingredient_mapping_report.jsonl"
     try:
         if args.dry_run:
-            print(json.dumps({"target": "dry-run", "inputs": [str(p) for p in paths], **load(paths, None, **opts)},
+            result = load(paths, None, **opts)
+            print(json.dumps({"target": "dry-run", "inputs": [str(p) for p in paths], **result},
                              ensure_ascii=False, indent=2))
+            if args.fail_on_rejects and rejected:
+                raise SystemExit(2)
             return
         driver, db = connect(args.target)
         db = args.database or db
@@ -556,6 +634,8 @@ def main() -> None:
             driver.close()
         print(json.dumps({"target": args.target, **result, "graph_nodes_from_loader": counts},
                          ensure_ascii=False, indent=2))
+        if result["write_failed_rows"] or result["db_unmatched_rows"] or (args.fail_on_rejects and rejected):
+            raise SystemExit(2)
     finally:
         if reject_file is not None:
             reject_file.close()

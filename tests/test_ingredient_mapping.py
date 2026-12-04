@@ -119,6 +119,24 @@ def test_mapping_only_skips_base_load(tmp_path):
     assert out["relationship_rows"]["ProductIngredient-REFERS_TO->Ingredient"] == 1
 
 
+def test_mapping_flushes_first_match_before_reading_next_record(tmp_path, monkeypatch):
+    path = tmp_path / "many.jsonl"
+    path.write_text("\n".join(json.dumps(product_record("마늘"), ensure_ascii=False)
+                              for _ in range(2)) + "\n", encoding="utf-8")
+    loader = EL.Loader(batch_size=1)
+    original = EL.iter_records
+
+    def guarded_records(paths, **kwargs):
+        for index, record in enumerate(original(paths, **kwargs)):
+            if index == 1:
+                assert loader.written[("rel", "REFERS_TO", "ProductIngredient", "Ingredient")] == 1
+            yield record
+
+    monkeypatch.setattr(EL, "iter_records", guarded_records)
+    result = EL.map_ingredients([path], loader, INDEX, report_path=tmp_path / "mapping.jsonl")
+    assert result["by_status"] == {"matched": 1}
+
+
 def test_d8_official_product_row_is_product_ingredient_per_product():
     """인정번호가 있는 제품 원재료도 ProductIngredient(제품별 행), 표준 원료와는 REFERS_TO(팀 결정 2026-12-02)."""
     rec = product_record()
