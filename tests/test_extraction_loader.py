@@ -227,6 +227,49 @@ def test_load_writes_nodes_before_relationships_in_batches(tmp_path):
     assert result["records"] == 3
 
 
+def test_bad_input_record_is_rejected_once_and_later_records_load(tmp_path):
+    path = tmp_path / "mixed.jsonl"
+    path.write_text("{broken\n" + json.dumps({"source": SRC, "entities": [{"entity_type": "Company"}],
+                                               "relationships": []}) + "\n"
+                    + json.dumps({"source": SRC, "entities": [ent("company:ok", "Company")],
+                                  "relationships": []}) + "\n", encoding="utf-8")
+    rejected = []
+    result = EL.load([path], None, reject=rejected.append)
+    assert result["records"] == 1
+    assert result["invalid_records"] == 2
+    assert [r["reason"] for r in rejected] == ["invalid_json", "invalid_record"]
+    assert [r["line"] for r in rejected] == [1, 2]
+    assert result["unique_nodes"]["Company"] == 1
+
+
+def test_missing_provenance_and_bad_evidence_source_are_rejected(tmp_path):
+    missing_source = {"source": {}, "entities": [ent("company:no-source", "Company")],
+                      "relationships": []}
+    bad_evidence = {"source": SRC, "entities": [ent("company:c1", "Company"),
+                                                 ent("product:p1", "Product")],
+                    "relationships": [dict(rel("r1", "company:c1", "MANUFACTURES", "product:p1"),
+                                           evidence=[{"source": "bad"}])]}
+    path = tmp_path / "bad-provenance.jsonl"
+    path.write_text("\n".join(json.dumps(item, ensure_ascii=False)
+                              for item in (missing_source, bad_evidence)) + "\n", encoding="utf-8")
+    rejected = []
+    result = EL.load([path], None, reject=rejected.append)
+    assert result["invalid_records"] == 2
+    assert result["records"] == 0
+    assert all(row["reason"] == "invalid_record" for row in rejected)
+
+
+def test_strict_dry_run_exits_nonzero_when_input_is_rejected(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "bad.jsonl"
+    path.write_text("{broken\n", encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["loader", "--input", str(path), "--dry-run",
+                                    "--rejects", str(tmp_path / "rejects.jsonl"), "--fail-on-rejects"])
+    with pytest.raises(SystemExit) as exc:
+        EL.main()
+    assert exc.value.code == 2
+    assert json.loads(capsys.readouterr().out)["invalid_records"] == 1
+
+
 def test_aura_requires_confirmation(monkeypatch):
     monkeypatch.setattr("sys.argv", ["x", "--input", "nothing.jsonl", "--target", "aura"])
     with pytest.raises(SystemExit, match="confirm-aura"):
