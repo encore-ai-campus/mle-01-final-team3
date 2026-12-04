@@ -152,7 +152,7 @@ describe("App routes", () => {
     render(<App />);
 
     expect(await screen.findByRole("heading", { name: "검토함" })).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "상세 보기" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: "결과 보기" }).length).toBeGreaterThan(0);
   });
 
   it("keeps demo mode while opening a report detail", async () => {
@@ -161,7 +161,7 @@ describe("App routes", () => {
     window.history.pushState({}, "", "/reviews?demo=true");
     render(<App />);
 
-    await user.click((await screen.findAllByRole("link", { name: "상세 보기" }))[0]);
+    await user.click((await screen.findAllByRole("link", { name: "결과 보기" }))[0]);
     expect(await screen.findByRole("heading", { name: "[마케팅]광고 문구 검토 보고서" })).toBeInTheDocument();
   });
 });

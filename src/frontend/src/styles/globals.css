@@ -474,6 +474,7 @@ p {
 .legal-filters input, .legal-filters select { min-height: 2.5rem; padding: 0.5rem 0.625rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: white; color: var(--color-text); font: inherit; }
 .legal-filters input { flex: 1 1 15rem; }
 .legal-filters select { flex: 1 1 9rem; }
+.inbox-row-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .legal-report-summary { display: grid; gap: var(--space-4); }
 .legal-report-summary__heading { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
 .legal-report-summary__heading h2 { margin: 0; }
