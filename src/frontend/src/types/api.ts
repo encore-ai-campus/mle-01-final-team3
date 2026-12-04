@@ -35,6 +35,7 @@ export interface ReviewQuery {
   assignee?: string;
   processingDate?: string;
   cursor?: string;
+  limit?: number;
   productCategory?: ProductCategory;
   stage?: ReviewStage;
   result?: ReviewListItem["result"];
