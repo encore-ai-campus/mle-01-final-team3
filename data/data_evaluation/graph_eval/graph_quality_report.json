@@ -1,7 +1,7 @@
 {
  "database": "kgeval",
  "neo4j_version": "2026.10.2",
- "measured_at": "2026-12-02T11:57:17+0900",
+ "measured_at": "2026-12-04T17:00:56+0900",
  "repeat": 20,
  "nodes_by_label": {
   "Evidence": 21745,
@@ -104,9 +104,9 @@
    "rows": 75,
    "status": "PASS",
    "db_hits": 1259,
-   "server_ms_median": 10.0,
-   "server_ms_p95": 16,
-   "client_ms_median": 16.0,
+   "server_ms_median": 22.0,
+   "server_ms_p95": 38,
+   "client_ms_median": 52.0,
    "sample_rows": [
     {
      "표현": "내장지방빼는약",
@@ -137,9 +137,9 @@
    "rows": 24,
    "status": "PASS",
    "db_hits": 323,
-   "server_ms_median": 4.0,
-   "server_ms_p95": 6,
-   "client_ms_median": 8.9,
+   "server_ms_median": 6.0,
+   "server_ms_p95": 11,
+   "client_ms_median": 21.1,
    "sample_rows": [
     {
      "출처유형": "Case",
@@ -167,9 +167,9 @@
    "rows": 1196,
    "status": "PASS",
    "db_hits": 5456,
-   "server_ms_median": 151.5,
-   "server_ms_p95": 184,
-   "client_ms_median": 202.9,
+   "server_ms_median": 285.0,
+   "server_ms_p95": 361,
+   "client_ms_median": 498.3,
    "sample_rows": [
     {
      "광고표현": "건강기능식품",
@@ -197,9 +197,9 @@
    "rows": 603,
    "status": "PASS",
    "db_hits": 68695,
-   "server_ms_median": 36.0,
-   "server_ms_p95": 45,
-   "client_ms_median": 78.0,
+   "server_ms_median": 80.0,
+   "server_ms_p95": 207,
+   "client_ms_median": 217.2,
    "sample_rows": [
     {
      "제품": "(태국전량수출용)비타500 데일리스틱",
@@ -251,9 +251,9 @@
    "rows": 555,
    "status": "PASS",
    "db_hits": 6661,
-   "server_ms_median": 11.0,
-   "server_ms_p95": 17,
-   "client_ms_median": 24.4,
+   "server_ms_median": 12.0,
+   "server_ms_p95": 19,
+   "client_ms_median": 98.8,
    "sample_rows": [
     {
      "원료": "Akkermansia muciniphila EB-AMDK19 열처리배양건조물(제2025-47호)",
@@ -281,9 +281,9 @@
    "rows": 52,
    "status": "PASS",
    "db_hits": 1076,
-   "server_ms_median": 6.0,
-   "server_ms_p95": 9,
-   "client_ms_median": 14.1,
+   "server_ms_median": 11.0,
+   "server_ms_p95": 17,
+   "client_ms_median": 29.1,
    "sample_rows": [
     {
      "위반코드": "1-가",
@@ -317,9 +317,9 @@
    "rows": 2300,
    "status": "PASS",
    "db_hits": 48843,
-   "server_ms_median": 53.5,
-   "server_ms_p95": 93,
-   "client_ms_median": 176.8,
+   "server_ms_median": 104.0,
+   "server_ms_p95": 135,
+   "client_ms_median": 386.6,
    "sample_rows": [
     {
      "업체": "(사)미역다시마전략식품사업단",
@@ -353,9 +353,9 @@
    "rows": 23260,
    "status": "PASS",
    "db_hits": 383280,
-   "server_ms_median": 188.5,
-   "server_ms_p95": 242,
-   "client_ms_median": 886.7,
+   "server_ms_median": 357.5,
+   "server_ms_p95": 646,
+   "client_ms_median": 3906.1,
    "sample_rows": [
     {
      "주어": "Ingredient",
@@ -392,6 +392,84 @@
      "법령명": null,
      "시행일": null,
      "인용": "{\"WT_UNIT\": \"g/일\", \"PRIMARY_FNCLTY\": \"(국문) 체지방 감소에 도움을 줄 수 있음\\n(영문) May help to "
+    }
+   ]
+  },
+  {
+   "cq": "rcq_13_product_functional_multihop",
+   "question": "RCQ-13(실데이터) 제품의 주된 기능성 멀티홉 — 제품 → 원재료 → (규칙 매핑) 표준 원료 → 인정 기능성, 매핑 상태·출처",
+   "rows": 114,
+   "status": "PASS",
+   "db_hits": 7717,
+   "server_ms_median": 25.0,
+   "server_ms_p95": 123,
+   "client_ms_median": 43.6,
+   "sample_rows": [
+    {
+     "제품": "(태국전량수출용)비타500 데일리스틱",
+     "업체": "이앤에스(주)",
+     "원재료표기": "자일리톨",
+     "표준원료": "자일리톨(기능성원료인정제2004-2호)",
+     "인정번호": "2004-2",
+     "인정기능성": "충치발생 위험 감소에 도움을 줌(치아건강)",
+     "매핑상태": "CANDIDATE",
+     "기능성출처": "3422fc7d2d8aad23:R000006"
+    },
+    {
+     "제품": "HCA다이어트",
+     "업체": "한국바이오팜(주)에이치피",
+     "원재료표기": "가르시니아캄보지아껍질추출물-PE60",
+     "표준원료": "가르시니아 캄보지아껍질 추출물-PE 60",
+     "인정번호": "2008-60",
+     "인정기능성": "탄수화물에서 지방으로의 합성을 억제하여 체지방 감소에 도움을 줍니다(기타Ⅰ)",
+     "매핑상태": "CANDIDATE",
+     "기능성출처": "389128677e1eb090:R000292"
+    },
+    {
+     "제품": "Hebe Probiotic(전량수출용)",
+     "업체": "(주)비피도",
+     "원재료표기": "자일리톨",
+     "표준원료": "자일리톨(기능성원료인정제2004-2호)",
+     "인정번호": "2004-2",
+     "인정기능성": "충치발생 위험 감소에 도움을 줌(치아건강)",
+     "매핑상태": "CANDIDATE",
+     "기능성출처": "3422fc7d2d8aad23:R000006"
+    }
+   ]
+  },
+  {
+   "cq": "rcq_14_case_classification_law",
+   "question": "RCQ-14(실데이터) 사례·처분의 위반 분류 근거 — Case·EnforcementAction → ViolationType → LegalProvision → LegalDocument, 근거 인용",
+   "rows": 18,
+   "status": "PASS",
+   "db_hits": 407,
+   "server_ms_median": 7.0,
+   "server_ms_p95": 214,
+   "client_ms_median": 16.3,
+   "sample_rows": [
+    {
+     "출처유형": "EnforcementAction",
+     "사례_처분": "과징금 15일",
+     "위반코드": "3",
+     "근거조항": "7d237411cc7cb62e:A008:P001:I003",
+     "법령명": "식품 등의 표시·광고에 관한 법률",
+     "근거인용": "식품 등의 표시·광고에 관한 법률 제8조(부당한 표시 또는 광고행위의 금지) 1항"
+    },
+    {
+     "출처유형": "EnforcementAction",
+     "사례_처분": "과징금 15일",
+     "위반코드": "3",
+     "근거조항": "426e03491e10c123:B001:R012",
+     "법령명": "식품 등의 표시·광고에 관한 법률 시행령",
+     "근거인용": "식품 등의 표시·광고에 관한 법률 제8조(부당한 표시 또는 광고행위의 금지) 1항"
+    },
+    {
+     "출처유형": "Case",
+     "사례_처분": "사례집 캡션 청크 fdb75433e5ba9e14:PG069:S0137",
+     "위반코드": "3",
+     "근거조항": "7d237411cc7cb62e:A008:P001:I003",
+     "법령명": "식품 등의 표시·광고에 관한 법률",
+     "근거인용": "1. 제목광고 : ‘체지방컷팅제’, ‘내장지방빼는약’, ‘식욕억제’, ‘뱃살다이어트’,\n‘지방분해알약’\n☞ 식품표시광고법 제8조제1항제2호 식품"
     }
    ]
   }
