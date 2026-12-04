@@ -391,3 +391,50 @@ def test_variant_is_recorded_and_production_is_the_default(tmp_path, monkeypatch
     assert [s["variant"] for s in saved] == ["production", "evidence-first"]
     assert bodies[0]["response_format"]["json_schema"]["schema"] == response_schema(SUPPLIED["evidence"])
     assert list(bodies[1]["response_format"]["json_schema"]["schema"]["anyOf"][0]["properties"]) == list(V.EVIDENCE_FIRST_ORDER)
+
+
+RICH_MESSAGES = model_messages(JOB.text, JOB.product_category, RICH)
+R004 = "law:426e03491e10c123:B001:R004"
+I001 = "law:7d237411cc7cb62e:A008:P001:I001"
+
+
+def test_trim_laws_keeps_the_first_laws_and_every_other_evidence():
+    trimmed = V.trim_laws(RICH_MESSAGES, 2)
+    assert [e["id"] for e in json.loads(trimmed[-1]["content"])["evidence"]] == [LAW, R004, CASE]
+    assert trimmed[0] == RICH_MESSAGES[0]
+    assert V.trim_laws(RICH_MESSAGES, 0) is RICH_MESSAGES
+    # 자르지 않으면 운영 model_messages와 글자까지 같다
+    assert V.trim_laws(RICH_MESSAGES, 99)[-1]["content"] == RICH_MESSAGES[-1]["content"]
+
+
+def test_trimmed_candidates_are_all_the_model_sees_and_all_production_would_accept():
+    row = {"prompt": RICH_MESSAGES,
+           "completion": [{"role": "assistant", "content": answer(violationCode="1-가", evidenceIds=[I001], caseIds=[])}]}
+    bodies = []
+
+    def send(body):
+        bodies.append(body)
+        return completion(answer(violationCode="1-가", evidenceIds=[I001], caseIds=[]))
+
+    predictions, metrics = V.evaluate([row], send, "qwen25-base", response_schema(), [], max_laws=2)
+    supplied = json.loads(bodies[0]["messages"][-1]["content"])
+    assert [e["id"] for e in supplied["evidence"] if e["kind"] == "LAW"] == [LAW, R004]
+    assert bodies[0]["response_format"]["json_schema"]["schema"] == response_schema(supplied["evidence"])
+    assert predictions[0]["rejected"] == "evidence"  # 잘린 I001은 후보가 아니다
+    assert metrics["gold_evidence_retrieval_rate"] == 0.0
+
+
+def test_max_laws_is_recorded(tmp_path, monkeypatch):
+    dataset = tmp_path / "eval-retrieved.jsonl"
+    dataset.write_text(json.dumps(row(), ensure_ascii=False) + "\n", encoding="utf-8")
+    schema = tmp_path / "prediction_schema.json"
+    schema.write_text(json.dumps(response_schema()), encoding="utf-8")
+    pages = {"http://vllm/v1/models": {"data": [{"id": "qwen25-base"}]}, "http://vllm/version": {"version": "0.11.0"}}
+    monkeypatch.setattr(V, "get_json", lambda url, timeout=10.0: pages[url])
+    monkeypatch.setattr(V, "http_sender", lambda base_url: lambda body: completion(answer()))
+    monkeypatch.setattr(sys, "argv", ["eval_judge_vllm.py", "--dataset", str(dataset), "--out", str(tmp_path / "out"),
+                                      "--model", "qwen25-base", "--base-url", "http://vllm/v1", "--schema", str(schema),
+                                      "--max-laws", "3"])
+    V.main()
+    saved = json.loads((tmp_path / "out" / "metrics.json").read_text(encoding="utf-8"))
+    assert saved["max_laws"] == 3 and saved["variant"] == "production" and "운영과 다른 요청" in saved["decoding"]

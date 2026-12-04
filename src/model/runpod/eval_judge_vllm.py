@@ -125,6 +125,25 @@ def evidence_first_schema(schema: dict, evidence: list[dict]) -> dict:
     return {"anyOf": [suitable, *unsuitable]}
 
 
+def trim_laws(messages: list[dict], max_laws: int) -> list[dict]:
+    """실험: 프롬프트의 법령 근거를 앞에서부터 max_laws개만 남긴다 (0이면 그대로). 사례·상품 사실은 그대로 둔다.
+
+    법령 순서는 검색 순위이고 그래프로 붙은 법 제8조 조항이 대부분 뒤에 온다. 오답 후보를 줄이면 정답 행 선택이
+    나아지는지 보는 실험이다. 운영에서라면 검색 topK나 Agent의 후보 필터로 같은 효과를 낸다."""
+    if not max_laws:
+        return messages
+    *head, user = messages
+    request = json.loads(user["content"])
+    kept, laws = [], 0
+    for item in request["evidence"]:
+        if item["kind"] == "LAW":
+            laws += 1
+            if laws > max_laws:
+                continue
+        kept.append(item)
+    return [*head, {**user, "content": json.dumps({**request, "evidence": kept}, ensure_ascii=False)}]
+
+
 def request_parts(messages: list[dict], schema: dict, evidence: list[dict], variant: str) -> tuple[list[dict], dict]:
     """변형에 따라 모델에 보낼 messages와 스키마. production은 운영 judge_with_http와 같다."""
     if variant == "production":
@@ -204,13 +223,14 @@ def rate(numerator, denominator):
 
 
 def evaluate(rows: list[dict], send, model: str, schema: dict, high_risk_codes: list[str],
-             variant: str = "production") -> tuple[list[dict], dict]:
+             variant: str = "production", max_laws: int = 0) -> tuple[list[dict], dict]:
     predictions = []
     for line_no, row in enumerate(rows, start=1):
-        supplied = json.loads(row["prompt"][-1]["content"])
+        prompt = trim_laws(row["prompt"], max_laws)  # 0이면 평가 JSONL의 prompt 그대로
+        supplied = json.loads(prompt[-1]["content"])
         gold = json.loads(row["completion"][0]["content"])
         started = time.perf_counter()
-        messages, request_schema = request_parts(row["prompt"], schema, supplied["evidence"], variant)
+        messages, request_schema = request_parts(prompt, schema, supplied["evidence"], variant)
         response = send(chat_request(model, messages, request_schema))
         seconds = time.perf_counter() - started
         if "error" in response:  # 운영에서는 MODEL_FAILED
@@ -267,6 +287,8 @@ def main():
     parser.add_argument("--high-risk-codes", nargs="+", default=[])
     parser.add_argument("--variant", choices=VARIANTS, default="production",
                         help="실험용. evidence-first: 이유→근거→판정→코드 순서·근거 기준 갈래, -hint: 시스템 프롬프트 지시 추가")
+    parser.add_argument("--max-laws", type=int, default=0,
+                        help="실험용. 프롬프트의 법령 근거를 앞에서부터 이 개수만 남긴다 (0이면 그대로)")
     args = parser.parse_args()
     if args.out.exists():
         parser.error(f"Output already exists: {args.out}")
@@ -286,7 +308,10 @@ def main():
         server_version = get_json(base_url.removesuffix("/v1") + "/version").get("version")
     except (OSError, ValueError, AttributeError):
         server_version = None
-    predictions, metrics = evaluate(rows, http_sender(base_url), args.model, schema, args.high_risk_codes, args.variant)
+    if args.max_laws < 0:
+        parser.error("--max-laws는 0 이상입니다.")
+    predictions, metrics = evaluate(rows, http_sender(base_url), args.model, schema, args.high_risk_codes, args.variant,
+                                    args.max_laws)
     args.out.mkdir(parents=True, exist_ok=False)
     (args.out / "predictions.jsonl").write_text(
         "".join(json.dumps(p, ensure_ascii=False) + "\n" for p in predictions), encoding="utf-8")
@@ -294,8 +319,9 @@ def main():
         "dataset": str(args.dataset), "dataset_sha256": hashlib.sha256(dataset_bytes).hexdigest(),
         "model": args.model, "served_models": served, "vllm_version": server_version, "base_url": base_url,
         "decoding": ("vllm json_schema, 요청별 후보·판정·코드·근거 조합으로 좁힘 (운영 judge_with_http와 같은 요청)"
-                     if args.variant == "production" else f"실험 변형 {args.variant} (운영과 다른 요청)"),
-        "variant": args.variant,
+                     if args.variant == "production" and not args.max_laws else
+                     f"실험 변형 {args.variant}, 법령 후보 {args.max_laws or '전부'} (운영과 다른 요청)"),
+        "variant": args.variant, "max_laws": args.max_laws,
         "schema_sha256": hashlib.sha256(args.schema.read_bytes()).hexdigest(), "max_new_tokens": MAX_NEW_TOKENS,
         "metrics": metrics,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
