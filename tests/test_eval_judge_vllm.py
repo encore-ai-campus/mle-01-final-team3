@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 import httpx
+import jsonschema
 import pytest
 
 from src.model.runpod import eval_judge_vllm as V
@@ -119,7 +120,59 @@ def test_acceptance_matches_production(name):
 
 def test_request_body_matches_production_call():
     _, sent = production(answer())
-    assert sent == V.chat_request("qwen25-base", MESSAGES, response_schema())
+    assert sent == V.chat_request("qwen25-base", MESSAGES, V.narrow_schema(response_schema(), SUPPLIED["evidence"]))
+    assert sent["response_format"]["json_schema"]["schema"] == response_schema(SUPPLIED["evidence"])
+
+
+def test_request_schema_offers_only_the_candidates_production_accepts():
+    props = response_schema(SUPPLIED["evidence"])["properties"]
+    assert props["evidenceIds"]["items"]["enum"] == [LAW]  # 조문 위치 없는 법령·사례는 법령 칸 후보가 아니다
+    assert props["caseIds"]["items"]["enum"] == [CASE]
+    assert props["violationCode"] == {"anyOf": [{"type": "string", "enum": ["1-다"]}, {"type": "null"}]}
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_request_schema_never_blocks_an_answer_production_accepts(name):
+    """좁힌 스키마는 운영이 받아들이는 응답을 하나도 막지 않고, 후보 밖 ID·코드는 막는다."""
+    content, finish_reason, expected = CASES[name]
+    schema = response_schema(SUPPLIED["evidence"])
+    try:
+        valid = jsonschema.Draft202012Validator(schema).is_valid(json.loads(content))
+    except (TypeError, ValueError):
+        valid = False  # JSON이 아니면 디코딩 단계에서 나올 수 없다
+    if expected and finish_reason == "stop":
+        assert valid
+    if name in {"사례를 법령 칸에", "법령을 사례 칸에", "없는 근거 ID", "조문 위치 없는 법령 인용", "허용 코드 밖",
+                "한 글자 출력(RunPod 실측)"}:
+        assert not valid
+
+
+EVIDENCE_SETS = {
+    "법령·사례": SUPPLIED["evidence"],
+    "사례 없음": [{"id": LAW, "kind": "LAW", "reference": "별표 1", "allowedCodes": ["1-다", "1-라"]}],
+    "허용 코드 없는 법령만": [{"id": LAW, "kind": "LAW", "reference": "제8조", "allowedCodes": []}],
+    "조문 위치 있는 법령 없음": [{"id": LAW, "kind": "LAW", "reference": None, "allowedCodes": ["1-다"]},
+                         {"id": CASE, "kind": "CASE", "reference": None, "allowedCodes": []}],
+    "코드 겹침·상품 사실": [{"id": LAW, "kind": "LAW", "reference": "별표 1", "allowedCodes": ["1-다"]},
+                     {"id": "law:x:I001", "kind": "LAW", "reference": "제8조", "allowedCodes": ["1-가", "1-다"]},
+                     {"id": "fact:1", "kind": "FACT", "reference": None, "allowedCodes": []}],
+}
+
+
+@pytest.mark.parametrize("name", EVIDENCE_SETS)
+def test_request_schema_matches_production_for_every_evidence_shape(name):
+    evidence = EVIDENCE_SETS[name]
+    schema = response_schema(evidence)
+    assert V.narrow_schema(response_schema(), evidence) == schema
+    jsonschema.Draft202012Validator.check_schema(schema)
+    props = schema["properties"]
+    if name == "허용 코드 없는 법령만":
+        assert props["violationCode"] == {"type": "null"} and props["caseIds"] == {"type": "array", "maxItems": 0}
+    if name == "조문 위치 있는 법령 없음":
+        assert props["evidenceIds"] == {"type": "array", "maxItems": 0}
+    if name == "코드 겹침·상품 사실":
+        assert props["violationCode"]["anyOf"][0]["enum"] == ["1-다", "1-가"]
+        assert props["evidenceIds"]["items"]["enum"] == [LAW, "law:x:I001"]
 
 
 def test_decoding_schema_replaces_full_match_patterns_with_min_length():
@@ -161,10 +214,11 @@ def test_metrics_count_rejections_like_eval_judge():
         bodies.append(body)
         return next(responses)
 
-    predictions, metrics = V.evaluate(rows, send, "qwen25-base", {"type": "object"}, ["1-다"])
+    predictions, metrics = V.evaluate(rows, send, "qwen25-base", response_schema(), ["1-다"])
     assert [p["rejected"] for p in predictions] == [None, "schema", "http_error"]
     assert predictions[2]["raw"] == "HTTP 400: prompt too long"
-    assert all(b["response_format"]["json_schema"]["schema"] == {"type": "object"} for b in bodies)
+    # 표본마다 프롬프트의 후보로 좁힌 스키마를 보낸다 (운영 judge_with_http와 같다)
+    assert all(b["response_format"]["json_schema"]["schema"] == response_schema(SUPPLIED["evidence"]) for b in bodies)
     assert metrics["rejections"] == {"schema": 1, "http_error": 1}
     assert metrics["invalid_outputs"] == 2 and metrics["invalid_output_rate"] == 0.6667
     assert metrics["unsuitable_recall"] == 0.5 and metrics["violation_code_accuracy"] == 0.5

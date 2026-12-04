@@ -136,13 +136,18 @@ def model_messages(text: str, product_category: str, search: FixedSearchResult) 
     ]
 
 
-def response_schema() -> dict:
+def response_schema(evidence: list[dict] | None = None) -> dict:
     """vLLM 구조화 출력(response_format)에 보내는 응답 스키마.
 
     Prediction의 Text 제약(pattern \\S)은 pydantic에서 '공백 아닌 글자가 하나 이상 있다'로 검사되지만,
     vLLM 구조화 출력은 pattern을 문자열 전체와 맞춘다. 그대로 보내면 문자열이 공백 아닌 글자 하나로 묶여
     판정 이유·근거 ID·코드가 모두 한 글자가 된다(RunPod vLLM 0.11.0 실측: rationale "광", evidenceIds ["4"]).
     그래서 디코딩용으로는 pattern을 minLength 1로 바꾸고, 공백만인 문자열은 응답을 받은 뒤 Prediction 검증으로 거른다.
+
+    evidence(모델에 보낸 프롬프트의 evidence 목록)를 주면 그 요청에서 _report가 받아들일 수 있는 값으로 좁힌다.
+    evidenceIds는 조문 위치(reference)가 있는 LAW ID, caseIds는 CASE ID, violationCode는 그 법령들의 allowedCodes
+    합집합 또는 null만 고를 수 있다. 후보 밖 ID·코드 때문에 생기던 거절(RunPod 12/04 실측: 사례 ID를 법령 칸에 넣음)을
+    디코딩에서 막는다. '인용한 법령이 그 코드를 허용한다'는 조합은 스키마로 묶을 수 없어 _report가 계속 검사한다.
     """
     def relax(node):
         if isinstance(node, dict):
@@ -153,7 +158,30 @@ def response_schema() -> dict:
             return [relax(value) for value in node]
         return node
 
-    return relax(Prediction.model_json_schema())
+    schema = relax(Prediction.model_json_schema())
+    return schema if evidence is None else narrow_schema(schema, evidence)
+
+
+def narrow_schema(schema: dict, evidence: list[dict]) -> dict:
+    """응답 스키마의 근거 ID·사례 ID·위반 코드를 이번 요청의 후보로 좁힌다 (_report가 받아들이는 후보와 같다).
+
+    평가 스크립트(src/model/runpod/eval_judge_vllm.narrow_schema)가 표준 라이브러리만으로 같은 일을 한다.
+    두 함수가 같은 결과를 내는지는 tests/test_eval_judge_vllm.py가 확인한다."""
+    laws = [item for item in evidence if item["kind"] == "LAW" and item.get("reference")]
+    law_ids = list(dict.fromkeys(item["id"] for item in laws))
+    case_ids = list(dict.fromkeys(item["id"] for item in evidence if item["kind"] == "CASE"))
+    codes = list(dict.fromkeys(code for item in laws for code in item.get("allowedCodes", [])))
+
+    def choices(values):
+        return {"type": "array", "items": {"type": "string", "enum": values}} if values else {"type": "array", "maxItems": 0}
+
+    properties = {
+        **schema["properties"],
+        "violationCode": {"anyOf": [{"type": "string", "enum": codes}, {"type": "null"}]} if codes else {"type": "null"},
+        "evidenceIds": choices(law_ids),
+        "caseIds": choices(case_ids),
+    }
+    return {**schema, "properties": properties}
 
 
 def judge_with_http(
@@ -164,17 +192,20 @@ def judge_with_http(
     search: FixedSearchResult,
     api_key: str = "",
 ) -> Prediction:
+    messages = model_messages(job.text, job.product_category, search)
+    # 스키마는 모델이 실제로 받은 근거 목록에서 만든다 (평가 스크립트도 프롬프트에서 같은 방법으로 만든다)
+    schema = response_schema(json.loads(messages[-1]["content"])["evidence"])
     response = client.post(
         f"{base_url.rstrip('/')}/chat/completions",
         headers={"Authorization": f"Bearer {api_key}"} if api_key else {},
         json={
             "model": model,
-            "messages": model_messages(job.text, job.product_category, search),
+            "messages": messages,
             "temperature": 0,
             "max_tokens": 512,
             "response_format": {
                 "type": "json_schema",
-                "json_schema": {"name": "ad_review", "schema": response_schema()},
+                "json_schema": {"name": "ad_review", "schema": schema},
             },
         },
     )
