@@ -1,18 +1,18 @@
 {
-  "source": "C:\\Users\\Playdata\\Downloads\\model_candidates_reviewed.jsonl",
-  "sourceSha256": "40182c0b423364c09ec50f2ab29f23f5b4a052ee883602382dae52131a62b338",
+  "source": "C:\\Users\\Playdata\\Downloads\\model_candidates_reviewed (2).jsonl",
+  "sourceSha256": "586b1742687aed2454d4f179bf6cf18ba6443e272dd42a4a5b13540953669cce",
   "statusCounts": {
-    "APPROVED": 128,
-    "HOLD": 22
+    "APPROVED": 140,
+    "HOLD": 10
   },
   "approvedSplitCounts": {
-    "train": 57,
-    "test": 35,
-    "validation": 36
+    "train": 63,
+    "test": 40,
+    "validation": 37
   },
   "approvedDecisions": {
-    "UNSUITABLE": 87,
-    "SUITABLE": 41
+    "UNSUITABLE": 94,
+    "SUITABLE": 46
   },
   "reviewers": [
     "홍기표"
