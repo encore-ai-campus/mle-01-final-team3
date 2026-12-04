@@ -109,7 +109,7 @@ export interface DashboardSummary {
 export interface DashboardMetric {
   id: string;
   label: string;
-  value: number;
+  value: number | string;
 }
 
 export interface DashboardTask {
@@ -126,6 +126,7 @@ export interface DashboardRecentReport {
   status: ReviewStatus;
   judgment: ReviewJudgment;
   processedAt: string | null;
+  submittedAt?: string | null;
   detailPath: string;
 }
 
@@ -135,6 +136,7 @@ export interface Notification {
   message: string;
   createdAt: string;
   read: boolean;
+  targetPath?: string | null;
 }
 
 export interface NotificationFeed {

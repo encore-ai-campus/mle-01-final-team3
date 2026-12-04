@@ -42,7 +42,7 @@ describe("App routes", () => {
   it.each([
     ["ADMIN", "/", "직원 관리", ["대시보드", "검토함", "광고 문구 검사", "법무 검토 제출"]],
     ["MARKETING", "/legal-submissions", "이 화면을 사용할 권한이 없습니다", ["법무 검토 제출", "직원 관리"]],
-    ["LEGAL", "/reviews", "이 화면을 사용할 권한이 없습니다", ["검토함", "광고 문구 검사", "직원 관리"]],
+    ["LEGAL", "/reviews", "이 화면을 사용할 권한이 없습니다", ["광고 문구 검사", "직원 관리"]],
   ] as const)("matches API navigation and routes for %s", async (role, path, heading, hiddenLinks) => {
     vi.stubEnv("VITE_USE_FIXTURES", "false");
     vi.stubEnv("VITE_API_BASE_URL", "http://backend.test/api/v1");
@@ -60,6 +60,7 @@ describe("App routes", () => {
 
     expect(await screen.findByRole("heading", { name: heading })).toBeInTheDocument();
     for (const label of hiddenLinks) expect(screen.queryByRole("link", { name: label })).not.toBeInTheDocument();
+    if (role === "LEGAL") expect(screen.getByRole("link", { name: "검토함" })).toHaveAttribute("href", "/legal-submissions");
   });
 
   it("renders the unknown route state", () => {

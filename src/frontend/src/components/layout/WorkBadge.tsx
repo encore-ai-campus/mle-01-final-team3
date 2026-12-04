@@ -9,9 +9,10 @@ interface WorkBadgeProps {
   currentPath: string;
   currentSearch: string;
   onNavigate: (path: string) => void;
+  onOpen?: () => void;
 }
 
-export function WorkBadge({ provider, department, currentPath, currentSearch, onNavigate }: WorkBadgeProps) {
+export function WorkBadge({ provider, department, currentPath, currentSearch, onNavigate, onOpen }: WorkBadgeProps) {
   const [count, setCount] = useState<number | null>(null);
 
   useEffect(() => {
@@ -50,7 +51,7 @@ export function WorkBadge({ provider, department, currentPath, currentSearch, on
       className="work-badge"
       aria-label={label}
       title={label}
-      onClick={() => onNavigate(destination)}
+      onClick={() => onOpen ? onOpen() : onNavigate(destination)}
     >
       <svg className="work-badge__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />

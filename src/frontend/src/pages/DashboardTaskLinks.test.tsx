@@ -23,6 +23,6 @@ describe("dashboard task links", () => {
 
     render(<MemoryRouter initialEntries={["/legal-submissions?status=IN_REVIEW&reviewer=ME&decidedPeriod=TODAY"]}><Routes><Route path="/legal-submissions" element={<LegalSubmissionsPage provider={provider} />} /></Routes></MemoryRouter>);
 
-    await waitFor(() => expect(listLegalSubmissions).toHaveBeenCalledWith({ status: "IN_REVIEW", reviewer: "ME", decidedPeriod: "TODAY", cursor: undefined }));
+    await waitFor(() => expect(listLegalSubmissions).toHaveBeenCalledWith({ status: "IN_REVIEW", reviewer: "ME", decidedPeriod: "TODAY", cursor: undefined, limit: 100 }));
   });
 });

@@ -63,7 +63,8 @@ describe("dashboard provider mapping", () => {
         role: "LEGAL",
         metrics: [
           { id: "received-this-month", label: "이번 달 접수", value: 8 },
-          { id: "opinion-sent-this-month", label: "이번 달 의견 전송", value: 2 },
+          { id: "legal-suitable", label: "검토 적합", value: "—" },
+          { id: "legal-unsuitable", label: "검토 부적합", value: "—" },
         ],
         tasks: [
           { id: "pending", count: 3, path: "/legal-submissions?status=PENDING" },
