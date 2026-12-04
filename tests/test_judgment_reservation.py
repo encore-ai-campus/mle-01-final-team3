@@ -140,3 +140,25 @@ def test_specific_row_replaces_less_specific_reservation_without_losing_codes():
 
     assert reserved == [r007.chunk_id, r002.chunk_id, r012.chunk_id]
     assert {code for h in selected for code in codes[h.chunk_id]} == {"1-가", "2-가", "3"}
+
+
+def test_narrow_head_subitem_is_reserved_although_item_header_covers_its_code():
+    """별표 1 "1." 머리 행이 1-가~1-라를 덮어도, 좁은 가설이 찾은 가목 행은 새 근거로 예약한다."""
+    from src.retrieval.search_evidence import citation_specificity
+    header = annex_hit("002", "1. 질병의 예방ㆍ치료에 효능이 있는 것으로 인식할 우려가 있는")
+    r003 = annex_hit("003", "가. 질병 또는 질병군(疾病群)의 발생을 예방한다는 내용의 표시ㆍ광고")
+    noise = [annex_hit(row, "가. 다른 호") for row in ("030", "031", "032")]
+    original = [header, *(hit(c) for c in "abcd")]
+    codes = {header.chunk_id: ["1-가", "1-나", "1-다", "1-라"], r003.chunk_id: ["1-가"],
+             **{h.chunk_id: [h.chunk_id[-3:]] for h in noise}, **{c: [] for c in "abcd"}}
+    judgment = [r003, *noise]
+    args = dict(k=5, slots=3, codes_for_hit=lambda h: codes[h.chunk_id],
+                specificity_for_hit=citation_specificity)
+
+    _, before = reserve_judgment_hits(original, judgment, **args)
+    selected, after = reserve_judgment_hits(original, judgment, **args,
+                                            specific_first_ids={r003.chunk_id})
+
+    assert r003.chunk_id not in before
+    assert after[0] == r003.chunk_id
+    assert header.chunk_id in [h.chunk_id for h in selected]

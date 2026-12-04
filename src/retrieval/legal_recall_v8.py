@@ -5,10 +5,14 @@ import re
 
 from src.retrieval.legal_query_expansion import LegalQuery, legal_queries
 
-STRATEGY_VERSION = "ad-copy-legal-v8-candidate-guard"
+# v8.1: 질병 예방·치료 가설을 별표 1 제1호 가목·나목 문구로 좁히고, 좁은 가설 상위 후보는 같은 코드를
+# 덮는 넓은 행(제1호 머리 행 등)이 있어도 구체 행으로 예약한다.
+STRATEGY_VERSION = "ad-copy-legal-v8.1-candidate-guard"
 _RULES = (
+    ("disease_prevention", r"예방", "질병 또는 질병군의 발생을 예방한다는 내용의 표시 광고"),
     ("medicine_confusion", r"의약품|약처럼|약품|처방약|수면제|복용하면|치료제", "의약품을 대신하거나 의약품으로 인식할 우려가 있는 표시 광고"),
-    ("disease_treatment", r"치료|완치|낫는다|회복시킨다|치유|없애준다|(?:혈압|혈당).{0,8}정상", "질병 치료에 효능 효과가 있는 것으로 인식할 우려 표시 광고"),
+    ("disease_treatment", r"치료|완치|낫는다|낫습|나았|나아|회복시킨다|치유|없애준다|(?:혈압|혈당).{0,8}정상",
+     "질병 또는 질병군에 치료 효과가 있다는 내용의 표시 광고"),
     ("symptom_relief", r"(?:기침|가래|복통|아프|통증).{0,18}(?:멈추|뚝|사라|낫|없어)", "질병의 증상 완화 치료에 효능 효과가 있는 것으로 인식할 우려 표시 광고"),
     ("functional_claim", r"체지방감소|키성장|성장에도움|갱년기.{0,8}건강", "건강기능식품이 아닌 식품의 기능성 표시 광고로 소비자가 건강기능식품으로 인식할 우려"),
     ("disease_name", r"(?:관절염|당뇨|치매|고혈압).{0,6}닥터|닥터.{0,6}(?:관절염|당뇨|치매)", "질병 및 증상과 관련된 제품명을 사용하여 질병과의 연관성을 암시하는 표시 광고"),
@@ -33,12 +37,22 @@ def hypothesis_queries(text: str, category: str) -> list[LegalQuery]:
             continue
         if re.search(pattern, compact) and name not in {q.rule for q in found}:
             found.append(LegalQuery(name, query))
+    # 질병 예방·치료는 별표 1 제1호의 목 하나를 가리키므로 3개 상한 안에 먼저 남긴다(안정 정렬).
+    found.sort(key=lambda q: q.rule not in _PRIORITY_RULES)
     return found[:3]
 
 
+_PRIORITY_RULES = frozenset({"disease_prevention", "disease_treatment"})
+NARROW_RULES = frozenset({"disease_name", "competitor_disparagement", "comparative_quantity"}) | _PRIORITY_RULES
+
+
+def narrow_head_ids(rankings: dict[str, list]) -> set[str]:
+    """좁은 가설 질의 상위 3개. 예약 시 넓은 행이 덮은 코드라도 구체 행이면 새 근거로 본다."""
+    return {hit.chunk_id for name, hits in rankings.items() if name in NARROW_RULES for hit in hits[:3]}
+
+
 def narrow_query_heads(rankings: dict[str, list], fused: list) -> list:
-    narrow = {"disease_name", "competitor_disparagement", "comparative_quantity"}
-    heads = [hit for name, hits in rankings.items() if name in narrow for hit in hits[:3]]
+    heads = [hit for name, hits in rankings.items() if name in NARROW_RULES for hit in hits[:3]]
     seen = set()
     return [hit for hit in heads + fused if not (hit.chunk_id in seen or seen.add(hit.chunk_id))]
 
