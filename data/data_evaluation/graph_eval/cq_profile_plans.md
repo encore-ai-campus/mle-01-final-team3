@@ -121,3 +121,38 @@ ProduceResults@kgeval  rows=23260 dbHits=0  주어, 술어, 목적어, 상태, �
                     CacheProperties@kgeval  rows=161 dbHits=368  cache[d.document_id], cache[d.title]
                       NodeByLabelScan@kgeval  rows=161 dbHits=162  d:Document
 ```
+
+```text
+### rcq_13_product_functional_multihop.cypher — RCQ-13(실데이터) 제품의 주된 기능성 멀티홉 — 제품 → 원재료 → (규칙 매핑) 표준 원료 → 인정 기능성, 매핑 상태·출처
+ProduceResults@kgeval  rows=114 dbHits=226  제품, 업체, 원재료표기, 표준원료, 인정번호, 인정기능성, 매핑상태, 기능성출처
+  Projection@kgeval  rows=114 dbHits=684  cache[fc.text] AS 인정기능성, pi.name AS 원재료표기, m.status AS 매핑상태, cache[i.official_id] AS 인정번호, cache[h.source_chunk_id] AS 기능성출처, co.name AS 업체
+    OptionalExpand(All)@kgeval  rows=114 dbHits=230  (p)<-[:MANUFACTURES]-(co) WHERE co:Company
+      Sort@kgeval  rows=114 dbHits=0  제품 ASC, 표준원료 ASC
+        Projection@kgeval  rows=114 dbHits=228  p.name AS 제품, cache[i.name] AS 표준원료
+          Filter@kgeval  rows=114 dbHits=228  p:Product
+            Expand(All)@kgeval  rows=114 dbHits=228  (pi)<-[:CONTAINS]-(p)
+              Filter@kgeval  rows=114 dbHits=228  pi:ProductIngredient
+                Expand(All)@kgeval  rows=114 dbHits=669  (i)<-[m:REFERS_TO]-(pi)
+                  CacheProperties@kgeval  rows=555 dbHits=2775  cache[i.name], cache[h.source_chunk_id], cache[i.official_id], cache[fc.text]
+                    Filter@kgeval  rows=555 dbHits=1110  i:Ingredient
+                      Expand(All)@kgeval  rows=555 dbHits=555  (fc)<-[h:HAS_CLAIM]-(i)
+                        NodeByLabelScan@kgeval  rows=555 dbHits=556  fc:FunctionalClaim
+```
+
+```text
+### rcq_14_case_classification_law.cypher — RCQ-14(실데이터) 사례·처분의 위반 분류 근거 — Case·EnforcementAction → ViolationType → LegalProvision → LegalDocument, 근거 인용
+ProduceResults@kgeval  rows=18 dbHits=34  출처유형, 사례_처분, 위반코드, 근거조항, 법령명, 근거인용
+  Projection@kgeval  rows=18 dbHits=54  p.provision_id AS 근거조항, left(cache[ev.quote], $autoint_1) AS 근거인용, labels(src)[$autoint_0] AS 출처유형, coalesce(cache[ld.name], cache[ld.title]) AS 법령명, coalesce(cache[src.name], cache[src.title], cache[src.entity_id]) AS 사례_처분
+    CacheProperties@kgeval  rows=18 dbHits=54  cache[ld.name], cache[ld.title]
+      OptionalExpand(All)@kgeval  rows=18 dbHits=72  (p)-[:PART_OF]->(ld) WHERE ld:LegalDocument
+        OptionalExpand(All)@kgeval  rows=18 dbHits=31  (v)-[:DEFINED_BY]->(p) WHERE p:LegalProvision
+          CacheProperties@kgeval  rows=11 dbHits=55  cache[src.name], cache[src.title], cache[src.entity_id], cache[ev.quote]
+            Apply@kgeval  rows=11 dbHits=0  
+              Sort@kgeval  rows=11 dbHits=0  위반코드 ASC
+                Projection@kgeval  rows=11 dbHits=11  v.code AS 위반코드
+                  Filter@kgeval  rows=11 dbHits=11  src:Case|EnforcementAction
+                    Expand(All)@kgeval  rows=11 dbHits=11  (v)<-[r:CLASSIFIED_AS]-(src)
+                      NodeByLabelScan@kgeval  rows=29 dbHits=30  v:ViolationType
+              Optional@kgeval  rows=11 dbHits=0  v, r, src, 위반코드
+                NodeUniqueIndexSeek@kgeval  rows=11 dbHits=44  UNIQUE ev:Evidence(evidence_id) WHERE evidence_id = r.evidence_id
+```
