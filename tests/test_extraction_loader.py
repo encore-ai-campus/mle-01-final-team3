@@ -4,6 +4,7 @@ import json
 import pytest
 
 from src.graph_loading import extraction_loader as EL
+from src.graph_loading.reject_policy import build_manifest
 
 SRC = {"document_id": "e25157ee2a78cbf1", "chunk_id": "e25157ee2a78cbf1:R1", "chunk_type": "case",
        "source_path": "x.json", "source_page": None, "source_span": "record 1"}
@@ -132,7 +133,8 @@ def test_queries_use_static_labels_and_keys():
     assert "MATCH (a:EnforcementAction {enforcement_id: row.from.enforcement_id})" in q
     assert "MERGE (a)-[r:GROUNDED_IN]->(b)" in q
     stmts = EL.schema_statements()
-    assert any("FOR (n:ViolationType) ON (n.code, n.rule_version)" in s for s in stmts)
+    assert any("FOR (n:ViolationType) REQUIRE (n.code, n.rule_version) IS UNIQUE" in s
+               for s in stmts)
     assert any("REQUIRE n.provision_id IS UNIQUE" in s for s in stmts)
 
 
@@ -268,6 +270,42 @@ def test_strict_dry_run_exits_nonzero_when_input_is_rejected(tmp_path, monkeypat
         EL.main()
     assert exc.value.code == 2
     assert json.loads(capsys.readouterr().out)["invalid_records"] == 1
+
+
+def test_reject_policy_allows_known_exclusion_but_fails_new_identity(tmp_path, monkeypatch, capsys):
+    record = {"extraction_id": "record-1", "source": SRC,
+              "entities": [ent("law:known", "LegalDocument")], "relationships": []}
+    known = []
+    EL.record_rows(record, reject=known.append)
+    policy = tmp_path / "policy.json"
+    policy.write_text(json.dumps(build_manifest(known, scope="test")), encoding="utf-8")
+    input_path = tmp_path / "input.jsonl"
+    args = ["loader", "--input", str(input_path), "--dry-run", "--reject-policy", str(policy)]
+    input_path.write_text(json.dumps(record) + "\n", encoding="utf-8")
+    monkeypatch.setattr("sys.argv", args)
+    EL.main()
+    assert json.loads(capsys.readouterr().out)["reject_policy"]["unexpected_rejects"] == 0
+
+    record["entities"][0]["entity_id"] = "law:new"
+    input_path.write_text(json.dumps(record) + "\n", encoding="utf-8")
+    with pytest.raises(SystemExit) as exc:
+        EL.main()
+    assert exc.value.code == 2
+    assert json.loads(capsys.readouterr().out)["reject_policy"]["unexpected_rejects"] == 1
+
+
+def test_reject_policy_rejects_changed_input_hash(tmp_path, monkeypatch):
+    input_path = tmp_path / "input.jsonl"
+    input_path.write_text("{}\n", encoding="utf-8")
+    manifest = build_manifest([], scope="test")
+    manifest["inputs"] = {str(input_path).replace("\\", "/"): "0" * 64}
+    policy = tmp_path / "policy.json"
+    policy.write_text(json.dumps(manifest), encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["loader", "--input", str(input_path), "--dry-run",
+                                    "--reject-policy", str(policy)])
+    with pytest.raises(SystemExit) as exc:
+        EL.main()
+    assert exc.value.code == 2
 
 
 def test_aura_requires_confirmation(monkeypatch):

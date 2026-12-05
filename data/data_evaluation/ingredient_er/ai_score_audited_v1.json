@@ -1,0 +1,38 @@
+{
+  "basis": "AI draft, not human-verified gold",
+  "population_estimate_valid": false,
+  "sample_total": 200,
+  "resolved": 128,
+  "unresolved": 72,
+  "resolved_by_stratum": {
+    "base_name": 39,
+    "exact_name": 29,
+    "outer_name": 3,
+    "recognition_no": 11,
+    "unmatched": 46
+  },
+  "unresolved_by_stratum": {
+    "ambiguous": 40,
+    "base_name": 6,
+    "exact_name": 1,
+    "outer_name": 1,
+    "unmatched": 24
+  },
+  "sample": {
+    "tp": 82,
+    "fp": 0,
+    "fn": 0,
+    "tn": 46,
+    "precision": 1.0,
+    "recall": 1.0
+  },
+  "stratified_weighted": {
+    "tp": 1044.4666666666667,
+    "fp": 0.0,
+    "fn": 0.0,
+    "tn": 1270.9142857142845,
+    "precision": 1.0,
+    "recall": 1.0
+  },
+  "weighting_note": "N_h/n_h among AI-resolved cases only. Unresolved cases are not random; weighted rates are not a validated population estimate."
+}
