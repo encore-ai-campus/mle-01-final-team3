@@ -1,0 +1,74 @@
+{
+  "status": "SMOKE_TEST_NO_HUMAN_GOLD",
+  "run_dir": "data\\data_evaluation\\cot_react\\llm_verify\\smoke_gold_ocr6_20261205",
+  "run_status": "SMOKE_TEST",
+  "model": "gpt-4o-mini",
+  "input_sha256": "dfe61697688d7518e788783f2eb55efe8047153570319968d5eaf0f9a823061a",
+  "gold": {
+    "path": null,
+    "approved": 0,
+    "pending": null
+  },
+  "note": "사람 검수 정답이 전부 승인되기 전 수치는 공식 정확도·개선으로 보고하지 않는다.",
+  "conditions": {
+    "E0": {
+      "normalize_out_of_source": {
+        "count": 0,
+        "items": []
+      },
+      "missing_verdicts": 0,
+      "call_errors": 0,
+      "cost": {
+        "calls": 6,
+        "candidates": 52,
+        "input_tokens": 3859,
+        "output_tokens": 2212,
+        "tokens_per_candidate": 116.8,
+        "latency_s_total": 27.335,
+        "latency_s_per_call": 4.556,
+        "usd": 0.001906,
+        "usd_per_candidate": 3.665e-05,
+        "price_per_1m_tokens": {
+          "input": 0.15,
+          "output": 0.6
+        }
+      },
+      "reason_key_before_verdict_calls": 0
+    },
+    "E1": {
+      "normalize_out_of_source": {
+        "count": 0,
+        "items": []
+      },
+      "missing_verdicts": 0,
+      "call_errors": 0,
+      "cost": {
+        "calls": 6,
+        "candidates": 52,
+        "input_tokens": 5647,
+        "output_tokens": 2356,
+        "tokens_per_candidate": 153.9,
+        "latency_s_total": 26.798,
+        "latency_s_per_call": 4.466,
+        "usd": 0.002261,
+        "usd_per_candidate": 4.348e-05,
+        "price_per_1m_tokens": {
+          "input": 0.15,
+          "output": 0.6
+        }
+      },
+      "reason_key_before_verdict_calls": 6
+    }
+  },
+  "verdict_distribution": {
+    "E0": {
+      "keep": 51,
+      "reject": 1
+    },
+    "E1": {
+      "keep": 51,
+      "reject": 1
+    }
+  },
+  "e0_e1_differences": []
+}
