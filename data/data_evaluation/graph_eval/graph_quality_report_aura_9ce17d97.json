@@ -1,0 +1,347 @@
+{
+ "target": "aura",
+ "database": "9ce17d97",
+ "neo4j_version": "5.27-aura",
+ "measured_at": "2026-12-04T17:16:34+0900",
+ "perf_measured": false,
+ "repeat": null,
+ "nodes_by_label": {
+  "Chunk": 14964,
+  "LegalProvision": 7634,
+  "EnforcementAction": 5119,
+  "Company": 5041,
+  "FunctionalClaim": 1101,
+  "Ingredient": 871,
+  "Evidence": 753,
+  "AdvertisementClaim": 589,
+  "Product": 105,
+  "Case": 100,
+  "Document": 47,
+  "LegalDocument": 42,
+  "Advertisement": 30,
+  "ViolationType": 29,
+  "AllowedPhrase": 16,
+  "ProductIngredient": 3
+ },
+ "relationships_by_type": {
+  "HAS_CHUNK": 14964,
+  "PART_OF": 7634,
+  "GROUNDED_IN": 5224,
+  "ISSUED_FOR": 5074,
+  "HAS_CLAIM": 1105,
+  "CITES": 758,
+  "ASSERTS": 705,
+  "OBJECT": 701,
+  "CONTAINS_EXPRESSION": 475,
+  "INDICATES_RISK_OF": 76,
+  "DEFINED_BY": 52,
+  "EVIDENCE_FROM": 48,
+  "CLASSIFIED_AS": 11,
+  "MANUFACTURES": 7,
+  "CONTAINS": 3
+ },
+ "constraints": [
+  "advertisement_claim_id",
+  "advertisement_id_unique",
+  "advertisement_sample_id",
+  "allowedphrase_phrase_id_unique",
+  "case_case_id_unique",
+  "chunk_id",
+  "company_company_id_unique",
+  "document_id",
+  "enforcementaction_enforcement_id_unique",
+  "evidence_id",
+  "functionalclaim_claim_id_unique",
+  "ingredient_ingredient_id_unique",
+  "legaldocument_source_id_unique",
+  "legalprovision_provision_id_unique",
+  "product_product_id_unique",
+  "productingredient_ingredient_occurrence_id_unique"
+ ],
+ "indexes": [
+  "advertisement_claim_id (RANGE)",
+  "advertisement_id_unique (RANGE)",
+  "advertisement_sample_id (RANGE)",
+  "allowedphrase_phrase_id_unique (RANGE)",
+  "case_case_id_unique (RANGE)",
+  "chunk_id (RANGE)",
+  "company_company_id_unique (RANGE)",
+  "document_id (RANGE)",
+  "enforcementaction_enforcement_id_unique (RANGE)",
+  "evidence_id (RANGE)",
+  "functionalclaim_claim_id_unique (RANGE)",
+  "index_1b9dcc97 (LOOKUP)",
+  "index_460996c0 (LOOKUP)",
+  "ingredient_ingredient_id_unique (RANGE)",
+  "legaldocument_source_id_unique (RANGE)",
+  "legalprovision_provision_id_unique (RANGE)",
+  "product_product_id_unique (RANGE)",
+  "productingredient_ingredient_occurrence_id_unique (RANGE)",
+  "violationtype_code_rule_version (RANGE)"
+ ],
+ "isolated_nodes": {
+  "total": 416,
+  "rate": 0.0114,
+  "by_label": {
+   "Ingredient": 119,
+   "Product": 97,
+   "AdvertisementClaim": 85,
+   "EnforcementAction": 47,
+   "FunctionalClaim": 25,
+   "AllowedPhrase": 16,
+   "Case": 11,
+   "Advertisement": 10,
+   "Company": 6
+  }
+ },
+ "traceability": {
+  "domain_relationships": 19661,
+  "domain_relationships_traced": 19657,
+  "relationship_rate": 0.9998,
+  "domain_nodes": 20680,
+  "domain_nodes_traced": 20680,
+  "node_rate": 1.0,
+  "untraced_nodes_by_label": {},
+  "evidence": 753,
+  "evidence_cites_chunk_rate": 1.0,
+  "chunks": 14964,
+  "chunk_has_document_rate": 1.0,
+  "legal_chunks": 7609,
+  "legal_chunk_effective_from_rate": 0.9775
+ },
+ "real_data_cq": [
+  {
+   "cq": "rcq_01_claim_violation",
+   "question": "CQ-01(실데이터) 광고 표현에 적용되는 위반 유형 — 처분·사례 원문의 표현과 위반 유형, 근거 원문",
+   "rows": 76,
+   "status": "PASS",
+   "sample_rows": [
+    {
+     "표현": "내장지방빼는약",
+     "위반코드": "3",
+     "상태": "CANDIDATE",
+     "출처청크": "fdb75433e5ba9e14:PG069:S0137",
+     "근거인용": "1. 제목광고 : ‘체지방컷팅제’, ‘내장지방빼는약’, ‘식욕억제’, ‘뱃살다이어트’,\n‘지방분해알약’\n☞ 식품표시광고법 제8조제1항제2호 식품등을 의약품으로 인식할 우려가 있는 표시\n또는 광고\n☞ 식품표시광고법 제8조제1항제3호 건강기능식품이 아닌 것을 건강기능식품으로\n인식할 우려가 있는 표시 또는 광고\n☞ 식품표시광고법 제8조제1항제4호 거짓·과장된 광고\n○ 식품표시광고법 시행령 [별표 1] 4. 거짓·과장된 광고 라. 신체의 일부 또는 신체조직의\n기능ㆍ작용ㆍ효과ㆍ효능에 관하여 표현하는 표시ㆍ광고\n- 63 -"
+    },
+    {
+     "표현": "면역력 강화",
+     "위반코드": "3",
+     "상태": "CONFIRMED",
+     "출처청크": "e25157ee2a78cbf1:R005006",
+     "근거인용": "면역력 강화"
+    },
+    {
+     "표현": "면역력 강화",
+     "위반코드": "3",
+     "상태": "CONFIRMED",
+     "출처청크": "e25157ee2a78cbf1:R005006",
+     "근거인용": "식품 등의 표시·광고에 관한 법률 제8조(부당한 표시 또는 광고행위의 금지) 1항"
+    }
+   ]
+  },
+  {
+   "cq": "rcq_02_disease_claims",
+   "question": "CQ-02(실데이터) 질병 예방·치료 표현 — 별표1 1호(질병 예방·치료 오인) 계열로 분류된 표현과 처분",
+   "rows": 24,
+   "status": "PASS",
+   "sample_rows": [
+    {
+     "출처유형": "Case",
+     "처분_사례": "사례집 캡션 청크 fdb75433e5ba9e14:PG019:S0084",
+     "표현": "암",
+     "위반코드": "법8-1-1"
+    },
+    {
+     "출처유형": "Case",
+     "처분_사례": "사례집 캡션 청크 fdb75433e5ba9e14:PG019:S0084",
+     "표현": "당뇨병",
+     "위반코드": "법8-1-1"
+    },
+    {
+     "출처유형": "Case",
+     "처분_사례": "사례집 캡션 청크 fdb75433e5ba9e14:PG019:S0084",
+     "표현": "골다공증예방",
+     "위반코드": "법8-1-1"
+    }
+   ]
+  },
+  {
+   "cq": "rcq_03_claim_vs_functional",
+   "question": "CQ-03/04(실데이터) 광고 표현과 인정 기능성 문구 비교 — 광고 표현 문자열이 인정 기능성 문구에 들어 있는가",
+   "rows": 1311,
+   "status": "PASS",
+   "sample_rows": [
+    {
+     "광고표현": "건강기능식품",
+     "인정원료": "마리골드꽃추출물(지아잔틴함유)",
+     "인정기능성": "「건강기능식품의 기준 및 규격」제3.2.2-26 마리골드꽃추출물에 따름",
+     "인정출처": "3422fc7d2d8aad23:R000360"
+    },
+    {
+     "광고표현": "건강기능식품",
+     "인정원료": "마리골드꽃주정추출물(지아잔틴함유)",
+     "인정기능성": "「건강기능식품의 기준 및 규격」제3.2.2-26 마리골드꽃추출물에 따름",
+     "인정출처": "3422fc7d2d8aad23:R000431"
+    },
+    {
+     "광고표현": "건강기능식품",
+     "인정원료": "마리골드꽃추출물(지아잔틴함유)",
+     "인정기능성": "「건강기능식품의 기준 및 규격」제3.2.2-26 마리골드꽃추출물에 따름",
+     "인정출처": "3422fc7d2d8aad23:R000434"
+    }
+   ]
+  },
+  {
+   "cq": "rcq_05_product_ingredients",
+   "question": "CQ-05(실데이터) 제품의 원재료와 제조 업체 — Product → ProductIngredient, Company → Product",
+   "rows": 1,
+   "status": "PASS",
+   "sample_rows": [
+    {
+     "제품": "여성청결제랑스러스",
+     "품목보고번호": null,
+     "업체": null,
+     "원재료": [
+      "호장근",
+      "황백",
+      "사상자"
+     ]
+    }
+   ]
+  },
+  {
+   "cq": "rcq_05b_ingredient_function",
+   "question": "CQ-05b(실데이터) 원료의 인정 기능성 — Ingredient → FunctionalClaim",
+   "rows": 1076,
+   "status": "PASS",
+   "sample_rows": [
+    {
+     "원료": "(기능성원료)",
+     "인정번호": "2004-1",
+     "기능성": "혈압을 조절하는데 도움을 줄 수 있음",
+     "출처청크": "3422fc7d2d8aad23:R000005"
+    },
+    {
+     "원료": "AP 콜라겐 효소분해 펩타이드",
+     "인정번호": "2010-25",
+     "기능성": "피부 보습에 도움을 줄 수 있음, 자외선에 의한 피부 손상으로부터 피부 건강을 유지하는데 도움을 줄 수 있음",
+     "출처청크": "3422fc7d2d8aad23:R000080"
+    },
+    {
+     "원료": "APIC 대두배아열수추출물등 복합물",
+     "인정번호": "2008-6",
+     "기능성": "체지방의 감소에 도움을 줄 수 있음",
+     "출처청크": "3422fc7d2d8aad23:R000038"
+    }
+   ]
+  },
+  {
+   "cq": "rcq_07_violation_provision_source",
+   "question": "CQ-07(실데이터) 위반 유형의 법령 조항과 원문 출처 — ViolationType → LegalProvision → LegalDocument, 근거 원문·시행일",
+   "rows": 52,
+   "status": "PASS",
+   "sample_rows": [
+    {
+     "위반코드": "1-가",
+     "조항ID": "7d237411cc7cb62e:A008:P001:I001",
+     "법령명": "식품 등의 표시·광고에 관한 법률",
+     "번호": null,
+     "시행일": "2025-09-19",
+     "시행일근거": "api"
+    },
+    {
+     "위반코드": "1-가",
+     "조항ID": "426e03491e10c123:B001:R003",
+     "법령명": "식품 등의 표시·광고에 관한 법률 시행령",
+     "번호": null,
+     "시행일": "2025-09-19",
+     "시행일근거": "api"
+    },
+    {
+     "위반코드": "1-나",
+     "조항ID": "7d237411cc7cb62e:A008:P001:I001",
+     "법령명": "식품 등의 표시·광고에 관한 법률",
+     "번호": null,
+     "시행일": "2025-09-19",
+     "시행일근거": "api"
+    }
+   ]
+  },
+  {
+   "cq": "rcq_11_enforcement_multihop",
+   "question": "RCQ-11(실데이터) 처분 멀티홉 — 업체 ← 처분 → 근거 조항 → 법령(시행일), 처분 원문 청크",
+   "rows": 5224,
+   "status": "PASS",
+   "sample_rows": [
+    {
+     "업체": "(사)미역다시마전략식품사업단",
+     "처분": "영업소폐쇄",
+     "근거조항": "35c6eb7df4669a2b:A036",
+     "법령명": "식품위생법",
+     "시행일": "2026-10-08",
+     "처분원문청크": "e25157ee2a78cbf1:R002288"
+    },
+    {
+     "업체": "(유)글로리앤",
+     "처분": "영업소폐쇄",
+     "근거조항": "0265d6e9e6e846f8:A004:P001",
+     "법령명": "건강기능식품에 관한 법률",
+     "시행일": "2026-10-08",
+     "처분원문청크": "e25157ee2a78cbf1:R002124"
+    },
+    {
+     "업체": "(유)이엠푸드",
+     "처분": "영업허가ㆍ등록취소",
+     "근거조항": "35c6eb7df4669a2b:A075:P003",
+     "법령명": "식품위생법",
+     "시행일": "2026-10-08",
+     "처분원문청크": "e25157ee2a78cbf1:R002566"
+    }
+   ]
+  },
+  {
+   "cq": "rcq_12_provenance_trace",
+   "question": "RCQ-12(실데이터) 출처 역추적 — 도메인 관계 → Evidence → Chunk → Document (법령명·시행일·인용)",
+   "rows": 706,
+   "status": "PASS",
+   "sample_rows": [
+    {
+     "주어": "Case",
+     "술어": "CONTAINS_EXPRESSION",
+     "목적어": "AdvertisementClaim",
+     "상태": "CANDIDATE",
+     "문서": "fdb75433e5ba9e14",
+     "문서제목": "식품 등 온라인 부당광고 사례집",
+     "청크": "fdb75433e5ba9e14:PG003:S0008",
+     "법령명": null,
+     "시행일": null,
+     "인용": "어린이 키성장"
+    },
+    {
+     "주어": "Case",
+     "술어": "CONTAINS_EXPRESSION",
+     "목적어": "AdvertisementClaim",
+     "상태": "CANDIDATE",
+     "문서": "fdb75433e5ba9e14",
+     "문서제목": "식품 등 온라인 부당광고 사례집",
+     "청크": "fdb75433e5ba9e14:PG003:S0008",
+     "법령명": null,
+     "시행일": null,
+     "인용": "당뇨 예방·치료"
+    },
+    {
+     "주어": "Case",
+     "술어": "CONTAINS_EXPRESSION",
+     "목적어": "AdvertisementClaim",
+     "상태": "CANDIDATE",
+     "문서": "fdb75433e5ba9e14",
+     "문서제목": "식품 등 온라인 부당광고 사례집",
+     "청크": "fdb75433e5ba9e14:PG003:S0008",
+     "법령명": null,
+     "시행일": null,
+     "인용": "수면 건강"
+    }
+   ]
+  }
+ ]
+}
