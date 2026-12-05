@@ -1,7 +1,9 @@
 """그래프 품질·성능 측정: 고립 노드, 출처 추적률, 실데이터 CQ, PROFILE·지연시간.
 
-대상: 로컬 Neo4j(NEO4J_LOCAL_*)의 --database(기본 kgeval). 팀 Aura 는 대상이 아니다.
-출력: data/data_evaluation/graph_eval/graph_quality_report.json (+ PROFILE 계획 텍스트)
+대상: --target local(NEO4J_LOCAL_*, 기본 DB kgeval) 또는 aura(NEO4J_*, 기본 DB는 .env 의 NEO4J_DATABASE).
+  읽기 전용 조회만 한다. aura 는 팀 공용 인스턴스이므로 성능 측정(PROFILE·반복 실행)을 기본으로 건너뛴다.
+출력: data/data_evaluation/graph_eval/graph_quality_report.json (+ PROFILE 계획 cq_profile_plans.md)
+  로컬 kgeval 외의 대상은 파일명 뒤에 _<target>_<database> 를 붙여 기존 보고서를 덮어쓰지 않는다.
 
 지표
 - 노드·관계 수(라벨·타입별), 제약·인덱스 목록(SHOW CONSTRAINTS/INDEXES).
@@ -13,18 +15,24 @@
   * 법령 근거: 법령·고시 Chunk 중 law_name·effective_from 이 채워진 비율
 - 실데이터 CQ: data/ontology_validation/ontology_cypher/real_data/*.cypher. 각 질의를 PROFILE 로 1회(db hits·행 수·계획),
   이어서 --repeat 회 실행해 지연시간 중앙값·p95(서버 result_available_after+consumed_after, 클라이언트 왕복).
+  --skip-perf 이면 각 질의를 한 번만 실행해 행 수·PASS 여부·표본 행만 기록한다(db hits·지연시간·PROFILE 계획 없음).
+
+예시:
+  uv run python scripts/measure_graph_quality.py --database kgeval --repeat 20
+  uv run python scripts/measure_graph_quality.py --target aura                 # 품질 지표 + CQ 행 수만
+  uv run python scripts/measure_graph_quality.py --target local --database core --skip-perf
 """
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import statistics
 import sys
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 REAL_CQ_DIR = ROOT / "data" / "ontology_validation" / "ontology_cypher" / "real_data"
 OUT_DIR = ROOT / "data" / "data_evaluation" / "graph_eval"
 SOURCE_LABELS = ("Document", "Chunk", "Evidence")
@@ -56,7 +64,8 @@ def scalar(session, query: str, **params):
     return session.run(query, **params).single()[0]
 
 
-def measure(session, repeat: int) -> dict:
+def measure(session, repeat: int, perf: bool = True) -> dict:
+    """perf=False 면 CQ 를 한 번씩만 실행한다(PROFILE·반복 지연 측정 없음, _plans 는 빈 목록)."""
     report: dict = {}
     report["nodes_by_label"] = {r["l"]: r["c"] for r in session.run(
         "MATCH (n) RETURN labels(n)[0] AS l, count(*) AS c ORDER BY c DESC")}
@@ -119,6 +128,13 @@ def measure(session, repeat: int) -> dict:
         text = path.read_text(encoding="utf-8")
         question = text.splitlines()[0].lstrip("/ ").strip()
         query = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("//"))
+        sample = [dict(r) for r in session.run(query + "\nLIMIT 3")] if "LIMIT" not in query.upper() else []
+        sample_rows = json.loads(json.dumps(sample[:3], ensure_ascii=False, default=str))
+        if not perf:
+            rows = len(list(session.run(query)))
+            cq.append({"cq": path.stem, "question": question, "rows": rows, "status": "PASS" if rows else "NO_DATA",
+                       "sample_rows": sample_rows})
+            continue
         prof = session.run("PROFILE " + query)
         rows = len(list(prof))
         summary = prof.consume()
@@ -132,43 +148,61 @@ def measure(session, repeat: int) -> dict:
             s = res.consume()
             client_ms.append((time.perf_counter() - t0) * 1000)
             server_ms.append((s.result_available_after or 0) + (s.result_consumed_after or 0))
-        sample = [dict(r) for r in session.run(query + "\nLIMIT 3")] if "LIMIT" not in query.upper() else []
         cq.append({"cq": path.stem, "question": question, "rows": rows, "status": "PASS" if rows else "NO_DATA",
                    "db_hits": hits,
                    "server_ms_median": statistics.median(server_ms), "server_ms_p95": sorted(server_ms)[int(0.95 * (len(server_ms) - 1))],
                    "client_ms_median": round(statistics.median(client_ms), 1),
-                   "sample_rows": json.loads(json.dumps(sample[:3], ensure_ascii=False, default=str))})
+                   "sample_rows": sample_rows})
     report["real_data_cq"] = cq
     report["_plans"] = plans
     return report
 
 
-def main() -> None:
+def output_paths(target: str, database: str) -> tuple[Path, Path]:
+    """로컬 kgeval 은 기존 파일명을 유지하고, 그 밖의 대상은 접미사를 붙여 서로 덮어쓰지 않는다."""
+    suffix = "" if (target, database) == ("local", "kgeval") else f"_{target}_{database}"
+    return OUT_DIR / f"graph_quality_report{suffix}.json", OUT_DIR / f"cq_profile_plans{suffix}.md"
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--database", default="kgeval")
+    ap.add_argument("--target", choices=("local", "aura"), default="local")
+    ap.add_argument("--database", help="기본: local 은 kgeval, aura 는 .env 의 NEO4J_DATABASE")
     ap.add_argument("--repeat", type=int, default=20)
-    args = ap.parse_args()
-    from dotenv import dotenv_values
-    from neo4j import GraphDatabase
-    cfg = {**dotenv_values(ROOT / ".env"), **os.environ}
-    driver = GraphDatabase.driver(cfg["NEO4J_LOCAL_URI"], auth=(cfg["NEO4J_LOCAL_USER"], cfg["NEO4J_LOCAL_PASSWORD"]))
+    ap.add_argument("--skip-perf", action=argparse.BooleanOptionalAction, default=None,
+                    help="PROFILE·반복 실행 생략(기본: aura 는 생략, local 은 측정). aura 에서 측정하려면 --no-skip-perf")
+    args = ap.parse_args(argv)
+    if args.skip_perf is None:
+        args.skip_perf = args.target == "aura"
+    return args
+
+
+def main() -> None:
+    args = parse_args()
+    from src.graph_loading.extraction_loader import connect
+    driver, default_db = connect(args.target)
+    database = args.database or ("kgeval" if args.target == "local" else default_db)
     try:
-        with driver.session(database=args.database) as session:
+        with driver.session(database=database) as session:
             version = session.run("CALL dbms.components() YIELD versions RETURN versions[0]").single()[0]
-            report = measure(session, args.repeat)
+            report = measure(session, args.repeat, perf=not args.skip_perf)
     finally:
         driver.close()
-    report = {"database": args.database, "neo4j_version": version,
-              "measured_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "repeat": args.repeat, **report}
+    report = {"target": args.target, "database": database, "neo4j_version": version,
+              "measured_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+              "perf_measured": not args.skip_perf, "repeat": None if args.skip_perf else args.repeat, **report}
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    report_path, plans_path = output_paths(args.target, database)
     plans = report.pop("_plans")
-    (OUT_DIR / "graph_quality_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
-    (OUT_DIR / "cq_profile_plans.md").write_text("# 실데이터 CQ PROFILE 계획\n\n" + "\n\n".join(f"```text\n{p}\n```" for p in plans),
-                                                 encoding="utf-8")
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    if plans:
+        plans_path.write_text("# 실데이터 CQ PROFILE 계획\n\n" + "\n\n".join(f"```text\n{p}\n```" for p in plans),
+                              encoding="utf-8")
     view = {k: v for k, v in report.items() if k not in ("indexes", "constraints")}
     for c in view["real_data_cq"]:
         c.pop("sample_rows", None)
     print(json.dumps(view, ensure_ascii=False, indent=1, default=str))
+    print(f"보고서 저장: {report_path}", file=sys.stderr)
 
 
 if __name__ == "__main__":
