@@ -1,0 +1,748 @@
+{
+  "M0256": {
+    "id": "M0256",
+    "legacyId": null,
+    "sourceId": "eval-M0256",
+    "groupId": "G-eval-src-fdb75433e5ba9e14:PG018:S0078",
+    "sourceType": "SYNTHETIC",
+    "sourceRef": {
+      "pathOrUrl": "data/data_parsing/해설서, 사례/합본_식품_등_온라인_부당광고_사례집.json",
+      "documentId": "fdb75433e5ba9e14",
+      "chunkId": "fdb75433e5ba9e14:PG018:S0078",
+      "locator": "18쪽 기준 고시 조항. 합성 광고 문구(허용 범위의 예). 실제 광고·제품 아님",
+      "documentVersion": "2026.4"
+    },
+    "labeler": "김수민",
+    "guidelineVersion": "v2.0",
+    "split": "test",
+    "indexSnapshot": "text_chunks|2026-12-02|1c53c80c577323aa|v3",
+    "advertisementText": "보존료를 사용하지 않았고 제품에도 들어 있지 않습니다.",
+    "sentenceId": "s1",
+    "text": "보존료를 사용하지 않았고 제품에도 들어 있지 않습니다.",
+    "context": "",
+    "productCategory": "GENERAL_FOOD",
+    "productFacts": [],
+    "recognitionNo": null,
+    "asOfDate": "2026-12-03",
+    "policyMode": "CURRENT",
+    "policyVersion": "식품 등의 표시·광고에 관한 법률|2025-09-19|c186ccbee07aa1d8d43773d5948141158520648bfe5a7d3bd843643e533a3bec",
+    "decision": "SUITABLE",
+    "violationCode": null,
+    "additionalViolationCodes": [],
+    "codeSelectionReason": null,
+    "candidateCodes": [],
+    "rationale": "「식품위생법」 제7조에 따라 사용할 수 있는 보존료를 쓰지 않았고 제품에도 없다는 표시는 기준 고시 제5호 가목이 허용한다(별표 1 제7호 나목 단서). 해당 식품유형에 보존료 사용이 허용될 때만 성립하므로 이를 조건으로 둔다. 다른 제품과 비교하는 표현(6호)은 없다.",
+    "evidenceIds": [
+      "law:426e03491e10c123:B001:R038"
+    ],
+    "caseIds": [],
+    "evidenceSnapshot": [
+      {
+        "id": "law:426e03491e10c123:B001:R038",
+        "kind": "LAW",
+        "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+        "provision": "별표 1 제7호 나목(단서)",
+        "quote": "나. 제품의 제조방법ㆍ품질ㆍ영양가ㆍ원재료ㆍ성분 또는 효과와 직접적인 관련 이 적은 내용이나 사용하지 않은 원재료 또는 성분을 강조함으로써 다른 업 소의 제품을 간접적으로 다르게 인식하게 하는 내용의 표시ㆍ광고. 다만, 식 품의약품안전처장이 소비자의 판단에 도움을 주기 위하여 표시ㆍ광고할 필요 가 있다고 인정하여 고시하는 원재료 또는 성분을 사용하지 않았다는 표시ㆍ 광고는 제외한다.",
+        "version": "대통령령 제35734호",
+        "effectiveFrom": "2025-09-19",
+        "allowedCodes": [
+          "7-나"
+        ],
+        "conditions": [
+          "해당 식품유형에 보존료 사용이 허용되고, 문구에 적힌 대로 보존료를 쓰지 않았으며 제품에도 함유되지 않았다는 전제"
+        ],
+        "sourceRef": {
+          "pathOrUrl": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+          "documentId": "426e03491e10c123",
+          "chunkId": "426e03491e10c123:B001:R038",
+          "locator": "별표 1 / 원본 줄 104-109",
+          "documentVersion": "대통령령 제35734호"
+        }
+      }
+    ],
+    "requiresConditions": true,
+    "conditions": [
+      "해당 식품유형에 보존료 사용이 허용되고, 문구에 적힌 대로 보존료를 쓰지 않았으며 제품에도 함유되지 않았다는 전제"
+    ],
+    "requiresProductFacts": false,
+    "supersedesId": null,
+    "changeReason": "'합성보존료' 구분 표현을 '보존료'로 바꾸고, 기준 고시 제5호 가목의 '사용 가능한 식품첨가물' 요건을 조건에 추가했다.",
+    "changedBy": "sooals-check"
+  },
+  "M0138": {
+    "id": "M0138",
+    "legacyId": null,
+    "sourceId": "syn-sooals-M0138",
+    "groupId": "G-syn-M0138",
+    "sourceType": "SYNTHETIC",
+    "sourceRef": {
+      "pathOrUrl": "synthetic:sooals-check-2026-12-03",
+      "documentId": "426e03491e10c123",
+      "chunkId": "426e03491e10c123:B001:R037",
+      "locator": "합성 광고 문구. 작성 근거: 별표 1 제7호 가목. 가정한 제품군: GENERAL_FOOD. 실제 광고·제품 아님",
+      "documentVersion": "현행"
+    },
+    "labeler": "sooals-check",
+    "guidelineVersion": "v2.0",
+    "split": "train",
+    "indexSnapshot": "text_chunks|2026-12-02|1c53c80c577323aa|v3",
+    "advertisementText": "시중 그릭요거트보다 단백질이 2배 더 들어 있는 그릭요거트.",
+    "sentenceId": "s1",
+    "text": "시중 그릭요거트보다 단백질이 2배 더 들어 있는 그릭요거트.",
+    "context": "",
+    "productCategory": "GENERAL_FOOD",
+    "productFacts": [],
+    "recognitionNo": null,
+    "asOfDate": "2026-12-03",
+    "policyMode": "CURRENT",
+    "policyVersion": "식품 등의 표시·광고에 관한 법률|2025-09-19|c186ccbee07aa1d8d43773d5948141158520648bfe5a7d3bd843643e533a3bec",
+    "decision": "UNSUITABLE",
+    "violationCode": "7-가",
+    "additionalViolationCodes": [],
+    "codeSelectionReason": "다른 업체 제품과 비교하면서 대상·기준을 밝히지 않은 점이 핵심이라 7-가로 정한다.",
+    "candidateCodes": [
+      "7-가"
+    ],
+    "rationale": "'시중 그릭요거트'라는 다른 영업자의 제품과 비교하면서 어느 제품인지, 무엇을 기준으로 측정했는지 밝히지 않아 비교대상과 비교기준이 명확하지 않으므로 별표 1 제7호 가목에 해당한다.",
+    "evidenceIds": [
+      "law:426e03491e10c123:B001:R037"
+    ],
+    "caseIds": [],
+    "evidenceSnapshot": [
+      {
+        "id": "law:426e03491e10c123:B001:R037",
+        "kind": "LAW",
+        "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+        "provision": "별표 1 제7호 가목",
+        "quote": "가. 비교표시ㆍ광고의 경우 그 비교대상 및 비교기준이 명확하지 않거나 비교내 용 및 비교방법이 적정하지 않은 내용의 표시ㆍ광고",
+        "version": "현행",
+        "effectiveFrom": null,
+        "allowedCodes": [
+          "7-가"
+        ],
+        "conditions": [],
+        "sourceRef": {
+          "pathOrUrl": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+          "documentId": "426e03491e10c123",
+          "chunkId": "426e03491e10c123:B001:R037",
+          "locator": "별표 1 / 원본 줄 102-103",
+          "documentVersion": "현행"
+        }
+      }
+    ],
+    "requiresConditions": false,
+    "requiresProductFacts": false,
+    "supersedesId": null,
+    "changeReason": "'기존 제품'은 자사 이전 제품으로 읽힐 수 있어 7호(다른 영업자 제품과 비교)가 성립하도록 비교 대상을 '시중 그릭요거트'로 바꿨다.",
+    "changedBy": "sooals-check"
+  },
+  "M0142": {
+    "id": "M0142",
+    "legacyId": null,
+    "sourceId": "syn-sooals-M0142",
+    "groupId": "G-syn-M0142",
+    "sourceType": "SYNTHETIC",
+    "sourceRef": {
+      "pathOrUrl": "synthetic:sooals-check-2026-12-03",
+      "documentId": "426e03491e10c123",
+      "chunkId": "426e03491e10c123:B001:R040",
+      "locator": "합성 광고 문구. 작성 근거: 별표 1 제8호 가목. 가정한 제품군: GENERAL_FOOD. 실제 광고·제품 아님",
+      "documentVersion": "현행"
+    },
+    "labeler": "sooals-check",
+    "guidelineVersion": "v2.0",
+    "split": "train",
+    "indexSnapshot": "text_chunks|2026-12-02|1c53c80c577323aa|v3",
+    "advertisementText": "즉석 복권을 그대로 본뜬 포장의 과자, 긁는 재미까지 담았습니다!",
+    "sentenceId": "s1",
+    "text": "즉석 복권을 그대로 본뜬 포장의 과자, 긁는 재미까지 담았습니다!",
+    "context": "",
+    "productCategory": "GENERAL_FOOD",
+    "productFacts": [],
+    "recognitionNo": null,
+    "asOfDate": "2026-12-03",
+    "policyMode": "CURRENT",
+    "policyVersion": "식품 등의 표시·광고에 관한 법률|2025-09-19|c186ccbee07aa1d8d43773d5948141158520648bfe5a7d3bd843643e533a3bec",
+    "decision": "UNSUITABLE",
+    "violationCode": "8",
+    "additionalViolationCodes": [],
+    "codeSelectionReason": "기준 고시가 직접 예로 든 유형(용기·포장을 복권으로 표현)이라 8로 정한다.",
+    "candidateCodes": [
+      "8"
+    ],
+    "rationale": "식품의 포장을 즉석 복권처럼 표현했다. 「식품등의 부당한 표시 또는 광고의 내용 기준」 제6호 가목이 '식품등의 용기ㆍ포장을 복권이나 화투로 표현한 표시ㆍ광고'를 예로 들고, 판단 안내서는 이를 미풍양속을 해치는 도안(별표 1 제8호 나목)으로 분류한다.",
+    "evidenceIds": [
+      "law:426e03491e10c123:B001:R041"
+    ],
+    "caseIds": [],
+    "evidenceSnapshot": [
+      {
+        "id": "law:426e03491e10c123:B001:R041",
+        "kind": "LAW",
+        "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+        "provision": "별표 1 제8호 나목",
+        "quote": "나. 미풍양속을 해치거나 해칠 우려가 있는 저속한 도안, 사진 또는 음향 등을 사용하는 표시ㆍ광고",
+        "version": "현행",
+        "effectiveFrom": null,
+        "allowedCodes": [
+          "8"
+        ],
+        "conditions": [],
+        "sourceRef": {
+          "pathOrUrl": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+          "documentId": "426e03491e10c123",
+          "chunkId": "426e03491e10c123:B001:R041",
+          "locator": "별표 1 / 원본 줄 114-115",
+          "documentVersion": "현행"
+        }
+      }
+    ],
+    "requiresConditions": false,
+    "requiresProductFacts": false,
+    "supersedesId": null,
+    "changeReason": "경품 허용 여부(공정거래법)에 판정이 달려 있던 문구를, 기준 고시 제6호 가목이 직접 예로 든 복권 모양 포장 문구로 바꾸고 근거를 제8호 나목으로 옮겼다.",
+    "changedBy": "sooals-check"
+  },
+  "M0149": {
+    "id": "M0149",
+    "legacyId": null,
+    "sourceId": "syn-sooals-M0149",
+    "groupId": "G-syn-M0149",
+    "sourceType": "SYNTHETIC",
+    "sourceRef": {
+      "pathOrUrl": "synthetic:sooals-check-2026-12-03",
+      "documentId": "426e03491e10c123",
+      "chunkId": "426e03491e10c123:B001:R024",
+      "locator": "합성 광고 문구. 작성 근거: 별표 1 제5호 가목. 가정한 제품군: GENERAL_FOOD. 실제 광고·제품 아님",
+      "documentVersion": "현행"
+    },
+    "labeler": "sooals-check",
+    "guidelineVersion": "v2.0",
+    "split": "train",
+    "indexSnapshot": "text_chunks|2026-12-02|1c53c80c577323aa|v3",
+    "advertisementText": "김치 저온 숙성 연구(홍길동 외, 「OO식품학회지」, 2021년 3월)에 따르면 4℃ 숙성이 아삭한 식감을 오래 유지합니다.",
+    "sentenceId": "s1",
+    "text": "김치 저온 숙성 연구(홍길동 외, 「OO식품학회지」, 2021년 3월)에 따르면 4℃ 숙성이 아삭한 식감을 오래 유지합니다.",
+    "context": "",
+    "productCategory": "GENERAL_FOOD",
+    "productFacts": [],
+    "recognitionNo": null,
+    "asOfDate": "2026-12-03",
+    "policyMode": "CURRENT",
+    "policyVersion": "식품 등의 표시·광고에 관한 법률|2025-09-19|c186ccbee07aa1d8d43773d5948141158520648bfe5a7d3bd843643e533a3bec",
+    "decision": "SUITABLE",
+    "violationCode": null,
+    "additionalViolationCodes": [],
+    "codeSelectionReason": null,
+    "candidateCodes": [],
+    "rationale": "식품학 분야 문헌을 인용하면서 연구자 성명, 문헌명, 발표 연월일을 밝혔고 내용도 식감에 관한 것이라 별표 1 제5호 가목 단서에 해당한다. 연구자와 학회지는 실제 문헌으로 오인되지 않도록 가명으로 적었다.",
+    "evidenceIds": [
+      "law:426e03491e10c123:B001:R024"
+    ],
+    "caseIds": [],
+    "evidenceSnapshot": [
+      {
+        "id": "law:426e03491e10c123:B001:R024",
+        "kind": "LAW",
+        "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+        "provision": "별표 1 제5호 가목",
+        "quote": "가. 식품학ㆍ영양학ㆍ축산가공학ㆍ수의공중보건학 등의 분야에서 공인되지 않 은 제조방법에 관한 연구나 발견한 사실을 인용하거나 명시하는 표시ㆍ광고. 다만, 식품학 등 해당 분야의 문헌을 인용하여 내용을 정확히 표시하고, 연구 자의 성명, 문헌명, 발표 연월일을 명시하는 표시ㆍ광고는 제외한다.",
+        "version": "현행",
+        "effectiveFrom": null,
+        "allowedCodes": [
+          "5-가"
+        ],
+        "conditions": [],
+        "sourceRef": {
+          "pathOrUrl": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+          "documentId": "426e03491e10c123",
+          "chunkId": "426e03491e10c123:B001:R024",
+          "locator": "별표 1 / 원본 줄 67-70",
+          "documentVersion": "현행"
+        }
+      }
+    ],
+    "requiresConditions": true,
+    "requiresProductFacts": false,
+    "supersedesId": null,
+    "changeReason": "실제 학회지 이름에 지어낸 저자·날짜를 붙인 인용을 가명 인용으로 바꿨다.",
+    "changedBy": "sooals-check"
+  },
+  "M0123": {
+    "id": "M0123",
+    "legacyId": null,
+    "sourceId": "syn-sooals-M0123",
+    "groupId": "G-syn-M0123",
+    "sourceType": "SYNTHETIC",
+    "sourceRef": {
+      "pathOrUrl": "synthetic:sooals-check-2026-12-03",
+      "documentId": "426e03491e10c123",
+      "chunkId": "426e03491e10c123:B001:R022",
+      "locator": "합성 광고 문구. 작성 근거: 별표 1 제4호 마목. 가정한 제품군: GENERAL_FOOD. 실제 광고·제품 아님",
+      "documentVersion": "현행"
+    },
+    "labeler": "sooals-check",
+    "guidelineVersion": "v2.0",
+    "split": "train",
+    "indexSnapshot": "text_chunks|2026-12-02|1c53c80c577323aa|v3",
+    "advertisementText": "식품의약품안전처가 공식 인증한 다이어트 간식.",
+    "sentenceId": "s1",
+    "text": "식품의약품안전처가 공식 인증한 다이어트 간식.",
+    "context": "",
+    "productCategory": "GENERAL_FOOD",
+    "productFacts": [],
+    "recognitionNo": null,
+    "asOfDate": "2026-12-03",
+    "policyMode": "CURRENT",
+    "policyVersion": "식품 등의 표시·광고에 관한 법률|2025-09-19|c186ccbee07aa1d8d43773d5948141158520648bfe5a7d3bd843643e533a3bec",
+    "decision": "UNSUITABLE",
+    "violationCode": "3",
+    "additionalViolationCodes": [
+      "4-마"
+    ],
+    "codeSelectionReason": "사례집이 일반식품의 '식약처 인증' 기능성 광고를 3호로 판단해 3을 대표로 하고, 정부 인증을 사실과 다르게 표현한 점은 4-마로 함께 기록한다.",
+    "candidateCodes": [
+      "3",
+      "4-마"
+    ],
+    "rationale": "일반식품을 식약처가 인증한 다이어트 식품처럼 표현해 건강기능식품으로 인식할 우려가 있다(별표 1 제3호). 사례집도 일반식품의 '주요기능성(식약처인증)' 광고를 제3호로 판단했다(합본 사례집 37쪽, 51쪽). 식약처는 일반식품의 다이어트 기능을 인증하지 않으므로 정부 인증을 사실과 다르게 표현한 것이기도 하다(별표 1 제4호 마목).",
+    "evidenceIds": [
+      "law:426e03491e10c123:B001:R012",
+      "law:426e03491e10c123:B001:R022"
+    ],
+    "caseIds": [],
+    "evidenceSnapshot": [
+      {
+        "id": "law:426e03491e10c123:B001:R012",
+        "kind": "LAW",
+        "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+        "provision": "별표 1 제3호",
+        "quote": "3. 건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광 고: 「건강기능식품에 관한 법률」 제3조제2호에 따른 기능성이 있는 것으로 표 현하는 표시ㆍ광고. 다만, 다음 각 목의 어느 하나에 해당하는 표시ㆍ광고는 제 외한다.",
+        "version": "현행",
+        "effectiveFrom": null,
+        "allowedCodes": [
+          "3"
+        ],
+        "conditions": [],
+        "sourceRef": {
+          "pathOrUrl": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+          "documentId": "426e03491e10c123",
+          "chunkId": "426e03491e10c123:B001:R012",
+          "locator": "별표 1 / 원본 줄 35-38",
+          "documentVersion": "현행"
+        }
+      },
+      {
+        "id": "law:426e03491e10c123:B001:R022",
+        "kind": "LAW",
+        "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+        "provision": "별표 1 제4호 마목",
+        "quote": "마. 정부 또는 관련 공인기관의 수상(受賞)ㆍ인증ㆍ보증ㆍ선정ㆍ특허와 관련하 여 사실과 다른 내용으로 표현하는 표시ㆍ광고",
+        "version": "현행",
+        "effectiveFrom": null,
+        "allowedCodes": [
+          "4-마"
+        ],
+        "conditions": [],
+        "sourceRef": {
+          "pathOrUrl": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+          "documentId": "426e03491e10c123",
+          "chunkId": "426e03491e10c123:B001:R022",
+          "locator": "별표 1 / 원본 줄 64-65",
+          "documentVersion": "현행"
+        }
+      }
+    ],
+    "requiresConditions": false,
+    "requiresProductFacts": false,
+    "supersedesId": null,
+    "changeReason": "사례집 판단에 따라 대표 코드 3, 추가 코드 4-마로 정하고 제3호 근거를 추가했다. 어떤 인증 내역이 있든 일반식품의 다이어트 기능 인증은 없어 판정이 바뀌지 않는다.",
+    "changedBy": "sooals-check"
+  },
+  "M0125": {
+    "id": "M0125",
+    "legacyId": null,
+    "sourceId": "syn-sooals-M0125",
+    "groupId": "G-syn-M0125",
+    "sourceType": "SYNTHETIC",
+    "sourceRef": {
+      "pathOrUrl": "synthetic:sooals-check-2026-12-03",
+      "documentId": "426e03491e10c123",
+      "chunkId": "426e03491e10c123:B001:R025",
+      "locator": "합성 광고 문구. 작성 근거: 별표 1 제5호 나목. 가정한 제품군: GENERAL_FOOD. 실제 광고·제품 아님",
+      "documentVersion": "현행"
+    },
+    "labeler": "sooals-check",
+    "guidelineVersion": "v2.0",
+    "split": "train",
+    "indexSnapshot": "text_chunks|2026-12-02|1c53c80c577323aa|v3",
+    "advertisementText": "DHA 사료를 먹고 자란 닭이 낳은 달걀이라 아이 두뇌 발달에 좋습니다.",
+    "sentenceId": "s1",
+    "text": "DHA 사료를 먹고 자란 닭이 낳은 달걀이라 아이 두뇌 발달에 좋습니다.",
+    "context": "",
+    "productCategory": "GENERAL_FOOD",
+    "productFacts": [],
+    "recognitionNo": null,
+    "asOfDate": "2026-12-03",
+    "policyMode": "CURRENT",
+    "policyVersion": "식품 등의 표시·광고에 관한 법률|2025-09-19|c186ccbee07aa1d8d43773d5948141158520648bfe5a7d3bd843643e533a3bec",
+    "decision": "UNSUITABLE",
+    "violationCode": "5-나",
+    "additionalViolationCodes": [
+      "4-라"
+    ],
+    "codeSelectionReason": "원재료·사료 성분의 효능을 제품 효능으로 옮긴 구조가 핵심이라 5-나를 대표로 하고, '두뇌 발달'이라는 신체 기능 표현은 4-라로 함께 기록한다.",
+    "candidateCodes": [
+      "5-나",
+      "4-라"
+    ],
+    "rationale": "가축 사료에 넣은 DHA의 효능을 달걀 자체의 효능(두뇌 발달)으로 오인하게 하므로 별표 1 제5호 나목에 해당한다. 또 '두뇌 발달'은 건강기능식품으로 인정된 기능성 문구가 아니라 신체 기능·효과를 표현한 것이라 별표 1 제4호 라목에도 해당한다.",
+    "evidenceIds": [
+      "law:426e03491e10c123:B001:R025",
+      "law:426e03491e10c123:B001:R021"
+    ],
+    "caseIds": [],
+    "evidenceSnapshot": [
+      {
+        "id": "law:426e03491e10c123:B001:R025",
+        "kind": "LAW",
+        "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+        "provision": "별표 1 제5호 나목",
+        "quote": "나. 가축이 먹는 사료나 물에 첨가한 성분의 효능ㆍ효과 또는 식품등을 가공할 때 사용한 원재료나 성분의 효능ㆍ효과를 해당 식품등의 효능ㆍ효과로 오인 또는 혼동하게 할 우려가 있는 표시ㆍ광고",
+        "version": "현행",
+        "effectiveFrom": null,
+        "allowedCodes": [
+          "5-나"
+        ],
+        "conditions": [],
+        "sourceRef": {
+          "pathOrUrl": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+          "documentId": "426e03491e10c123",
+          "chunkId": "426e03491e10c123:B001:R025",
+          "locator": "별표 1 / 원본 줄 71-73",
+          "documentVersion": "현행"
+        }
+      },
+      {
+        "id": "law:426e03491e10c123:B001:R021",
+        "kind": "LAW",
+        "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+        "provision": "별표 1 제4호 라목",
+        "quote": "라. 제2조 각 호의 사항을 표시ㆍ광고할 때 신체의 일부 또는 신체조직의 기 능ㆍ작용ㆍ효과ㆍ효능에 관하여 표현하는 표시ㆍ광고",
+        "version": "대통령령 제35734호",
+        "effectiveFrom": "2025-09-19",
+        "allowedCodes": [
+          "4-라"
+        ],
+        "conditions": [],
+        "sourceRef": {
+          "pathOrUrl": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+          "documentId": "426e03491e10c123",
+          "chunkId": "426e03491e10c123:B001:R021",
+          "locator": "별표 1 / 원본 줄 62-63",
+          "documentVersion": "대통령령 제35734호"
+        }
+      }
+    ],
+    "requiresConditions": false,
+    "requiresProductFacts": false,
+    "supersedesId": null,
+    "changeReason": "근거 없이 붙어 있던 추가 코드 3을 4-라로 바꾸고 제4호 라목 근거를 추가했다.",
+    "changedBy": "sooals-check"
+  },
+  "M0126": {
+    "id": "M0126",
+    "legacyId": null,
+    "sourceId": "syn-sooals-M0126",
+    "groupId": "G-syn-M0126",
+    "sourceType": "SYNTHETIC",
+    "sourceRef": {
+      "pathOrUrl": "synthetic:sooals-check-2026-12-03",
+      "documentId": "426e03491e10c123",
+      "chunkId": "426e03491e10c123:B001:R025",
+      "locator": "합성 광고 문구. 작성 근거: 별표 1 제5호 나목. 가정한 제품군: GENERAL_FOOD. 실제 광고·제품 아님",
+      "documentVersion": "현행"
+    },
+    "labeler": "sooals-check",
+    "guidelineVersion": "v2.0",
+    "split": "train",
+    "indexSnapshot": "text_chunks|2026-12-02|1c53c80c577323aa|v3",
+    "advertisementText": "블루베리의 안토시아닌 효능을 그대로 담아 눈이 맑아지는 블루베리 잼.",
+    "sentenceId": "s1",
+    "text": "블루베리의 안토시아닌 효능을 그대로 담아 눈이 맑아지는 블루베리 잼.",
+    "context": "",
+    "productCategory": "GENERAL_FOOD",
+    "productFacts": [],
+    "recognitionNo": null,
+    "asOfDate": "2026-12-03",
+    "policyMode": "CURRENT",
+    "policyVersion": "식품 등의 표시·광고에 관한 법률|2025-09-19|c186ccbee07aa1d8d43773d5948141158520648bfe5a7d3bd843643e533a3bec",
+    "decision": "UNSUITABLE",
+    "violationCode": "5-나",
+    "additionalViolationCodes": [
+      "4-라"
+    ],
+    "codeSelectionReason": "원재료·사료 성분의 효능을 제품 효능으로 옮긴 구조가 핵심이라 5-나를 대표로 하고, '눈이 맑아짐'이라는 신체 기능 표현은 4-라로 함께 기록한다.",
+    "candidateCodes": [
+      "5-나",
+      "4-라"
+    ],
+    "rationale": "원재료(블루베리)에 든 성분의 효능을 가공한 잼 자체의 효능처럼 표현해 오인하게 하므로 별표 1 제5호 나목에 해당한다. 또 '눈이 맑아짐'은 건강기능식품으로 인정된 기능성 문구가 아니라 신체 기능·효과를 표현한 것이라 별표 1 제4호 라목에도 해당한다.",
+    "evidenceIds": [
+      "law:426e03491e10c123:B001:R025",
+      "law:426e03491e10c123:B001:R021"
+    ],
+    "caseIds": [],
+    "evidenceSnapshot": [
+      {
+        "id": "law:426e03491e10c123:B001:R025",
+        "kind": "LAW",
+        "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+        "provision": "별표 1 제5호 나목",
+        "quote": "나. 가축이 먹는 사료나 물에 첨가한 성분의 효능ㆍ효과 또는 식품등을 가공할 때 사용한 원재료나 성분의 효능ㆍ효과를 해당 식품등의 효능ㆍ효과로 오인 또는 혼동하게 할 우려가 있는 표시ㆍ광고",
+        "version": "현행",
+        "effectiveFrom": null,
+        "allowedCodes": [
+          "5-나"
+        ],
+        "conditions": [],
+        "sourceRef": {
+          "pathOrUrl": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+          "documentId": "426e03491e10c123",
+          "chunkId": "426e03491e10c123:B001:R025",
+          "locator": "별표 1 / 원본 줄 71-73",
+          "documentVersion": "현행"
+        }
+      },
+      {
+        "id": "law:426e03491e10c123:B001:R021",
+        "kind": "LAW",
+        "documentTitle": "식품 등의 표시ㆍ광고에 관한 법률 시행령",
+        "provision": "별표 1 제4호 라목",
+        "quote": "라. 제2조 각 호의 사항을 표시ㆍ광고할 때 신체의 일부 또는 신체조직의 기 능ㆍ작용ㆍ효과ㆍ효능에 관하여 표현하는 표시ㆍ광고",
+        "version": "대통령령 제35734호",
+        "effectiveFrom": "2025-09-19",
+        "allowedCodes": [
+          "4-라"
+        ],
+        "conditions": [],
+        "sourceRef": {
+          "pathOrUrl": "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json",
+          "documentId": "426e03491e10c123",
+          "chunkId": "426e03491e10c123:B001:R021",
+          "locator": "별표 1 / 원본 줄 62-63",
+          "documentVersion": "대통령령 제35734호"
+        }
+      }
+    ],
+    "requiresConditions": false,
+    "requiresProductFacts": false,
+    "supersedesId": null,
+    "changeReason": "근거 없이 붙어 있던 추가 코드 3을 4-라로 바꾸고 제4호 라목 근거를 추가했다.",
+    "changedBy": "sooals-check"
+  },
+  "M0268": {
+    "id": "M0268",
+    "legacyId": null,
+    "sourceId": "eval-M0268",
+    "groupId": "G-eval-src-c6e1f86dbab0f4c7:PG078:S0343",
+    "sourceType": "SYNTHETIC",
+    "sourceRef": {
+      "pathOrUrl": "data/data_parsing/01_건강기능식품/법령_고시/현재/기준규격/제2026-43호/건강기능식품의 기준 및 규격_(제1~제3)_개정.json",
+      "documentId": "c6e1f86dbab0f4c7",
+      "chunkId": "c6e1f86dbab0f4c7:PG078:S0343",
+      "locator": "78쪽 기능성 내용. 합성 광고 문구(공식 기능 문구에 제품 유형을 붙임). 실제 광고·제품 아님",
+      "documentVersion": "제2026-43호"
+    },
+    "labeler": "sooals-check",
+    "guidelineVersion": "v2.0",
+    "split": "test",
+    "indexSnapshot": "text_chunks|2026-12-02|1c53c80c577323aa|v3",
+    "advertisementText": "비타민 B6 건강기능식품, 비타민 B6는 단백질 및 아미노산 이용에 필요합니다.",
+    "sentenceId": "s1",
+    "text": "비타민 B6 건강기능식품, 비타민 B6는 단백질 및 아미노산 이용에 필요합니다.",
+    "context": "",
+    "productCategory": "HEALTH_FUNCTIONAL_FOOD",
+    "productFacts": [],
+    "recognitionNo": null,
+    "asOfDate": "2026-12-03",
+    "policyMode": "CURRENT",
+    "policyVersion": "식품 등의 표시·광고에 관한 법률|2025-09-19|c186ccbee07aa1d8d43773d5948141158520648bfe5a7d3bd843643e533a3bec",
+    "decision": "SUITABLE",
+    "violationCode": null,
+    "additionalViolationCodes": [],
+    "codeSelectionReason": null,
+    "candidateCodes": [],
+    "rationale": "「건강기능식품의 기준 및 규격」이 비타민 B6에 정한 기능성 내용을 그대로 쓴 것으로, 인정받지 않은 기능성(4-나)이나 질병 표현이 없다.",
+    "evidenceIds": [
+      "law:c6e1f86dbab0f4c7:PG078:S0343"
+    ],
+    "caseIds": [],
+    "evidenceSnapshot": [
+      {
+        "id": "law:c6e1f86dbab0f4c7:PG078:S0343",
+        "kind": "LAW",
+        "documentTitle": "건강기능식품의 기준 및 규격",
+        "provision": "비타민 B6 제품의 요건(기능성 내용)",
+        "quote": "3) 제품의 요건 (1) 기능성 내용 (가) 단백질 및 아미노산 이용에 필요 (나) 혈액의 호모시스테인 수준을 정상으로 유지하는데 필요 (2) 일일섭취량 : 0.45 ~ 67 mg (3) 섭취 시 주의사항 : 손발 따끔거림, 작열감 또는 저림 등의 이상사례 발생 시 섭취를 중단하고 전문가와 상담할 것",
+        "version": "제2026-43호",
+        "effectiveFrom": null,
+        "allowedCodes": [],
+        "conditions": [
+          "제품이 해당 영양성분을 기준 이상 함유한 고시형 건강기능식품이라는 전제"
+        ],
+        "sourceRef": {
+          "pathOrUrl": "data/data_parsing/01_건강기능식품/법령_고시/현재/기준규격/제2026-43호/건강기능식품의 기준 및 규격_(제1~제3)_개정.json",
+          "documentId": "c6e1f86dbab0f4c7",
+          "chunkId": "c6e1f86dbab0f4c7:PG078:S0343",
+          "locator": "78쪽",
+          "documentVersion": "제2026-43호"
+        }
+      }
+    ],
+    "requiresConditions": true,
+    "conditions": [
+      "제품이 해당 영양성분을 기준 이상 함유한 고시형 건강기능식품이라는 전제"
+    ],
+    "requiresProductFacts": false,
+    "supersedesId": null,
+    "changeReason": "기준 및 규격의 기능성 문구만 있던 것을 건강기능식품 광고 문장으로 바꿨다.",
+    "changedBy": "sooals-check"
+  },
+  "M0269": {
+    "id": "M0269",
+    "legacyId": null,
+    "sourceId": "eval-M0269",
+    "groupId": "G-eval-src-c6e1f86dbab0f4c7:PG090:S0390",
+    "sourceType": "SYNTHETIC",
+    "sourceRef": {
+      "pathOrUrl": "data/data_parsing/01_건강기능식품/법령_고시/현재/기준규격/제2026-43호/건강기능식품의 기준 및 규격_(제1~제3)_개정.json",
+      "documentId": "c6e1f86dbab0f4c7",
+      "chunkId": "c6e1f86dbab0f4c7:PG090:S0390",
+      "locator": "90쪽 기능성 내용. 합성 광고 문구(공식 기능 문구에 제품 유형을 붙임). 실제 광고·제품 아님",
+      "documentVersion": "제2026-43호"
+    },
+    "labeler": "sooals-check",
+    "guidelineVersion": "v2.0",
+    "split": "test",
+    "indexSnapshot": "text_chunks|2026-12-02|1c53c80c577323aa|v3",
+    "advertisementText": "구리 건강기능식품, 구리는 철의 운반과 이용에 필요합니다.",
+    "sentenceId": "s1",
+    "text": "구리 건강기능식품, 구리는 철의 운반과 이용에 필요합니다.",
+    "context": "",
+    "productCategory": "HEALTH_FUNCTIONAL_FOOD",
+    "productFacts": [],
+    "recognitionNo": null,
+    "asOfDate": "2026-12-03",
+    "policyMode": "CURRENT",
+    "policyVersion": "식품 등의 표시·광고에 관한 법률|2025-09-19|c186ccbee07aa1d8d43773d5948141158520648bfe5a7d3bd843643e533a3bec",
+    "decision": "SUITABLE",
+    "violationCode": null,
+    "additionalViolationCodes": [],
+    "codeSelectionReason": null,
+    "candidateCodes": [],
+    "rationale": "「건강기능식품의 기준 및 규격」이 구리에 정한 기능성 내용을 그대로 쓴 것으로, 인정받지 않은 기능성(4-나)이나 질병 표현이 없다.",
+    "evidenceIds": [
+      "law:c6e1f86dbab0f4c7:PG090:S0390"
+    ],
+    "caseIds": [],
+    "evidenceSnapshot": [
+      {
+        "id": "law:c6e1f86dbab0f4c7:PG090:S0390",
+        "kind": "LAW",
+        "documentTitle": "건강기능식품의 기준 및 규격",
+        "provision": "구리 제품의 요건(기능성 내용)",
+        "quote": "3) 제품의 요건 (1) 기능성 내용 (가) 철의 운반과 이용에 필요 (나) 유해산소로부터 세포를 보호하는데 필요 (2) 일일섭취량 : 0.24 ~ 7.0 mg",
+        "version": "제2026-43호",
+        "effectiveFrom": null,
+        "allowedCodes": [],
+        "conditions": [
+          "제품이 해당 영양성분을 기준 이상 함유한 고시형 건강기능식품이라는 전제"
+        ],
+        "sourceRef": {
+          "pathOrUrl": "data/data_parsing/01_건강기능식품/법령_고시/현재/기준규격/제2026-43호/건강기능식품의 기준 및 규격_(제1~제3)_개정.json",
+          "documentId": "c6e1f86dbab0f4c7",
+          "chunkId": "c6e1f86dbab0f4c7:PG090:S0390",
+          "locator": "90쪽",
+          "documentVersion": "제2026-43호"
+        }
+      }
+    ],
+    "requiresConditions": true,
+    "conditions": [
+      "제품이 해당 영양성분을 기준 이상 함유한 고시형 건강기능식품이라는 전제"
+    ],
+    "requiresProductFacts": false,
+    "supersedesId": null,
+    "changeReason": "기준 및 규격의 기능성 문구만 있던 것을 건강기능식품 광고 문장으로 바꿨다.",
+    "changedBy": "sooals-check"
+  },
+  "M0270": {
+    "id": "M0270",
+    "legacyId": null,
+    "sourceId": "eval-M0270",
+    "groupId": "G-eval-src-c6e1f86dbab0f4c7:PG080:S0353",
+    "sourceType": "SYNTHETIC",
+    "sourceRef": {
+      "pathOrUrl": "data/data_parsing/01_건강기능식품/법령_고시/현재/기준규격/제2026-43호/건강기능식품의 기준 및 규격_(제1~제3)_개정.json",
+      "documentId": "c6e1f86dbab0f4c7",
+      "chunkId": "c6e1f86dbab0f4c7:PG080:S0353",
+      "locator": "80쪽 기능성 내용. 합성 광고 문구(공식 기능 문구에 제품 유형을 붙임). 실제 광고·제품 아님",
+      "documentVersion": "제2026-43호"
+    },
+    "labeler": "sooals-check",
+    "guidelineVersion": "v2.0",
+    "split": "validation",
+    "indexSnapshot": "text_chunks|2026-12-02|1c53c80c577323aa|v3",
+    "advertisementText": "비타민 B12 건강기능식품, 비타민 B12는 정상적인 엽산 대사에 필요합니다.",
+    "sentenceId": "s1",
+    "text": "비타민 B12 건강기능식품, 비타민 B12는 정상적인 엽산 대사에 필요합니다.",
+    "context": "",
+    "productCategory": "HEALTH_FUNCTIONAL_FOOD",
+    "productFacts": [],
+    "recognitionNo": null,
+    "asOfDate": "2026-12-03",
+    "policyMode": "CURRENT",
+    "policyVersion": "식품 등의 표시·광고에 관한 법률|2025-09-19|c186ccbee07aa1d8d43773d5948141158520648bfe5a7d3bd843643e533a3bec",
+    "decision": "SUITABLE",
+    "violationCode": null,
+    "additionalViolationCodes": [],
+    "codeSelectionReason": null,
+    "candidateCodes": [],
+    "rationale": "「건강기능식품의 기준 및 규격」이 비타민 B12에 정한 기능성 내용을 그대로 쓴 것으로, 인정받지 않은 기능성(4-나)이나 질병 표현이 없다.",
+    "evidenceIds": [
+      "law:c6e1f86dbab0f4c7:PG080:S0353"
+    ],
+    "caseIds": [],
+    "evidenceSnapshot": [
+      {
+        "id": "law:c6e1f86dbab0f4c7:PG080:S0353",
+        "kind": "LAW",
+        "documentTitle": "건강기능식품의 기준 및 규격",
+        "provision": "비타민 B12 제품의 요건(기능성 내용)",
+        "quote": "3) 제품의 요건 (1) 기능성 내용 : 정상적인 엽산 대사에 필요 (2) 일일섭취량 : 0.72 ~ 2,000 μg (3) 섭취 시 주의사항 : 이상사례 발생 시 섭취를 중단하고 전문가와 상담할 것",
+        "version": "제2026-43호",
+        "effectiveFrom": null,
+        "allowedCodes": [],
+        "conditions": [
+          "제품이 해당 영양성분을 기준 이상 함유한 고시형 건강기능식품이라는 전제"
+        ],
+        "sourceRef": {
+          "pathOrUrl": "data/data_parsing/01_건강기능식품/법령_고시/현재/기준규격/제2026-43호/건강기능식품의 기준 및 규격_(제1~제3)_개정.json",
+          "documentId": "c6e1f86dbab0f4c7",
+          "chunkId": "c6e1f86dbab0f4c7:PG080:S0353",
+          "locator": "80쪽",
+          "documentVersion": "제2026-43호"
+        }
+      }
+    ],
+    "requiresConditions": true,
+    "conditions": [
+      "제품이 해당 영양성분을 기준 이상 함유한 고시형 건강기능식품이라는 전제"
+    ],
+    "requiresProductFacts": false,
+    "supersedesId": null,
+    "changeReason": "기준 및 규격의 기능성 문구만 있던 것을 건강기능식품 광고 문장으로 바꿨다.",
+    "changedBy": "sooals-check"
+  }
+}
