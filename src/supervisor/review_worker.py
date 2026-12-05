@@ -12,7 +12,8 @@ from dotenv import load_dotenv
 
 from .fixed_review import Judge, ModelUnavailable, evaluate, failure, judge_with_http
 from .retrieval_evidence import Search, evaluate_with_search
-from .review_jobs import ReviewJobStore, job_database_url
+from .review_jobs import ReviewJob, ReviewJobStore, job_database_url
+from .suggestion import Suggester, evaluate_suggestion, suggest_with_http
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -20,16 +21,29 @@ DEFAULT_SNAPSHOT = ROOT / "data" / "agent_contract" / "natural_honey_fixed_evide
 logger = logging.getLogger(__name__)
 
 
+def _no_suggester(job: ReviewJob):
+    raise ModelUnavailable
+
+
 def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Judge,
-            notify: Callable[[str, dict], None], search: Search | None = None) -> bool:
-    """search(검색기 함수)를 주면 검색기로, 아니면 snapshot 고정 근거 파일로 판정한다."""
+            notify: Callable[[str, dict], None], search: Search | None = None,
+            suggest: Suggester | None = None) -> bool:
+    """작업 한 건을 단계별로 처리하고 완료 통지를 보낸다.
+
+    - AI_SCREENING·RA_RECHECK: search(검색기 함수)를 주면 검색기로, 아니면 snapshot 고정 근거 파일로 판정 → report
+    - RA_SUGGEST: suggest(추천 모델)로 추천 문구 생성 → suggestion. 판정·검색은 하지 않는다
+    저장해 둔 완료 통지가 있으면 모델을 부르지 않고 그 통지를 그대로 다시 보낸다.
+    """
     completion = store.pending_completion(run_id)
     if completion is None:
         job = store.claim_review(run_id)
         if job is None:
             return False
 
-        completion = evaluate_with_search(job, search, judge) if search else evaluate(job, snapshot, judge)
+        if job.stage == "RA_SUGGEST":
+            completion = evaluate_suggestion(job, suggest or _no_suggester)
+        else:
+            completion = evaluate_with_search(job, search, judge) if search else evaluate(job, snapshot, judge)
         if not store.mark_completed(run_id, completion["runStatus"], completion):
             raise RuntimeError("심의 실행 결과를 저장하지 못했습니다.")
 
@@ -38,7 +52,7 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
     except httpx.HTTPStatusError as exc:
         if exc.response.status_code != 422 or completion["runStatus"] != "SUCCEEDED":
             raise
-        # 백엔드 보고서 검증(422)을 통과하지 못한 결과. fieldErrors는 로그에만 남긴다
+        # 백엔드 보고서·추천 문구 검증(422)을 통과하지 못한 결과. fieldErrors는 로그에만 남긴다
         logger.warning("심의 실패 runId=%s code=INVALID_MODEL_OUTPUT 원인=백엔드 422 %s", run_id, exc.response.text[:1000])
         rejected = {
             "schemaVersion": completion["schemaVersion"], "reviewId": completion["reviewId"], "runStatus": "FAILED",
@@ -78,6 +92,9 @@ def main() -> int:
     if args.search == "live" and store.pending_completion(args.run_id) is not None:
         # 저장한 완료 통지를 다시 보내기만 하므로 검색기(모델·색인)를 준비하지 않는다
         logger.info("저장한 완료 통지를 재전송합니다 runId=%s. 검색기는 준비하지 않습니다.", args.run_id)
+    elif args.search == "live" and store.queued_stage(args.run_id) == "RA_SUGGEST":
+        # 추천 문구 생성은 검색하지 않는다 (최신 보고서·법무 의견만 쓴다)
+        logger.info("추천 문구 생성 작업입니다 runId=%s. 검색기는 준비하지 않습니다.", args.run_id)
     elif args.search == "live":
         # 검색기는 모델·색인 의존성이 커서 live에서만 불러온다. 준비 실패는 작업을 건드리기 전에 알린다
         try:
@@ -102,6 +119,12 @@ def main() -> int:
                 raise ModelUnavailable
             return judge_with_http(client, model_url, model_name, job, search, model_key)
 
+        def suggest(job):
+            # 판정과 같은 AGENT_MODEL_* 연결을 쓰되, 프롬프트·출력 스키마는 추천 전용(suggestion.py)
+            if not model_url or not model_name:
+                raise ModelUnavailable
+            return suggest_with_http(client, model_url, model_name, job, model_key)
+
         def notify(run_id: str, payload: dict) -> None:
             response = client.post(
                 f"{backend_url}/internal/v1/review-runs/{quote(run_id, safe='')}/completion",
@@ -112,7 +135,7 @@ def main() -> int:
                 raise httpx.HTTPStatusError("Backend did not acknowledge the result.", request=response.request, response=response)
 
         try:
-            sent = run_one(store, args.run_id, args.snapshot, judge, notify, search)
+            sent = run_one(store, args.run_id, args.snapshot, judge, notify, search, suggest=suggest)
         except (httpx.HTTPError, httpx.InvalidURL) as exc:
             status = f" HTTP {exc.response.status_code}" if isinstance(exc, httpx.HTTPStatusError) else ""
             print(f"완료 통지 전송에 실패했습니다.{status} 저장한 결과는 같은 runId로 다시 전송할 수 있습니다.")
