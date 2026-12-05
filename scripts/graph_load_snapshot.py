@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 
-from src.graph_loading.extraction_loader import connect
+from src.graph_loading.extraction_loader import LABEL_KEYS, connect
 
 
 QUERIES = {
@@ -61,14 +61,31 @@ QUERIES = {
         "MATCH (e:Evidence) WHERE NOT (e)-[:CITES]->(:Chunk)<-[:HAS_CHUNK]-(:Document) "
         "RETURN count(e) AS n"
     ),
+    "orphan_nodes_by_label": (
+        "MATCH (n) WHERE NOT (n)--() UNWIND labels(n) AS l "
+        "RETURN l, count(*) AS n ORDER BY l"
+    ),
+    "chunk_without_document": (
+        "MATCH (c:Chunk) WHERE NOT (:Document)-[:HAS_CHUNK]->(c) RETURN count(c) AS n"
+    ),
+    "provision_without_chunk": (
+        "MATCH (p:LegalProvision) OPTIONAL MATCH (c:Chunk {chunk_id: p.source_chunk_id}) "
+        "WITH p,c WHERE c IS NULL RETURN count(p) AS n"
+    ),
 }
 
-FIELDS = tuple(QUERIES)
+FIELDS = (*QUERIES, "required_key_missing_by_label")
 
 
 def collect_snapshot(session) -> dict:
     """DB의 실제 노드·관계 및 무결성 지표를 한 번씩 조회한다."""
     rows = {name: [dict(row) for row in session.run(query)] for name, query in QUERIES.items()}
+    missing_keys = {}
+    for label, keys in LABEL_KEYS.items():
+        checks = " OR ".join(f"n.{key} IS NULL OR trim(toString(n.{key})) = ''" for key in keys)
+        missing_keys[label] = next(iter(session.run(
+            f"MATCH (n:{label}) WHERE {checks} RETURN count(n) AS missing"
+        )))["missing"]
     return {
         "nodes_by_label": {row["l"]: row["n"] for row in rows["nodes_by_label"]},
         "relationships_by_type": {row["t"]: row["n"] for row in rows["relationships_by_type"]},
@@ -80,6 +97,10 @@ def collect_snapshot(session) -> dict:
         "defined_by": rows["defined_by"][0],
         "paired_provisions": rows["paired_provisions"][0]["n"],
         "untraced_evidence": rows["untraced_evidence"][0]["n"],
+        "required_key_missing_by_label": missing_keys,
+        "orphan_nodes_by_label": {row["l"]: row["n"] for row in rows["orphan_nodes_by_label"]},
+        "chunk_without_document": rows["chunk_without_document"][0]["n"],
+        "provision_without_chunk": rows["provision_without_chunk"][0]["n"],
     }
 
 
@@ -105,6 +126,12 @@ def compare_snapshots(before: dict, after: dict) -> list[str]:
                       "seed_violation_type_overwrites", "untraced_evidence"):
             if snapshot.get(field):
                 problems.append(f"{name}.{field}: 0/빈 목록이어야 함; 실제 {snapshot[field]!r}")
+        for label, count in snapshot.get("required_key_missing_by_label", {}).items():
+            if count:
+                problems.append(f"{name}.required_key_missing_by_label.{label}: 0이어야 함; 실제 {count}")
+        for field in ("chunk_without_document", "provision_without_chunk"):
+            if snapshot.get(field):
+                problems.append(f"{name}.{field}: 0이어야 함; 실제 {snapshot[field]}")
         pairs = snapshot.get("paired_provisions")
         if pairs != 26:
             problems.append(f"{name}.paired_provisions: 기대 26, 실제 {pairs!r}")

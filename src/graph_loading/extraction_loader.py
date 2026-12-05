@@ -292,9 +292,9 @@ def schema_statements() -> list[str]:
         if len(keys) == 1:
             out.append(f"CREATE CONSTRAINT {label.lower()}_{keys[0]}_unique IF NOT EXISTS "
                        f"FOR (n:{label}) REQUIRE n.{keys[0]} IS UNIQUE")
-        else:   # 복합 키는 Community 에서 NODE KEY 가 없으므로 복합 인덱스
-            out.append(f"CREATE INDEX {label.lower()}_{'_'.join(keys)} IF NOT EXISTS "
-                       f"FOR (n:{label}) ON ({', '.join('n.' + k for k in keys)})")
+        else:   # 복합 유일성 제약은 Community에서도 사용 가능하다
+            out.append(f"CREATE CONSTRAINT {label.lower()}_{'_'.join(keys)}_unique IF NOT EXISTS "
+                       f"FOR (n:{label}) REQUIRE ({', '.join('n.' + k for k in keys)}) IS UNIQUE")
     return out
 
 
@@ -586,23 +586,41 @@ def main() -> None:
                     help="건너뛴 항목과 DB 쓰기 실패 행을 JSONL로 기록")
     ap.add_argument("--fail-on-rejects", action="store_true",
                     help="건너뛴 항목 또는 입력 오류가 있으면 결과 출력 후 종료 코드 2")
+    ap.add_argument("--reject-policy", type=Path, default=None,
+                    help="검토된 제외 항목 정책 JSON; 새 제외 항목이 생기면 종료 코드 2")
     args = ap.parse_args()
+    if args.reject_policy and args.fail_on_rejects:
+        ap.error("--reject-policy 와 --fail-on-rejects 는 함께 쓸 수 없습니다")
+    policy = None
+    if args.reject_policy:
+        from src.graph_loading.reject_policy import RejectPolicy
+        policy = RejectPolicy(json.loads(args.reject_policy.read_text(encoding="utf-8")))
     if args.target == "aura" and not args.confirm_aura and not args.dry_run:
         raise SystemExit("팀 Aura 적재는 --confirm-aura 가 필요합니다(범위·용량 확인 후).")
     if args.mapping_only and not args.map_ingredients:
         ap.error("--mapping-only 는 --map-ingredients 와 함께 씁니다")
     paths = sorted({Path(p) for pat in args.input for p in (glob.glob(pat) or [pat])})
+    if policy:
+        from hashlib import sha256
+        expected = policy.manifest.get("inputs")
+        if expected is not None:
+            actual = {str(path).replace("\\", "/"): sha256(path.read_bytes()).hexdigest()
+                      for path in paths}
+            if actual != expected:
+                ap.error("제외 정책의 입력 파일 목록 또는 SHA-256이 현재 입력과 다릅니다")
     include = set(args.include_labels.split(",")) if args.include_labels else None
     exclude = set(args.exclude_labels.split(",")) if args.exclude_labels else None
     opts = dict(batch_size=args.batch_size, evidence_mode=args.evidence, include=include, exclude=exclude)
     reject_file = None
     rejected = Counter()
-    if args.rejects or args.fail_on_rejects:
+    if args.rejects or args.fail_on_rejects or policy:
         if args.rejects:
             args.rejects.parent.mkdir(parents=True, exist_ok=True)
             reject_file = args.rejects.open("w", encoding="utf-8")
         def write_reject(item):
             rejected[item["reason"]] += 1
+            if policy:
+                policy.observe(item)
             if reject_file is not None:
                 reject_file.write(json.dumps(item, ensure_ascii=False, default=str) + "\n")
         opts["reject"] = write_reject
@@ -615,9 +633,10 @@ def main() -> None:
     try:
         if args.dry_run:
             result = load(paths, None, **opts)
-            print(json.dumps({"target": "dry-run", "inputs": [str(p) for p in paths], **result},
+            print(json.dumps({"target": "dry-run", "inputs": [str(p) for p in paths], **result,
+                              **({"reject_policy": policy.summary()} if policy else {})},
                              ensure_ascii=False, indent=2))
-            if args.fail_on_rejects and rejected:
+            if (args.fail_on_rejects and rejected) or (policy and policy.unexpected):
                 raise SystemExit(2)
             return
         driver, db = connect(args.target)
@@ -632,9 +651,11 @@ def main() -> None:
                     "MATCH (n) WHERE n.load_source = $s UNWIND labels(n) AS l RETURN l, count(*) AS n", s=LOAD_SOURCE)}
         finally:
             driver.close()
-        print(json.dumps({"target": args.target, **result, "graph_nodes_from_loader": counts},
+        print(json.dumps({"target": args.target, **result, "graph_nodes_from_loader": counts,
+                          **({"reject_policy": policy.summary()} if policy else {})},
                          ensure_ascii=False, indent=2))
-        if result["write_failed_rows"] or result["db_unmatched_rows"] or (args.fail_on_rejects and rejected):
+        if (result["write_failed_rows"] or result["db_unmatched_rows"]
+                or (args.fail_on_rejects and rejected) or (policy and policy.unexpected)):
             raise SystemExit(2)
     finally:
         if reject_file is not None:
