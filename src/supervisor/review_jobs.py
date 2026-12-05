@@ -118,15 +118,22 @@ class ReviewJobStore:
             return ReviewJob.model_validate(row[0]) if row is not None else None
 
     def claim_review(self, run_id: str) -> ReviewJob | None:
-        """지정된 심의·재심의 작업을 한 번만 가져온다."""
+        """지정된 작업(심의·재심의·추천 문구 생성)을 한 번만 가져온다."""
         with self._tx() as cur:
             cur.execute("""
                 UPDATE review_jobs SET status = 'RUNNING'
-                WHERE run_id = %s AND status = 'QUEUED' AND stage IN ('AI_SCREENING', 'RA_RECHECK')
+                WHERE run_id = %s AND status = 'QUEUED' AND stage IN ('AI_SCREENING', 'RA_SUGGEST', 'RA_RECHECK')
                 RETURNING payload
             """, (run_id,))
             row = cur.fetchone()
             return ReviewJob.model_validate(row[0]) if row is not None else None
+
+    def queued_stage(self, run_id: str) -> str | None:
+        """아직 아무도 가져가지 않은 작업의 단계. 워커가 검색기를 준비할지 정할 때만 쓴다 (상태는 바꾸지 않는다)."""
+        with self._tx() as cur:
+            cur.execute("SELECT stage FROM review_jobs WHERE run_id = %s AND status = 'QUEUED'", (run_id,))
+            row = cur.fetchone()
+            return row[0] if row is not None else None
 
     def mark_completed(self, run_id: str, status: CompletedStatus, completion: dict | None = None) -> bool:
         """완료 상태와 미전송 완료 통지를 함께 기록한다."""

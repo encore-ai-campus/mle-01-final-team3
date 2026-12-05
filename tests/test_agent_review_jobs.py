@@ -179,3 +179,18 @@ def test_service_factory_accepts_follow_up_payload_without_losing_report_fields(
     with TestClient(create_app_from_env()) as client:
         assert client.post(URL, headers=HEADERS, json=payload).status_code == 202
     assert ReviewJobStore(agent_db).claim_next().model_dump(by_alias=True) == payload
+
+
+@pytest.mark.parametrize("stage", ["AI_SCREENING", "RA_SUGGEST", "RA_RECHECK"])
+def test_claim_review_takes_every_stage_once(agent_db, job, stage):
+    """워커는 지정한 runId를 단계와 상관없이 한 번만 가져간다. RA_SUGGEST도 큐에 머물지 않는다."""
+    store = ReviewJobStore(agent_db)
+    payload = {**job, "stage": stage}
+    with TestClient(create_app(store, "current-token")) as client:
+        assert client.post(URL, headers=HEADERS, json=payload).status_code == 202
+
+    assert store.queued_stage(job["runId"]) == stage
+    claimed = store.claim_review(job["runId"])
+    assert claimed is not None and claimed.stage == stage
+    assert store.queued_stage(job["runId"]) is None
+    assert ReviewJobStore(agent_db).claim_review(job["runId"]) is None  # 다른 워커는 다시 가져가지 못한다

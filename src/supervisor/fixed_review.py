@@ -100,6 +100,7 @@ FAILURES: dict[str, tuple[str, bool]] = {
     "INVALID_MODEL_OUTPUT": ("AI 검토 결과를 정리하지 못했습니다. 다시 검토해 주세요.", True),
     "INVALID_INPUT": ("첨부 파일을 읽을 수 없습니다. 심의를 취소하고 파일을 확인해 새로 요청해 주세요.", False),
     "NO_EVIDENCE": ("판정에 필요한 법령 근거를 찾지 못했습니다. 심의를 취소하고 문구를 확인해 새로 요청해 주세요.", False),
+    "INTERNAL_ERROR": ("검토 중 오류가 발생했습니다. 다시 검토해 주세요.", True),
 }
 
 
@@ -146,17 +147,19 @@ def response_schema(evidence: list[dict] | None = None) -> dict:
 
     evidence(모델에 보낸 프롬프트의 evidence 목록)를 주면 그 요청의 후보로 좁힌다(narrow_schema).
     """
-    def relax(node):
-        if isinstance(node, dict):
-            if node.get("pattern") == r"\S":
-                node = {key: value for key, value in node.items() if key != "pattern"} | {"minLength": 1}
-            return {key: relax(value) for key, value in node.items()}
-        if isinstance(node, list):
-            return [relax(value) for value in node]
-        return node
-
-    schema = relax(Prediction.model_json_schema())
+    schema = relax_text_pattern(Prediction.model_json_schema())
     return schema if evidence is None else narrow_schema(schema, evidence)
+
+
+def relax_text_pattern(node):
+    """디코딩용 JSON 스키마에서 Text의 pattern \\S를 minLength 1로 바꾼다 (이유는 response_schema 설명)."""
+    if isinstance(node, dict):
+        if node.get("pattern") == r"\S":
+            node = {key: value for key, value in node.items() if key != "pattern"} | {"minLength": 1}
+        return {key: relax_text_pattern(value) for key, value in node.items()}
+    if isinstance(node, list):
+        return [relax_text_pattern(value) for value in node]
+    return node
 
 
 MAX_CITATIONS = 2  # 한 응답에서 인용할 수 있는 법령·사례 수. 정답 라벨은 법령 최대 2개, 사례 0개다
