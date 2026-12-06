@@ -41,6 +41,10 @@ from src.retrieval.legal_recall_v10 import (
     NARROW_RULES as V10_NARROW_RULES, STRATEGY_VERSION as V10_STRATEGY_VERSION, hypothesis_queries_v10,
 )
 from src.retrieval.legal_reference_v11 import select_cited_item
+from src.retrieval.legal_standard_v12 import (
+    STRATEGY_VERSION as V12_STRATEGY_VERSION, nutrient_claim_target, nutrient_exception_target, nutrient_requirements,
+    prioritize_scoped_v12,
+)
 from src.retrieval.legal_selection_v9 import (
     STRATEGY_VERSION as V9_STRATEGY_VERSION, attach_item_heading, item_headings, preserve_exception_keep_top,
     prioritize_scoped,
@@ -55,10 +59,11 @@ logger = logging.getLogger(__name__)
 _SCOPES = {"LEGAL_PROVISION": "law", "REFERENCE_CASE": "reference"}
 _FUSED_PREFIX = f"bm25-{TOKENIZER_VERSION}+"
 JUDGMENT_SLOTS = 3
-LEGAL_STRATEGIES = ("v7.1", "guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11")
-_GUARDED = ("guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11")  # 가설 질의·R012 검사·예외 보존을 쓰는 전략
-_V9_SELECTION = ("guarded_v9", "guarded_v10", "guarded_v11")  # 공전 선택 조정을 쓰는 전략
-_V10_QUERIES = ("guarded_v10", "guarded_v11")  # 4·7호 가설 질의를 쓰는 전략
+LEGAL_STRATEGIES = ("v7.1", "guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12")
+_GUARDED = ("guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12")  # 가설 질의·R012 검사·예외 보존을 쓰는 전략
+_V9_SELECTION = ("guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12")  # 공전 선택 조정을 쓰는 전략
+_V10_QUERIES = ("guarded_v10", "guarded_v11", "guarded_v12")  # 4·7호 가설 질의를 쓰는 전략
+_V11_REFERENCES = ("guarded_v11", "guarded_v12")  # 그래프 조항 인용 확장을 쓰는 전략
 EXAMPLE_THRESHOLD = 0.6495708227157593  # 안내서 문구 1~8호, 호간 최댓값의 95분위수
 
 
@@ -195,6 +200,7 @@ class _Bundle:
     example_vectors: np.ndarray | None = None
     example_meta: list[dict] = field(default_factory=list)
     item_headings: dict[str, str] = field(default_factory=dict)  # guarded_v9 기준규격 항목 제목
+    nutrients: dict[str, str] = field(default_factory=dict)  # guarded_v12 공전 영양성분 이름 → 요건 청크
 
 
 class EvidenceSearchService:
@@ -294,7 +300,8 @@ class EvidenceSearchService:
                 bundle = _Bundle(actual_version, dense, retriever,
                                  {c["chunk_id"]: c for c in dense.chunks}, registry, encoder_lock,
                                  judgment_ids, example_vectors, example_meta,
-                                 item_headings(dense.chunks) if self.legal_strategy in _V9_SELECTION else {})
+                                 item_headings(dense.chunks) if self.legal_strategy in _V9_SELECTION else {},
+                                 nutrient_requirements(dense.chunks) if self.legal_strategy == "guarded_v12" else {})
             except SearchFailure:
                 raise
             except Exception as exc:
@@ -384,7 +391,11 @@ class EvidenceSearchService:
                 hits = [hit for hit in hits if eligible(hit)]
                 judgment = [hit for hit in narrow_query_heads(subset_rankings, judgment, narrow) if eligible(hit)]
         v9 = target == "LEGAL_PROVISION" and self.legal_strategy in _V9_SELECTION
-        ordered = (prioritize_scoped if v9 else prioritize)(hits, parsed.product.productCategory)
+        if v9 and self.legal_strategy == "guarded_v12":
+            ordered = prioritize_scoped_v12(hits, parsed.product.productCategory,
+                                            nutrient_claim_target(parsed.claim.text, bundle.nutrients))
+        else:
+            ordered = (prioritize_scoped if v9 else prioritize)(hits, parsed.product.productCategory)
         specific_first = (narrow_head_ids(subset_rankings, narrow) if self.legal_strategy in _GUARDED
                           else frozenset())
         selected, reserved = (reserve_judgment_hits(ordered, judgment, k=k, slots=JUDGMENT_SLOTS,
@@ -398,8 +409,10 @@ class EvidenceSearchService:
         if v9:
             selected = attach_item_heading(selected, bundle.item_headings,
                                            lambda cid, rank: self._structural_hit(bundle, parsed, cid, rank))
-        if target == "LEGAL_PROVISION" and self.legal_strategy == "guarded_v11":
+        if target == "LEGAL_PROVISION" and self.legal_strategy in _V11_REFERENCES:
             selected = self._attach_reference(bundle, parsed, query, options, selected)
+        if target == "LEGAL_PROVISION" and self.legal_strategy == "guarded_v12":
+            selected = self._attach_nutrient_standard(bundle, parsed, selected)
         logger.info("evidence search queries", extra={"request_id": parsed.requestId, "target": target,
                     "search_strategy": strategy_version(self.legal_strategy), "original_query": query,
                     "derived_queries": [{"rule": q.rule, "text": q.text} for q in expansions],
@@ -445,6 +458,21 @@ class EvidenceSearchService:
                             "candidates": sorted(targets)})
                 return [*selected, made]
         return selected
+
+    def _attach_nutrient_standard(self, bundle, parsed, selected):
+        """guarded_v12: 건강기능식품이 아닌 광고의 영양성분 기능 표시에 공전 '제품의 요건' 1개를 덧붙인다.
+
+        근거는 시행령 별표 1 제3호 가목(공전에서 정한 영양성분의 기능·함량 표시는 예외)이다.
+        legal_standard_v12 모듈 설명 참고.
+        """
+        chunk_id = nutrient_exception_target(parsed.claim.text, parsed.product.productCategory, bundle.nutrients)
+        if chunk_id is None or chunk_id in {hit.chunk_id for hit in selected}:
+            return selected
+        made = self._structural_hit(bundle, parsed, chunk_id, len(selected) + 1)
+        if made is None:
+            return selected
+        logger.info("nutrient standard attached", extra={"request_id": parsed.requestId, "chunk_id": chunk_id})
+        return [*selected, made]
 
     def _structural_hit(self, bundle, parsed, chunk_id, rank):
         """구조로 찾은 청크를 날짜·범위 정책과 원문 검증을 거쳐 SearchHit로 만든다. 통과 못 하면 None."""
@@ -647,7 +675,9 @@ def strategy_version(legal_strategy: str) -> str:
     """법령 검색 전략 이름 → 기록용 전략 버전 문자열."""
     return {"guarded_v8": V8_STRATEGY_VERSION, "guarded_v9": V9_STRATEGY_VERSION,
             "guarded_v10": f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}",
-            "guarded_v11": f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}+graph-references-v1"}.get(legal_strategy, STRATEGY_VERSION)
+            "guarded_v11": f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}+graph-references-v1",
+            "guarded_v12": f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}+graph-references-v1+{V12_STRATEGY_VERSION}",
+            }.get(legal_strategy, STRATEGY_VERSION)
 
 
 def _failed(raw, error: SearchError) -> SearchResult:
