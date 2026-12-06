@@ -1,0 +1,27 @@
+{
+  "artifact": "search_stage_loss_diagnosis",
+  "notice": "진단용. 운영 코드는 바꾸지 않고 단계 함수만 이 프로세스에서 감쌌다. 정답은 분류에만 사용.",
+  "createdAt": "2026-12-06T03:56:58+00:00",
+  "initialSearch": {
+    "path": "data\\data_evaluation\\cot_react\\judge_cp07_val64\\initial_search\\initial_search.jsonl",
+    "sha256": "739b03081cce25be3f98052025cce5f3ce1743d0cf0d7b25bc3e92b9360c021b"
+  },
+  "answer": [
+    {
+      "path": "data\\data_evaluation\\cp07_final\\tasks\\CP07_team_judge_synthetic_validation_AI_VERIFIED\\answer_key\\judge_baseline_validation.jsonl",
+      "sha256": "b3bff1995532a6e2641b1f6a6078ea85479b72086a69c32f8a0f8337e75a3cda"
+    },
+    {
+      "path": "data\\data_evaluation\\cp07_final\\tasks\\CP07_team_judge_synthetic_validation_AI_VERIFIED\\answer_key\\judge_ai_validation.jsonl",
+      "sha256": "39c582df82b44a66456eabf9e796cae4d6591c1fcc764cfaf441538a61536d78"
+    }
+  ],
+  "indexVersion": "dense-kure-v1-8b418a58-178dd5f712d2-ctx-v2-annex-heading-noparent-meta-d3ba3904c924-cfg-903c9969b549",
+  "rerankDepth": 100,
+  "judgmentSlots": 3,
+  "rows": 64,
+  "responsesIdentical": 64,
+  "output": {
+    "stage_loss.jsonl": "e35244f2be6e9b47d9e07a5c0247d9b7bca2e425bc597ee2514c4e11aceefd76"
+  }
+}

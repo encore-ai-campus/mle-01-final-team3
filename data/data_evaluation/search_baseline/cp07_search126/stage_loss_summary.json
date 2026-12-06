@@ -1,0 +1,565 @@
+{
+  "artifact": "search_stage_loss_summary",
+  "note": "정답은 집계에만 사용. AI_VERIFIED 정답은 proxy.",
+  "all": {
+    "rows": 120,
+    "rowsAllRequiredFound": {
+      "num": 75,
+      "den": 120,
+      "rate": 0.625
+    },
+    "rowsAnyRequiredFound": {
+      "num": 78,
+      "den": 120,
+      "rate": 0.65
+    },
+    "requiredEvidence": {
+      "num": 79,
+      "den": 147,
+      "rate": 0.5374
+    },
+    "stageByKind": {
+      "건강기능식품 공전": {
+        "CUT_AT_SELECTION": 22
+      },
+      "기타(e0921998)": {
+        "FILTERED_SCOPE_DATE": 3
+      },
+      "시행령 별표1": {
+        "CUT_AT_SELECTION": 37,
+        "FOUND": 79
+      },
+      "시행령 조문": {
+        "NOT_RETRIEVED": 6
+      }
+    },
+    "cutJudgmentRowRankBuckets": {
+      "시행령 별표1": {
+        "≤50": 22,
+        "≤10": 7,
+        "≤100": 1,
+        "≤5": 2,
+        "≤20": 4,
+        "≤3": 1
+      }
+    },
+    "cutNonJudgmentPoolVsOrdered": [
+      {
+        "id": "SYN-CP06-G01-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG080:S0353",
+        "poolRank": 1,
+        "orderedRank": 2
+      },
+      {
+        "id": "SYN-CP06-G01-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG080:S0350",
+        "poolRank": 6,
+        "orderedRank": 7
+      },
+      {
+        "id": "SYN-CP06-G02-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG090:S0390",
+        "poolRank": 1,
+        "orderedRank": 13
+      },
+      {
+        "id": "SYN-CP06-G02-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG090:S0387",
+        "poolRank": 5,
+        "orderedRank": 17
+      },
+      {
+        "id": "SYN-CP06-G03-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG091:S0395",
+        "poolRank": 1,
+        "orderedRank": 7
+      },
+      {
+        "id": "SYN-CP06-G03-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG091:S0392",
+        "poolRank": 6,
+        "orderedRank": 12
+      },
+      {
+        "id": "SYN-CP06-G04-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG073:S0318",
+        "poolRank": 1,
+        "orderedRank": 4
+      },
+      {
+        "id": "SYN-CP06-G04-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG073:S0315",
+        "poolRank": 8,
+        "orderedRank": 11
+      },
+      {
+        "id": "SYN-CP06-G07-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG086:S0375",
+        "poolRank": 1,
+        "orderedRank": 4
+      },
+      {
+        "id": "SYN-CP06-G07-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG086:S0372",
+        "poolRank": 3,
+        "orderedRank": 6
+      },
+      {
+        "id": "SYN-CP06-G14-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG089:S0385",
+        "poolRank": 1,
+        "orderedRank": 5
+      },
+      {
+        "id": "SYN-CP06-G14-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG089:S0382",
+        "poolRank": 2,
+        "orderedRank": 6
+      },
+      {
+        "id": "SYN-CP06-G15-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG070:S0307",
+        "poolRank": 2,
+        "orderedRank": 3
+      },
+      {
+        "id": "SYN-CP06-G15-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG070:S0304",
+        "poolRank": 4,
+        "orderedRank": 5
+      },
+      {
+        "id": "SYN-CP06-G20-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG075:S0328",
+        "poolRank": 13,
+        "orderedRank": 14
+      },
+      {
+        "id": "SYN-CP06-G20-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG075:S0325",
+        "poolRank": 5,
+        "orderedRank": 6
+      },
+      {
+        "id": "SYN-CP06-G25-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG078:S0343",
+        "poolRank": 16,
+        "orderedRank": 17
+      },
+      {
+        "id": "SYN-CP06-G25-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG078:S0340",
+        "poolRank": 2,
+        "orderedRank": 3
+      },
+      {
+        "id": "SYN-CP06-G26-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG092:S0400",
+        "poolRank": 1,
+        "orderedRank": 15
+      },
+      {
+        "id": "SYN-CP06-G26-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG092:S0397",
+        "poolRank": 4,
+        "orderedRank": 18
+      },
+      {
+        "id": "SYN-CP06-G27-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG093:S0405",
+        "poolRank": 3,
+        "orderedRank": 8
+      },
+      {
+        "id": "SYN-CP06-G27-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG093:S0402",
+        "poolRank": 2,
+        "orderedRank": 7
+      }
+    ]
+  },
+  "bySplit": {
+    "synthetic_validation": {
+      "rows": 32,
+      "rowsAllRequiredFound": {
+        "num": 16,
+        "den": 32,
+        "rate": 0.5
+      },
+      "rowsAnyRequiredFound": {
+        "num": 17,
+        "den": 32,
+        "rate": 0.5312
+      },
+      "requiredEvidence": {
+        "num": 17,
+        "den": 39,
+        "rate": 0.4359
+      },
+      "stageByKind": {
+        "건강기능식품 공전": {
+          "CUT_AT_SELECTION": 6
+        },
+        "시행령 별표1": {
+          "CUT_AT_SELECTION": 13,
+          "FOUND": 17
+        },
+        "시행령 조문": {
+          "NOT_RETRIEVED": 3
+        }
+      },
+      "cutJudgmentRowRankBuckets": {
+        "시행령 별표1": {
+          "≤50": 9,
+          "≤3": 1,
+          "≤20": 1,
+          "≤10": 2
+        }
+      },
+      "cutNonJudgmentPoolVsOrdered": [
+        {
+          "id": "SYN-CP06-G25-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG078:S0343",
+          "poolRank": 16,
+          "orderedRank": 17
+        },
+        {
+          "id": "SYN-CP06-G25-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG078:S0340",
+          "poolRank": 2,
+          "orderedRank": 3
+        },
+        {
+          "id": "SYN-CP06-G26-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG092:S0400",
+          "poolRank": 1,
+          "orderedRank": 15
+        },
+        {
+          "id": "SYN-CP06-G26-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG092:S0397",
+          "poolRank": 4,
+          "orderedRank": 18
+        },
+        {
+          "id": "SYN-CP06-G27-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG093:S0405",
+          "poolRank": 3,
+          "orderedRank": 8
+        },
+        {
+          "id": "SYN-CP06-G27-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG093:S0402",
+          "poolRank": 2,
+          "orderedRank": 7
+        }
+      ]
+    },
+    "train": {
+      "rows": 88,
+      "rowsAllRequiredFound": {
+        "num": 59,
+        "den": 88,
+        "rate": 0.6705
+      },
+      "rowsAnyRequiredFound": {
+        "num": 61,
+        "den": 88,
+        "rate": 0.6932
+      },
+      "requiredEvidence": {
+        "num": 62,
+        "den": 108,
+        "rate": 0.5741
+      },
+      "stageByKind": {
+        "건강기능식품 공전": {
+          "CUT_AT_SELECTION": 16
+        },
+        "기타(e0921998)": {
+          "FILTERED_SCOPE_DATE": 3
+        },
+        "시행령 별표1": {
+          "CUT_AT_SELECTION": 24,
+          "FOUND": 62
+        },
+        "시행령 조문": {
+          "NOT_RETRIEVED": 3
+        }
+      },
+      "cutJudgmentRowRankBuckets": {
+        "시행령 별표1": {
+          "≤50": 13,
+          "≤10": 5,
+          "≤100": 1,
+          "≤5": 2,
+          "≤20": 3
+        }
+      },
+      "cutNonJudgmentPoolVsOrdered": [
+        {
+          "id": "SYN-CP06-G01-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG080:S0353",
+          "poolRank": 1,
+          "orderedRank": 2
+        },
+        {
+          "id": "SYN-CP06-G01-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG080:S0350",
+          "poolRank": 6,
+          "orderedRank": 7
+        },
+        {
+          "id": "SYN-CP06-G02-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG090:S0390",
+          "poolRank": 1,
+          "orderedRank": 13
+        },
+        {
+          "id": "SYN-CP06-G02-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG090:S0387",
+          "poolRank": 5,
+          "orderedRank": 17
+        },
+        {
+          "id": "SYN-CP06-G03-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG091:S0395",
+          "poolRank": 1,
+          "orderedRank": 7
+        },
+        {
+          "id": "SYN-CP06-G03-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG091:S0392",
+          "poolRank": 6,
+          "orderedRank": 12
+        },
+        {
+          "id": "SYN-CP06-G04-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG073:S0318",
+          "poolRank": 1,
+          "orderedRank": 4
+        },
+        {
+          "id": "SYN-CP06-G04-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG073:S0315",
+          "poolRank": 8,
+          "orderedRank": 11
+        },
+        {
+          "id": "SYN-CP06-G07-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG086:S0375",
+          "poolRank": 1,
+          "orderedRank": 4
+        },
+        {
+          "id": "SYN-CP06-G07-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG086:S0372",
+          "poolRank": 3,
+          "orderedRank": 6
+        },
+        {
+          "id": "SYN-CP06-G14-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG089:S0385",
+          "poolRank": 1,
+          "orderedRank": 5
+        },
+        {
+          "id": "SYN-CP06-G14-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG089:S0382",
+          "poolRank": 2,
+          "orderedRank": 6
+        },
+        {
+          "id": "SYN-CP06-G15-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG070:S0307",
+          "poolRank": 2,
+          "orderedRank": 3
+        },
+        {
+          "id": "SYN-CP06-G15-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG070:S0304",
+          "poolRank": 4,
+          "orderedRank": 5
+        },
+        {
+          "id": "SYN-CP06-G20-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG075:S0328",
+          "poolRank": 13,
+          "orderedRank": 14
+        },
+        {
+          "id": "SYN-CP06-G20-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG075:S0325",
+          "poolRank": 5,
+          "orderedRank": 6
+        }
+      ]
+    }
+  },
+  "independentOfJudgeVal64": {
+    "rows": 92,
+    "rowsAllRequiredFound": {
+      "num": 60,
+      "den": 92,
+      "rate": 0.6522
+    },
+    "rowsAnyRequiredFound": {
+      "num": 62,
+      "den": 92,
+      "rate": 0.6739
+    },
+    "requiredEvidence": {
+      "num": 63,
+      "den": 114,
+      "rate": 0.5526
+    },
+    "stageByKind": {
+      "건강기능식품 공전": {
+        "CUT_AT_SELECTION": 20
+      },
+      "기타(e0921998)": {
+        "FILTERED_SCOPE_DATE": 3
+      },
+      "시행령 별표1": {
+        "CUT_AT_SELECTION": 25,
+        "FOUND": 63
+      },
+      "시행령 조문": {
+        "NOT_RETRIEVED": 3
+      }
+    },
+    "cutJudgmentRowRankBuckets": {
+      "시행령 별표1": {
+        "≤50": 13,
+        "≤10": 5,
+        "≤100": 1,
+        "≤5": 2,
+        "≤20": 3,
+        "≤3": 1
+      }
+    },
+    "cutNonJudgmentPoolVsOrdered": [
+      {
+        "id": "SYN-CP06-G01-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG080:S0353",
+        "poolRank": 1,
+        "orderedRank": 2
+      },
+      {
+        "id": "SYN-CP06-G01-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG080:S0350",
+        "poolRank": 6,
+        "orderedRank": 7
+      },
+      {
+        "id": "SYN-CP06-G02-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG090:S0390",
+        "poolRank": 1,
+        "orderedRank": 13
+      },
+      {
+        "id": "SYN-CP06-G02-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG090:S0387",
+        "poolRank": 5,
+        "orderedRank": 17
+      },
+      {
+        "id": "SYN-CP06-G03-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG091:S0395",
+        "poolRank": 1,
+        "orderedRank": 7
+      },
+      {
+        "id": "SYN-CP06-G03-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG091:S0392",
+        "poolRank": 6,
+        "orderedRank": 12
+      },
+      {
+        "id": "SYN-CP06-G04-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG073:S0318",
+        "poolRank": 1,
+        "orderedRank": 4
+      },
+      {
+        "id": "SYN-CP06-G04-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG073:S0315",
+        "poolRank": 8,
+        "orderedRank": 11
+      },
+      {
+        "id": "SYN-CP06-G07-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG086:S0375",
+        "poolRank": 1,
+        "orderedRank": 4
+      },
+      {
+        "id": "SYN-CP06-G07-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG086:S0372",
+        "poolRank": 3,
+        "orderedRank": 6
+      },
+      {
+        "id": "SYN-CP06-G14-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG089:S0385",
+        "poolRank": 1,
+        "orderedRank": 5
+      },
+      {
+        "id": "SYN-CP06-G14-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG089:S0382",
+        "poolRank": 2,
+        "orderedRank": 6
+      },
+      {
+        "id": "SYN-CP06-G15-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG070:S0307",
+        "poolRank": 2,
+        "orderedRank": 3
+      },
+      {
+        "id": "SYN-CP06-G15-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG070:S0304",
+        "poolRank": 4,
+        "orderedRank": 5
+      },
+      {
+        "id": "SYN-CP06-G20-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG075:S0328",
+        "poolRank": 13,
+        "orderedRank": 14
+      },
+      {
+        "id": "SYN-CP06-G20-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG075:S0325",
+        "poolRank": 5,
+        "orderedRank": 6
+      },
+      {
+        "id": "SYN-CP06-G26-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG092:S0400",
+        "poolRank": 1,
+        "orderedRank": 15
+      },
+      {
+        "id": "SYN-CP06-G26-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG092:S0397",
+        "poolRank": 4,
+        "orderedRank": 18
+      },
+      {
+        "id": "SYN-CP06-G27-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG093:S0405",
+        "poolRank": 3,
+        "orderedRank": 8
+      },
+      {
+        "id": "SYN-CP06-G27-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG093:S0402",
+        "poolRank": 2,
+        "orderedRank": 7
+      }
+    ]
+  },
+  "overlapRows": 28
+}

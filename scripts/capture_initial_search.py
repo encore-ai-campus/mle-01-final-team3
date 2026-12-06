@@ -26,10 +26,10 @@ from src.model.build_finetune_data import make_job
 from src.retrieval.annex_examples import examples_sha256
 from src.retrieval.bm25_retriever import ROOT, file_sha256
 from src.retrieval.dense_index import INDEX_ROOT
-from src.retrieval.legal_query_expansion import STRATEGY_VERSION as V71_STRATEGY
-from src.retrieval.legal_recall_v8 import STRATEGY_VERSION as V8_STRATEGY
 from src.retrieval.search_snapshot import SMOKE_NOTICE, sha256_json, snapshot_record, write_jsonl
-from src.retrieval.search_evidence import EXAMPLE_THRESHOLD, JUDGMENT_SLOTS, initialize_search
+from src.retrieval.search_evidence import (
+    EXAMPLE_THRESHOLD, JUDGMENT_SLOTS, LEGAL_STRATEGIES, initialize_search, strategy_version,
+)
 from src.supervisor.retrieval_evidence import SEARCH_TARGETS, TOP_K, retrieval_request
 
 SEARCH_LOGGER = "src.retrieval.search_evidence"
@@ -84,7 +84,7 @@ def search_config(service, *, legal_strategy: str, requested_index: str | None, 
     return {
         "entrypoint": "src.retrieval.search_evidence.search_evidence (review_worker --search live와 같은 초기화)",
         "retriever": service.retriever_name, "legalStrategy": legal_strategy,
-        "searchStrategyVersion": V8_STRATEGY if legal_strategy == "guarded_v8" else V71_STRATEGY,
+        "searchStrategyVersion": strategy_version(legal_strategy),
         "requestedIndexVersion": requested_index, "resolvedIndexVersion": service._default_version,
         "indexRoot": str(service.index_root), "useExamples": service.use_examples,
         "examplesSha256": examples_sha256(), "exampleThreshold": EXAMPLE_THRESHOLD, "judgmentSlots": JUDGMENT_SLOTS,
@@ -120,7 +120,8 @@ def main(argv=None) -> int:
     parser.add_argument("--split", action="append", help="이 구간만 (여러 번 지정 가능). 없으면 전체")
     parser.add_argument("--ids", help="쉼표로 구분한 표본 ID만")
     parser.add_argument("--index-version", help="권장: 명시. 없으면 검색기가 고른 최신 완성 색인을 기록한다")
-    parser.add_argument("--legal-strategy", choices=("guarded_v8", "v7.1"), default="guarded_v8")
+    parser.add_argument("--legal-strategy", choices=LEGAL_STRATEGIES, default="guarded_v8",
+                        help="guarded_v9: v8 + 공전 선택 조정, guarded_v10: v9 + 4·7호 가설 질의, guarded_v11: v10 + 그래프 조항 인용 확장 (실험용). CoT 기준선은 guarded_v8")
     parser.add_argument("--no-graph", action="store_true", help="그래프 확장 끄기 (운영 기본은 켬)")
     parser.add_argument("--env-file", type=Path, default=ROOT / ".env")
     parser.add_argument("--out-dir", type=Path, required=True)

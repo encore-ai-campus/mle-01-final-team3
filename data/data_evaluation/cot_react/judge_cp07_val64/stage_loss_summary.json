@@ -1,0 +1,154 @@
+{
+  "artifact": "search_stage_loss_summary",
+  "note": "정답은 집계에만 사용. AI_VERIFIED 정답은 proxy.",
+  "all": {
+    "rows": 64,
+    "rowsAllRequiredFound": {
+      "num": 23,
+      "den": 59,
+      "rate": 0.3898
+    },
+    "rowsAnyRequiredFound": {
+      "num": 25,
+      "den": 59,
+      "rate": 0.4237
+    },
+    "requiredEvidence": {
+      "num": 25,
+      "den": 78,
+      "rate": 0.3205
+    },
+    "stageByKind": {
+      "건강기능식품 공전": {
+        "CUT_AT_SELECTION": 5
+      },
+      "기타(38912867)": {
+        "NOT_IN_INDEX": 2
+      },
+      "시행령 별표1": {
+        "FOUND": 23,
+        "CUT_AT_SELECTION": 33,
+        "FOUND_BY_GRAPH": 2
+      },
+      "시행령 조문": {
+        "NOT_RETRIEVED": 13
+      }
+    },
+    "cutJudgmentRowRankBuckets": {
+      "시행령 별표1": {
+        "≤10": 5,
+        "≤50": 24,
+        "≤5": 3,
+        "≤20": 1
+      }
+    },
+    "cutNonJudgmentPoolVsOrdered": [
+      {
+        "id": "M0248",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG077:S0338",
+        "poolRank": 1,
+        "orderedRank": 13
+      },
+      {
+        "id": "M0250",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG080:S0353",
+        "poolRank": 8,
+        "orderedRank": 29
+      },
+      {
+        "id": "M0270",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG080:S0353",
+        "poolRank": 7,
+        "orderedRank": 8
+      },
+      {
+        "id": "SYN-CP06-G25-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG078:S0343",
+        "poolRank": 16,
+        "orderedRank": 17
+      },
+      {
+        "id": "SYN-CP06-G25-01",
+        "evidenceId": "law:c6e1f86dbab0f4c7:PG078:S0340",
+        "poolRank": 2,
+        "orderedRank": 3
+      }
+    ]
+  },
+  "bySplit": {
+    "validation": {
+      "rows": 64,
+      "rowsAllRequiredFound": {
+        "num": 23,
+        "den": 59,
+        "rate": 0.3898
+      },
+      "rowsAnyRequiredFound": {
+        "num": 25,
+        "den": 59,
+        "rate": 0.4237
+      },
+      "requiredEvidence": {
+        "num": 25,
+        "den": 78,
+        "rate": 0.3205
+      },
+      "stageByKind": {
+        "건강기능식품 공전": {
+          "CUT_AT_SELECTION": 5
+        },
+        "기타(38912867)": {
+          "NOT_IN_INDEX": 2
+        },
+        "시행령 별표1": {
+          "FOUND": 23,
+          "CUT_AT_SELECTION": 33,
+          "FOUND_BY_GRAPH": 2
+        },
+        "시행령 조문": {
+          "NOT_RETRIEVED": 13
+        }
+      },
+      "cutJudgmentRowRankBuckets": {
+        "시행령 별표1": {
+          "≤10": 5,
+          "≤50": 24,
+          "≤5": 3,
+          "≤20": 1
+        }
+      },
+      "cutNonJudgmentPoolVsOrdered": [
+        {
+          "id": "M0248",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG077:S0338",
+          "poolRank": 1,
+          "orderedRank": 13
+        },
+        {
+          "id": "M0250",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG080:S0353",
+          "poolRank": 8,
+          "orderedRank": 29
+        },
+        {
+          "id": "M0270",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG080:S0353",
+          "poolRank": 7,
+          "orderedRank": 8
+        },
+        {
+          "id": "SYN-CP06-G25-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG078:S0343",
+          "poolRank": 16,
+          "orderedRank": 17
+        },
+        {
+          "id": "SYN-CP06-G25-01",
+          "evidenceId": "law:c6e1f86dbab0f4c7:PG078:S0340",
+          "poolRank": 2,
+          "orderedRank": 3
+        }
+      ]
+    }
+  }
+}

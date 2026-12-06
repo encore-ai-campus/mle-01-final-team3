@@ -173,3 +173,11 @@ def test_initialize_search_attaches_graph_only_when_requested(adapter, monkeypat
           "source_root": f["chunk_path"].parent, "retriever": "dense"}
     assert api.initialize_search(out.name, **kw).graph is None
     assert api.initialize_search(out.name, graph_expansion=True, **kw).graph is graph
+
+
+def test_neo4j_referenced_provisions_uses_references_query():
+    driver = FakeDriver([{"origin": "x:B001:R020", "chunk_id": "x:A002:I001", "code": "제2조 각 호"}])
+    graph = Neo4jGraphExpander("bolt://x", "u", "p", "core", driver_factory=lambda: driver)
+    assert graph.referenced_provisions(["x:B001:R020"]) == [GraphLink("x:B001:R020", "x:A002:I001", "제2조 각 호")]
+    query, kw = driver.calls[0]
+    assert "REFERENCES" in query.text and "DEFINED_BY" not in query.text and kw["database"] == "core"

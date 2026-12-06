@@ -43,6 +43,16 @@ ORDER BY origin, chunk_id
 """
 
 
+# guarded_v11: 조항 간 인용(같은 문서 '제N조 각 호'). src.graph_loading.provision_references가 적재한다.
+REFERENCE_QUERY = """
+UNWIND $ids AS origin
+MATCH (:LegalProvision {source_chunk_id: origin})-[r:REFERENCES]->(p:LegalProvision)
+WHERE p.source_chunk_id IS NOT NULL AND p.source_chunk_id <> origin
+RETURN DISTINCT origin, coalesce(r.citation, '') AS code, p.source_chunk_id AS chunk_id
+ORDER BY origin, chunk_id
+"""
+
+
 @dataclass(frozen=True)
 class GraphLink:
     """origin 청크와 같은 위반 유형(code)을 정의하는 짝 조항 청크."""
@@ -80,6 +90,13 @@ class Neo4jGraphExpander:
                                     connection_acquisition_timeout=timeout)
 
     def paired_provisions(self, chunk_ids: Sequence[str]) -> list[GraphLink]:
+        return self._links(PAIR_QUERY, chunk_ids)
+
+    def referenced_provisions(self, chunk_ids: Sequence[str]) -> list[GraphLink]:
+        """origin 조항이 REFERENCES로 가리키는 조항. code에는 인용 표기(예: '제2조 각 호')가 들어간다."""
+        return self._links(REFERENCE_QUERY, chunk_ids)
+
+    def _links(self, query: str, chunk_ids: Sequence[str]) -> list[GraphLink]:
         ids = list(dict.fromkeys(cid for cid in chunk_ids if cid))
         if not ids:
             return []
@@ -92,7 +109,7 @@ class Neo4jGraphExpander:
                     self._driver = self._factory()
                 # 자동 커밋 쿼리: execute_query와 달리 재시도하지 않아 장애 시 한 번만 기다린다
                 with self._driver.session(database=self.database, default_access_mode=READ_ACCESS) as session:
-                    records = [record.data() for record in session.run(Query(PAIR_QUERY, timeout=self.timeout), ids=ids)]
+                    records = [record.data() for record in session.run(Query(query, timeout=self.timeout), ids=ids)]
             except Exception as exc:  # noqa: BLE001 - 그래프 장애는 검색을 막지 않는다
                 self._paused_until = self._clock() + self.cooldown
                 logger.warning("graph expansion skipped", extra={

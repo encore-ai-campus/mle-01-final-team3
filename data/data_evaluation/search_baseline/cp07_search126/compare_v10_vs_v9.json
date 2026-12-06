@@ -1,0 +1,385 @@
+{
+  "artifact": "initial_search_version_comparison",
+  "note": "정답은 채점에만 사용. AI_VERIFIED 정답은 proxy.",
+  "base": {
+    "path": "data\\data_evaluation\\search_baseline\\cp07_search126\\initial_search_guarded_v9\\initial_search.jsonl",
+    "sha256": "10d077f1031310dbc306ecb29645f134ee548f22f47c6655116737e30f9df77d"
+  },
+  "candidate": {
+    "path": "data\\data_evaluation\\search_baseline\\cp07_search126\\initial_search_guarded_v10\\initial_search.jsonl",
+    "sha256": "77adba74e74474ff913d74955567c615d3d65580abe235819d860ce497a19896"
+  },
+  "answer": [
+    {
+      "path": "data\\data_evaluation\\cp07_final\\tasks\\CP07_team_search_AI_VERIFIED\\answer_key\\search.jsonl",
+      "sha256": "618eb0687e13c980bc5d9f527bb304d810d1e16c5804687db1e4e471334d262b"
+    }
+  ],
+  "bySplit": {
+    "synthetic_validation": {
+      "base": {
+        "rows": 32,
+        "rowsAllRequiredFound": "17/32",
+        "requiredEvidence": "20/39",
+        "byKind": {
+          "건강기능식품 공전": "3/6",
+          "시행령 별표1": "17/30",
+          "시행령 조문": "0/3"
+        },
+        "meanLegalResults": 6.938
+      },
+      "candidate": {
+        "rows": 32,
+        "rowsAllRequiredFound": "23/32",
+        "requiredEvidence": "29/39",
+        "byKind": {
+          "건강기능식품 공전": "3/6",
+          "시행령 별표1": "26/30",
+          "시행령 조문": "0/3"
+        },
+        "meanLegalResults": 6.812
+      },
+      "gained": [
+        [
+          "SYN-CP06-G30-01",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G30-02",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G32-01",
+          "law:426e03491e10c123:B001:R022"
+        ],
+        [
+          "SYN-CP06-G49-01",
+          "law:426e03491e10c123:B001:R018"
+        ],
+        [
+          "SYN-CP06-G54-02",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G57-02",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G71-02",
+          "law:426e03491e10c123:B001:R022"
+        ],
+        [
+          "SYN-CP06-G78-01",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G83-02",
+          "law:426e03491e10c123:B001:R037"
+        ]
+      ],
+      "lost": [],
+      "legalResultCountDelta": {
+        "-2": 1,
+        "-1": 4,
+        "0": 26,
+        "2": 1
+      },
+      "exceptionRowKept": "1/1"
+    },
+    "train": {
+      "base": {
+        "rows": 88,
+        "rowsAllRequiredFound": "65/88",
+        "requiredEvidence": "74/108",
+        "byKind": {
+          "건강기능식품 공전": "12/16",
+          "기타(e0921998)": "0/3",
+          "시행령 별표1": "62/86",
+          "시행령 조문": "0/3"
+        },
+        "meanLegalResults": 7.114
+      },
+      "candidate": {
+        "rows": 88,
+        "rowsAllRequiredFound": "82/88",
+        "requiredEvidence": "95/108",
+        "byKind": {
+          "건강기능식품 공전": "12/16",
+          "기타(e0921998)": "0/3",
+          "시행령 별표1": "83/86",
+          "시행령 조문": "0/3"
+        },
+        "meanLegalResults": 6.716
+      },
+      "gained": [
+        [
+          "SYN-CP06-G05-01",
+          "law:426e03491e10c123:B001:R018"
+        ],
+        [
+          "SYN-CP06-G103-01",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G103-02",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G104-01",
+          "law:426e03491e10c123:B001:R022"
+        ],
+        [
+          "SYN-CP06-G107-01",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G107-02",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G112-01",
+          "law:426e03491e10c123:B001:R022"
+        ],
+        [
+          "SYN-CP06-G12-01",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G120-01",
+          "law:426e03491e10c123:B001:R018"
+        ],
+        [
+          "SYN-CP06-G122-02",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G16-03",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G17-02",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G36-02",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G37-02",
+          "law:426e03491e10c123:B001:R018"
+        ],
+        [
+          "SYN-CP06-G37-02",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G44-01",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G69-02",
+          "law:426e03491e10c123:B001:R022"
+        ],
+        [
+          "SYN-CP06-G72-01",
+          "law:426e03491e10c123:B001:R018"
+        ],
+        [
+          "SYN-CP06-G73-02",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G76-01",
+          "law:426e03491e10c123:B001:R018"
+        ],
+        [
+          "SYN-CP06-G84-01",
+          "law:426e03491e10c123:B001:R022"
+        ],
+        [
+          "SYN-CP06-G94-02",
+          "law:426e03491e10c123:B001:R020"
+        ]
+      ],
+      "lost": [
+        [
+          "SYN-CP06-G15-01",
+          "law:426e03491e10c123:B001:R003"
+        ]
+      ],
+      "legalResultCountDelta": {
+        "-2": 8,
+        "-1": 21,
+        "0": 57,
+        "1": 2
+      },
+      "exceptionRowKept": "6/6"
+    },
+    "ALL": {
+      "base": {
+        "rows": 120,
+        "rowsAllRequiredFound": "82/120",
+        "requiredEvidence": "94/147",
+        "byKind": {
+          "건강기능식품 공전": "15/22",
+          "기타(e0921998)": "0/3",
+          "시행령 별표1": "79/116",
+          "시행령 조문": "0/6"
+        },
+        "meanLegalResults": 7.067
+      },
+      "candidate": {
+        "rows": 120,
+        "rowsAllRequiredFound": "105/120",
+        "requiredEvidence": "124/147",
+        "byKind": {
+          "건강기능식품 공전": "15/22",
+          "기타(e0921998)": "0/3",
+          "시행령 별표1": "109/116",
+          "시행령 조문": "0/6"
+        },
+        "meanLegalResults": 6.742
+      },
+      "gained": [
+        [
+          "SYN-CP06-G05-01",
+          "law:426e03491e10c123:B001:R018"
+        ],
+        [
+          "SYN-CP06-G103-01",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G103-02",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G104-01",
+          "law:426e03491e10c123:B001:R022"
+        ],
+        [
+          "SYN-CP06-G107-01",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G107-02",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G112-01",
+          "law:426e03491e10c123:B001:R022"
+        ],
+        [
+          "SYN-CP06-G12-01",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G120-01",
+          "law:426e03491e10c123:B001:R018"
+        ],
+        [
+          "SYN-CP06-G122-02",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G16-03",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G17-02",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G30-01",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G30-02",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G32-01",
+          "law:426e03491e10c123:B001:R022"
+        ],
+        [
+          "SYN-CP06-G36-02",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G37-02",
+          "law:426e03491e10c123:B001:R018"
+        ],
+        [
+          "SYN-CP06-G37-02",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G44-01",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G49-01",
+          "law:426e03491e10c123:B001:R018"
+        ],
+        [
+          "SYN-CP06-G54-02",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G57-02",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G69-02",
+          "law:426e03491e10c123:B001:R022"
+        ],
+        [
+          "SYN-CP06-G71-02",
+          "law:426e03491e10c123:B001:R022"
+        ],
+        [
+          "SYN-CP06-G72-01",
+          "law:426e03491e10c123:B001:R018"
+        ],
+        [
+          "SYN-CP06-G73-02",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G76-01",
+          "law:426e03491e10c123:B001:R018"
+        ],
+        [
+          "SYN-CP06-G78-01",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G83-02",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G84-01",
+          "law:426e03491e10c123:B001:R022"
+        ],
+        [
+          "SYN-CP06-G94-02",
+          "law:426e03491e10c123:B001:R020"
+        ]
+      ],
+      "lost": [
+        [
+          "SYN-CP06-G15-01",
+          "law:426e03491e10c123:B001:R003"
+        ]
+      ],
+      "legalResultCountDelta": {
+        "-2": 9,
+        "-1": 25,
+        "0": 83,
+        "1": 2,
+        "2": 1
+      },
+      "exceptionRowKept": "7/7"
+    }
+  }
+}
