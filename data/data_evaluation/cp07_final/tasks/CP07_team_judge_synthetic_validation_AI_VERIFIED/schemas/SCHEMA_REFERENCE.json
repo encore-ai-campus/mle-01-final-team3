@@ -1,0 +1,225 @@
+{
+  "files": {
+    "answer_key/judge_ai_validation.jsonl": {
+      "field_types_observed": {
+        "$": {
+          "object": 40
+        },
+        "additionalViolationCodes": {
+          "array": 40
+        },
+        "approval_status": {
+          "string": 40
+        },
+        "decision": {
+          "string": 40
+        },
+        "evidenceIds": {
+          "array": 40
+        },
+        "evidenceIds[]": {
+          "string": 56
+        },
+        "golden": {
+          "boolean": 40
+        },
+        "human_review_status": {
+          "string": 40
+        },
+        "id": {
+          "string": 40
+        },
+        "production_policy": {
+          "string": 40
+        },
+        "rationale": {
+          "string": 40
+        },
+        "review_origin": {
+          "string": 40
+        },
+        "split": {
+          "string": 40
+        },
+        "violationCode": {
+          "null": 19,
+          "string": 21
+        }
+      },
+      "rows": 40
+    },
+    "answer_key/judge_baseline_validation.jsonl": {
+      "field_types_observed": {
+        "$": {
+          "object": 24
+        },
+        "additionalViolationCodes": {
+          "array": 24
+        },
+        "decision": {
+          "string": 24
+        },
+        "evidenceIds": {
+          "array": 24
+        },
+        "evidenceIds[]": {
+          "string": 22
+        },
+        "id": {
+          "string": 24
+        },
+        "rationale": {
+          "string": 24
+        },
+        "reviewStatus": {
+          "string": 24
+        },
+        "split": {
+          "string": 24
+        },
+        "violationCode": {
+          "null": 11,
+          "string": 13
+        }
+      },
+      "rows": 24
+    },
+    "data/judge/baseline_validation_input.jsonl": {
+      "field_types_observed": {
+        "$": {
+          "object": 24
+        },
+        "id": {
+          "string": 24
+        },
+        "model_input": {
+          "object": 24
+        },
+        "model_input.advertisement": {
+          "string": 24
+        },
+        "model_input.as_of_date": {
+          "string": 24
+        },
+        "model_input.context": {
+          "string": 24
+        },
+        "model_input.policy_mode": {
+          "string": 24
+        },
+        "model_input.policy_version": {
+          "string": 24
+        },
+        "model_input.product": {
+          "object": 24
+        },
+        "model_input.product.category": {
+          "string": 24
+        },
+        "model_input.product.facts": {
+          "array": 24
+        },
+        "model_input.product.facts[]": {
+          "object": 2
+        },
+        "model_input.product.facts[].fact": {
+          "string": 2
+        },
+        "model_input.product.facts[].recognitionNo": {
+          "string": 2
+        },
+        "model_input.product.facts[].sourceRef": {
+          "object": 2
+        },
+        "model_input.product.facts[].sourceRef.chunkId": {
+          "string": 2
+        },
+        "model_input.product.facts[].sourceRef.documentId": {
+          "string": 2
+        },
+        "model_input.product.facts[].sourceRef.documentVersion": {
+          "null": 2
+        },
+        "model_input.product.facts[].sourceRef.locator": {
+          "string": 2
+        },
+        "model_input.product.facts[].sourceRef.pathOrUrl": {
+          "string": 2
+        },
+        "model_input.product.recognition_no": {
+          "null": 22,
+          "string": 2
+        },
+        "model_input.source_type": {
+          "string": 24
+        },
+        "split": {
+          "string": 24
+        }
+      },
+      "rows": 24
+    },
+    "data/judge/validation_input.jsonl": {
+      "field_types_observed": {
+        "$": {
+          "object": 40
+        },
+        "id": {
+          "string": 40
+        },
+        "model_input": {
+          "object": 40
+        },
+        "model_input.advertisement": {
+          "object": 40
+        },
+        "model_input.advertisement.source": {
+          "object": 40
+        },
+        "model_input.advertisement.source.kind": {
+          "string": 40
+        },
+        "model_input.advertisement.source.verified": {
+          "boolean": 40
+        },
+        "model_input.advertisement.text": {
+          "string": 40
+        },
+        "model_input.as_of_date": {
+          "string": 40
+        },
+        "model_input.product": {
+          "object": 40
+        },
+        "model_input.product.category": {
+          "string": 40
+        },
+        "model_input.product.conditions": {
+          "object": 39
+        },
+        "model_input.product.conditions.intake": {
+          "string": 1
+        },
+        "model_input.product.conditions.product_spec": {
+          "string": 39
+        },
+        "model_input.product.name": {
+          "string": 40
+        },
+        "model_input.product.recognition_no": {
+          "null": 40
+        },
+        "split": {
+          "string": 40
+        }
+      },
+      "rows": 40
+    }
+  },
+  "input_answer_boundary": "Input JSONL/image contains no target labels; answer key is evaluation-only.",
+  "scope": "40 AI_VERIFIED rows; task-specific development-only overlay",
+  "source_archive_included": false,
+  "source_archive_name": "CP07_provisional_judge_synthetic_validation_AI_VERIFIED.zip",
+  "source_archive_sha256": "2692acd191d9a098bc5e3cb6b524cdd9c8add1c16cb06c567379f71508620f9c",
+  "task": "judge_validation"
+}

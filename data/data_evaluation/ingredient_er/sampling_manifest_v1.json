@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "seed": 20261204,
+  "population": 3170,
+  "sampled": 200,
+  "population_by_stratum": {
+    "ambiguous": 71,
+    "base_name": 812,
+    "exact_name": 338,
+    "outer_name": 4,
+    "recognition_no": 11,
+    "unmatched": 1934
+  },
+  "sampled_by_stratum": {
+    "recognition_no": 11,
+    "outer_name": 4,
+    "exact_name": 30,
+    "base_name": 45,
+    "ambiguous": 40,
+    "unmatched": 70
+  },
+  "source_report_sha256": "02bc5a2c4c95214da9ed78c9ba2507501e95744706d5ed181ae03562b3d25fc7",
+  "product_input_sha256": "c21f6ace27706fc0b8754679dccb92ffd8dfa7dd8bf690cba61d48cb206166e2",
+  "review_file_sha256": "ba4c24cd54d446f094df60ed09125143ae8f6559e9776caf0823de17bf5bc42b",
+  "candidate_method": "character_2gram_top8_plus_recognition; no resolver output",
+  "decision_values": [
+    "MATCH",
+    "NO_MATCH",
+    "UNRESOLVED"
+  ],
+  "note": "표본 층화 기준은 이 매니페스트에만 기록한다. 개별 로더 판정은 검토 파일에 포함하지 않는다."
+}

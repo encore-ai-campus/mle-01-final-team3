@@ -1,0 +1,96 @@
+{
+  "algorithm": "SHA-256",
+  "files": [
+    {
+      "path": "AI_GUIDE.md",
+      "sha256": "46e362c4de145958e5cae156501dca2a3ad33ad11f5d3692ff578072e56a3e26",
+      "size": 1538
+    },
+    {
+      "path": "API_COSTS.md",
+      "sha256": "3b3574808fadfa77f74f0895bd9a30ec094819088a42289e3e97062b7f1de7e5",
+      "size": 2166
+    },
+    {
+      "path": "BATCH_QUALITY_HISTORY.md",
+      "sha256": "990ace40ab7368d9788efd119d9633563a7cd32eb167420d620ff00dad6e0c5a",
+      "size": 2314
+    },
+    {
+      "path": "CP01_CP07_METHODS.md",
+      "sha256": "a46fa6cc388e19d51d9b0504f43ebc0f4e19693532ce2c05c4f2ee332b8db0a8",
+      "size": 7438
+    },
+    {
+      "path": "CP07_AI_USE_SCOPE.md",
+      "sha256": "5765040fb8dd6352c72e82e866d6dba6d0198a4b519cb1d872b6db6cd38578c2",
+      "size": 2204
+    },
+    {
+      "path": "DATASET_CARD.md",
+      "sha256": "d00a734d78b888b8ae3a7ee9580d2bfd930630d30c74dbff7251504b95f0cb97",
+      "size": 645
+    },
+    {
+      "path": "EVALUATION_GUIDE.md",
+      "sha256": "55ba0660eaedbe50341ec8e82fc3b6503cbef3ecbf40a43b304124953d748054",
+      "size": 600
+    },
+    {
+      "path": "FILE_INDEX.json",
+      "sha256": "05fb219dd1ae5ceeabf8df2696c8339ac80e921b4c5c39a7cf99dc2daf8ca759",
+      "size": 1779
+    },
+    {
+      "path": "OPERATIONAL_SCHEMA_MAPPING.md",
+      "sha256": "5feb248f72988906cc105c9d5d9201bf6af5977b8fa9cfcdc6ab15c208ac7cf0",
+      "size": 2549
+    },
+    {
+      "path": "PROVENANCE.json",
+      "sha256": "9ca81a0dc86e305fb2010d40a8a5b3ceeec28c037e7ee737883fed2ba83c5f6b",
+      "size": 225
+    },
+    {
+      "path": "QUALITY_REPORT.json",
+      "sha256": "9b01102b5b94d0ea3d6ff8a2bfe8572abea8c6e29391e1eb38f16ceacf312ef5",
+      "size": 3014
+    },
+    {
+      "path": "README.md",
+      "sha256": "136bdd11df40e439163c763cd739b461b8152d2d5265bbcc529e8363b6856d22",
+      "size": 943
+    },
+    {
+      "path": "answer_key/react.jsonl",
+      "sha256": "ac4df1332edc0a8db66a749a394703a3e843547d63915b85e0c10a3b4de20da9",
+      "size": 37883
+    },
+    {
+      "path": "data/react/input.jsonl",
+      "sha256": "a2cd7a9ac4ba7c95745ff8aba6969c2612cbbf8806ed1714e5c0d5341335de44",
+      "size": 37501
+    },
+    {
+      "path": "development_authorizations/DEVELOPMENT_USE_APPROVALS.jsonl",
+      "sha256": "b0743b9a6275edc47a4e2579280a0b36887995352177ef5fbb939c456ea6d262",
+      "size": 74178
+    },
+    {
+      "path": "evidence/react_official.jsonl",
+      "sha256": "f200110c09816ed9091b60ab0620c1547267085b71c8ede9d0d052ef44a61e9a",
+      "size": 23408
+    },
+    {
+      "path": "schemas/SCHEMA_REFERENCE.json",
+      "sha256": "8cc42d2120153fba633f977490dd34fe5f539c8ad52bd434152b666d5c90b112",
+      "size": 4154
+    },
+    {
+      "path": "scripts/cp07_evaluate_predictions.py",
+      "sha256": "a15b56e66281253b15481de36dbe1ff1e60411a8135bee9678402c74006a8b31",
+      "size": 12641
+    }
+  ],
+  "package": "CP07_team_react_AI_VERIFIED.zip"
+}

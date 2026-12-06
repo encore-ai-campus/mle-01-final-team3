@@ -5,6 +5,14 @@ from scripts.graph_load_snapshot import compare_snapshots, collect_snapshot
 
 class FakeSession:
     def run(self, query):
+        if "WHERE NOT (n)--()" in query:
+            return [{"l": "Document", "n": 1}]
+        if "AS missing" in query:
+            return [{"missing": 0}]
+        if "WHERE NOT (:Document)-[:HAS_CHUNK]" in query:
+            return [{"n": 0}]
+        if "OPTIONAL MATCH (c:Chunk" in query:
+            return [{"n": 0}]
         if "UNWIND labels(n)" in query:
             return [{"l": "Document", "n": 2}, {"l": "ViolationType", "n": 26}]
         if "type(r) AS t" in query and "RETURN type(r)" in query:
@@ -41,6 +49,10 @@ def test_collect_snapshot_reads_actual_database_counts():
         "defined_by": {"types": 26, "links": 26},
         "paired_provisions": 26,
         "untraced_evidence": 0,
+        "required_key_missing_by_label": {label: 0 for label in __import__("src.graph_loading.extraction_loader", fromlist=["LABEL_KEYS"]).LABEL_KEYS},
+        "orphan_nodes_by_label": {"Document": 1},
+        "chunk_without_document": 0,
+        "provision_without_chunk": 0,
     }
 
 
@@ -68,3 +80,15 @@ def test_compare_allows_total_defined_by_above_paired_provision_count():
 def test_compare_flags_seed_violation_type_overwritten_by_loader():
     bad = {**collect_snapshot(FakeSession()), "seed_violation_type_overwrites": 2}
     assert any("seed_violation_type_overwrites" in problem for problem in compare_snapshots(bad, bad))
+
+
+def test_compare_rejects_missing_required_key_even_when_unchanged():
+    good = collect_snapshot(FakeSession())
+    bad = {**good, "required_key_missing_by_label": {**good["required_key_missing_by_label"], "Product": 1}}
+    assert any("required_key_missing_by_label.Product" in p for p in compare_snapshots(bad, bad))
+
+
+def test_compare_reports_orphan_delta():
+    good = collect_snapshot(FakeSession())
+    bad = {**good, "orphan_nodes_by_label": {"Document": 2}}
+    assert any("orphan_nodes_by_label.Document" in p for p in compare_snapshots(good, bad))

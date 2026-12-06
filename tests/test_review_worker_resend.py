@@ -1,4 +1,4 @@
-"""워커 main(): 저장한 완료 통지를 재전송할 때는 검색기(모델·색인)를 준비하지 않는다."""
+"""워커 main(): 저장한 완료 통지를 재전송할 때와 추천 문구 생성(RA_SUGGEST)에는 검색기(모델·색인)를 준비하지 않는다."""
 
 import sys
 import types
@@ -9,22 +9,25 @@ from src.supervisor import review_worker
 
 
 class FakeStore:
-    def __init__(self, pending):
-        self.pending = pending
+    def __init__(self, pending, stage):
+        self.pending, self.stage = pending, stage
 
     def pending_completion(self, run_id):
         return self.pending
+
+    def queued_stage(self, run_id):
+        return None if self.pending is not None else self.stage
 
 
 @pytest.fixture
 def worker(monkeypatch, tmp_path):
     """DB·검색기·백엔드 없이 main()을 돌린다. 검색기 준비와 run_one 호출을 기록한다."""
     calls = {"initialize": 0, "run_one": [], "legal_strategy": []}
-    state = {"pending": None, "init_error": None}
+    state = {"pending": None, "init_error": None, "stage": "AI_SCREENING"}
 
     monkeypatch.setenv("AGENT_TOKEN", "agent-test")
     monkeypatch.setenv("AGENT_DATABASE_URL", "postgresql://unused/agent")
-    monkeypatch.setattr(review_worker, "ReviewJobStore", lambda url: FakeStore(state["pending"]))
+    monkeypatch.setattr(review_worker, "ReviewJobStore", lambda url: FakeStore(state["pending"], state["stage"]))
 
     def initialize_search(index_version, graph_expansion, legal_strategy):
         calls["initialize"] += 1
@@ -39,14 +42,15 @@ def worker(monkeypatch, tmp_path):
     fake.initialize_search, fake.search_evidence = initialize_search, search_evidence
     monkeypatch.setitem(sys.modules, "src.retrieval.search_evidence", fake)
 
-    def run_one(store, run_id, snapshot, judge, notify, search=None):
+    def run_one(store, run_id, snapshot, judge, notify, search=None, suggest=None):
         calls["run_one"].append({"run_id": run_id, "search": search})
+        calls.setdefault("suggest", []).append(suggest)
         return True
 
     monkeypatch.setattr(review_worker, "run_one", run_one)
 
-    def run(*flags, pending=None, init_error=None):
-        state["pending"], state["init_error"] = pending, init_error
+    def run(*flags, pending=None, init_error=None, stage="AI_SCREENING"):
+        state["pending"], state["init_error"], state["stage"] = pending, init_error, stage
         monkeypatch.setattr(sys, "argv", ["review_worker", "run-1", "--env-file", str(tmp_path / "none.env"), *flags])
         return review_worker.main()
 
@@ -87,3 +91,17 @@ def test_fixed_mode_never_prepares_search(worker):
     assert worker("--search", "fixed") == 0
     assert worker.calls["initialize"] == 0
     assert worker.calls["run_one"][0]["search"] is None
+
+
+def test_suggest_job_skips_search_setup_even_if_it_would_fail(worker):
+    code = worker(stage="RA_SUGGEST", init_error=OSError("색인 없음"))
+
+    assert code == 0
+    assert worker.calls["initialize"] == 0
+    assert worker.calls["run_one"] == [{"run_id": "run-1", "search": None}]
+    assert callable(worker.calls["suggest"][0])  # 추천 모델 호출 함수는 넘긴다
+
+
+def test_rechecks_still_prepare_search(worker):
+    assert worker(stage="RA_RECHECK") == 0
+    assert worker.calls["initialize"] == 1

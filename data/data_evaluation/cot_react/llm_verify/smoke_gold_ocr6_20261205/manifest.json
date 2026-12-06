@@ -1,0 +1,88 @@
+{
+  "experiment": "llm_verify E0/E1 prompt comparison",
+  "status": "SMOKE_TEST",
+  "contract": "docs/experiments/cot_react_experiment_contract.md §4",
+  "created_at": "2026-12-05T04:38:29.674624+00:00",
+  "code_commit": "583a3cd4b49e21e2f8cb5b32682bea7c04dea000",
+  "code_dirty_note": "실험 스크립트가 커밋 전이면 commit 은 기준 커밋이다",
+  "script_sha256": "0c697f9dccf38f52851d66bc4d204a0829c1eea17fb962f12987ca027b588559",
+  "input": {
+    "path": "data\\data_evaluation\\cot_react\\llm_verify\\inputs\\llm_verify_input_gold_ocr6.jsonl",
+    "sha256": "dfe61697688d7518e788783f2eb55efe8047153570319968d5eaf0f9a823061a",
+    "samples": 6,
+    "candidates": 52,
+    "sample_ids": [
+      "E0032",
+      "E0033",
+      "E0034",
+      "E0035",
+      "E0039",
+      "E0040"
+    ],
+    "chunk_ids": [
+      "fdb75433e5ba9e14:PG053:S0118",
+      "fdb75433e5ba9e14:PG029:S0094",
+      "fdb75433e5ba9e14:PG036:S0101",
+      "fdb75433e5ba9e14:PG046:S0111",
+      "fdb75433e5ba9e14:PG020:S0085",
+      "fdb75433e5ba9e14:PG038:S0103"
+    ]
+  },
+  "model": "gpt-4o-mini",
+  "generation": {
+    "provider": "openai",
+    "temperature": 0,
+    "response_format": "json_object",
+    "max_retries": 5,
+    "max_output_tokens": null,
+    "note": "HTTP 재시도는 SDK 내부에서 일어나며 calls 에는 논리 호출만 센다"
+  },
+  "prompts": {
+    "E0": {
+      "version": "llm_verify.SYSTEM_PROMPT@current",
+      "sha256": "91de7f932170cbaaa48c0693e381046e75fbccbd58006644635c175f942f33c4"
+    },
+    "E1": {
+      "version": "E1-stepwise-v1",
+      "sha256": "2c332479b7faa277a62bd5a79736f8d8274c6714fc3244ed5a086036906094a3"
+    }
+  },
+  "user_prompt_builder": "llm_verify.build_user_prompt (원문 앞 1500자, E0/E1 공통)",
+  "postprocess": "llm_verify.apply_verdicts (원문 일치 가드·pending 유지, 운영과 동일)",
+  "summaries": [
+    {
+      "condition": "E0",
+      "prompt_version": "llm_verify.SYSTEM_PROMPT@current",
+      "prompt_sha256": "91de7f932170cbaaa48c0693e381046e75fbccbd58006644635c175f942f33c4",
+      "calls": 6,
+      "input_tokens": 3859,
+      "output_tokens": 2212,
+      "latency_s": 27.335,
+      "candidates": 52
+    },
+    {
+      "condition": "E1",
+      "prompt_version": "E1-stepwise-v1",
+      "prompt_sha256": "2c332479b7faa277a62bd5a79736f8d8274c6714fc3244ed5a086036906094a3",
+      "calls": 6,
+      "input_tokens": 5647,
+      "output_tokens": 2356,
+      "latency_s": 26.798,
+      "candidates": 52
+    }
+  ],
+  "files": {
+    "E0": {
+      "raw": "llm_verify_E0.jsonl",
+      "raw_sha256": "7e7dbb4ff8b55232b26d959eb48c9313fc09dc46b41e294c3f17b3c4d5f4c74c",
+      "final": "final_E0.jsonl",
+      "final_sha256": "4a7cc97f2e4c79361811c124e7fb0b246885bf6d95d1055390aff6b4e4e6abe6"
+    },
+    "E1": {
+      "raw": "llm_verify_E1.jsonl",
+      "raw_sha256": "11d9209831633b95c2464e6b7c19380f1f47177afa34ba34621269b4fed519ab",
+      "final": "final_E1.jsonl",
+      "final_sha256": "073f341dd3f0c17bea8b6cdd3d61b9d7cfa588e1c4c97bc3781e80a5e5316ad1"
+    }
+  }
+}

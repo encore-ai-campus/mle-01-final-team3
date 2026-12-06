@@ -1,0 +1,196 @@
+{
+  "ai_use_package_test_rows": 0,
+  "baseline_audit": {
+    "train": {
+      "evidence_ids": 26,
+      "rows": 60,
+      "test_overlap": 0
+    },
+    "validation": {
+      "evidence_ids": 14,
+      "rows": 24,
+      "test_overlap": 0
+    }
+  },
+  "counts": {
+    "ai_verified_rows": 579,
+    "all_dev_rows": 753,
+    "authorized_overlay_rows": 669,
+    "baseline_rows": 84,
+    "fixed_test_rows": 40,
+    "new_test_rows_promoted": 0,
+    "ocr_diagnostic_rows": 1,
+    "ocr_primary_rows": 89,
+    "ocr_rows": 90,
+    "registered_wording_hold_excluded": 49,
+    "unreadable_ocr_excluded": 1
+  },
+  "external_api_calls": 0,
+  "gold_status_changed": false,
+  "judge_evidence_ids_required_and_included": 59,
+  "model_performance_evaluation_executed": false,
+  "new_data_generated": 0,
+  "original_review_history_changed": false,
+  "protected_manifest_audit": {
+    "manifest_rows": 90,
+    "manifest_sha256": "545eab669ca35e3edf77e5aad770892a54880d8c13759b3d01e6cb2175f2a00b",
+    "mismatches": 0,
+    "status": "PASS",
+    "verified_file_count": 90
+  },
+  "quality_audit": {
+    "duplicate_model_input_within_task": 0,
+    "failures": [],
+    "judge_train_validation_overlap": {
+      "groups": 0,
+      "ids": 0,
+      "inputs": 0
+    },
+    "ocr_diagnostic_only_rows": 1,
+    "ocr_primary_metric_rows": 89,
+    "ocr_source_fidelity_rows": 90,
+    "ocr_source_pdf_sha256": "3359f4426435ba685305e177a8d52d0d0d7d600ffb8467501945bf5a618c2ed6",
+    "ocr_test_exact_ad_overlap": 0,
+    "ocr_test_id_group_overlap": 0,
+    "ocr_unique_crop_pixel_hashes": 90,
+    "official_evidence_missing_ids": 0,
+    "tasks": {
+      "judge_train": {
+        "duplicate_ids": 0,
+        "duplicate_model_inputs": 0,
+        "eligible": 242,
+        "missing_evidence_ids": [],
+        "quality_failures": 0,
+        "rows": 242
+      },
+      "judge_validation": {
+        "duplicate_ids": 0,
+        "duplicate_model_inputs": 0,
+        "eligible": 40,
+        "missing_evidence_ids": [],
+        "quality_failures": 0,
+        "rows": 40
+      },
+      "ner_re": {
+        "duplicate_ids": 0,
+        "duplicate_model_inputs": 0,
+        "eligible": 111,
+        "missing_evidence_ids": [],
+        "quality_failures": 0,
+        "rows": 111
+      },
+      "react": {
+        "duplicate_ids": 0,
+        "duplicate_model_inputs": 0,
+        "eligible": 60,
+        "missing_evidence_ids": [],
+        "quality_failures": 0,
+        "rows": 60
+      },
+      "search": {
+        "duplicate_ids": 0,
+        "duplicate_model_inputs": 0,
+        "eligible": 126,
+        "missing_evidence_ids": [],
+        "quality_failures": 0,
+        "rows": 126
+      }
+    },
+    "test_exact_ad_overlap": 0,
+    "test_id_group_overlap": 0
+  },
+  "react_evidence_rows": 34,
+  "recorded_at": "2026-12-06T09:58:58+09:00",
+  "search_evidence_rows": 67,
+  "source_flags_changed": false,
+  "status": "DEVELOPMENT_USE_OVERLAY_FROZEN; GOLD_AND_PRODUCTION_UNCHANGED",
+  "test_candidate_audit": {
+    "candidate_disposition": "48 direct-ad candidates are retained outside the scored Test because source lineage and use flags remain pending; 5 attachment cases and 23 quote-only cases stay HOLD.",
+    "duplicate_and_leakage": {
+      "candidate_group_overlap_values": [],
+      "candidate_id_overlap_values": [],
+      "fixed_train_validation_group_overlap": 0,
+      "new_candidate_group_overlap_with_existing_jsonl": 0,
+      "new_candidate_id_overlap_with_existing_jsonl": 0
+    },
+    "evidence_linkage": {
+      "fixed_test_unique_evidence_ids": 18,
+      "included_evidence_records": 18,
+      "records_with_official_url": 13,
+      "unresolved_evidence_ids": []
+    },
+    "existing_fixed_test_distribution": {
+      "decision": {
+        "SUITABLE": 13,
+        "UNSUITABLE": 27
+      },
+      "product_group": {
+        "GENERAL_FOOD": 34,
+        "HEALTH_FUNCTIONAL_FOOD": 6
+      },
+      "rows": 40,
+      "violation_type": {
+        "1-가": 3,
+        "1-나": 4,
+        "2-가": 2,
+        "2-나": 2,
+        "3": 6,
+        "4-나": 1,
+        "4-라": 4,
+        "5-나": 1,
+        "5-다": 1,
+        "5-차": 2,
+        "7-가": 1,
+        "NONE": 13
+      }
+    },
+    "external_model_or_api_calls": 0,
+    "final_active_test_rows": 40,
+    "fixed_test_preserved": true,
+    "new_candidates": {
+      "additional_attachment_hold": 5,
+      "advertisement_image_count": 88,
+      "all_existing_recorded_prior_overlap_signals_empty": true,
+      "candidate_schema_validation": "PASS for an image-reference list; candidates remain blocked by status and lineage gates",
+      "direct_ad_candidates": 48,
+      "eligible_candidates_promoted": 0,
+      "notice_distribution": {
+        "50117": 6,
+        "50220": 20,
+        "50347": 4,
+        "50440": 18
+      },
+      "official_notice_pdfs_included": 4,
+      "official_verdict_candidate_distribution": {
+        "UNSUITABLE": 48
+      },
+      "product_group": {
+        "NOT_STATED": 48
+      },
+      "quote_only_hold": 23,
+      "recorded_approval_status": {
+        "NOT_APPROVED": 48
+      },
+      "recorded_human_review_status": {
+        "REVIEWED": 48
+      },
+      "recorded_independent_case_confirmed_true": 0,
+      "recorded_leakage_screen_status": {
+        "SCREENED_PENDING_HUMAN_CONTENT_CONFIRMATION": 48
+      },
+      "recorded_production_policy": {
+        "NOT_AUTHORIZED": 48
+      },
+      "recorded_same_seller_signal_true_rows": 1,
+      "unique_advertisement_image_hashes": 88,
+      "unique_case_ids": 48,
+      "unique_notice_page_table_rows": 48,
+      "violation_type": {
+        "NOT_STATED": 48
+      }
+    },
+    "performance_evaluation_executed": false
+  },
+  "test_candidate_rows_promoted": 0,
+  "test_input_answer_separation": "PASS"
+}

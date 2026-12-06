@@ -1,0 +1,1748 @@
+{
+  "artifact": "cp07_judge_val64_initial_search_check",
+  "scope": "수집 품질과 정답 근거 도달 진단. 판정 정확도가 아님. AI_VERIFIED 정답은 proxy.",
+  "inputs": {
+    "initial_search.jsonl": "739b03081cce25be3f98052025cce5f3ce1743d0cf0d7b25bc3e92b9360c021b",
+    "answerKeys": {
+      "approved_baseline": {
+        "file": "judge_baseline_validation.jsonl",
+        "sha256": "b3bff1995532a6e2641b1f6a6078ea85479b72086a69c32f8a0f8337e75a3cda"
+      },
+      "ai_verified": {
+        "file": "judge_ai_validation.jsonl",
+        "sha256": "39c582df82b44a66456eabf9e796cae4d6591c1fcc764cfaf441538a61536d78"
+      }
+    }
+  },
+  "overall": {
+    "rows": 64,
+    "statusFound": {
+      "num": 64,
+      "den": 64,
+      "rate": 1.0
+    },
+    "repeatIdentical": {
+      "num": 64,
+      "den": 64,
+      "rate": 1.0
+    },
+    "graphUsed": {
+      "num": 64,
+      "den": 64,
+      "rate": 1.0
+    },
+    "retryRule1Triggered": {
+      "num": 0,
+      "den": 64,
+      "rate": 0.0
+    },
+    "goldAnyReached": {
+      "num": 27,
+      "den": 59,
+      "rate": 0.4576
+    },
+    "goldAllReached": {
+      "num": 24,
+      "den": 59,
+      "rate": 0.4068
+    },
+    "goldAnyReachedUnsuitable": {
+      "num": 19,
+      "den": 34,
+      "rate": 0.5588
+    },
+    "goldAllReachedUnsuitable": {
+      "num": 18,
+      "den": 34,
+      "rate": 0.5294
+    },
+    "elapsedMs": {
+      "p50": 940.7,
+      "max": 2113.5
+    }
+  },
+  "bySet": {
+    "approved_baseline": {
+      "rows": 24,
+      "statusFound": {
+        "num": 24,
+        "den": 24,
+        "rate": 1.0
+      },
+      "repeatIdentical": {
+        "num": 24,
+        "den": 24,
+        "rate": 1.0
+      },
+      "graphUsed": {
+        "num": 24,
+        "den": 24,
+        "rate": 1.0
+      },
+      "retryRule1Triggered": {
+        "num": 0,
+        "den": 24,
+        "rate": 0.0
+      },
+      "goldAnyReached": {
+        "num": 9,
+        "den": 19,
+        "rate": 0.4737
+      },
+      "goldAllReached": {
+        "num": 7,
+        "den": 19,
+        "rate": 0.3684
+      },
+      "goldAnyReachedUnsuitable": {
+        "num": 6,
+        "den": 13,
+        "rate": 0.4615
+      },
+      "goldAllReachedUnsuitable": {
+        "num": 5,
+        "den": 13,
+        "rate": 0.3846
+      },
+      "elapsedMs": {
+        "p50": 1022.9,
+        "max": 2113.5
+      }
+    },
+    "ai_verified": {
+      "rows": 40,
+      "statusFound": {
+        "num": 40,
+        "den": 40,
+        "rate": 1.0
+      },
+      "repeatIdentical": {
+        "num": 40,
+        "den": 40,
+        "rate": 1.0
+      },
+      "graphUsed": {
+        "num": 40,
+        "den": 40,
+        "rate": 1.0
+      },
+      "retryRule1Triggered": {
+        "num": 0,
+        "den": 40,
+        "rate": 0.0
+      },
+      "goldAnyReached": {
+        "num": 18,
+        "den": 40,
+        "rate": 0.45
+      },
+      "goldAllReached": {
+        "num": 17,
+        "den": 40,
+        "rate": 0.425
+      },
+      "goldAnyReachedUnsuitable": {
+        "num": 13,
+        "den": 21,
+        "rate": 0.619
+      },
+      "goldAllReachedUnsuitable": {
+        "num": 13,
+        "den": 21,
+        "rate": 0.619
+      },
+      "elapsedMs": {
+        "p50": 940.7,
+        "max": 1728.7
+      }
+    }
+  },
+  "gapRules": {
+    "note": "규칙 발동은 검색 응답 필드만으로 계산. missedAmongFired·firedAmongMissed·recoveredByProbe는 정답을 쓰는 사후 진단이며 규칙 조건에 넣지 않는다.",
+    "probesFound": [
+      "annex_items",
+      "depth_k10",
+      "depth_k20",
+      "k10_ctx_referenced_provisions",
+      "k10_ctx_top_judgment_quote"
+    ],
+    "overall": {
+      "R3a": {
+        "fired": {
+          "num": 26,
+          "den": 64,
+          "rate": 0.4062
+        },
+        "missedAmongFired": {
+          "num": 13,
+          "den": 25,
+          "rate": 0.52
+        },
+        "firedAmongMissed": {
+          "num": 13,
+          "den": 35,
+          "rate": 0.3714
+        },
+        "recoveredByProbe": {
+          "depth_k10": {
+            "rowsNowAllGold": {
+              "num": 0,
+              "den": 13,
+              "rate": 0.0
+            },
+            "rowsGainedAnyGold": {
+              "num": 1,
+              "den": 13,
+              "rate": 0.0769
+            },
+            "meanAddedCandidates": 5.0
+          },
+          "depth_k20": {
+            "rowsNowAllGold": {
+              "num": 1,
+              "den": 13,
+              "rate": 0.0769
+            },
+            "rowsGainedAnyGold": {
+              "num": 2,
+              "den": 13,
+              "rate": 0.1538
+            },
+            "meanAddedCandidates": 15.0
+          },
+          "k10_ctx_top_judgment_quote": {
+            "rowsNowAllGold": {
+              "num": 2,
+              "den": 13,
+              "rate": 0.1538
+            },
+            "rowsGainedAnyGold": {
+              "num": 2,
+              "den": 13,
+              "rate": 0.1538
+            },
+            "meanAddedCandidates": 9.0
+          },
+          "k10_ctx_referenced_provisions": {
+            "rowsNowAllGold": {
+              "num": 0,
+              "den": 13,
+              "rate": 0.0
+            },
+            "rowsGainedAnyGold": {
+              "num": 1,
+              "den": 13,
+              "rate": 0.0769
+            },
+            "meanAddedCandidates": 8.8
+          },
+          "annex_items": {
+            "rowsNowAllGold": {
+              "num": 0,
+              "den": 4,
+              "rate": 0.0
+            },
+            "rowsGainedAnyGold": {
+              "num": 1,
+              "den": 4,
+              "rate": 0.25
+            },
+            "meanAddedCandidates": 10.0
+          }
+        }
+      },
+      "R3b": {
+        "fired": {
+          "num": 13,
+          "den": 64,
+          "rate": 0.2031
+        },
+        "missedAmongFired": {
+          "num": 11,
+          "den": 12,
+          "rate": 0.9167
+        },
+        "firedAmongMissed": {
+          "num": 11,
+          "den": 35,
+          "rate": 0.3143
+        },
+        "recoveredByProbe": {
+          "depth_k10": {
+            "rowsNowAllGold": {
+              "num": 0,
+              "den": 11,
+              "rate": 0.0
+            },
+            "rowsGainedAnyGold": {
+              "num": 0,
+              "den": 11,
+              "rate": 0.0
+            },
+            "meanAddedCandidates": 5.0
+          },
+          "depth_k20": {
+            "rowsNowAllGold": {
+              "num": 0,
+              "den": 11,
+              "rate": 0.0
+            },
+            "rowsGainedAnyGold": {
+              "num": 0,
+              "den": 11,
+              "rate": 0.0
+            },
+            "meanAddedCandidates": 15.0
+          },
+          "k10_ctx_top_judgment_quote": {
+            "rowsNowAllGold": {
+              "num": 1,
+              "den": 11,
+              "rate": 0.0909
+            },
+            "rowsGainedAnyGold": {
+              "num": 1,
+              "den": 11,
+              "rate": 0.0909
+            },
+            "meanAddedCandidates": 9.6
+          },
+          "k10_ctx_referenced_provisions": {
+            "rowsNowAllGold": {
+              "num": 0,
+              "den": 4,
+              "rate": 0.0
+            },
+            "rowsGainedAnyGold": {
+              "num": 0,
+              "den": 4,
+              "rate": 0.0
+            },
+            "meanAddedCandidates": 9.2
+          },
+          "annex_items": {
+            "rowsNowAllGold": {
+              "num": 2,
+              "den": 11,
+              "rate": 0.1818
+            },
+            "rowsGainedAnyGold": {
+              "num": 3,
+              "den": 11,
+              "rate": 0.2727
+            },
+            "meanAddedCandidates": 6.8
+          }
+        }
+      },
+      "R3c": {
+        "fired": {
+          "num": 18,
+          "den": 64,
+          "rate": 0.2812
+        },
+        "missedAmongFired": {
+          "num": 8,
+          "den": 15,
+          "rate": 0.5333
+        },
+        "firedAmongMissed": {
+          "num": 8,
+          "den": 35,
+          "rate": 0.2286
+        },
+        "recoveredByProbe": {
+          "depth_k10": {
+            "rowsNowAllGold": {
+              "num": 0,
+              "den": 8,
+              "rate": 0.0
+            },
+            "rowsGainedAnyGold": {
+              "num": 1,
+              "den": 8,
+              "rate": 0.125
+            },
+            "meanAddedCandidates": 5.1
+          },
+          "depth_k20": {
+            "rowsNowAllGold": {
+              "num": 0,
+              "den": 8,
+              "rate": 0.0
+            },
+            "rowsGainedAnyGold": {
+              "num": 1,
+              "den": 8,
+              "rate": 0.125
+            },
+            "meanAddedCandidates": 15.1
+          },
+          "k10_ctx_top_judgment_quote": {
+            "rowsNowAllGold": {
+              "num": 2,
+              "den": 8,
+              "rate": 0.25
+            },
+            "rowsGainedAnyGold": {
+              "num": 2,
+              "den": 8,
+              "rate": 0.25
+            },
+            "meanAddedCandidates": 8.9
+          },
+          "k10_ctx_referenced_provisions": {
+            "rowsNowAllGold": {
+              "num": 0,
+              "den": 5,
+              "rate": 0.0
+            },
+            "rowsGainedAnyGold": {
+              "num": 1,
+              "den": 5,
+              "rate": 0.2
+            },
+            "meanAddedCandidates": 8.7
+          },
+          "annex_items": {
+            "rowsNowAllGold": {
+              "num": 0,
+              "den": 1,
+              "rate": 0.0
+            },
+            "rowsGainedAnyGold": {
+              "num": 0,
+              "den": 1,
+              "rate": 0.0
+            },
+            "meanAddedCandidates": 7.5
+          }
+        }
+      },
+      "R3d": {
+        "fired": {
+          "num": 26,
+          "den": 64,
+          "rate": 0.4062
+        },
+        "missedAmongFired": {
+          "num": 12,
+          "den": 24,
+          "rate": 0.5
+        },
+        "firedAmongMissed": {
+          "num": 12,
+          "den": 35,
+          "rate": 0.3429
+        },
+        "recoveredByProbe": {
+          "depth_k10": {
+            "rowsNowAllGold": {
+              "num": 0,
+              "den": 12,
+              "rate": 0.0
+            },
+            "rowsGainedAnyGold": {
+              "num": 1,
+              "den": 12,
+              "rate": 0.0833
+            },
+            "meanAddedCandidates": 5.1
+          },
+          "depth_k20": {
+            "rowsNowAllGold": {
+              "num": 1,
+              "den": 12,
+              "rate": 0.0833
+            },
+            "rowsGainedAnyGold": {
+              "num": 3,
+              "den": 12,
+              "rate": 0.25
+            },
+            "meanAddedCandidates": 15.1
+          },
+          "k10_ctx_top_judgment_quote": {
+            "rowsNowAllGold": {
+              "num": 1,
+              "den": 12,
+              "rate": 0.0833
+            },
+            "rowsGainedAnyGold": {
+              "num": 2,
+              "den": 12,
+              "rate": 0.1667
+            },
+            "meanAddedCandidates": 8.9
+          },
+          "k10_ctx_referenced_provisions": {
+            "rowsNowAllGold": {
+              "num": 0,
+              "den": 6,
+              "rate": 0.0
+            },
+            "rowsGainedAnyGold": {
+              "num": 1,
+              "den": 6,
+              "rate": 0.1667
+            },
+            "meanAddedCandidates": 8.4
+          },
+          "annex_items": {
+            "rowsNowAllGold": {
+              "num": 0,
+              "den": 2,
+              "rate": 0.0
+            },
+            "rowsGainedAnyGold": {
+              "num": 0,
+              "den": 2,
+              "rate": 0.0
+            },
+            "meanAddedCandidates": 7.5
+          }
+        }
+      },
+      "R3_any": {
+        "fired": {
+          "num": 50,
+          "den": 64,
+          "rate": 0.7812
+        },
+        "missedAmongFired": {
+          "num": 26,
+          "den": 45,
+          "rate": 0.5778
+        },
+        "firedAmongMissed": {
+          "num": 26,
+          "den": 35,
+          "rate": 0.7429
+        },
+        "recoveredByProbe": {
+          "depth_k10": {
+            "rowsNowAllGold": {
+              "num": 0,
+              "den": 26,
+              "rate": 0.0
+            },
+            "rowsGainedAnyGold": {
+              "num": 1,
+              "den": 26,
+              "rate": 0.0385
+            },
+            "meanAddedCandidates": 5.0
+          },
+          "depth_k20": {
+            "rowsNowAllGold": {
+              "num": 1,
+              "den": 26,
+              "rate": 0.0385
+            },
+            "rowsGainedAnyGold": {
+              "num": 3,
+              "den": 26,
+              "rate": 0.1154
+            },
+            "meanAddedCandidates": 15.0
+          },
+          "k10_ctx_top_judgment_quote": {
+            "rowsNowAllGold": {
+              "num": 4,
+              "den": 26,
+              "rate": 0.1538
+            },
+            "rowsGainedAnyGold": {
+              "num": 5,
+              "den": 26,
+              "rate": 0.1923
+            },
+            "meanAddedCandidates": 9.2
+          },
+          "k10_ctx_referenced_provisions": {
+            "rowsNowAllGold": {
+              "num": 0,
+              "den": 13,
+              "rate": 0.0
+            },
+            "rowsGainedAnyGold": {
+              "num": 1,
+              "den": 13,
+              "rate": 0.0769
+            },
+            "meanAddedCandidates": 8.8
+          },
+          "annex_items": {
+            "rowsNowAllGold": {
+              "num": 2,
+              "den": 11,
+              "rate": 0.1818
+            },
+            "rowsGainedAnyGold": {
+              "num": 3,
+              "den": 11,
+              "rate": 0.2727
+            },
+            "meanAddedCandidates": 6.8
+          }
+        }
+      },
+      "_baseline": {
+        "rowsWithGold": 59,
+        "missedRows": 35
+      }
+    },
+    "bySet": {
+      "approved_baseline": {
+        "R3a": {
+          "fired": {
+            "num": 9,
+            "den": 24,
+            "rate": 0.375
+          },
+          "missedAmongFired": {
+            "num": 3,
+            "den": 8,
+            "rate": 0.375
+          },
+          "firedAmongMissed": {
+            "num": 3,
+            "den": 12,
+            "rate": 0.25
+          },
+          "recoveredByProbe": {
+            "depth_k10": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 3,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 0,
+                "den": 3,
+                "rate": 0.0
+              },
+              "meanAddedCandidates": 5.0
+            },
+            "depth_k20": {
+              "rowsNowAllGold": {
+                "num": 1,
+                "den": 3,
+                "rate": 0.3333
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 3,
+                "rate": 0.3333
+              },
+              "meanAddedCandidates": 15.0
+            },
+            "k10_ctx_top_judgment_quote": {
+              "rowsNowAllGold": {
+                "num": 1,
+                "den": 3,
+                "rate": 0.3333
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 3,
+                "rate": 0.3333
+              },
+              "meanAddedCandidates": 8.3
+            },
+            "k10_ctx_referenced_provisions": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 3,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 0,
+                "den": 3,
+                "rate": 0.0
+              },
+              "meanAddedCandidates": 8.7
+            },
+            "annex_items": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 0,
+                "rate": null
+              },
+              "rowsGainedAnyGold": {
+                "num": 0,
+                "den": 0,
+                "rate": null
+              },
+              "meanAddedCandidates": 11.0
+            }
+          }
+        },
+        "R3b": {
+          "fired": {
+            "num": 4,
+            "den": 24,
+            "rate": 0.1667
+          },
+          "missedAmongFired": {
+            "num": 3,
+            "den": 3,
+            "rate": 1.0
+          },
+          "firedAmongMissed": {
+            "num": 3,
+            "den": 12,
+            "rate": 0.25
+          },
+          "recoveredByProbe": {
+            "depth_k10": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 3,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 0,
+                "den": 3,
+                "rate": 0.0
+              },
+              "meanAddedCandidates": 5.0
+            },
+            "depth_k20": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 3,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 0,
+                "den": 3,
+                "rate": 0.0
+              },
+              "meanAddedCandidates": 15.0
+            },
+            "k10_ctx_top_judgment_quote": {
+              "rowsNowAllGold": {
+                "num": 1,
+                "den": 3,
+                "rate": 0.3333
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 3,
+                "rate": 0.3333
+              },
+              "meanAddedCandidates": 8.2
+            },
+            "k10_ctx_referenced_provisions": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 0,
+                "rate": null
+              },
+              "rowsGainedAnyGold": {
+                "num": 0,
+                "den": 0,
+                "rate": null
+              },
+              "meanAddedCandidates": 10.0
+            },
+            "annex_items": {
+              "rowsNowAllGold": {
+                "num": 1,
+                "den": 3,
+                "rate": 0.3333
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 3,
+                "rate": 0.3333
+              },
+              "meanAddedCandidates": 5.8
+            }
+          }
+        },
+        "R3c": {
+          "fired": {
+            "num": 7,
+            "den": 24,
+            "rate": 0.2917
+          },
+          "missedAmongFired": {
+            "num": 3,
+            "den": 4,
+            "rate": 0.75
+          },
+          "firedAmongMissed": {
+            "num": 3,
+            "den": 12,
+            "rate": 0.25
+          },
+          "recoveredByProbe": {
+            "depth_k10": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 3,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 0,
+                "den": 3,
+                "rate": 0.0
+              },
+              "meanAddedCandidates": 5.0
+            },
+            "depth_k20": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 3,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 0,
+                "den": 3,
+                "rate": 0.0
+              },
+              "meanAddedCandidates": 15.0
+            },
+            "k10_ctx_top_judgment_quote": {
+              "rowsNowAllGold": {
+                "num": 1,
+                "den": 3,
+                "rate": 0.3333
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 3,
+                "rate": 0.3333
+              },
+              "meanAddedCandidates": 8.6
+            },
+            "k10_ctx_referenced_provisions": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 1,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 0,
+                "den": 1,
+                "rate": 0.0
+              },
+              "meanAddedCandidates": 9.7
+            },
+            "annex_items": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 0,
+                "rate": null
+              },
+              "rowsGainedAnyGold": {
+                "num": 0,
+                "den": 0,
+                "rate": null
+              },
+              "meanAddedCandidates": 11.0
+            }
+          }
+        },
+        "R3d": {
+          "fired": {
+            "num": 12,
+            "den": 24,
+            "rate": 0.5
+          },
+          "missedAmongFired": {
+            "num": 6,
+            "den": 10,
+            "rate": 0.6
+          },
+          "firedAmongMissed": {
+            "num": 6,
+            "den": 12,
+            "rate": 0.5
+          },
+          "recoveredByProbe": {
+            "depth_k10": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 6,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 0,
+                "den": 6,
+                "rate": 0.0
+              },
+              "meanAddedCandidates": 5.0
+            },
+            "depth_k20": {
+              "rowsNowAllGold": {
+                "num": 1,
+                "den": 6,
+                "rate": 0.1667
+              },
+              "rowsGainedAnyGold": {
+                "num": 2,
+                "den": 6,
+                "rate": 0.3333
+              },
+              "meanAddedCandidates": 15.0
+            },
+            "k10_ctx_top_judgment_quote": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 6,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 6,
+                "rate": 0.1667
+              },
+              "meanAddedCandidates": 9.2
+            },
+            "k10_ctx_referenced_provisions": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 2,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 0,
+                "den": 2,
+                "rate": 0.0
+              },
+              "meanAddedCandidates": 8.4
+            },
+            "annex_items": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 1,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 0,
+                "den": 1,
+                "rate": 0.0
+              },
+              "meanAddedCandidates": 4.0
+            }
+          }
+        },
+        "R3_any": {
+          "fired": {
+            "num": 20,
+            "den": 24,
+            "rate": 0.8333
+          },
+          "missedAmongFired": {
+            "num": 9,
+            "den": 15,
+            "rate": 0.6
+          },
+          "firedAmongMissed": {
+            "num": 9,
+            "den": 12,
+            "rate": 0.75
+          },
+          "recoveredByProbe": {
+            "depth_k10": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 9,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 0,
+                "den": 9,
+                "rate": 0.0
+              },
+              "meanAddedCandidates": 5.0
+            },
+            "depth_k20": {
+              "rowsNowAllGold": {
+                "num": 1,
+                "den": 9,
+                "rate": 0.1111
+              },
+              "rowsGainedAnyGold": {
+                "num": 2,
+                "den": 9,
+                "rate": 0.2222
+              },
+              "meanAddedCandidates": 15.0
+            },
+            "k10_ctx_top_judgment_quote": {
+              "rowsNowAllGold": {
+                "num": 2,
+                "den": 9,
+                "rate": 0.2222
+              },
+              "rowsGainedAnyGold": {
+                "num": 3,
+                "den": 9,
+                "rate": 0.3333
+              },
+              "meanAddedCandidates": 8.9
+            },
+            "k10_ctx_referenced_provisions": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 3,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 0,
+                "den": 3,
+                "rate": 0.0
+              },
+              "meanAddedCandidates": 8.7
+            },
+            "annex_items": {
+              "rowsNowAllGold": {
+                "num": 1,
+                "den": 3,
+                "rate": 0.3333
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 3,
+                "rate": 0.3333
+              },
+              "meanAddedCandidates": 5.8
+            }
+          }
+        },
+        "_baseline": {
+          "rowsWithGold": 19,
+          "missedRows": 12
+        }
+      },
+      "ai_verified": {
+        "R3a": {
+          "fired": {
+            "num": 17,
+            "den": 40,
+            "rate": 0.425
+          },
+          "missedAmongFired": {
+            "num": 10,
+            "den": 17,
+            "rate": 0.5882
+          },
+          "firedAmongMissed": {
+            "num": 10,
+            "den": 23,
+            "rate": 0.4348
+          },
+          "recoveredByProbe": {
+            "depth_k10": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 10,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 10,
+                "rate": 0.1
+              },
+              "meanAddedCandidates": 5.0
+            },
+            "depth_k20": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 10,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 10,
+                "rate": 0.1
+              },
+              "meanAddedCandidates": 15.0
+            },
+            "k10_ctx_top_judgment_quote": {
+              "rowsNowAllGold": {
+                "num": 1,
+                "den": 10,
+                "rate": 0.1
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 10,
+                "rate": 0.1
+              },
+              "meanAddedCandidates": 9.4
+            },
+            "k10_ctx_referenced_provisions": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 10,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 10,
+                "rate": 0.1
+              },
+              "meanAddedCandidates": 8.8
+            },
+            "annex_items": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 4,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 4,
+                "rate": 0.25
+              },
+              "meanAddedCandidates": 9.8
+            }
+          }
+        },
+        "R3b": {
+          "fired": {
+            "num": 9,
+            "den": 40,
+            "rate": 0.225
+          },
+          "missedAmongFired": {
+            "num": 8,
+            "den": 9,
+            "rate": 0.8889
+          },
+          "firedAmongMissed": {
+            "num": 8,
+            "den": 23,
+            "rate": 0.3478
+          },
+          "recoveredByProbe": {
+            "depth_k10": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 8,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 0,
+                "den": 8,
+                "rate": 0.0
+              },
+              "meanAddedCandidates": 5.0
+            },
+            "depth_k20": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 8,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 0,
+                "den": 8,
+                "rate": 0.0
+              },
+              "meanAddedCandidates": 15.0
+            },
+            "k10_ctx_top_judgment_quote": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 8,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 0,
+                "den": 8,
+                "rate": 0.0
+              },
+              "meanAddedCandidates": 10.2
+            },
+            "k10_ctx_referenced_provisions": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 4,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 0,
+                "den": 4,
+                "rate": 0.0
+              },
+              "meanAddedCandidates": 9.0
+            },
+            "annex_items": {
+              "rowsNowAllGold": {
+                "num": 1,
+                "den": 8,
+                "rate": 0.125
+              },
+              "rowsGainedAnyGold": {
+                "num": 2,
+                "den": 8,
+                "rate": 0.25
+              },
+              "meanAddedCandidates": 7.2
+            }
+          }
+        },
+        "R3c": {
+          "fired": {
+            "num": 11,
+            "den": 40,
+            "rate": 0.275
+          },
+          "missedAmongFired": {
+            "num": 5,
+            "den": 11,
+            "rate": 0.4545
+          },
+          "firedAmongMissed": {
+            "num": 5,
+            "den": 23,
+            "rate": 0.2174
+          },
+          "recoveredByProbe": {
+            "depth_k10": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 5,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 5,
+                "rate": 0.2
+              },
+              "meanAddedCandidates": 5.1
+            },
+            "depth_k20": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 5,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 5,
+                "rate": 0.2
+              },
+              "meanAddedCandidates": 15.1
+            },
+            "k10_ctx_top_judgment_quote": {
+              "rowsNowAllGold": {
+                "num": 1,
+                "den": 5,
+                "rate": 0.2
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 5,
+                "rate": 0.2
+              },
+              "meanAddedCandidates": 9.2
+            },
+            "k10_ctx_referenced_provisions": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 4,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 4,
+                "rate": 0.25
+              },
+              "meanAddedCandidates": 8.4
+            },
+            "annex_items": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 1,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 0,
+                "den": 1,
+                "rate": 0.0
+              },
+              "meanAddedCandidates": 4.0
+            }
+          }
+        },
+        "R3d": {
+          "fired": {
+            "num": 14,
+            "den": 40,
+            "rate": 0.35
+          },
+          "missedAmongFired": {
+            "num": 6,
+            "den": 14,
+            "rate": 0.4286
+          },
+          "firedAmongMissed": {
+            "num": 6,
+            "den": 23,
+            "rate": 0.2609
+          },
+          "recoveredByProbe": {
+            "depth_k10": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 6,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 6,
+                "rate": 0.1667
+              },
+              "meanAddedCandidates": 5.1
+            },
+            "depth_k20": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 6,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 6,
+                "rate": 0.1667
+              },
+              "meanAddedCandidates": 15.1
+            },
+            "k10_ctx_top_judgment_quote": {
+              "rowsNowAllGold": {
+                "num": 1,
+                "den": 6,
+                "rate": 0.1667
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 6,
+                "rate": 0.1667
+              },
+              "meanAddedCandidates": 8.6
+            },
+            "k10_ctx_referenced_provisions": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 4,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 4,
+                "rate": 0.25
+              },
+              "meanAddedCandidates": 8.4
+            },
+            "annex_items": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 1,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 0,
+                "den": 1,
+                "rate": 0.0
+              },
+              "meanAddedCandidates": 11.0
+            }
+          }
+        },
+        "R3_any": {
+          "fired": {
+            "num": 30,
+            "den": 40,
+            "rate": 0.75
+          },
+          "missedAmongFired": {
+            "num": 17,
+            "den": 30,
+            "rate": 0.5667
+          },
+          "firedAmongMissed": {
+            "num": 17,
+            "den": 23,
+            "rate": 0.7391
+          },
+          "recoveredByProbe": {
+            "depth_k10": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 17,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 17,
+                "rate": 0.0588
+              },
+              "meanAddedCandidates": 5.1
+            },
+            "depth_k20": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 17,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 17,
+                "rate": 0.0588
+              },
+              "meanAddedCandidates": 15.1
+            },
+            "k10_ctx_top_judgment_quote": {
+              "rowsNowAllGold": {
+                "num": 2,
+                "den": 17,
+                "rate": 0.1176
+              },
+              "rowsGainedAnyGold": {
+                "num": 2,
+                "den": 17,
+                "rate": 0.1176
+              },
+              "meanAddedCandidates": 9.3
+            },
+            "k10_ctx_referenced_provisions": {
+              "rowsNowAllGold": {
+                "num": 0,
+                "den": 10,
+                "rate": 0.0
+              },
+              "rowsGainedAnyGold": {
+                "num": 1,
+                "den": 10,
+                "rate": 0.1
+              },
+              "meanAddedCandidates": 8.8
+            },
+            "annex_items": {
+              "rowsNowAllGold": {
+                "num": 1,
+                "den": 8,
+                "rate": 0.125
+              },
+              "rowsGainedAnyGold": {
+                "num": 2,
+                "den": 8,
+                "rate": 0.25
+              },
+              "meanAddedCandidates": 7.2
+            }
+          }
+        },
+        "_baseline": {
+          "rowsWithGold": 40,
+          "missedRows": 23
+        }
+      }
+    }
+  },
+  "missedGold": [
+    {
+      "id": "M0204",
+      "cp07Set": "approved_baseline",
+      "decision": "UNSUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R003"
+      ]
+    },
+    {
+      "id": "M0233",
+      "cp07Set": "approved_baseline",
+      "decision": "UNSUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R021"
+      ]
+    },
+    {
+      "id": "M0234",
+      "cp07Set": "approved_baseline",
+      "decision": "UNSUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R021"
+      ]
+    },
+    {
+      "id": "M0246",
+      "cp07Set": "approved_baseline",
+      "decision": "UNSUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R041"
+      ]
+    },
+    {
+      "id": "M0247",
+      "cp07Set": "approved_baseline",
+      "decision": "UNSUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R041"
+      ]
+    },
+    {
+      "id": "M0248",
+      "cp07Set": "approved_baseline",
+      "decision": "SUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R013",
+        "law:c6e1f86dbab0f4c7:PG077:S0338"
+      ]
+    },
+    {
+      "id": "M0250",
+      "cp07Set": "approved_baseline",
+      "decision": "SUITABLE",
+      "missing": [
+        "law:c6e1f86dbab0f4c7:PG080:S0353"
+      ]
+    },
+    {
+      "id": "M0255",
+      "cp07Set": "approved_baseline",
+      "decision": "SUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R038"
+      ]
+    },
+    {
+      "id": "M0270",
+      "cp07Set": "approved_baseline",
+      "decision": "SUITABLE",
+      "missing": [
+        "law:c6e1f86dbab0f4c7:PG080:S0353"
+      ]
+    },
+    {
+      "id": "M0271",
+      "cp07Set": "approved_baseline",
+      "decision": "UNSUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R004"
+      ]
+    },
+    {
+      "id": "M0274",
+      "cp07Set": "approved_baseline",
+      "decision": "UNSUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R026"
+      ]
+    },
+    {
+      "id": "M0279",
+      "cp07Set": "approved_baseline",
+      "decision": "UNSUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R019"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G06-01",
+      "cp07Set": "ai_verified",
+      "decision": "SUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R023"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G25-01",
+      "cp07Set": "ai_verified",
+      "decision": "SUITABLE",
+      "missing": [
+        "law:c6e1f86dbab0f4c7:PG078:S0343",
+        "law:c6e1f86dbab0f4c7:PG078:S0340"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G30-02",
+      "cp07Set": "ai_verified",
+      "decision": "SUITABLE",
+      "missing": [
+        "law:426e03491e10c123:A002:I001",
+        "law:426e03491e10c123:B001:R020"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G32-01",
+      "cp07Set": "ai_verified",
+      "decision": "UNSUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R022"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G34-01",
+      "cp07Set": "ai_verified",
+      "decision": "UNSUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R006"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G34-02",
+      "cp07Set": "ai_verified",
+      "decision": "SUITABLE",
+      "missing": [
+        "law:426e03491e10c123:A002:I001",
+        "law:426e03491e10c123:B001:R020"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G48-01",
+      "cp07Set": "ai_verified",
+      "decision": "UNSUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R028"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G48-02",
+      "cp07Set": "ai_verified",
+      "decision": "SUITABLE",
+      "missing": [
+        "law:426e03491e10c123:A002:I001",
+        "law:426e03491e10c123:B001:R020"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G49-01",
+      "cp07Set": "ai_verified",
+      "decision": "UNSUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R018"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G49-02",
+      "cp07Set": "ai_verified",
+      "decision": "SUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R018",
+        "law:426e03491e10c123:A002:I001",
+        "law:426e03491e10c123:B001:R020"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G52-02",
+      "cp07Set": "ai_verified",
+      "decision": "SUITABLE",
+      "missing": [
+        "law:426e03491e10c123:A002:I001",
+        "law:426e03491e10c123:B001:R020"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G53-02",
+      "cp07Set": "ai_verified",
+      "decision": "SUITABLE",
+      "missing": [
+        "law:426e03491e10c123:A002:I001",
+        "law:426e03491e10c123:B001:R020"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G54-01",
+      "cp07Set": "ai_verified",
+      "decision": "UNSUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R037"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G54-02",
+      "cp07Set": "ai_verified",
+      "decision": "SUITABLE",
+      "missing": [
+        "law:426e03491e10c123:A002:I001",
+        "law:426e03491e10c123:B001:R020"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G55-01",
+      "cp07Set": "ai_verified",
+      "decision": "SUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R020",
+        "law:426e03491e10c123:A002:I001"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G55-02",
+      "cp07Set": "ai_verified",
+      "decision": "SUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R020",
+        "law:426e03491e10c123:A002:I001"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G55-03",
+      "cp07Set": "ai_verified",
+      "decision": "SUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R020",
+        "law:426e03491e10c123:A002:I001"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G56-02",
+      "cp07Set": "ai_verified",
+      "decision": "SUITABLE",
+      "missing": [
+        "law:426e03491e10c123:A002:I001",
+        "law:426e03491e10c123:B001:R020"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G57-02",
+      "cp07Set": "ai_verified",
+      "decision": "SUITABLE",
+      "missing": [
+        "law:426e03491e10c123:A002:I001",
+        "law:426e03491e10c123:B001:R020"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G58-02",
+      "cp07Set": "ai_verified",
+      "decision": "SUITABLE",
+      "missing": [
+        "law:426e03491e10c123:A002:I001",
+        "law:426e03491e10c123:B001:R020"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G71-02",
+      "cp07Set": "ai_verified",
+      "decision": "UNSUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R022"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G78-01",
+      "cp07Set": "ai_verified",
+      "decision": "UNSUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R037"
+      ]
+    },
+    {
+      "id": "SYN-CP06-G83-02",
+      "cp07Set": "ai_verified",
+      "decision": "UNSUITABLE",
+      "missing": [
+        "law:426e03491e10c123:B001:R037"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,255 @@
+{
+  "files": {
+    "answer_key/ner_re.jsonl": {
+      "field_types_observed": {
+        "$": {
+          "object": 111
+        },
+        "approval_status": {
+          "string": 111
+        },
+        "golden": {
+          "boolean": 111
+        },
+        "human_review_status": {
+          "string": 111
+        },
+        "id": {
+          "string": 111
+        },
+        "production_policy": {
+          "string": 111
+        },
+        "reference": {
+          "object": 111
+        },
+        "reference.entity_spans": {
+          "array": 111
+        },
+        "reference.entity_spans[]": {
+          "object": 388
+        },
+        "reference.entity_spans[].end": {
+          "integer": 388
+        },
+        "reference.entity_spans[].entity_id": {
+          "string": 388
+        },
+        "reference.entity_spans[].start": {
+          "integer": 388
+        },
+        "reference.entity_spans[].text": {
+          "string": 388
+        },
+        "reference.evidence_offset_unit": {
+          "string": 111
+        },
+        "reference.graph_load_allowed": {
+          "boolean": 111
+        },
+        "reference.schema_instance": {
+          "object": 111
+        },
+        "reference.schema_instance.entities": {
+          "array": 111
+        },
+        "reference.schema_instance.entities[]": {
+          "object": 388
+        },
+        "reference.schema_instance.entities[].entity_id": {
+          "string": 388
+        },
+        "reference.schema_instance.entities[].entity_type": {
+          "string": 388
+        },
+        "reference.schema_instance.entities[].evidence": {
+          "array": 388
+        },
+        "reference.schema_instance.entities[].evidence[]": {
+          "object": 388
+        },
+        "reference.schema_instance.entities[].evidence[].evidence_type": {
+          "string": 388
+        },
+        "reference.schema_instance.entities[].evidence[].quote": {
+          "string": 388
+        },
+        "reference.schema_instance.entities[].evidence[].source": {
+          "object": 388
+        },
+        "reference.schema_instance.entities[].evidence[].source.chunk_id": {
+          "string": 388
+        },
+        "reference.schema_instance.entities[].evidence[].source.chunk_type": {
+          "string": 388
+        },
+        "reference.schema_instance.entities[].evidence[].source.document_id": {
+          "string": 388
+        },
+        "reference.schema_instance.entities[].evidence[].supports": {
+          "string": 388
+        },
+        "reference.schema_instance.entities[].extraction_status": {
+          "string": 388
+        },
+        "reference.schema_instance.entities[].mention": {
+          "string": 388
+        },
+        "reference.schema_instance.entities[].normalized_value": {
+          "string": 388
+        },
+        "reference.schema_instance.entities[].official_id": {
+          "null": 388
+        },
+        "reference.schema_instance.entities[].review_status": {
+          "string": 388
+        },
+        "reference.schema_instance.extraction_id": {
+          "string": 111
+        },
+        "reference.schema_instance.relationship_result": {
+          "string": 111
+        },
+        "reference.schema_instance.relationships": {
+          "array": 111
+        },
+        "reference.schema_instance.relationships[]": {
+          "object": 166
+        },
+        "reference.schema_instance.relationships[].evidence": {
+          "array": 166
+        },
+        "reference.schema_instance.relationships[].evidence[]": {
+          "object": 166
+        },
+        "reference.schema_instance.relationships[].evidence[].evidence_type": {
+          "string": 166
+        },
+        "reference.schema_instance.relationships[].evidence[].quote": {
+          "string": 166
+        },
+        "reference.schema_instance.relationships[].evidence[].source": {
+          "object": 166
+        },
+        "reference.schema_instance.relationships[].evidence[].source.chunk_id": {
+          "string": 166
+        },
+        "reference.schema_instance.relationships[].evidence[].source.chunk_type": {
+          "string": 166
+        },
+        "reference.schema_instance.relationships[].evidence[].source.document_id": {
+          "string": 166
+        },
+        "reference.schema_instance.relationships[].evidence[].supports": {
+          "string": 166
+        },
+        "reference.schema_instance.relationships[].evidence_type": {
+          "string": 166
+        },
+        "reference.schema_instance.relationships[].extraction_method": {
+          "string": 166
+        },
+        "reference.schema_instance.relationships[].object_id": {
+          "string": 166
+        },
+        "reference.schema_instance.relationships[].predicate": {
+          "string": 166
+        },
+        "reference.schema_instance.relationships[].relationship_id": {
+          "string": 166
+        },
+        "reference.schema_instance.relationships[].relationship_status": {
+          "string": 166
+        },
+        "reference.schema_instance.relationships[].review_status": {
+          "string": 166
+        },
+        "reference.schema_instance.relationships[].subject_id": {
+          "string": 166
+        },
+        "reference.schema_instance.schema_version": {
+          "string": 111
+        },
+        "reference.schema_instance.source": {
+          "object": 111
+        },
+        "reference.schema_instance.source.chunk_id": {
+          "string": 111
+        },
+        "reference.schema_instance.source.document_id": {
+          "string": 111
+        },
+        "review_origin": {
+          "string": 111
+        },
+        "split": {
+          "string": 111
+        }
+      },
+      "rows": 111
+    },
+    "data/ner_re/input.jsonl": {
+      "field_types_observed": {
+        "$": {
+          "object": 111
+        },
+        "id": {
+          "string": 111
+        },
+        "model_input": {
+          "object": 111
+        },
+        "model_input.advertisement": {
+          "object": 111
+        },
+        "model_input.advertisement.source": {
+          "object": 111
+        },
+        "model_input.advertisement.source.kind": {
+          "string": 111
+        },
+        "model_input.advertisement.source.verified": {
+          "boolean": 111
+        },
+        "model_input.advertisement.text": {
+          "string": 111
+        },
+        "model_input.as_of_date": {
+          "string": 111
+        },
+        "model_input.product": {
+          "object": 111
+        },
+        "model_input.product.category": {
+          "string": 111
+        },
+        "model_input.product.conditions": {
+          "object": 109
+        },
+        "model_input.product.conditions.intake": {
+          "string": 5
+        },
+        "model_input.product.conditions.product_spec": {
+          "string": 109
+        },
+        "model_input.product.name": {
+          "string": 111
+        },
+        "model_input.product.recognition_no": {
+          "null": 110,
+          "string": 1
+        },
+        "split": {
+          "string": 111
+        }
+      },
+      "rows": 111
+    }
+  },
+  "input_answer_boundary": "Input JSONL/image contains no target labels; answer key is evaluation-only.",
+  "scope": "111 AI_VERIFIED rows; task-specific development-only overlay",
+  "source_archive_included": false,
+  "source_archive_name": "CP07_provisional_extraction_AI_VERIFIED.zip",
+  "source_archive_sha256": "5cc9cfa781c2c3c215300ff92ea585c526f9299290de55672c1ec6b702f52752",
+  "task": "ner_re"
+}

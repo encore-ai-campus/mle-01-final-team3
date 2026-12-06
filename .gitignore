@@ -234,3 +234,6 @@ output
 .env.local
 output
 .worktrees/
+
+# CP07 고정 Test는 저장소에 넣지 않음 (최종 평가 전용, Downloads ZIP 원본 사용)
+data/data_evaluation/cp07_final/test_only/

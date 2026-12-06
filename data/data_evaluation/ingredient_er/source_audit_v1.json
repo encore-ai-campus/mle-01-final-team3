@@ -1,0 +1,20 @@
+{
+  "source_records_checked": 200,
+  "flagged_cases": 60,
+  "flags": {
+    "multiple_exact_sources_full_index": 39,
+    "no_exact_source_form": 21,
+    "no_match_with_exact_candidate": 1,
+    "notified_vs_recognized": 30
+  },
+  "ai_decisions_before": {
+    "MATCH": 141,
+    "NO_MATCH": 47,
+    "UNRESOLVED": 12
+  },
+  "ai_decisions_after": {
+    "UNRESOLVED": 72,
+    "MATCH": 82,
+    "NO_MATCH": 46
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "algorithm": "SHA-256",
+  "files": [
+    {
+      "path": "AI_GUIDE.md",
+      "sha256": "f7e400f946f45554a256941aa887d469692a9b8ba16f1598030781087475075b",
+      "size": 1595
+    },
+    {
+      "path": "API_COSTS.md",
+      "sha256": "3b3574808fadfa77f74f0895bd9a30ec094819088a42289e3e97062b7f1de7e5",
+      "size": 2166
+    },
+    {
+      "path": "BATCH_QUALITY_HISTORY.md",
+      "sha256": "990ace40ab7368d9788efd119d9633563a7cd32eb167420d620ff00dad6e0c5a",
+      "size": 2314
+    },
+    {
+      "path": "CP01_CP07_METHODS.md",
+      "sha256": "a46fa6cc388e19d51d9b0504f43ebc0f4e19693532ce2c05c4f2ee332b8db0a8",
+      "size": 7438
+    },
+    {
+      "path": "CP07_AI_USE_SCOPE.md",
+      "sha256": "5765040fb8dd6352c72e82e866d6dba6d0198a4b519cb1d872b6db6cd38578c2",
+      "size": 2204
+    },
+    {
+      "path": "DATASET_CARD.md",
+      "sha256": "b984685502450ba82e3d1a86b3c3fa91df352f69259263e61a5e63eec6c409ca",
+      "size": 702
+    },
+    {
+      "path": "EVALUATION_GUIDE.md",
+      "sha256": "557f880524ed9e853a38588cf86dbebfcb6a29dd15913b8f9ad39c1f70b1a454",
+      "size": 581
+    },
+    {
+      "path": "FILE_INDEX.json",
+      "sha256": "14d2b7953c62d4acb761cec32156547da86fdf8b6023ae6f2099844bbedbc4d0",
+      "size": 1680
+    },
+    {
+      "path": "OPERATIONAL_SCHEMA_MAPPING.md",
+      "sha256": "5feb248f72988906cc105c9d5d9201bf6af5977b8fa9cfcdc6ab15c208ac7cf0",
+      "size": 2549
+    },
+    {
+      "path": "PROVENANCE.json",
+      "sha256": "ce962d75ebcb347813b18376e7af61655c28ef7e00d068a17541c319ad29f658",
+      "size": 230
+    },
+    {
+      "path": "QUALITY_REPORT.json",
+      "sha256": "9b01102b5b94d0ea3d6ff8a2bfe8572abea8c6e29391e1eb38f16ceacf312ef5",
+      "size": 3014
+    },
+    {
+      "path": "README.md",
+      "sha256": "1aa6fdc74353f4069d7649875453ce1dd4008970168c81e9065b8078d5654ad9",
+      "size": 971
+    },
+    {
+      "path": "answer_key/ner_re.jsonl",
+      "sha256": "43d0a71ebc17b962941cebc0b3312f6866c182c6f9ae2cde771f09c12aa8b8bd",
+      "size": 359241
+    },
+    {
+      "path": "data/ner_re/input.jsonl",
+      "sha256": "11047a7288212720afe356cb7a5908ce89fdc93e0f25215f3746c6f8e64ecc49",
+      "size": 54088
+    },
+    {
+      "path": "development_authorizations/DEVELOPMENT_USE_APPROVALS.jsonl",
+      "sha256": "b484dc420fdb473bea909dc96101583e00e74603fdfd8a9cf86a6dc106e875a7",
+      "size": 139948
+    },
+    {
+      "path": "schemas/SCHEMA_REFERENCE.json",
+      "sha256": "ec5a3f304703969ecda5e87fe3f0c3f27f12062580f924aba90e15428afe9126",
+      "size": 7457
+    },
+    {
+      "path": "scripts/cp07_evaluate_predictions.py",
+      "sha256": "a15b56e66281253b15481de36dbe1ff1e60411a8135bee9678402c74006a8b31",
+      "size": 12641
+    }
+  ],
+  "package": "CP07_team_extraction_AI_VERIFIED.zip"
+}

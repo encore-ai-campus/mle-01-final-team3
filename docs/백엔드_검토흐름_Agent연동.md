@@ -111,6 +111,8 @@ uv run --no-project --with pydantic --with httpx --with python-dotenv --with psy
 
 완료 통지 전송이 실패하면 동일한 명령으로 저장된 결과를 재전송한다. 저장한 결과가 있으면 판정 모델을 다시 호출하지 않는다. 이 워커에서 보고서가 HTTP 422로 거부되면 `INVALID_MODEL_OUTPUT` 실패 통지를 저장하고 보낸다. 실패 통지의 `message`는 아래 '실패 코드' 표 문구 그대로이고, 자세한 원인(파일 이름, 검색 상태, 모델 오류, 422 `fieldErrors`)은 워커 로그에 `심의 실패 runId=… code=… 원인=…` 형식으로만 남긴다. 표 문구와 코드가 같은지는 `tests/test_agent_failure_messages.py`가 확인한다.
 
+`RA_SUGGEST` 작업은 같은 워커 명령으로 처리하되 검색·판정을 하지 않는다(`--search live`여도 검색기를 준비하지 않는다). `src/supervisor/suggestion.py`가 추천 전용 프롬프트에 원문(`text`), 최신 보고서(`baseReport`, 직전 심의 문구는 `reviewedText`), `initialReport`, `legalOpinion`을 넣고 `{text, rationale}` 구조화 출력만 받는다. 모델 연결은 판정과 같은 `AGENT_MODEL_*`를 쓴다. 성공 통지에는 `suggestion`만 담고, 추천 문구를 판정하거나 재심의를 만들지 않는다. 모델 호출 오류·미설정은 `MODEL_FAILED`, 형식이 틀리거나 직전 심의 문구·원문을 그대로 돌려준 출력은 `INVALID_MODEL_OUTPUT`, `baseReport.reviewedText`가 없으면 모델을 부르지 않고 `INTERNAL_ERROR`다. 로그는 `추천 실패 runId=… code=… 원인=…` 형식이다. 재전송·422 처리 규칙은 판정 경로와 같다.
+
 ### 판정 모델 연결 (RunPod vLLM, 2026-12-04)
 
 - 연동 모델: Qwen2.5-7B-Instruct 기본 모델(`qwen25-base`). 12/04 검색 근거 평가(28건)에서 LoRA v1(`adguard-judge-v1`)은 적합 문구 7건을 모두 부적합으로 판정해(오탐 7/7) 연동에 쓰지 않는다. Qwen3-8B는 Qwen2.5와 비슷하고 응답이 느려(p95 9.5초, Qwen2.5 7.4초) 바꾸지 않는다.

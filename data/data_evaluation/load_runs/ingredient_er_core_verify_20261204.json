@@ -1,0 +1,16 @@
+{
+  "target": "local",
+  "database": "core",
+  "report_status": {
+    "matched": 1165,
+    "unmatched": 1934,
+    "ambiguous": 71
+  },
+  "matched_expected": 1165,
+  "matched_pairs_present": 1165,
+  "negative_expected": 2005,
+  "negative_linked": 0,
+  "duplicate_pi_links": 0,
+  "untraced_mapping": 0,
+  "passed": true
+}

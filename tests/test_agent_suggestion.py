@@ -1,0 +1,329 @@
+"""RA_SUGGEST 추천 문구 경로: 프롬프트 입력, 구조화 출력 검증, 실패 코드, 워커 분기·재전송.
+
+DB 없이 돈다. 큐는 ReviewJobStore와 같은 상태 전이를 흉내 내는 메모리 저장소로 대신한다
+(실제 SQL의 claim은 tests/test_agent_review_jobs.py, 백엔드 계약은 src/backend/tests/test_agent_suggestion.py).
+"""
+
+import json
+import logging
+
+import httpx
+import pytest
+
+from src.supervisor.fixed_review import FAILURES, InvalidModelOutput, ModelUnavailable
+from src.supervisor.review_jobs import ReviewJob
+from src.supervisor.review_worker import run_one
+from src.supervisor.suggestion import (
+    SUGGEST_SYSTEM_PROMPT, SuggestionOutput, evaluate_suggestion, suggest_messages, suggest_with_http,
+)
+
+
+ORIGINAL = "이 음료는 당뇨병을 치료합니다."
+RECHECKED = "하루 한 병으로 혈당 걱정 끝."
+SUGGESTED = "깔끔한 맛의 하루 한 병 음료입니다."
+OPINION = "‘혈당’ 표현은 질병 예방으로 인식될 수 있으니 빼 주세요."
+API_KEY = "sk-test-secret-key"
+MODEL_URL = "http://model.invalid/v1"
+
+
+def report(run_id, stage, version, reviewed_text, code):
+    return {
+        "runId": run_id, "stage": stage, "version": version, "reviewedText": reviewed_text,
+        "decision": "UNSUITABLE", "summary": f"{reviewed_text} 요약", "improvementNote": "질병 관련 표현을 빼 주세요.",
+        "findings": [{
+            "sentenceId": "s1", "text": reviewed_text, "decision": "UNSUITABLE",
+            "rationale": f"{code} 위반 이유", "violationCode": code,
+            "sources": [{"title": "식품 등의 표시·광고에 관한 법률", "reference": "제8조제1항제1호",
+                         "lawText": "아주 긴 법령 원문", "chunkId": "chunk-1"}],
+            "referenceCases": [], "alternativeText": None,
+        }],
+    }
+
+
+def make_job(**overrides) -> ReviewJob:
+    data = {
+        "schemaVersion": "1.0", "runId": "run_sug_001", "reviewId": "revw_001", "stage": "RA_SUGGEST",
+        "title": "혈당 음료", "productCategory": "GENERAL_FOOD", "channel": "DETAIL_PAGE",
+        "mainIngredients": ["여주"], "text": ORIGINAL, "attachments": [],
+        "baseReportRunId": "run_003",
+        "baseReport": report("run_003", "RA_RECHECK", 2, RECHECKED, "1-나"),
+        "initialReport": report("run_001", "AI_SCREENING", 1, ORIGINAL, "1-가"),
+        "legalOpinion": OPINION,
+    }
+    return ReviewJob.model_validate({**data, **overrides})
+
+
+def model_reply(content, finish_reason="stop") -> httpx.Response:
+    body = content if isinstance(content, str) else json.dumps(content, ensure_ascii=False)
+    return httpx.Response(200, json={"choices": [{"finish_reason": finish_reason, "message": {"content": body}}]})
+
+
+def http_suggester(handler, sent=None):
+    def transport(request):
+        if sent is not None:
+            sent.append(request)
+        return handler(request)
+
+    client = httpx.Client(transport=httpx.MockTransport(transport))
+    return lambda job: suggest_with_http(client, MODEL_URL, "test-suggester", job, API_KEY)
+
+
+# ---------- 프롬프트 입력 ----------
+
+
+def test_prompt_separates_original_text_from_latest_reviewed_text_and_carries_reports_and_opinion():
+    messages = suggest_messages(make_job())
+    assert messages[0] == {"role": "system", "content": SUGGEST_SYSTEM_PROMPT}
+    data = json.loads(messages[1]["content"])
+
+    assert data["originalText"] == ORIGINAL
+    assert data["latestReport"]["reviewedText"] == RECHECKED  # 원문이 아니라 최신 보고서가 심의한 문구
+    assert data["latestReport"]["version"] == 2
+    assert data["latestReport"]["findings"][0]["violationCode"] == "1-나"
+    assert data["latestReport"]["findings"][0]["sources"] == ["식품 등의 표시·광고에 관한 법률 제8조제1항제1호"]
+    assert data["initialReport"]["reviewedText"] == ORIGINAL
+    assert data["initialReport"]["findings"][0]["violationCode"] == "1-가"
+    assert data["legalOpinion"] == OPINION
+    assert (data["productCategory"], data["channel"], data["mainIngredients"]) == ("GENERAL_FOOD", "DETAIL_PAGE", ["여주"])
+    assert "아주 긴 법령 원문" not in messages[1]["content"]  # 법령 원문·추적 ID는 넣지 않는다
+    assert "chunk-1" not in messages[1]["content"]
+
+
+def test_prompt_keeps_absent_initial_report_and_opinion_as_null():
+    job = make_job(baseReport=report("run_001", "AI_SCREENING", 1, ORIGINAL, "1-가"), initialReport=None, legalOpinion=None)
+    data = json.loads(suggest_messages(job)[1]["content"])
+    assert data["initialReport"] is None and data["legalOpinion"] is None
+    assert data["latestReport"]["reviewedText"] == ORIGINAL
+
+
+def test_http_request_uses_suggestion_prompt_and_schema_not_the_judgment_schema():
+    sent = []
+    suggest = http_suggester(lambda request: model_reply({"text": SUGGESTED, "rationale": "질병 표현을 뺐습니다."}), sent)
+    output = suggest(make_job())
+
+    assert output == SuggestionOutput(text=SUGGESTED, rationale="질병 표현을 뺐습니다.")
+    request = sent[0]
+    assert str(request.url) == f"{MODEL_URL}/chat/completions"
+    assert request.headers["Authorization"] == f"Bearer {API_KEY}"
+    body = json.loads(request.content)
+    assert body["model"] == "test-suggester"
+    assert body["messages"] == suggest_messages(make_job())
+    schema = body["response_format"]["json_schema"]["schema"]
+    assert body["response_format"]["json_schema"]["name"] == "ad_suggestion"
+    assert set(schema["properties"]) == {"text", "rationale"}  # decision·violationCode·evidenceIds 없음
+    assert schema["additionalProperties"] is False
+    assert schema["properties"]["text"]["minLength"] == 1 and "pattern" not in schema["properties"]["text"]
+
+
+# ---------- 완료 통지 본문 ----------
+
+
+def test_success_sends_only_suggestion():
+    completion = evaluate_suggestion(make_job(), lambda job: SuggestionOutput(text=f"  {SUGGESTED} ", rationale="질병 표현을 뺐습니다."))
+    assert completion == {
+        "schemaVersion": "1.0", "reviewId": "revw_001", "runStatus": "SUCCEEDED",
+        "suggestion": {"text": SUGGESTED, "rationale": "질병 표현을 뺐습니다."},
+    }
+
+
+@pytest.mark.parametrize("content", [
+    "이건 JSON이 아닙니다",
+    {"text": SUGGESTED},  # rationale 없음
+    {"text": "   ", "rationale": "이유"},  # 공백만
+    {"text": SUGGESTED, "rationale": "이유", "decision": "SUITABLE"},  # 판정 필드는 받지 않는다
+    {"text": RECHECKED, "rationale": "그대로 둠"},  # 직전 심의 문구 그대로
+    {"text": f" {ORIGINAL}", "rationale": "그대로 둠"},  # 원문 그대로
+    ["리스트"],
+])
+def test_invalid_model_output_is_reported_as_invalid_model_output(content):
+    completion = evaluate_suggestion(make_job(), http_suggester(lambda request: model_reply(content)))
+    assert completion["runStatus"] == "FAILED"
+    assert completion["error"] == {"code": "INVALID_MODEL_OUTPUT", "message": FAILURES["INVALID_MODEL_OUTPUT"][0], "retryable": True}
+    assert "suggestion" not in completion and "report" not in completion
+
+
+@pytest.mark.parametrize("reply", [
+    model_reply({"text": SUGGESTED, "rationale": "이유"}, finish_reason="length"),  # 잘린 응답
+    httpx.Response(200, json={"choices": []}),
+    httpx.Response(200, text="not json"),
+])
+def test_unusable_model_response_is_invalid_model_output(reply):
+    completion = evaluate_suggestion(make_job(), http_suggester(lambda request: reply))
+    assert completion["error"]["code"] == "INVALID_MODEL_OUTPUT"
+
+
+@pytest.mark.parametrize("failure", [
+    lambda request: httpx.Response(500, json={"error": "boom"}),
+    lambda request: httpx.Response(429, json={"error": "rate limited"}),
+    lambda request: (_ for _ in ()).throw(httpx.ReadTimeout("timeout", request=request)),
+    lambda request: (_ for _ in ()).throw(httpx.ConnectError("refused", request=request)),
+])
+def test_model_call_failure_is_model_failed(failure):
+    completion = evaluate_suggestion(make_job(), http_suggester(failure))
+    assert completion["error"] == {"code": "MODEL_FAILED", "message": FAILURES["MODEL_FAILED"][0], "retryable": True}
+
+
+def test_unconfigured_model_is_model_failed():
+    def unconfigured(job):
+        raise ModelUnavailable
+
+    assert evaluate_suggestion(make_job(), unconfigured)["error"]["code"] == "MODEL_FAILED"
+
+
+@pytest.mark.parametrize("base", [None, {"decision": "UNSUITABLE"}, {"reviewedText": "  "}])
+def test_missing_base_report_fails_without_calling_the_model(base):
+    def unused(job):
+        pytest.fail("baseReport가 없으면 모델을 부르지 않는다")
+
+    completion = evaluate_suggestion(make_job(baseReport=base), unused)
+    assert completion["error"] == {"code": "INTERNAL_ERROR", "message": FAILURES["INTERNAL_ERROR"][0], "retryable": True}
+
+
+def test_judgment_stage_is_refused():
+    with pytest.raises(ValueError):
+        evaluate_suggestion(make_job(stage="RA_RECHECK"), lambda job: pytest.fail("호출하면 안 된다"))
+
+
+def test_failure_log_has_cause_but_no_secrets(caplog):
+    with caplog.at_level(logging.WARNING, logger="src.supervisor.suggestion"):
+        evaluate_suggestion(make_job(), http_suggester(lambda request: httpx.Response(500)))
+        evaluate_suggestion(make_job(), http_suggester(lambda request: model_reply("bad")))
+    assert "runId=run_sug_001 code=MODEL_FAILED" in caplog.text
+    assert "code=INVALID_MODEL_OUTPUT" in caplog.text
+    assert API_KEY not in caplog.text and "model.invalid" not in caplog.text
+
+
+# ---------- 워커 분기와 재전송 ----------
+
+
+class MemoryStore:
+    """ReviewJobStore의 상태 전이(QUEUED→RUNNING→SUCCEEDED/FAILED, 미전송 통지 보관)를 메모리로 흉내 낸다."""
+
+    def __init__(self, *jobs: ReviewJob):
+        self.rows = {job.run_id: {"stage": job.stage, "status": "QUEUED", "payload": job.model_dump(mode="json", by_alias=True)}
+                     for job in jobs}
+
+    def claim_review(self, run_id):
+        row = self.rows.get(run_id)
+        if row is None or row["status"] != "QUEUED":
+            return None
+        row["status"] = "RUNNING"
+        return ReviewJob.model_validate(row["payload"])
+
+    def mark_completed(self, run_id, status, completion=None):
+        row = self.rows[run_id]
+        if row["status"] != "RUNNING":
+            return False
+        row.update(status=status, payload=completion)
+        return True
+
+    def pending_completion(self, run_id):
+        row = self.rows.get(run_id)
+        return row["payload"] if row and row["status"] in ("SUCCEEDED", "FAILED") else None
+
+    def replace_rejected_report(self, run_id, report, failure):
+        row = self.rows[run_id]
+        if row["status"] == "SUCCEEDED" and row["payload"] == report:
+            row.update(status="FAILED", payload=failure)
+
+    def mark_delivered(self, run_id):
+        row = self.rows[run_id]
+        if row["status"] in ("SUCCEEDED", "FAILED"):
+            row["payload"] = None
+
+
+def unused_judge(job, search):
+    pytest.fail("RA_SUGGEST는 판정 모델을 부르지 않는다")
+
+
+def test_worker_claims_suggest_job_and_sends_only_suggestion():
+    store = MemoryStore(make_job())
+    calls, sent = [], []
+
+    def suggest(job):
+        calls.append(job)
+        return SuggestionOutput(text=SUGGESTED, rationale="질병 표현을 뺐습니다.")
+
+    assert run_one(store, "run_sug_001", None, unused_judge, lambda run_id, payload: sent.append((run_id, payload)), suggest=suggest)
+    assert len(calls) == 1 and calls[0].legal_opinion == OPINION and calls[0].base_report["reviewedText"] == RECHECKED
+    assert sent == [("run_sug_001", {
+        "schemaVersion": "1.0", "reviewId": "revw_001", "runStatus": "SUCCEEDED",
+        "suggestion": {"text": SUGGESTED, "rationale": "질병 표현을 뺐습니다."},
+    })]
+    assert store.rows["run_sug_001"]["status"] == "SUCCEEDED" and store.pending_completion("run_sug_001") is None
+    # 같은 runId를 다시 돌려도 새로 가져가거나 다시 만들지 않는다
+    assert not run_one(store, "run_sug_001", None, unused_judge, lambda *a: pytest.fail("다시 보내면 안 된다"), suggest=suggest)
+    assert len(calls) == 1
+
+
+def test_worker_without_suggester_reports_model_failed():
+    store = MemoryStore(make_job())
+    sent = []
+    assert run_one(store, "run_sug_001", None, unused_judge, lambda run_id, payload: sent.append(payload))
+    assert sent[0]["error"]["code"] == "MODEL_FAILED"
+
+
+def test_completion_retry_resends_the_saved_suggestion_without_regenerating():
+    store = MemoryStore(make_job())
+    calls = []
+
+    def suggest(job):
+        calls.append(job)
+        return SuggestionOutput(text=SUGGESTED, rationale=f"{len(calls)}번째 생성")
+
+    def interrupted(run_id, payload):
+        raise httpx.ConnectError("backend down")
+
+    with pytest.raises(httpx.ConnectError):
+        run_one(store, "run_sug_001", None, unused_judge, interrupted, suggest=suggest)
+    saved = store.pending_completion("run_sug_001")
+    assert saved["suggestion"]["rationale"] == "1번째 생성"
+
+    resent = []
+
+    def regenerate(job):
+        pytest.fail("완료 통지를 다시 보낼 때는 추천을 다시 만들지 않는다")
+
+    assert run_one(store, "run_sug_001", None, unused_judge, lambda run_id, payload: resent.append(payload), suggest=regenerate)
+    assert resent == [saved]
+    assert len(calls) == 1 and store.pending_completion("run_sug_001") is None
+
+
+def test_backend_422_on_suggestion_becomes_invalid_model_output():
+    store = MemoryStore(make_job())
+    sent = []
+
+    def notify(run_id, payload):
+        sent.append(payload)
+        if payload["runStatus"] == "SUCCEEDED":
+            request = httpx.Request("POST", "http://backend.invalid/completion")
+            raise httpx.HTTPStatusError("422", request=request, response=httpx.Response(422, request=request, text="{}"))
+
+    assert run_one(store, "run_sug_001", None, unused_judge, notify,
+                   suggest=lambda job: SuggestionOutput(text=SUGGESTED, rationale="이유"))
+    assert [p["runStatus"] for p in sent] == ["SUCCEEDED", "FAILED"]
+    assert sent[1]["error"]["code"] == "INVALID_MODEL_OUTPUT" and "suggestion" not in sent[1]
+
+
+def test_judgment_stages_still_use_the_judgment_path(monkeypatch):
+    """AI_SCREENING·RA_RECHECK는 기존 검색→판정 경로로 가고 추천 모델을 부르지 않는다."""
+    from src.supervisor import review_worker
+
+    seen = []
+    monkeypatch.setattr(review_worker, "evaluate", lambda job, snapshot, judge: seen.append(job.stage) or {
+        "schemaVersion": "1.0", "reviewId": job.review_id, "runStatus": "FAILED", "error": {"code": "X", "message": "m", "retryable": True}})
+    store = MemoryStore(make_job(runId="run_a", stage="AI_SCREENING", baseReport=None, initialReport=None, legalOpinion=None),
+                        make_job(runId="run_r", stage="RA_RECHECK", text=RECHECKED, initialReport=None, legalOpinion=None))
+
+    def no_suggest(job):
+        pytest.fail("판정 단계에서는 추천 모델을 부르지 않는다")
+
+    for run_id in ("run_a", "run_r"):
+        assert run_one(store, run_id, None, unused_judge, lambda *a: None, suggest=no_suggest)
+    assert seen == ["AI_SCREENING", "RA_RECHECK"]
+
+
+def test_invalid_model_output_exception_type_is_shared():
+    # 추천 경로도 판정 경로와 같은 InvalidModelOutput을 써서 실패 코드가 한 표에서 나온다
+    with pytest.raises(InvalidModelOutput):
+        http_suggester(lambda request: model_reply("x"))(make_job())

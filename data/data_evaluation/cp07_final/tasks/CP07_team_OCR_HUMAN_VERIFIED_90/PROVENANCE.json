@@ -1,0 +1,7 @@
+{
+  "sha256": "2ce16dd1c1db21f218abb757f2041a02ed4dad17a835f934d7d16d5e64bd80c1",
+  "source_archive": "CP07_provisional_OCR_HUMAN_VERIFIED_90.zip",
+  "source_archive_included": false,
+  "source_entry": "data/ocr_human_verified.jsonl",
+  "source_pdf_sha256": "3359f4426435ba685305e177a8d52d0d0d7d600ffb8467501945bf5a618c2ed6"
+}
