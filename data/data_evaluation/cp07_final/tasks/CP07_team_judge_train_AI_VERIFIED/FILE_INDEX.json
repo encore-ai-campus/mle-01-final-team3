@@ -1,0 +1,91 @@
+{
+  "external_api_calls": 0,
+  "files": [
+    {
+      "path": "AI_GUIDE.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "API_COSTS.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "BATCH_QUALITY_HISTORY.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "CP01_CP07_METHODS.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "CP07_AI_USE_SCOPE.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "DATASET_CARD.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "EVALUATION_GUIDE.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "OPERATIONAL_SCHEMA_MAPPING.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "PROVENANCE.json",
+      "role": "included package artifact"
+    },
+    {
+      "path": "QUALITY_REPORT.json",
+      "role": "included package artifact"
+    },
+    {
+      "path": "README.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "answer_key/judge_ai_train.jsonl",
+      "role": "included package artifact"
+    },
+    {
+      "path": "answer_key/judge_baseline_train.jsonl",
+      "role": "included package artifact"
+    },
+    {
+      "path": "data/judge/baseline_train_input.jsonl",
+      "role": "included package artifact"
+    },
+    {
+      "path": "data/judge/train_input.jsonl",
+      "role": "included package artifact"
+    },
+    {
+      "path": "development_authorizations/DEVELOPMENT_USE_APPROVALS.jsonl",
+      "role": "included package artifact"
+    },
+    {
+      "path": "evidence/approved_baseline_train.jsonl",
+      "role": "included package artifact"
+    },
+    {
+      "path": "evidence/judge_reference_evidence.jsonl",
+      "role": "included package artifact"
+    },
+    {
+      "path": "schemas/SCHEMA_REFERENCE.json",
+      "role": "included package artifact"
+    },
+    {
+      "path": "scripts/cp07_evaluate_predictions.py",
+      "role": "included package artifact"
+    },
+    {
+      "path": "sources/judge_reference_evidence_supplement.jsonl",
+      "role": "included package artifact"
+    }
+  ],
+  "input_answer_separation": true,
+  "package_scope": "Standalone authorized judge_train development task"
+}

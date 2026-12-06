@@ -1,0 +1,52 @@
+{
+  "artifact": "cp07_val64_supplementary_search_probe",
+  "notice": "진단용. 모든 표본에 법령 보완 검색 1회(규칙 무관). C/D 실험 결과 아님.",
+  "createdAt": "2026-12-06T03:24:34+00:00",
+  "initialSearch": {
+    "path": "data\\data_evaluation\\cot_react\\judge_cp07_val64\\initial_search\\initial_search.jsonl",
+    "sha256": "739b03081cce25be3f98052025cce5f3ce1743d0cf0d7b25bc3e92b9360c021b"
+  },
+  "search": {
+    "entrypoint": "src.retrieval.search_evidence.search_evidence (review_worker --search live와 같은 초기화)",
+    "retriever": "fused",
+    "legalStrategy": "guarded_v8",
+    "searchStrategyVersion": "ad-copy-legal-v8.1-candidate-guard",
+    "requestedIndexVersion": "dense-kure-v1-8b418a58-178dd5f712d2-ctx-v2-annex-heading-noparent-meta-d3ba3904c924-cfg-903c9969b549",
+    "resolvedIndexVersion": "dense-kure-v1-8b418a58-178dd5f712d2-ctx-v2-annex-heading-noparent-meta-d3ba3904c924-cfg-903c9969b549",
+    "indexRoot": "C:\\Users\\Playdata\\Desktop\\mle-01-final-team3\\tmp\\retrieval\\dense",
+    "useExamples": true,
+    "examplesSha256": "661a7aac5f090fa337f3504734f7a10675ed66fc31ec12e13fd3fb493e1c846b",
+    "exampleThreshold": 0.6495708227157593,
+    "judgmentSlots": 3,
+    "graphExpansion": {
+      "name": "neo4j-defined-by-pair-v1",
+      "database": "9ce17d97",
+      "note": "그래프 장애는 검색 실패가 아니라 짝 조항 생략으로 처리된다. 표본별 graph 상태를 확인할 것"
+    },
+    "searchTargets": [
+      "LEGAL_PROVISION",
+      "REFERENCE_CASE"
+    ],
+    "topK": {
+      "LEGAL_PROVISION": 5,
+      "REFERENCE_CASE": 3
+    },
+    "productFactTopK": 5,
+    "datePolicy": "IN_FORCE",
+    "initSeconds": 35.8
+  },
+  "retry": {
+    "targets": [
+      "LEGAL_PROVISION"
+    ],
+    "legalTopK": [
+      10,
+      20
+    ],
+    "context": "최초와 같음(빈 문자열)"
+  },
+  "output": {
+    "retry_probe_legal_k10.jsonl": "0ee84c45d64ccb1bbc6ec21365dca52ca298e45db549e8853a2c7fb5488ff99c",
+    "retry_probe_legal_k20.jsonl": "852ce996e61cadfaf72a96a9a178768c73da537d4c4987f7851047b8c05d70c0"
+  }
+}

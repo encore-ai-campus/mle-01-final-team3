@@ -1,0 +1,91 @@
+{
+  "external_api_calls": 0,
+  "files": [
+    {
+      "path": "AI_GUIDE.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "API_COSTS.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "BATCH_QUALITY_HISTORY.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "CP01_CP07_METHODS.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "CP07_AI_USE_SCOPE.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "DATASET_CARD.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "DEVELOPMENT_USE_APPROVALS.jsonl",
+      "role": "included package artifact"
+    },
+    {
+      "path": "EVALUATION_GUIDE.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "OPERATIONAL_SCHEMA_MAPPING.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "PROVENANCE.json",
+      "role": "included package artifact"
+    },
+    {
+      "path": "QUALITY_REPORT.json",
+      "role": "included package artifact"
+    },
+    {
+      "path": "README.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "development_authorizations/DEVELOPMENT_USE_APPROVALS.jsonl",
+      "role": "included package artifact"
+    },
+    {
+      "path": "scripts/cp07_evaluate_predictions.py",
+      "role": "included package artifact"
+    },
+    {
+      "path": "task_zips/CP07_team_OCR_HUMAN_VERIFIED_90.zip",
+      "role": "included package artifact"
+    },
+    {
+      "path": "task_zips/CP07_team_extraction_AI_VERIFIED.zip",
+      "role": "included package artifact"
+    },
+    {
+      "path": "task_zips/CP07_team_judge_synthetic_validation_AI_VERIFIED.zip",
+      "role": "included package artifact"
+    },
+    {
+      "path": "task_zips/CP07_team_judge_train_AI_VERIFIED.zip",
+      "role": "included package artifact"
+    },
+    {
+      "path": "task_zips/CP07_team_react_AI_VERIFIED.zip",
+      "role": "included package artifact"
+    },
+    {
+      "path": "task_zips/CP07_team_search_AI_VERIFIED.zip",
+      "role": "included package artifact"
+    },
+    {
+      "path": "test_only/CP07_FINAL_TEST_ONLY.zip",
+      "role": "included package artifact"
+    }
+  ],
+  "input_answer_separation": true,
+  "package_scope": "Internal team package including a separated final-evaluation-only Test archive"
+}

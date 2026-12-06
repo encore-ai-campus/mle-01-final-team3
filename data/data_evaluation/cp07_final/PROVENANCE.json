@@ -1,0 +1,58 @@
+{
+  "approved_baseline_sources": [
+    {
+      "included_as_separated_projection": true,
+      "sha256": "642d96b05201abfc5dfb8afe29dcb6da1f023a4d9fd08119d68fcd35fa7a1d94",
+      "source_reference": "datasets/judge/train.jsonl"
+    },
+    {
+      "included_as_separated_projection": true,
+      "sha256": "03d65aa686218ed903966b1a9bca43c4b569beaf605b0198847c112d4b942c44",
+      "source_reference": "datasets/judge/validation.jsonl"
+    }
+  ],
+  "authorization_recorded_at": "2026-12-06T09:58:58+09:00",
+  "ocr_original_pdf": {
+    "packaged_crops": "media/ocr/*.png",
+    "sha256": "3359f4426435ba685305e177a8d52d0d0d7d600ffb8467501945bf5a618c2ed6",
+    "source_pdf_included": false,
+    "source_reference_in_original_project": "01_cases/original/20220406_온라인_식품·건강기능식품·의약외품·화장품_분야_부당광고_사례집-웹게시용(표지수정).pdf"
+  },
+  "package_date": "2026-12-06",
+  "protected_test_included": true,
+  "source_archives": [
+    {
+      "included_in_package": false,
+      "name": "CP07_provisional_OCR_HUMAN_VERIFIED_90.zip",
+      "sha256": "2ce16dd1c1db21f218abb757f2041a02ed4dad17a835f934d7d16d5e64bd80c1"
+    },
+    {
+      "included_in_package": false,
+      "name": "CP07_provisional_extraction_AI_VERIFIED.zip",
+      "sha256": "5cc9cfa781c2c3c215300ff92ea585c526f9299290de55672c1ec6b702f52752"
+    },
+    {
+      "included_in_package": false,
+      "name": "CP07_provisional_judge_synthetic_validation_AI_VERIFIED.zip",
+      "sha256": "2692acd191d9a098bc5e3cb6b524cdd9c8add1c16cb06c567379f71508620f9c"
+    },
+    {
+      "included_in_package": false,
+      "name": "CP07_provisional_judge_train_AI_VERIFIED.zip",
+      "sha256": "6b64ee424722d556571338eb740c8ccc10224e38f230e5b141c30e7c2b3739fc"
+    },
+    {
+      "included_in_package": false,
+      "name": "CP07_provisional_react_AI_VERIFIED.zip",
+      "sha256": "c1cc8c8b16d93c4c9c6c069abf9f9b303bcaf1ce0d453a32ecbe73e1fc0e2d97"
+    },
+    {
+      "included_in_package": false,
+      "name": "CP07_provisional_search_AI_VERIFIED.zip",
+      "sha256": "d3577c3bae57340ef7b8e5fcdf057d84ab2c0a6f824638060b7292c7b6cf6a43"
+    }
+  ],
+  "test_archive_path": "test_only/CP07_FINAL_TEST_ONLY.zip",
+  "test_archive_sha256": "5af8b07f0aa56d65615d4377f83fefaef67f9de7cbecd1c8aaafed6d385d5968",
+  "test_rows": 40
+}

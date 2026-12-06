@@ -1,0 +1,6 @@
+{
+  "sha256": "2692acd191d9a098bc5e3cb6b524cdd9c8add1c16cb06c567379f71508620f9c",
+  "source_archive": "CP07_provisional_judge_synthetic_validation_AI_VERIFIED.zip",
+  "source_archive_included": false,
+  "source_entry": "data/ai_verified.jsonl"
+}

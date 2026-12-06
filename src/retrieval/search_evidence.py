@@ -433,6 +433,67 @@ class EvidenceSearchService:
                     "links": [vars(link) for link in links], "added": [item.chunkId for item in out]})
         return out
 
+    def annex_items(self, request: SearchRequest | dict, head_chunk_ids: list[str]) -> SearchResult:
+        """구조 조회: 별표 1 호 머리행 청크에 딸린 목 행을 LEGAL_PROVISION 후보로 돌려준다 (보완 검색용).
+
+        질의 유사도를 쓰지 않는다. 별표 1 코드표에서 머리행과 같은 문서이고 머리행이 허용하는 코드 중 하나만
+        가진 청크(목 행)를 청크 ID 순서로 고른 후, 그래프 짝 조항과 같은 날짜·범위 정책과 원문 검증을 거친다.
+        각 목 행의 supportingSources에는 출발한 머리행이 들어간다. 요청은 LEGAL_PROVISION만 대상으로 해야 하며
+        색인 버전은 요청 값을 그대로 쓴다. 기존 search_evidence() 동작은 바꾸지 않는다.
+        """
+        raw = request.model_dump() if isinstance(request, SearchRequest) else request
+        try:
+            parsed = SearchRequest.model_validate(raw)
+            self._validate_filters(parsed)
+            if list(parsed.searchTargets) != ["LEGAL_PROVISION"]:
+                raise SearchFailure("INVALID_REQUEST", "annex_items supports only searchTargets=[LEGAL_PROVISION]")
+            bundle = self._bundle(parsed.indexVersion)
+        except ValidationError as exc:
+            return _failed(raw, SearchError(code="INVALID_REQUEST", message=str(exc), retryable=False))
+        except SearchFailure as exc:
+            return _failed(raw, exc.error)
+        r = bundle.retriever
+        results, seen = [], set()
+        for head_id in head_chunk_ids:
+            head_codes = self._annex1_codes.get(head_id) or []
+            head_chunk = bundle.chunks.get(head_id)
+            if len(head_codes) < 2 or head_chunk is None:
+                continue  # 호 머리행이 아니거나 색인에 없는 청크
+            document = head_id.rsplit(":", 2)[0]
+            items = sorted(cid for cid, codes in self._annex1_codes.items()
+                           if cid != head_id and cid.rsplit(":", 2)[0] == document
+                           and len(codes) == 1 and codes[0] in head_codes)
+            try:
+                origin = self._evidence(make_hit(head_chunk, 0, 0.0, r.titles, r.statuses, r.temporal_metadata,
+                                                 parsed.asOfDate), "LEGAL_PROVISION", bundle)
+            except SearchFailure:
+                logger.warning("annex head source unverifiable", extra={"chunk_id": head_id})
+                continue
+            for cid in items:
+                chunk = bundle.chunks.get(cid)
+                if cid in seen or chunk is None:
+                    continue
+                if not candidate_indices([chunk], r.statuses, _SCOPES["LEGAL_PROVISION"],
+                                         temporal_metadata=r.temporal_metadata, as_of_date=parsed.asOfDate,
+                                         date_policy=parsed.datePolicy, filters=parsed.filters):
+                    continue
+                try:
+                    hit = make_hit(chunk, len(results) + 1, 0.0, r.titles, r.statuses, r.temporal_metadata,
+                                   parsed.asOfDate)
+                    evidence = self._evidence(hit, "LEGAL_PROVISION", bundle)
+                except SearchFailure:
+                    logger.warning("annex item source unverifiable", extra={"chunk_id": cid})
+                    continue
+                seen.add(cid)
+                results.append(evidence.model_copy(update={"supportingSources": [SupportingSource(
+                    documentId=origin.documentId, chunkId=origin.chunkId, source=origin.source)]}))
+        logger.info("annex item lookup", extra={"request_id": parsed.requestId, "head_chunk_ids": head_chunk_ids,
+                    "added": [item.chunkId for item in results]})
+        status = TargetStatus(status="FOUND" if results else "NO_MATCH", count=len(results), failure=None)
+        return SearchResult(requestId=parsed.requestId, sentenceId=parsed.claim.sentenceId,
+            asOfDate=parsed.asOfDate, datePolicy=parsed.datePolicy, indexVersion=bundle.version,
+            status=status.status, targetStatuses={"LEGAL_PROVISION": status}, results=results, failure=None)
+
     def search_evidence(self, request: SearchRequest | dict) -> SearchResult:
         """Validate, search each target, and return a typed contract response."""
         raw = request.model_dump() if isinstance(request, SearchRequest) else request

@@ -1,0 +1,6 @@
+{
+  "sha256": "6b64ee424722d556571338eb740c8ccc10224e38f230e5b141c30e7c2b3739fc",
+  "source_archive": "CP07_provisional_judge_train_AI_VERIFIED.zip",
+  "source_archive_included": false,
+  "source_entry": "data/ai_verified.jsonl"
+}

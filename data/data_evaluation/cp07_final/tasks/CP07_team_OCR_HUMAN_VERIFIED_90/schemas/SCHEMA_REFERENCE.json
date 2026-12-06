@@ -1,0 +1,180 @@
+{
+  "files": {
+    "answer_key/ocr_accuracy.jsonl": {
+      "field_types_observed": {
+        "$": {
+          "object": 89
+        },
+        "ai_assisted": {
+          "boolean": 89
+        },
+        "approval_status": {
+          "string": 89
+        },
+        "case_id": {
+          "string": 89
+        },
+        "existing_ocr": {
+          "string": 89
+        },
+        "human_result": {
+          "string": 89
+        },
+        "human_review_status": {
+          "string": 89
+        },
+        "id": {
+          "string": 89
+        },
+        "inclusion": {
+          "string": 89
+        },
+        "metric_eligible": {
+          "boolean": 89
+        },
+        "production_policy": {
+          "string": 89
+        },
+        "reference_transcription": {
+          "string": 89
+        },
+        "review_origin": {
+          "string": 89
+        },
+        "task_id": {
+          "string": 89
+        }
+      },
+      "rows": 89
+    },
+    "answer_key/ocr_diagnostic.jsonl": {
+      "field_types_observed": {
+        "$": {
+          "object": 1
+        },
+        "ai_assisted": {
+          "boolean": 1
+        },
+        "approval_status": {
+          "string": 1
+        },
+        "case_id": {
+          "string": 1
+        },
+        "existing_ocr": {
+          "string": 1
+        },
+        "human_result": {
+          "string": 1
+        },
+        "human_review_status": {
+          "string": 1
+        },
+        "id": {
+          "string": 1
+        },
+        "inclusion": {
+          "string": 1
+        },
+        "metric_eligible": {
+          "boolean": 1
+        },
+        "production_policy": {
+          "string": 1
+        },
+        "reference_transcription": {
+          "string": 1
+        },
+        "review_origin": {
+          "string": 1
+        },
+        "task_id": {
+          "string": 1
+        }
+      },
+      "rows": 1
+    },
+    "data/ocr/accuracy_input.jsonl": {
+      "field_types_observed": {
+        "$": {
+          "object": 89
+        },
+        "bbox_normalized": {
+          "array": 89
+        },
+        "bbox_normalized[]": {
+          "number": 356
+        },
+        "case_id": {
+          "string": 89
+        },
+        "crop_pixel_sha256": {
+          "string": 89
+        },
+        "id": {
+          "string": 89
+        },
+        "image": {
+          "string": 89
+        },
+        "image_sha256": {
+          "string": 89
+        },
+        "source_page": {
+          "integer": 89
+        },
+        "source_pdf_sha256": {
+          "string": 89
+        },
+        "task_id": {
+          "string": 89
+        }
+      },
+      "rows": 89
+    },
+    "data/ocr/diagnostic_input.jsonl": {
+      "field_types_observed": {
+        "$": {
+          "object": 1
+        },
+        "bbox_normalized": {
+          "array": 1
+        },
+        "bbox_normalized[]": {
+          "number": 4
+        },
+        "case_id": {
+          "string": 1
+        },
+        "crop_pixel_sha256": {
+          "string": 1
+        },
+        "id": {
+          "string": 1
+        },
+        "image": {
+          "string": 1
+        },
+        "image_sha256": {
+          "string": 1
+        },
+        "source_page": {
+          "integer": 1
+        },
+        "source_pdf_sha256": {
+          "string": 1
+        },
+        "task_id": {
+          "string": 1
+        }
+      },
+      "rows": 1
+    }
+  },
+  "input_answer_boundary": "Input JSONL/image contains no target labels; answer key is evaluation-only.",
+  "scope": "90 human-reviewed OCR rows; 89 primary metric rows and 1 diagnostic-only row",
+  "source_archive_included": false,
+  "source_archive_name": "CP07_provisional_OCR_HUMAN_VERIFIED_90.zip",
+  "source_archive_sha256": "2ce16dd1c1db21f218abb757f2041a02ed4dad17a835f934d7d16d5e64bd80c1",
+  "task": "ocr"
+}

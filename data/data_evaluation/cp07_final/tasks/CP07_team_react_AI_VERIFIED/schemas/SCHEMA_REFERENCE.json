@@ -1,0 +1,164 @@
+{
+  "files": {
+    "answer_key/react.jsonl": {
+      "field_types_observed": {
+        "$": {
+          "object": 60
+        },
+        "approval_status": {
+          "string": 60
+        },
+        "golden": {
+          "boolean": 60
+        },
+        "human_review_status": {
+          "string": 60
+        },
+        "id": {
+          "string": 60
+        },
+        "production_policy": {
+          "string": 60
+        },
+        "reference": {
+          "object": 60
+        },
+        "reference.action_before_supplementary": {
+          "string": 60
+        },
+        "reference.finalized": {
+          "boolean": 60
+        },
+        "reference.first_observation_evidence_ids": {
+          "array": 60
+        },
+        "reference.first_observation_evidence_ids[]": {
+          "string": 107
+        },
+        "reference.fixture_only": {
+          "boolean": 60
+        },
+        "reference.irrelevant_evidence_ids": {
+          "array": 7
+        },
+        "reference.irrelevant_evidence_ids[]": {
+          "string": 11
+        },
+        "reference.mock_search": {
+          "boolean": 60
+        },
+        "reference.more_search_candidate": {
+          "boolean": 2
+        },
+        "reference.non_applicable_evidence_ids": {
+          "array": 8
+        },
+        "reference.non_applicable_evidence_ids[]": {
+          "string": 8
+        },
+        "reference.operating_search_executed": {
+          "boolean": 60
+        },
+        "reference.post_search_expected": {
+          "null": 19,
+          "string": 41
+        },
+        "reference.scenario_type": {
+          "string": 60
+        },
+        "reference.supplementary_observation_evidence_ids": {
+          "array": 60
+        },
+        "reference.supplementary_observation_evidence_ids[]": {
+          "string": 48
+        },
+        "reference.supplementary_official_source_keys": {
+          "array": 2
+        },
+        "reference.supplementary_official_source_keys[]": {
+          "string": 2
+        },
+        "reference.supplementary_synthetic_fact_or_absence": {
+          "null": 1,
+          "string": 1
+        },
+        "review_origin": {
+          "string": 60
+        },
+        "split": {
+          "string": 60
+        }
+      },
+      "rows": 60
+    },
+    "data/react/input.jsonl": {
+      "field_types_observed": {
+        "$": {
+          "object": 60
+        },
+        "fixture_mode": {
+          "string": 60
+        },
+        "id": {
+          "string": 60
+        },
+        "initial_observation_evidence_ids": {
+          "array": 60
+        },
+        "model_input": {
+          "object": 60
+        },
+        "model_input.advertisement": {
+          "object": 60
+        },
+        "model_input.advertisement.source": {
+          "object": 60
+        },
+        "model_input.advertisement.source.kind": {
+          "string": 60
+        },
+        "model_input.advertisement.source.verified": {
+          "boolean": 60
+        },
+        "model_input.advertisement.text": {
+          "string": 60
+        },
+        "model_input.as_of_date": {
+          "string": 60
+        },
+        "model_input.product": {
+          "object": 60
+        },
+        "model_input.product.category": {
+          "null": 1,
+          "string": 59
+        },
+        "model_input.product.conditions": {
+          "object": 60
+        },
+        "model_input.product.conditions.intake": {
+          "string": 3
+        },
+        "model_input.product.conditions.product_spec": {
+          "string": 60
+        },
+        "model_input.product.name": {
+          "string": 60
+        },
+        "model_input.product.recognition_no": {
+          "null": 60
+        },
+        "split": {
+          "string": 60
+        }
+      },
+      "rows": 60
+    }
+  },
+  "input_answer_boundary": "Input JSONL/image contains no target labels; answer key is evaluation-only.",
+  "scope": "60 AI_VERIFIED rows; task-specific development-only overlay",
+  "source_archive_included": false,
+  "source_archive_name": "CP07_provisional_react_AI_VERIFIED.zip",
+  "source_archive_sha256": "c1cc8c8b16d93c4c9c6c069abf9f9b303bcaf1ce0d453a32ecbe73e1fc0e2d97",
+  "task": "react"
+}
