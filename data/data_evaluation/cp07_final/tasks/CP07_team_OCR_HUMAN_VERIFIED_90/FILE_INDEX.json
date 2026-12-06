@@ -1,0 +1,447 @@
+{
+  "external_api_calls": 0,
+  "files": [
+    {
+      "path": "AI_GUIDE.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "API_COSTS.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "BATCH_QUALITY_HISTORY.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "CP01_CP07_METHODS.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "CP07_AI_USE_SCOPE.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "DATASET_CARD.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "EVALUATION_GUIDE.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "OCR_IMAGE_AVAILABILITY.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "OPERATIONAL_SCHEMA_MAPPING.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "PROVENANCE.json",
+      "role": "included package artifact"
+    },
+    {
+      "path": "QUALITY_REPORT.json",
+      "role": "included package artifact"
+    },
+    {
+      "path": "README.md",
+      "role": "included package artifact"
+    },
+    {
+      "path": "answer_key/ocr_accuracy.jsonl",
+      "role": "included package artifact"
+    },
+    {
+      "path": "answer_key/ocr_diagnostic.jsonl",
+      "role": "included package artifact"
+    },
+    {
+      "path": "data/ocr/accuracy_input.jsonl",
+      "role": "included package artifact"
+    },
+    {
+      "path": "data/ocr/baseline_outputs.jsonl",
+      "role": "included package artifact"
+    },
+    {
+      "path": "data/ocr/diagnostic_input.jsonl",
+      "role": "included package artifact"
+    },
+    {
+      "path": "development_authorizations/DEVELOPMENT_USE_APPROVALS.jsonl",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-03b0f0560b1b06af02d6.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-0486c3a6465a7f99c3e8.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-05309449cc9aaf965c6f.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-064db180ca0e4aed37c0.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-07bdd0d1a8a700f85567.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-08889d73965cea95adb3.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-09470ddb3b87b5b903a5.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-09f6592f84a076cba8c1.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-0a5e9c6660eacc111707.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-0c68334d907e6cefdb7a.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-0cbad2ff67109babfab1.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-0d2175f82d5b3246fcf9.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-0d47050184f5f5d649f4.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-0d4e6cb91715480c9e62.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-0d7dc03ec2f06ce8a6d7.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-0e6cb95a0d3e667268ab.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-0f5bcdd1cee50524a715.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-101e3fd021021a5d973f.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-10ab5d12565cf3ad2141.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-1320269641e62c700ed6.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-133e49d69e4bf3b328b3.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-15733094a97fd37ddae0.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-1955fe39a9a4beb67506.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-1aa71713d354499cb6ef.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-1bc83340c3a9549b5dcb.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-1bf47d56c9392fd6dd0d.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-1c779cebe3bf0787d1cb.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-1e94363b8109f677afec.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-1f7ad511ec5a615706fb.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-1fa7f24840c83076a2ab.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-2249267e03ca361ca461.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-23aa7707e455c1a31bfe.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-24376e617e0d2e106225.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-24766a1d4c21dad3dcf6.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-24da5d0bfffefca00249.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-2568e09b307504f13d83.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-261c11e6dfc6e008078b.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-26677ec1e3c855d1b650.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-27b9d169378446584e67.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-28d39d4b092e990d272f.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-29364f7c7336dda4366f.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-2b1a3ae3a9b5884b5234.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-2cb2435a47a824f2f489.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-2d3d0b48144c28b6621c.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-2e269df2b90d50e60a10.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-2ebc2a5ed35f8d51f1e4.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-2ffe32fb915dccc7f16e.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-303be818be7b6ae2d403.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-30b0f5c84c596de6784a.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-31129a100eec852f8f3d.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-314aa96a5ee506350794.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-31a4831d3ae23bb20dda.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-326e677e7c8340fda296.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-32ac9932dcbbcfc80090.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-32b8aa7e69082d6b17ea.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-33657621f114cfc21dda.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-35f2920f57352d6d23a4.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-3777f0b0a25434a1b59e.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-3786f443f4c2f3550ef6.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-37a464ebf85f412c9b31.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-38e1d21703ee295db3c7.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-394f4fba19acd6265672.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-398dd238d9457bcb4066.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-3a3ae1859fe9ef1e6373.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-3cd1b89165f095797360.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-3d94f50b31b94883df56.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-3e629f4f2075851d1a59.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-3ea04833caebd9ea235d.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-3f3c8a08f1519c860774.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-406ee3a426704d7b4380.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-407f61a5fba44615b7f6.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-4089741cc8ff2b9134bf.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-40c8344e68a68880c967.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-40de87ebad321df309a8.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-414d41b39893827822cc.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-424491749fa14cebb8f3.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-42ece2c12cec1ae26b5b.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-456f656140039783ad24.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-461fa7c94bb5e576849a.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-468728db90e85704a89f.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-46d05f8efcc6a5e6d57e.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-4a0d6545eef063cd6c04.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-4af36c7f112bdd98a027.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-4bb61aff07e93a038682.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-523dd5668e6bfb8f576f.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-528aa2489ee587218ba2.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-53de1632dcd0f6e38915.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-540b8d6732c4c8edb474.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-5413c79618bb4bba213d.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "media/ocr/OCR-57948bb784ce2553d2fe.png",
+      "role": "included package artifact"
+    },
+    {
+      "path": "schemas/SCHEMA_REFERENCE.json",
+      "role": "included package artifact"
+    },
+    {
+      "path": "scripts/cp07_evaluate_predictions.py",
+      "role": "included package artifact"
+    }
+  ],
+  "input_answer_separation": true,
+  "package_scope": "Standalone OCR human-reviewed image accuracy development task"
+}

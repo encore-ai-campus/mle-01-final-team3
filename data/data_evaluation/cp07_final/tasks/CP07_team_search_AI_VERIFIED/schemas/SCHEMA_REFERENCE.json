@@ -1,0 +1,147 @@
+{
+  "files": {
+    "answer_key/search.jsonl": {
+      "field_types_observed": {
+        "$": {
+          "object": 126
+        },
+        "approval_status": {
+          "string": 126
+        },
+        "golden": {
+          "boolean": 126
+        },
+        "human_review_status": {
+          "string": 126
+        },
+        "id": {
+          "string": 126
+        },
+        "production_policy": {
+          "string": 126
+        },
+        "reference": {
+          "object": 126
+        },
+        "reference.contrast_evidence_ids": {
+          "array": 2
+        },
+        "reference.contrast_evidence_ids[]": {
+          "string": 4
+        },
+        "reference.finalized": {
+          "boolean": 126
+        },
+        "reference.permit_basis": {
+          "object": 30
+        },
+        "reference.permit_basis.condition": {
+          "string": 30
+        },
+        "reference.permit_basis.condition_fact": {
+          "string": 30
+        },
+        "reference.permit_basis.evidence_ids": {
+          "array": 30
+        },
+        "reference.permit_basis.evidence_ids[]": {
+          "string": 49
+        },
+        "reference.permit_basis.issues": {
+          "array": 30
+        },
+        "reference.permit_basis.note": {
+          "string": 30
+        },
+        "reference.permit_basis.spec": {
+          "string": 30
+        },
+        "reference.permit_basis.type": {
+          "string": 30
+        },
+        "reference.required_evidence_ids": {
+          "array": 126
+        },
+        "reference.required_evidence_ids[]": {
+          "string": 153
+        },
+        "reference.supporting_evidence_ids": {
+          "array": 126
+        },
+        "reference.supporting_evidence_ids[]": {
+          "string": 187
+        },
+        "review_origin": {
+          "string": 126
+        },
+        "split": {
+          "string": 126
+        }
+      },
+      "rows": 126
+    },
+    "data/search/input.jsonl": {
+      "field_types_observed": {
+        "$": {
+          "object": 126
+        },
+        "id": {
+          "string": 126
+        },
+        "model_input": {
+          "object": 126
+        },
+        "model_input.advertisement": {
+          "object": 126
+        },
+        "model_input.advertisement.source": {
+          "object": 126
+        },
+        "model_input.advertisement.source.kind": {
+          "string": 126
+        },
+        "model_input.advertisement.source.verified": {
+          "boolean": 126
+        },
+        "model_input.advertisement.text": {
+          "string": 126
+        },
+        "model_input.as_of_date": {
+          "string": 126
+        },
+        "model_input.product": {
+          "object": 126
+        },
+        "model_input.product.category": {
+          "string": 126
+        },
+        "model_input.product.conditions": {
+          "object": 123
+        },
+        "model_input.product.conditions.intake": {
+          "string": 13
+        },
+        "model_input.product.conditions.product_spec": {
+          "string": 122
+        },
+        "model_input.product.name": {
+          "string": 126
+        },
+        "model_input.product.recognition_no": {
+          "null": 125,
+          "string": 1
+        },
+        "split": {
+          "string": 126
+        }
+      },
+      "rows": 126
+    }
+  },
+  "input_answer_boundary": "Input JSONL/image contains no target labels; answer key is evaluation-only.",
+  "scope": "126 AI_VERIFIED rows; task-specific development-only overlay",
+  "source_archive_included": false,
+  "source_archive_name": "CP07_provisional_search_AI_VERIFIED.zip",
+  "source_archive_sha256": "d3577c3bae57340ef7b8e5fcdf057d84ab2c0a6f824638060b7292c7b6cf6a43",
+  "task": "search"
+}

@@ -184,3 +184,23 @@ def supplementary_search(search: Callable[[dict], Any], initial_request: Mapping
     request = supplementary_request(initial_request, initial_response, targets, **options)
     retry = response_json(search(request))
     return request, retry, merge_supplementary(initial_response, retry)
+
+
+def annex_item_search(lookup: Callable[[dict, list[str]], Any], initial_request: Mapping, initial_response: Any,
+                      head_chunk_ids: Iterable[str]) -> tuple[dict, dict, dict]:
+    """구조 조회 보완 1회: 최초 결과에 있던 별표 1 호 머리행의 목 행을 붙인다.
+
+    lookup은 EvidenceSearchService.annex_items(request, head_chunk_ids). 요청은 supplementary_request와 같은
+    규칙(:retry1, 같은 입력·기준일·색인, LEGAL_PROVISION만)으로 만들고, 머리행 ID는 최초 응답에 있던 것만 받는다.
+    반환은 supplementary_search와 같다: (보완 요청, 보완 응답 원문, 병합 응답).
+    """
+    heads = list(dict.fromkeys(head_chunk_ids))
+    present = {item["chunkId"] for item in response_json(initial_response)["results"]
+               if item["evidenceType"] == "LEGAL_PROVISION"}
+    if not heads:
+        raise ValueError("구조 조회할 머리행이 없습니다")
+    if missing := [h for h in heads if h not in present]:
+        raise ValueError(f"최초 법령 결과에 없는 머리행은 조회할 수 없습니다: {missing}")
+    request = supplementary_request(initial_request, initial_response, ["LEGAL_PROVISION"])
+    retry = response_json(lookup(request, heads))
+    return request, retry, merge_supplementary(initial_response, retry)

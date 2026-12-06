@@ -1,0 +1,96 @@
+{
+  "algorithm": "SHA-256",
+  "files": [
+    {
+      "path": "AI_GUIDE.md",
+      "sha256": "3468fcab446740f479c08f8806713188f8078e66a199adf2518d31867dc59fa4",
+      "size": 1523
+    },
+    {
+      "path": "API_COSTS.md",
+      "sha256": "3b3574808fadfa77f74f0895bd9a30ec094819088a42289e3e97062b7f1de7e5",
+      "size": 2166
+    },
+    {
+      "path": "BATCH_QUALITY_HISTORY.md",
+      "sha256": "990ace40ab7368d9788efd119d9633563a7cd32eb167420d620ff00dad6e0c5a",
+      "size": 2314
+    },
+    {
+      "path": "CP01_CP07_METHODS.md",
+      "sha256": "a46fa6cc388e19d51d9b0504f43ebc0f4e19693532ce2c05c4f2ee332b8db0a8",
+      "size": 7438
+    },
+    {
+      "path": "CP07_AI_USE_SCOPE.md",
+      "sha256": "5765040fb8dd6352c72e82e866d6dba6d0198a4b519cb1d872b6db6cd38578c2",
+      "size": 2204
+    },
+    {
+      "path": "DATASET_CARD.md",
+      "sha256": "c84e3ea9adc3273bfe835eebf4c7a9de70dc932c909257a7fae642bf8b1c2753",
+      "size": 630
+    },
+    {
+      "path": "EVALUATION_GUIDE.md",
+      "sha256": "61242a08fec7ba9eee9b7d712c90f3f3a550208e52fe31dffad1afad8854d4ec",
+      "size": 581
+    },
+    {
+      "path": "FILE_INDEX.json",
+      "sha256": "e8c02913095cfce9ecc3667efac4ba1480e3dc511f529f282e7217ddbc4fe132",
+      "size": 1783
+    },
+    {
+      "path": "OPERATIONAL_SCHEMA_MAPPING.md",
+      "sha256": "5feb248f72988906cc105c9d5d9201bf6af5977b8fa9cfcdc6ab15c208ac7cf0",
+      "size": 2549
+    },
+    {
+      "path": "PROVENANCE.json",
+      "sha256": "a8142018ac843a3451d900145e3744a5211018b9ac2e7a6ca95cac1482733541",
+      "size": 226
+    },
+    {
+      "path": "QUALITY_REPORT.json",
+      "sha256": "9b01102b5b94d0ea3d6ff8a2bfe8572abea8c6e29391e1eb38f16ceacf312ef5",
+      "size": 3014
+    },
+    {
+      "path": "README.md",
+      "sha256": "6f07d9f24ca23dcb28d5902e1d75f4899754a405792ba2c749aecd675349b9a6",
+      "size": 982
+    },
+    {
+      "path": "answer_key/search.jsonl",
+      "sha256": "979b77818e16ddfe4de089c3709990c104da369735aa32bc9d74142c80c38ba1",
+      "size": 61393
+    },
+    {
+      "path": "data/search/input.jsonl",
+      "sha256": "22970ed12aa521b48667b71d30bf1a227282ea47e01253dc46e3c907cb494e43",
+      "size": 64811
+    },
+    {
+      "path": "development_authorizations/DEVELOPMENT_USE_APPROVALS.jsonl",
+      "sha256": "e74c42271087a3b64f57ca90dc3a559e9c0757f26548ad0a56c19be97dd20b66",
+      "size": 160409
+    },
+    {
+      "path": "evidence/search_official.jsonl",
+      "sha256": "585e8125f5bdfd47f8641cdcae3435a242296b3c4c2b9fc277a61ddd160e6428",
+      "size": 49963
+    },
+    {
+      "path": "schemas/SCHEMA_REFERENCE.json",
+      "sha256": "3240f80276c4e30c59047ba9d1e5066d90b27383dfbb397102d8c5a9bb1fad3f",
+      "size": 3675
+    },
+    {
+      "path": "scripts/cp07_evaluate_predictions.py",
+      "sha256": "a15b56e66281253b15481de36dbe1ff1e60411a8135bee9678402c74006a8b31",
+      "size": 12641
+    }
+  ],
+  "package": "CP07_team_search_AI_VERIFIED.zip"
+}
