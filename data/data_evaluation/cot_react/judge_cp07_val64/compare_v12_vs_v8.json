@@ -1,0 +1,167 @@
+{
+  "artifact": "initial_search_version_comparison",
+  "note": "정답은 채점에만 사용. AI_VERIFIED 정답은 proxy.",
+  "base": {
+    "path": "data\\data_evaluation\\cot_react\\judge_cp07_val64\\initial_search\\initial_search.jsonl",
+    "sha256": "0d6e802233473e09709c782e4baf08adf6fcf43e096d8405ebd6f34ecef5849c"
+  },
+  "candidate": {
+    "path": "data\\data_evaluation\\cot_react\\judge_cp07_val64\\initial_search_guarded_v12\\initial_search.jsonl",
+    "sha256": "3f8604060aae383066fb35d45f7e0e1abb8bc0487cfe39474665da8304594173"
+  },
+  "answer": [
+    {
+      "path": "data\\data_evaluation\\cp07_final\\tasks\\CP07_team_judge_synthetic_validation_AI_VERIFIED\\answer_key\\judge_baseline_validation.jsonl",
+      "sha256": "f449315bf9929279bdc18831d451e83d3cef3c12c16e982612ce0e950608a2d6"
+    },
+    {
+      "path": "data\\data_evaluation\\cp07_final\\tasks\\CP07_team_judge_synthetic_validation_AI_VERIFIED\\answer_key\\judge_ai_validation.jsonl",
+      "sha256": "a406c61a6d014c0cab31bc37eba3b8fda5def30b2360543becefc0c9dd1afba8"
+    }
+  ],
+  "bySplit": {
+    "validation": {
+      "base": {
+        "rows": 64,
+        "rowsAllRequiredFound": "23/59",
+        "requiredEvidence": "25/78",
+        "byKind": {
+          "건강기능식품 공전": "0/5",
+          "기타(38912867)": "0/2",
+          "시행령 별표1": "25/58",
+          "시행령 조문": "0/13"
+        },
+        "meanLegalResults": 6.766
+      },
+      "candidate": {
+        "rows": 64,
+        "rowsAllRequiredFound": "39/59",
+        "requiredEvidence": "52/78",
+        "byKind": {
+          "건강기능식품 공전": "5/5",
+          "기타(38912867)": "0/2",
+          "시행령 별표1": "40/58",
+          "시행령 조문": "7/13"
+        },
+        "meanLegalResults": 7.141
+      },
+      "gained": [
+        [
+          "M0248",
+          "law:c6e1f86dbab0f4c7:PG077:S0338"
+        ],
+        [
+          "M0250",
+          "law:c6e1f86dbab0f4c7:PG080:S0353"
+        ],
+        [
+          "M0270",
+          "law:c6e1f86dbab0f4c7:PG080:S0353"
+        ],
+        [
+          "SYN-CP06-G25-01",
+          "law:c6e1f86dbab0f4c7:PG078:S0343"
+        ],
+        [
+          "SYN-CP06-G25-01",
+          "law:c6e1f86dbab0f4c7:PG078:S0340"
+        ],
+        [
+          "SYN-CP06-G30-02",
+          "law:426e03491e10c123:A002:I001"
+        ],
+        [
+          "SYN-CP06-G30-02",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G32-01",
+          "law:426e03491e10c123:B001:R022"
+        ],
+        [
+          "SYN-CP06-G49-01",
+          "law:426e03491e10c123:B001:R018"
+        ],
+        [
+          "SYN-CP06-G49-02",
+          "law:426e03491e10c123:B001:R018"
+        ],
+        [
+          "SYN-CP06-G49-02",
+          "law:426e03491e10c123:A002:I001"
+        ],
+        [
+          "SYN-CP06-G49-02",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G52-02",
+          "law:426e03491e10c123:A002:I001"
+        ],
+        [
+          "SYN-CP06-G52-02",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G54-01",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G54-02",
+          "law:426e03491e10c123:A002:I001"
+        ],
+        [
+          "SYN-CP06-G54-02",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G55-01",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G55-01",
+          "law:426e03491e10c123:A002:I001"
+        ],
+        [
+          "SYN-CP06-G55-02",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G55-02",
+          "law:426e03491e10c123:A002:I001"
+        ],
+        [
+          "SYN-CP06-G57-02",
+          "law:426e03491e10c123:A002:I001"
+        ],
+        [
+          "SYN-CP06-G57-02",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G58-02",
+          "law:426e03491e10c123:B001:R020"
+        ],
+        [
+          "SYN-CP06-G71-02",
+          "law:426e03491e10c123:B001:R022"
+        ],
+        [
+          "SYN-CP06-G78-01",
+          "law:426e03491e10c123:B001:R037"
+        ],
+        [
+          "SYN-CP06-G83-02",
+          "law:426e03491e10c123:B001:R037"
+        ]
+      ],
+      "lost": [],
+      "legalResultCountDelta": {
+        "0": 43,
+        "1": 18,
+        "2": 3
+      },
+      "exceptionRowKept": "3/3"
+    }
+  }
+}

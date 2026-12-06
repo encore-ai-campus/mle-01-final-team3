@@ -46,13 +46,18 @@ _PRIORITY_RULES = frozenset({"disease_prevention", "disease_treatment"})
 NARROW_RULES = frozenset({"disease_name", "competitor_disparagement", "comparative_quantity"}) | _PRIORITY_RULES
 
 
-def narrow_head_ids(rankings: dict[str, list]) -> set[str]:
-    """좁은 가설 질의 상위 3개. 예약 시 넓은 행이 덮은 코드라도 구체 행이면 새 근거로 본다."""
-    return {hit.chunk_id for name, hits in rankings.items() if name in NARROW_RULES for hit in hits[:3]}
+def narrow_head_ids(rankings: dict[str, list], narrow=None) -> set[str]:
+    """좁은 가설 질의 상위 3개. 예약 시 넓은 행이 덮은 코드라도 구체 행이면 새 근거로 본다.
+
+    narrow: 좁은 가설 이름 집합. None이면 v8 NARROW_RULES (guarded_v10은 자기 집합을 넘긴다).
+    """
+    narrow = NARROW_RULES if narrow is None else narrow
+    return {hit.chunk_id for name, hits in rankings.items() if name in narrow for hit in hits[:3]}
 
 
-def narrow_query_heads(rankings: dict[str, list], fused: list) -> list:
-    heads = [hit for name, hits in rankings.items() if name in NARROW_RULES for hit in hits[:3]]
+def narrow_query_heads(rankings: dict[str, list], fused: list, narrow=None) -> list:
+    narrow = NARROW_RULES if narrow is None else narrow
+    heads = [hit for name, hits in rankings.items() if name in narrow for hit in hits[:3]]
     seen = set()
     return [hit for hit in heads + fused if not (hit.chunk_id in seen or seen.add(hit.chunk_id))]
 
