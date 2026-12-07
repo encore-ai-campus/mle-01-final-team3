@@ -40,4 +40,11 @@ describe("admin users API", () => {
     expect(fetchImpl.mock.calls[1]?.[1]).toMatchObject({ method: "POST", body: JSON.stringify({ toUserId: "usr_2" }), headers: expect.objectContaining({ "Idempotency-Key": "handover-key" }) });
     expect(fetchImpl.mock.calls[2]?.[1]).toMatchObject({ method: "DELETE" });
   });
+
+  it("passes activity filters and the pagination cursor to the backend", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(json({ user: row, items: [], nextCursor: null }));
+    const api = new RestAdminUsersApi(new RestClient({ baseUrl: "http://backend.test/api/v1", fetchImpl }));
+    await api.activity("usr_1", { operation: "LOGIN,LOGOUT", from: "2026-11-07T00:00:00Z", cursor: "next", limit: 20 });
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe("http://backend.test/api/v1/admin/users/usr_1/activity?operation=LOGIN%2CLOGOUT&from=2026-11-07T00%3A00%3A00Z&cursor=next&limit=20");
+  });
 });

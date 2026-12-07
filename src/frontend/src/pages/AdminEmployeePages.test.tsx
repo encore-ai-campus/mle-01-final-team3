@@ -12,7 +12,7 @@ describe("API administrator pages", () => {
     const api = { list: vi.fn().mockResolvedValue({ items: [row], nextCursor: null }) } as unknown as AdminUsersApi;
     render(<MemoryRouter><AdminEmployeesPage api={api} /></MemoryRouter>);
     expect(await screen.findByRole("link", { name: "담당자" })).toHaveAttribute("href", "/employees/usr_1");
-    expect(screen.getByText("MARKETING")).toBeInTheDocument();
+    expect(screen.getAllByText("마케팅 담당자").length).toBeGreaterThan(0);
     expect(screen.queryByText("연락처")).not.toBeInTheDocument();
   });
 
@@ -46,5 +46,14 @@ describe("API administrator pages", () => {
     render(<MemoryRouter initialEntries={["/employees/usr_1"]}><Routes><Route path="/employees/:employeeId" element={<AdminEmployeeDetailPage api={api} />} /></Routes></MemoryRouter>);
     expect(await screen.findByRole("option", { name: "인계 담당" })).toBeInTheDocument();
     expect(api.list).toHaveBeenCalledWith({ role: "MARKETING", status: "ACTIVE", limit: 100 });
+  });
+
+  it("filters the activity table through the backend", async () => {
+    const user = userEvent.setup();
+    const api = { activity: vi.fn().mockResolvedValue({ user: row, items: [{ activityId: "act_1", operation: "LOGIN", targetLabel: null, occurredAt: "2026-12-07T09:00:00+09:00" }], nextCursor: null }), list: vi.fn().mockResolvedValue({ items: [], nextCursor: null }) } as unknown as AdminUsersApi;
+    render(<MemoryRouter initialEntries={["/employees/usr_1"]}><Routes><Route path="/employees/:employeeId" element={<AdminEmployeeDetailPage api={api} />} /></Routes></MemoryRouter>);
+    expect(await screen.findByText("로그인")).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText("작업 필터"), "LOGIN,LOGOUT");
+    await waitFor(() => expect(api.activity).toHaveBeenLastCalledWith("usr_1", expect.objectContaining({ operation: "LOGIN,LOGOUT", limit: 20 })));
   });
 });

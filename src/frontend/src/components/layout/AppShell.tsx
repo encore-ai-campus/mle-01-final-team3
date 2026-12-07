@@ -28,16 +28,16 @@ export function AppShell({ children, currentPath, currentSearch = "", user, onNa
     if (notificationsOpen) { setNotificationsOpen(false); return; }
     setNotificationsOpen(true);
     setNotificationState({ status: "loading" });
-    if (provider) void provider.listNotifications().then(setNotificationState).catch(() => setNotificationState({ status: "error", error: { kind: "unknown", message: "알림을 불러오지 못했습니다." } }));
+    if (provider) void provider.listNotifications(true).then(setNotificationState).catch(() => setNotificationState({ status: "error", error: { kind: "unknown", message: "알림을 불러오지 못했습니다." } }));
     else setNotificationState({ status: "not-configured", message: "알림을 불러올 수 없습니다." });
   };
   const markNotificationsRead = () => {
-    void provider?.markNotificationsRead().then((result) => {
+    void provider?.markNotificationsRead(true).then((result) => {
       setNotificationState(result);
       if (result.status === "ready") window.dispatchEvent(new Event("notifications-changed"));
     });
   };
-  const locationLabel = currentPath === "/" ? "대시보드" : currentPath.startsWith("/legal-submissions") || currentPath.startsWith("/reviews") ? "검토함" : currentPath.startsWith("/checks") ? "광고 문구 검사" : currentPath.startsWith("/employees") ? "직원 관리" : currentPath.startsWith("/account") ? "내 정보" : "업무";
+  const locationLabel = currentPath === "/" ? "대시보드" : currentPath.startsWith("/legal-submissions/") || currentPath.startsWith("/reviews/") ? "보고서 확인" : currentPath.startsWith("/legal-submissions") || currentPath.startsWith("/reviews") ? "검토함" : currentPath.startsWith("/checks") ? "검토하기" : currentPath.startsWith("/employees") ? "사용자·권한 관리" : currentPath.startsWith("/account") ? "마이페이지" : "업무";
 
   useEffect(() => {
     const flow = provider?.reviewFlow;
@@ -64,10 +64,10 @@ export function AppShell({ children, currentPath, currentSearch = "", user, onNa
         <button type="button" className="shell__backdrop" aria-label="배경 닫기" onClick={() => setSidebarOpen(false)} />
       ) : null}
       <header className="shell__header">
-        <strong className="shell__brand">CoSafy</strong>
+        <strong className="shell__brand"><span className="shell__brand-mark" aria-hidden="true">✓</span>AdGuard AI</strong>
         <span className="shell__breadcrumb">{user.department} / {locationLabel}</span>
         <div className="shell__header-actions">
-          {provider && workDepartment ? <WorkBadge provider={provider} department={workDepartment} currentPath={currentPath} currentSearch={currentSearch} onNavigate={onNavigate} onOpen={openNotifications} /> : <button type="button" className="work-badge" aria-label="알림 열기" onClick={openNotifications}>♧</button>}
+          {user.role === "admin" ? null : provider && workDepartment ? <WorkBadge provider={provider} department={workDepartment} currentPath={currentPath} currentSearch={currentSearch} onNavigate={onNavigate} onOpen={openNotifications} /> : <button type="button" className="work-badge" aria-label="알림 열기" onClick={openNotifications}>♧</button>}
           <button type="button" className="shell__home" aria-label="홈" onClick={() => onNavigate(withRouteContext("/", currentSearch))}>⌂</button>
         </div>
         {notificationsOpen ? <div className="shell__notification-popover"><NotificationPanel state={notificationState} recentOnly onMarkAllRead={markNotificationsRead} onClose={() => setNotificationsOpen(false)} onNavigate={(path) => { setNotificationsOpen(false); onNavigate(withRouteContext(path, currentSearch)); }} /></div> : null}

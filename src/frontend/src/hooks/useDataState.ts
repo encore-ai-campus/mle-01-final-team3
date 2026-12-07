@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { DataState } from "../types/domain";
 
-export function useDataState<T>(load: () => Promise<DataState<T>>): [DataState<T>, () => void] {
+export function useDataState<T>(load: () => Promise<DataState<T>>, preserveReadyOnRetry = false): [DataState<T>, () => void] {
   const [state, setState] = useState<DataState<T>>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -9,10 +9,10 @@ export function useDataState<T>(load: () => Promise<DataState<T>>): [DataState<T
 
   useEffect(() => {
     let active = true;
-    setState({ status: "loading" });
+    setState((current) => preserveReadyOnRetry && current.status === "ready" ? current : { status: "loading" });
     void load().then((nextState) => { if (active) setState(nextState); });
     return () => { active = false; };
-  }, [attempt, load]);
+  }, [attempt, load, preserveReadyOnRetry]);
 
   return [state, retry];
 }

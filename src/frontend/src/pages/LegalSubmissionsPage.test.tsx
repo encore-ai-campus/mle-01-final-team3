@@ -41,6 +41,8 @@ describe("LegalSubmissionsPage", () => {
     render(<MemoryRouter initialEntries={["/legal-submissions/sub_001"]}><Routes><Route path="/legal-submissions/:submissionId" element={<LegalSubmissionsPage provider={new ApiProvider({ reviewFlow })} />} /></Routes></MemoryRouter>);
 
     expect(await screen.findByRole("link", { name: "법무참고.pdf" })).toHaveAttribute("href", "http://localhost:8000/api/v1/attachments/att_001");
+    expect(screen.getByText("작성일").nextElementSibling).toHaveTextContent("2026-11-30");
+    expect(screen.getByText("접수일").nextElementSibling).toHaveTextContent("2026-11-30");
   });
 
   it("filters legal inbox rows and paginates API results", async () => {
@@ -76,12 +78,13 @@ describe("LegalSubmissionsPage", () => {
     render(<MemoryRouter initialEntries={["/legal-submissions/sub_001"]}><Routes><Route path="/legal-submissions/:submissionId" element={<LegalSubmissionsPage provider={provider} />} /></Routes></MemoryRouter>);
     const user = userEvent.setup();
     expect(await screen.findByText("AI 요약")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "적합" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "적합" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "부적합" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "검토한 광고 문구" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "검토 포인트" })).toBeInTheDocument();
-    await user.type(screen.getByRole("textbox", { name: "의견" }), "법무 의견");
-    await user.click(screen.getByRole("button", { name: "검토 의견 전송" }));
-    expect(screen.getByRole("dialog", { name: "검토 의견을 전송하시겠습니까?" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "검토 의견 작성" }));
+    expect(screen.getByRole("dialog", { name: "검토 의견 작성" })).toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: "검토 의견" }), "법무 의견");
     await user.click(screen.getByRole("button", { name: "전송" }));
     await waitFor(() => expect(sendLegalOpinion).toHaveBeenCalledWith("sub_001", "법무 의견"));
     expect(await screen.findByRole("status")).toHaveTextContent("법무 검토 의견을 전송했습니다.");

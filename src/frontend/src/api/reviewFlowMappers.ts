@@ -4,20 +4,18 @@ import type { CheckFinding, DashboardMetric, DashboardRecentReport, DashboardSum
 export function mapBackendDashboardToDomain(dashboard: BackendDashboard): DashboardSummary {
   const metrics: DashboardMetric[] = "completedReviews" in dashboard.summary
     ? [
-      { id: "completed-reviews", label: "이번 달 검토", value: dashboard.summary.completedReviews },
+      { id: "completed-reviews", label: "이번 달 심의", value: dashboard.summary.completedReviews },
       { id: "ra-reviews", label: "이번 달 AI 추천", value: dashboard.summary.raReviews },
-      { id: "legal-sent-reviews", label: "이번 달 법무 요청", value: dashboard.summary.legalSentReviews },
+      { id: "legal-sent-reviews", label: "이번 달 검토 요청", value: dashboard.summary.legalSentReviews },
     ]
     : [
       { id: "received-this-month", label: "이번 달 접수", value: dashboard.summary.receivedThisMonth },
-      { id: "legal-suitable", label: "검토 적합", value: "—" },
-      { id: "legal-unsuitable", label: "검토 부적합", value: "—" },
+      { id: "opinion-sent-this-month", label: "이번 달 의견 전송", value: dashboard.summary.opinionSentThisMonth },
     ];
   const tasks: DashboardTask[] = "unsuitableToAct" in dashboard.tasks
     ? [
-      { id: "unsuitable-to-act", label: "조치가 필요한 부적합", count: dashboard.tasks.unsuitableToAct, path: "/reviews?aiJudgment=rejected&assignee=ME&action=RUN_RA" },
-      { id: "opinion-to-check", label: "법무 의견 확인", count: dashboard.tasks.opinionToCheck, path: "/reviews?processingStatus=legal-completed-approved&assignee=ME&action=PUBLISH" },
-      { id: "suggestion-to-check", label: "추천 문구 확인", count: dashboard.tasks.suggestionToCheck, path: "/reviews?assignee=ME&action=RECHECK_SUGGESTION" },
+      { id: "unsuitable-to-act", label: "후속 처리 필요", count: dashboard.tasks.unsuitableToAct, path: "/reviews?aiJudgment=rejected&assignee=ME&action=RUN_RA" },
+      { id: "opinion-to-check", label: "검토 의견 확인", count: dashboard.tasks.opinionToCheck, path: "/reviews?assignee=ME&action=PUBLISH" },
     ]
     : [
       { id: "pending", label: "검토 대기", count: dashboard.tasks.pending, path: "/legal-submissions?status=PENDING" },
@@ -153,6 +151,7 @@ function mapReviewListItem(item: ReviewListItem): ReviewTask {
     legalStatus: item.legalStatus,
     latestRunId: item.latestRunId,
     reportRunId: item.reportRunId,
+    submissionId: item.submissionId,
     allowedActions: item.allowedActions,
   };
 }

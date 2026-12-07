@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { FixtureCheckProvider } from "../api/checkProvider";
@@ -48,4 +48,16 @@ describe("ProgressPage", () => {
     expect(await screen.findByText("RUN_FAILED")).toBeInTheDocument();
     expect(screen.getByText("분석 서비스 응답 실패")).toBeInTheDocument();
   });
+
+  it("refreshes an active API run until the failure is visible", async () => {
+    const base = { id: "review-1", title: "API 검토", currentStep: "AI_SCREENING", owner: "AI", requestedAt: "2026-12-07", steps: [], history: [] };
+    const getProgress = vi.fn()
+      .mockResolvedValueOnce({ status: "ready", data: { ...base, runStatus: "QUEUED", error: null } })
+      .mockResolvedValue({ status: "ready", data: { ...base, runStatus: "FAILED", error: { code: "RUN_TIMEOUT", message: "검토 시간이 초과되었습니다.", retryable: true } } });
+    render(<MemoryRouter initialEntries={["/progress/review-1"]}><Routes><Route path="/progress/:checkId" element={<ProgressPage provider={{ getProgress } as never} />} /></Routes></MemoryRouter>);
+    expect(await screen.findByText("QUEUED")).toBeInTheDocument();
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 4200)); });
+    expect(screen.getByText("RUN_TIMEOUT")).toBeInTheDocument();
+    expect(getProgress).toHaveBeenCalledTimes(2);
+  }, 7000);
 });

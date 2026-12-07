@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -31,7 +31,7 @@ const rejectedResult: CheckResult = {
 };
 
 describe("CheckReviewWorkflow", () => {
-  it("automatically requests legal review for an approved marketing result", async () => {
+  it("shows automatic legal handoff without sending another request", () => {
     const provider = new FixtureCheckProvider();
     const performMarketingAction = vi.spyOn(provider, "performMarketingAction");
 
@@ -40,8 +40,9 @@ describe("CheckReviewWorkflow", () => {
     expect(screen.getByRole("heading", { name: "[마케팅]광고 문구 검토 보고서", level: 2 })).toBeInTheDocument();
     expect(screen.getByText("법무팀 검토를 자동으로 요청합니다.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "법무팀 검토 요청" })).not.toBeInTheDocument();
-    expect(await screen.findByRole("heading", { name: "검토함" })).toBeInTheDocument();
-    expect(performMarketingAction).toHaveBeenCalledWith({ checkId: approvedResult.id, reviewId: approvedResult.reviewId, action: "request-legal-review" });
+    expect(screen.getByText("적합 보고서가 법무팀 검토함에 자동 접수되었습니다.")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "검토함" })).not.toBeInTheDocument();
+    expect(performMarketingAction).not.toHaveBeenCalled();
   });
 
   it("shows the generated recommendation before the user decides whether to recheck", async () => {
@@ -59,16 +60,15 @@ describe("CheckReviewWorkflow", () => {
     expect(within(await screen.findByRole("dialog")).getByRole("button", { name: "추천 문구로 재검사" })).toBeInTheDocument();
   });
 
-  it("requests legal review again when a different approved result is rendered", async () => {
+  it("does not request legal review when a different approved result is rendered", () => {
     const provider = new FixtureCheckProvider();
     const performMarketingAction = vi.spyOn(provider, "performMarketingAction").mockResolvedValue({ status: "loading" });
     const changedResult = { ...approvedResult, id: "fixture-check-approved-2", reviewId: "fixture-review-approved-2" };
     const view = render(<MemoryRouter initialEntries={["/checks/fixture-check-approved"]}><Routes><Route path="/checks/:checkId" element={<CheckReviewWorkflow result={approvedResult} provider={provider} />} /></Routes></MemoryRouter>);
 
-    await waitFor(() => expect(performMarketingAction).toHaveBeenCalledTimes(1));
+    expect(performMarketingAction).not.toHaveBeenCalled();
     view.rerender(<MemoryRouter initialEntries={["/checks/fixture-check-approved-2"]}><Routes><Route path="/checks/:checkId" element={<CheckReviewWorkflow result={changedResult} provider={provider} />} /></Routes></MemoryRouter>);
-    await waitFor(() => expect(performMarketingAction).toHaveBeenCalledTimes(2));
-    expect(performMarketingAction).toHaveBeenLastCalledWith({ checkId: changedResult.id, reviewId: changedResult.reviewId, action: "request-legal-review" });
+    expect(performMarketingAction).not.toHaveBeenCalled();
   });
 
   it("keeps the result screen when the user closes the recommendation without rechecking", async () => {

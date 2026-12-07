@@ -1,12 +1,34 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { FixtureCheckProvider } from "../api/checkProvider";
 import type { CheckDataProvider } from "../types/api";
 import type { CheckResult, DataState } from "../types/domain";
 import { CheckResultPage } from "./CheckResultPage";
 
 describe("CheckResultPage", () => {
+  it("shows a queued run without a fabricated decision or report", async () => {
+    const provider = new FixtureCheckProvider();
+    const getResult = vi.spyOn(provider, "getResult").mockResolvedValue({ status: "ready", data: {
+      id: "review-1", title: "광고", productType: "general-food", ingredient: "", channel: "SNS", copy: "문구", attachments: [], findings: [], reviewId: "review-1", nextStep: "대기", runStatus: "QUEUED", reportReady: false,
+    } });
+    render(<MemoryRouter initialEntries={["/checks/review-1"]}><Routes><Route path="/checks/:checkId" element={<CheckResultPage provider={provider} />} /></Routes></MemoryRouter>);
+    expect(await screen.findByText("QUEUED")).toBeInTheDocument();
+    expect(screen.queryByText("적합")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "[마케팅]광고 문구 검토 보고서" })).not.toBeInTheDocument();
+    expect(getResult).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the API failure reason instead of an endless loading state", async () => {
+    const provider = new FixtureCheckProvider();
+    vi.spyOn(provider, "getResult").mockResolvedValue({ status: "ready", data: {
+      id: "review-1", title: "광고", productType: "general-food", ingredient: "", channel: "SNS", copy: "문구", attachments: [], findings: [], reviewId: "review-1", nextStep: "대기", runStatus: "FAILED", reportReady: false,
+      runError: { code: "RUN_TIMEOUT", message: "검토 시간이 초과되었습니다.", retryable: true },
+    } });
+    render(<MemoryRouter initialEntries={["/checks/review-1"]}><Routes><Route path="/checks/:checkId" element={<CheckResultPage provider={provider} />} /></Routes></MemoryRouter>);
+    expect(await screen.findByRole("alert")).toHaveTextContent("검토 시간이 초과되었습니다.");
+    expect(screen.getByText("RUN_TIMEOUT")).toBeInTheDocument();
+  });
   it("renders findings, evidence, alternatives, and report links", async () => {
     render(
       <MemoryRouter initialEntries={["/checks/fixture-check-1"]}>

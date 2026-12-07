@@ -43,9 +43,9 @@ function AppRoutes() {
   if (authLoading) return <section className="state-panel"><h1>세션을 확인하고 있습니다.</h1></section>;
   if (!isAuthenticated) {
     const from = `${location.pathname}${location.search}${location.hash}`;
-    return <Routes><Route path="/login" element={<LoginPage />} /><Route path="*" element={<Navigate to="/login" replace state={{ from }} />} /></Routes>;
+    return <Routes><Route path="/login" element={<LoginPage />} /><Route path="/login/admin" element={<LoginPage />} /><Route path="*" element={<Navigate to="/login" replace state={{ from }} />} /></Routes>;
   }
-  if (location.pathname === "/login") return <Navigate to="/" replace />;
+  if (location.pathname === "/login" || location.pathname === "/login/admin") return <Navigate to="/" replace />;
 
   const department = isAdmin ? "관리자" : workflowRole === "legal" ? "법무팀" : workflowRole === "marketing" ? "마케팅팀" : "소속 확인 필요";
   const shellRole = useFixtures ? (isAdmin ? "admin" : "reviewer") : user?.role;
@@ -53,7 +53,7 @@ function AppRoutes() {
   const canUseLegalSubmissions = useFixtures ? isAdmin || workflowRole === "legal" : workflowRole === "legal";
   const accessDenied = <AccessDeniedPage apiMode={!useFixtures} />;
   return <AppShell currentPath={location.pathname} currentSearch={location.search}
-    user={{ name: user?.name ?? (isAdmin ? "관리자" : "로그인 사용자"), department, role: shellRole }}
+    user={{ name: user?.name ?? (isAdmin ? "관리자" : "로그인 사용자"), department, role: shellRole, email: user?.email }}
     onNavigate={(path) => navigate(path)} onLogout={() => { void logout(); }}
     provider={provider} workDepartment={workDepartment ?? undefined} apiMode={!useFixtures}>
     <Routes>

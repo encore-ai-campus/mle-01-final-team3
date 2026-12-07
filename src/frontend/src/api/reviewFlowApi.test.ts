@@ -205,6 +205,13 @@ describe("backend review flow contract", () => {
     expect(fetchImpl).toHaveBeenCalledWith("http://localhost:8000/api/v1/notifications?limit=100", expect.objectContaining({ credentials: "include" }));
   });
 
+  it("requests the next notification cursor through the backend query", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ items: [], nextCursor: null }), { headers: { "Content-Type": "application/json" } }));
+    const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl }));
+    await api.listNotifications({ cursor: "page+2" });
+    expect(fetchImpl).toHaveBeenCalledWith("http://localhost:8000/api/v1/notifications?limit=100&cursor=page%2B2", expect.objectContaining({ credentials: "include" }));
+  });
+
   it("marks all notifications read through the backend endpoint", async () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ unreadCount: 0 }), { status: 200, headers: { "Content-Type": "application/json" } }));
     const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl }));

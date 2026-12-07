@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from pydantic.alias_generators import to_camel
 
 from .experiment_options import apply_prompt_variant
+from .model_http import chat_payload, is_openai_api
 from .review_jobs import ReviewJob, Text
 
 
@@ -152,6 +153,32 @@ def response_schema(evidence: list[dict] | None = None) -> dict:
     return schema if evidence is None else narrow_schema(schema, evidence)
 
 
+def openai_response_schema(evidence: list[dict]) -> dict:
+    """OpenAI Structured Outputs에 맞춘 최상위 객체 스키마.
+
+    코드와 법령 ID의 조합은 응답 후 기존 _report 검증이 확인한다.
+    """
+    laws = [item for item in evidence if item["kind"] == "LAW" and item.get("reference")]
+    law_ids = list(dict.fromkeys(item["id"] for item in laws))
+    case_ids = list(dict.fromkeys(item["id"] for item in evidence if item["kind"] == "CASE"))
+    codes = list(dict.fromkeys(code for item in laws for code in item.get("allowedCodes", [])))
+
+    def ids(values: list[str]) -> dict:
+        if not values:
+            return {"type": "array", "items": {"type": "string"}, "maxItems": 0}
+        return {"type": "array", "items": {"type": "string", "enum": values}, "maxItems": MAX_CITATIONS}
+
+    properties = {
+        "sentenceId": {"type": "string", "const": "s1"},
+        "decision": {"type": "string", "enum": ["SUITABLE", "UNSUITABLE"]},
+        "violationCode": {"anyOf": [{"type": "string", "enum": codes}, {"type": "null"}]} if codes else {"type": "null"},
+        "rationale": {"type": "string"},
+        "evidenceIds": ids(law_ids),
+        "caseIds": ids(case_ids),
+    }
+    return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
+
+
 def relax_text_pattern(node):
     """디코딩용 JSON 스키마에서 Text의 pattern \\S를 minLength 1로 바꾼다 (이유는 response_schema 설명)."""
     if isinstance(node, dict):
@@ -221,20 +248,12 @@ def judge_with_http(
     if prompt_variant != "baseline":  # 실험 옵션(experiment_options). 기본은 운영 프롬프트 그대로
         messages = apply_prompt_variant(messages, prompt_variant)
     # 스키마는 모델이 실제로 받은 근거 목록에서 만든다 (평가 스크립트도 프롬프트에서 같은 방법으로 만든다)
-    schema = response_schema(json.loads(messages[-1]["content"])["evidence"])
+    evidence = json.loads(messages[-1]["content"])["evidence"]
+    schema = openai_response_schema(evidence) if is_openai_api(base_url) else response_schema(evidence)
     response = client.post(
         f"{base_url.rstrip('/')}/chat/completions",
         headers={"Authorization": f"Bearer {api_key}"} if api_key else {},
-        json={
-            "model": model,
-            "messages": messages,
-            "temperature": 0,
-            "max_tokens": 512,
-            "response_format": {
-                "type": "json_schema",
-                "json_schema": {"name": "ad_review", "schema": schema},
-            },
-        },
+        json=chat_payload(base_url, model, messages, schema, "ad_review", 512),
     )
     response.raise_for_status()
     try:

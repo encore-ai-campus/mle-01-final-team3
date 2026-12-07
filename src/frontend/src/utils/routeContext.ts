@@ -1,4 +1,4 @@
-const contextKeys = ["demo", "role", "team"] as const;
+const contextKeys = ["demo", "role", "team", "scenario"] as const;
 
 export function withRouteContext(path: string, search: string): string {
   const current = new URLSearchParams(search);

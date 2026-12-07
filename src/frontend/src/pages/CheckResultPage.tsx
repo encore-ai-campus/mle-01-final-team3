@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import type { CheckDataProvider } from "../types/api";
 import type { CheckAttachment, CheckResult } from "../types/domain";
@@ -14,8 +14,23 @@ export function CheckResultPage({ provider }: { provider: CheckDataProvider }) {
   const { checkId = "" } = useParams();
   const { search } = useLocation();
   const load = useCallback(() => provider.getResult(checkId), [checkId, provider]);
-  const [state, retry] = useDataState<CheckResult>(load);
-  return <div className="page-stack"><PageHeader eyebrow="AD CHECK › RESULT" title="검사 결과" description="법적 판단이 아닌 위반 의심 사전 점검 결과입니다." actions={<><Link className="button button--secondary" to={`/checks/new${search}`}>다시 검사하기</Link>{state.status === "ready" ? <Link className="button" to={`/progress/${state.data.id}${search}`}>진행 상황 보기</Link> : null}</>} />{state.status !== "ready" ? <StateView state={state} onRetry={retry} /> : <ResultContent result={state.data} search={search} provider={provider} />}</div>;
+  const [state, retry] = useDataState<CheckResult>(load, true);
+  const pending = state.status === "ready" && state.data.reportReady === false && (state.data.runStatus === "QUEUED" || state.data.runStatus === "RUNNING");
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setInterval(retry, 4000);
+    return () => window.clearInterval(timer);
+  }, [pending, retry]);
+  return <div className="page-stack"><PageHeader eyebrow="AD CHECK › RESULT" title="검사 결과" description="법적 판단이 아닌 위반 의심 사전 점검 결과입니다." actions={<><Link className="button button--secondary" to={`/checks/new${search}`}>다시 검사하기</Link>{state.status === "ready" ? <Link className="button" to={`/progress/${state.data.id}${search}`}>진행 상황 보기</Link> : null}</>} />{state.status !== "ready" ? <StateView state={state} onRetry={retry} /> : state.data.reportReady === false ? <RunState result={state.data} onRetry={retry} search={search} /> : <ResultContent result={state.data} search={search} provider={provider} />}</div>;
+}
+
+function RunState({ result, onRetry, search }: { result: CheckResult; onRetry: () => void; search: string }) {
+  const failed = result.runStatus === "FAILED";
+  return <Card><h2>{result.title}</h2><p>AI 심의 상태: <strong>{result.runStatus ?? "확인 중"}</strong></p>
+    {failed ? <div className="inline-error" role="alert"><strong>{result.runError?.code ?? "RUN_FAILED"}</strong><p>{result.runError?.message ?? "AI 심의에 실패했습니다."}</p></div>
+      : <p role="status">심의 결과를 기다리고 있습니다. 상태를 자동으로 갱신합니다.</p>}
+    <div className="workflow-actions"><button className="button button--secondary" type="button" onClick={onRetry}>상태 새로고침</button><Link className="button" to={`/reviews/${encodeURIComponent(result.reviewId ?? result.id)}${search}`}>검토함에서 확인</Link></div>
+  </Card>;
 }
 
 function CheckAttachments({ attachments }: { attachments: CheckAttachment[] }) {
