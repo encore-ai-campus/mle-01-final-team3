@@ -10,6 +10,7 @@ from urllib.parse import quote
 import httpx
 from dotenv import load_dotenv
 
+from .experiment_options import PROMPT_VARIANTS, SUPPLEMENT_MODES, R3bSupplement
 from .fixed_review import Judge, ModelUnavailable, evaluate, failure, judge_with_http
 from .retrieval_evidence import Search, evaluate_with_search
 from .review_jobs import ReviewJob, ReviewJobStore, job_database_url
@@ -27,7 +28,7 @@ def _no_suggester(job: ReviewJob):
 
 def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Judge,
             notify: Callable[[str, dict], None], search: Search | None = None,
-            suggest: Suggester | None = None) -> bool:
+            suggest: Suggester | None = None, supplement=None) -> bool:
     """작업 한 건을 단계별로 처리하고 완료 통지를 보낸다.
 
     - AI_SCREENING·RA_RECHECK: search(검색기 함수)를 주면 검색기로, 아니면 snapshot 고정 근거 파일로 판정 → report
@@ -43,7 +44,8 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
         if job.stage == "RA_SUGGEST":
             completion = evaluate_suggestion(job, suggest or _no_suggester)
         else:
-            completion = evaluate_with_search(job, search, judge) if search else evaluate(job, snapshot, judge)
+            completion = (evaluate_with_search(job, search, judge, supplement=supplement) if search
+                          else evaluate(job, snapshot, judge))
         if not store.mark_completed(run_id, completion["runStatus"], completion):
             raise RuntimeError("심의 실행 결과를 저장하지 못했습니다.")
 
@@ -77,7 +79,14 @@ def main() -> int:
     parser.add_argument("--legal-strategy", choices=("guarded_v8", "v7.1"), default="guarded_v8",
                         help="live 법령 근거 검색 전략. guarded_v8: 광고 문구 가설 질의 확대+R012 조건 검사(기본), "
                              "v7.1: 이전 전략으로 되돌릴 때")
+    parser.add_argument("--prompt-variant", choices=PROMPT_VARIANTS, default="baseline",
+                        help="실험 옵션. baseline(기본): 운영 판정 프롬프트 그대로, cot: 단계별 근거 검토 지시를 덧붙임")
+    parser.add_argument("--supplement", choices=SUPPLEMENT_MODES, default="off",
+                        help="실험 옵션(live 검색에서만). off(기본): 보완 검색 없음, "
+                             "r3b: 최초 근거에서 R3b 근거 부족이면 annex_item_search를 최대 1회 호출해 병합")
     args = parser.parse_args()
+    if args.supplement != "off" and args.search != "live":
+        parser.error("--supplement는 --search live에서만 쓸 수 있습니다.")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     load_dotenv(args.env_file)
 
@@ -89,6 +98,7 @@ def main() -> int:
 
     store = ReviewJobStore(job_database_url())
     search: Search | None = None
+    supplement = None
     if args.search == "live" and store.pending_completion(args.run_id) is not None:
         # 저장한 완료 통지를 다시 보내기만 하므로 검색기(모델·색인)를 준비하지 않는다
         logger.info("저장한 완료 통지를 재전송합니다 runId=%s. 검색기는 준비하지 않습니다.", args.run_id)
@@ -102,12 +112,14 @@ def main() -> int:
         except ImportError as exc:
             parser.error(f"검색기 의존성이 없습니다({exc.name}). 루트 환경에서 `uv run python -m src.supervisor.review_worker`로 실행하세요.")
         try:
-            initialize_search(args.index_version, graph_expansion=True, legal_strategy=args.legal_strategy)
+            service = initialize_search(args.index_version, graph_expansion=True, legal_strategy=args.legal_strategy)
         except Exception as exc:  # noqa: BLE001 - SearchFailure, 모델 미설치(OSError) 등
             code = getattr(getattr(exc, "error", None), "code", type(exc).__name__)
             print(f"검색기를 준비하지 못했습니다 ({code}): {exc}. 작업은 처리하지 않았습니다.")
             return 1
         search = search_evidence
+        if args.supplement == "r3b":
+            supplement = R3bSupplement(service.annex_items)
     backend_url = os.environ.get("AGENT_BACKEND_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
     model_url = os.environ.get("AGENT_MODEL_BASE_URL")
     model_name = os.environ.get("AGENT_MODEL_NAME")
@@ -117,7 +129,8 @@ def main() -> int:
         def judge(job, search):
             if not model_url or not model_name:
                 raise ModelUnavailable
-            return judge_with_http(client, model_url, model_name, job, search, model_key)
+            return judge_with_http(client, model_url, model_name, job, search, model_key,
+                                   prompt_variant=args.prompt_variant)
 
         def suggest(job):
             # 판정과 같은 AGENT_MODEL_* 연결을 쓰되, 프롬프트·출력 스키마는 추천 전용(suggestion.py)
@@ -135,12 +148,16 @@ def main() -> int:
                 raise httpx.HTTPStatusError("Backend did not acknowledge the result.", request=response.request, response=response)
 
         try:
-            sent = run_one(store, args.run_id, args.snapshot, judge, notify, search, suggest=suggest)
+            # 실험 옵션을 켰을 때만 supplement를 넘긴다 (기본 호출은 이전과 같다)
+            options = {"supplement": supplement} if supplement is not None else {}
+            sent = run_one(store, args.run_id, args.snapshot, judge, notify, search, suggest=suggest, **options)
         except (httpx.HTTPError, httpx.InvalidURL) as exc:
             status = f" HTTP {exc.response.status_code}" if isinstance(exc, httpx.HTTPStatusError) else ""
             print(f"완료 통지 전송에 실패했습니다.{status} 저장한 결과는 같은 runId로 다시 전송할 수 있습니다.")
             return 1
 
+    if supplement is not None:
+        logger.info("보완 검색 기록 runId=%s %s", args.run_id, supplement.traces)
     print("완료 통지를 전송했습니다." if sent else "처리할 심의 작업이나 보류 중인 완료 통지가 없습니다.")
     return 0 if sent else 1
 

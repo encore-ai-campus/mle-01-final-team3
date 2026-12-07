@@ -11,6 +11,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from pydantic.alias_generators import to_camel
 
+from .experiment_options import apply_prompt_variant
 from .review_jobs import ReviewJob, Text
 
 
@@ -214,8 +215,11 @@ def judge_with_http(
     job: ReviewJob,
     search: FixedSearchResult,
     api_key: str = "",
+    prompt_variant: str = "baseline",
 ) -> Prediction:
     messages = model_messages(job.text, job.product_category, search)
+    if prompt_variant != "baseline":  # 실험 옵션(experiment_options). 기본은 운영 프롬프트 그대로
+        messages = apply_prompt_variant(messages, prompt_variant)
     # 스키마는 모델이 실제로 받은 근거 목록에서 만든다 (평가 스크립트도 프롬프트에서 같은 방법으로 만든다)
     schema = response_schema(json.loads(messages[-1]["content"])["evidence"])
     response = client.post(
