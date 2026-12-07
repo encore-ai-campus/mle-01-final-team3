@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import type { CheckDataProvider } from "../types/api";
 import type { CheckProgress } from "../types/domain";
@@ -13,7 +13,13 @@ export function ProgressPage({ provider }: { provider: CheckDataProvider }) {
   const { checkId = "fixture-check-1" } = useParams();
   const { search } = useLocation();
   const load = useCallback(() => provider.getProgress(checkId), [checkId, provider]);
-  const [state, retry] = useDataState<CheckProgress>(load);
+  const [state, retry] = useDataState<CheckProgress>(load, true);
+  const pending = state.status === "ready" && (state.data.runStatus === "QUEUED" || state.data.runStatus === "RUNNING");
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setInterval(retry, 4000);
+    return () => window.clearInterval(timer);
+  }, [pending, retry]);
 
   return <div className="page-stack">
     <PageHeader eyebrow="PROGRESS" title="진행 상황" description="광고 심의 업무가 지금 어디까지 진행됐는지 확인합니다." actions={<><Link className="button button--secondary" to={withRouteContext(`/checks/${checkId}`, search)}>검사 결과</Link><Link className="button" to={withRouteContext("/reviews", search)}>검토함 보기</Link></>} />

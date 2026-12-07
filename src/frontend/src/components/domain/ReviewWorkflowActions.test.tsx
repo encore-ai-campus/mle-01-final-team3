@@ -18,9 +18,8 @@ describe("ReviewWorkflowActions", () => {
     expect(screen.getByRole("button", { name: "닫기" })).toBeInTheDocument();
 
     rerender(<ReviewWorkflowActions reviewId="fixture-review-1" status="first-review-completed" judgment="approved" role="unknown" onAction={onAction} onClose={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "법무팀 검토 요청" })).toBeInTheDocument();
-    screen.getByRole("button", { name: "법무팀 검토 요청" }).click();
-    expect(onAction).toHaveBeenCalledWith("request-legal-review");
+    expect(screen.queryByRole("button", { name: "법무팀 검토 요청" })).not.toBeInTheDocument();
+    expect(screen.getByText("법무팀 검토함에 자동 접수되었습니다.")).toBeInTheDocument();
   });
 
   it("does not expose legal decisions to a marketing member", () => {

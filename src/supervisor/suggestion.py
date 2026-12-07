@@ -20,6 +20,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from .fixed_review import InvalidModelOutput, ModelUnavailable, failure, relax_text_pattern
+from .model_http import chat_payload
 from .review_jobs import ReviewJob, Text
 
 
@@ -106,16 +107,7 @@ def suggest_with_http(client: httpx.Client, base_url: str, model: str, job: Revi
     response = client.post(
         f"{base_url.rstrip('/')}/chat/completions",
         headers={"Authorization": f"Bearer {api_key}"} if api_key else {},
-        json={
-            "model": model,
-            "messages": suggest_messages(job),
-            "temperature": 0,
-            "max_tokens": MAX_TOKENS,
-            "response_format": {
-                "type": "json_schema",
-                "json_schema": {"name": "ad_suggestion", "schema": suggestion_schema()},
-            },
-        },
+        json=chat_payload(base_url, model, suggest_messages(job), suggestion_schema(), "ad_suggestion", MAX_TOKENS),
     )
     response.raise_for_status()
     try:

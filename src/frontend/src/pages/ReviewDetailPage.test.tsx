@@ -11,7 +11,7 @@ describe("ReviewDetailPage", () => {
   afterEach(() => vi.unstubAllEnvs());
   it("renders report detail and read-only state", async () => {
     render(<MemoryRouter initialEntries={["/reviews/fixture-review-1"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={new FixtureProvider("LG-17")} />} /></Routes></MemoryRouter>);
-    expect(await screen.findByRole("heading", { name: "검토 보고서" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "AI 심의 보고서" })).toBeInTheDocument();
     expect(screen.getByText("다른 담당자가 처리했거나 처리 권한이 없습니다.")).toBeInTheDocument();
   });
 
@@ -29,8 +29,8 @@ describe("ReviewDetailPage", () => {
 
     render(<MemoryRouter initialEntries={["/reviews/revw_001"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={new ApiProvider({ reviewFlow })} />} /></Routes></MemoryRouter>);
 
-    expect(await screen.findByText("3차 심의")).toBeInTheDocument();
-    expect(screen.getByText("2023-40")).toBeInTheDocument();
+    expect((await screen.findAllByText("3차 심의")).length).toBeGreaterThan(0);
+    expect(screen.getByText(/2023-40/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "근거자료.pdf" })).toHaveAttribute("href", "http://localhost:8000/api/v1/attachments/att_001");
     expect(screen.queryByRole("button", { name: "법무팀 검토 요청" })).not.toBeInTheDocument();
   });
@@ -52,5 +52,21 @@ describe("ReviewDetailPage", () => {
 
     expect(requestRecommendation).toHaveBeenCalledWith("revw_002");
     expect(getRun).toHaveBeenCalledWith("run_ra");
+  });
+
+  it("refreshes allowed actions when a pending run fails", async () => {
+    const base = {
+      reviewId: "revw_003", title: "대기 광고", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "광고 문구",
+      author: { userId: "usr_001", name: "담당자" }, createdAt: "2026-12-07T10:00:00+09:00", latestRunId: "run_003",
+      report: null, previousReport: null, suggestion: null, legal: null, closeType: null, closedAt: null,
+    };
+    const getReview = vi.fn()
+      .mockResolvedValueOnce({ ...base, runStatus: "RUNNING", allowedActions: [] })
+      .mockResolvedValue({ ...base, runStatus: "FAILED", allowedActions: ["RETRY_RUN"] });
+    const getRun = vi.fn().mockResolvedValue({ reviewId: "revw_003", runId: "run_003", stage: "AI_SCREENING", runStatus: "FAILED", error: { code: "RUN_TIMEOUT", message: "검토 시간이 초과되었습니다.", retryable: true } });
+    const provider = new ApiProvider({ reviewFlow: { getReview, getRun } as unknown as ReviewFlowApi });
+    render(<MemoryRouter initialEntries={["/reviews/revw_003"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={provider} workflowRole="marketing" />} /></Routes></MemoryRouter>);
+    expect(await screen.findByText("검토 시간이 초과되었습니다.")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "다시 검토" })).toBeInTheDocument();
   });
 });

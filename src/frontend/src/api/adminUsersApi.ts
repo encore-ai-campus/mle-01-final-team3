@@ -17,12 +17,13 @@ export interface UpdateAdminUser { role?: AdminRole; status?: AdminStatus }
 export interface AdminUserQuery { q?: string; role?: AdminRole; status?: AdminStatus; cursor?: string; limit?: number }
 export interface AdminActivity { activityId: string; operation: string; targetLabel: string | null; occurredAt: string }
 export interface AdminActivityList { user: AdminUser; items: AdminActivity[]; nextCursor: string | null }
+export interface AdminActivityQuery { operation?: string; from?: string; to?: string; cursor?: string; limit?: number }
 
 export interface AdminUsersApi {
   list(query?: AdminUserQuery): Promise<AdminUserList>;
   create(input: CreateAdminUser): Promise<AdminUser>;
   update(userId: string, input: UpdateAdminUser): Promise<AdminUser>;
-  activity(userId: string): Promise<AdminActivityList>;
+  activity(userId: string, query?: AdminActivityQuery): Promise<AdminActivityList>;
   handover(userId: string, toUserId?: string, idempotencyKey?: string): Promise<{ handedOverReviews: number; releasedSubmissions: number }>;
   delete(userId: string): Promise<void>;
 }
@@ -52,8 +53,14 @@ export class RestAdminUsersApi implements AdminUsersApi {
     return parseAdminUser((await this.client.request<unknown>(`admin/users/${encodeURIComponent(userId)}`, { method: "PATCH", body: { ...input } })).data);
   }
 
-  async activity(userId: string): Promise<AdminActivityList> {
-    const payload = (await this.client.request<unknown>(`admin/users/${encodeURIComponent(userId)}/activity`)).data;
+  async activity(userId: string, query: AdminActivityQuery = {}): Promise<AdminActivityList> {
+    const params = new URLSearchParams();
+    if (query.operation) params.set("operation", query.operation);
+    if (query.from) params.set("from", query.from);
+    if (query.to) params.set("to", query.to);
+    if (query.cursor) params.set("cursor", query.cursor);
+    if (query.limit) params.set("limit", String(query.limit));
+    const payload = (await this.client.request<unknown>(`admin/users/${encodeURIComponent(userId)}/activity${params.size ? `?${params}` : ""}`)).data;
     const record = asRecord(payload);
     if (!Array.isArray(record.items) || !(record.nextCursor === null || typeof record.nextCursor === "string")) throw invalid(payload);
     const items = record.items.map((item) => {

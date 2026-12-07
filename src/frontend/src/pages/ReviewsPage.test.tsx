@@ -25,15 +25,15 @@ function backendItem(index: number) {
 }
 
 describe("ReviewsPage", () => {
-  it("uses the shared inbox columns and preserves marketing detail and edit actions", async () => {
+  it("shows the marketing review columns and report links", async () => {
     renderReviews(new FixtureProvider("LG-8"));
-    expect(await screen.findByRole("columnheader", { name: "보고서" })).toBeInTheDocument();
-    for (const heading of ["AI 판정", "처리 상태", "담당자", "접수일", "처리일"]) {
+    expect(await screen.findByRole("columnheader", { name: "제품명" })).toBeInTheDocument();
+    for (const heading of ["담당자", "분류", "검토 단계", "법무 접수", "요청일"]) {
       expect(screen.getByRole("columnheader", { name: heading })).toBeInTheDocument();
     }
     expect(screen.getByRole("textbox", { name: "보고서명 또는 작성자 검색" })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "결과 보기" }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("link", { name: "수정" })[0]).toHaveAttribute("href", expect.stringContaining("edit=true"));
+    expect(screen.queryByRole("link", { name: "수정" })).not.toBeInTheDocument();
   });
 
   it("keeps the shared inbox frame visible when the API fails", async () => {
@@ -51,9 +51,9 @@ describe("ReviewsPage", () => {
   });
 
   it("loads all cursor pages, searches by author, and paginates the same table", async () => {
-    const listReviews = vi.fn()
-      .mockResolvedValueOnce({ items: Array.from({ length: 10 }, (_, index) => backendItem(index)), nextCursor: "cursor-2" })
-      .mockResolvedValueOnce({ items: [backendItem(10)], nextCursor: null });
+    const listReviews = vi.fn().mockImplementation(async (query: { cursor?: string }) => query.cursor
+      ? { items: [backendItem(10)], nextCursor: null }
+      : { items: Array.from({ length: 10 }, (_, index) => backendItem(index)), nextCursor: "cursor-2" });
     const reviewFlow = { listReviews } as unknown as ReviewFlowApi;
     renderReviews(new ApiProvider({ reviewFlow }));
     const user = userEvent.setup();
@@ -65,13 +65,19 @@ describe("ReviewsPage", () => {
     await user.type(screen.getByRole("textbox", { name: "보고서명 또는 작성자 검색" }), "홍길동");
     expect(screen.getByText("광고 10")).toBeInTheDocument();
     expect(screen.queryByText("광고 0")).not.toBeInTheDocument();
-    await user.selectOptions(screen.getByRole("combobox", { name: "AI 판정" }), "SUITABLE");
-    expect(screen.getByText("검토할 보고서가 없습니다.")).toBeInTheDocument();
+    await user.selectOptions(screen.getByRole("combobox", { name: "분류" }), "HEALTH_FUNCTIONAL_FOOD");
+    expect(await screen.findByText("검토할 보고서가 없습니다.")).toBeInTheDocument();
   });
 
   it("applies a dashboard action filter to the marketing list API", async () => {
     const listReviews = vi.fn().mockResolvedValue({ items: [], nextCursor: null });
     renderReviews(new ApiProvider({ reviewFlow: { listReviews } as unknown as ReviewFlowApi }), "/reviews?action=RECHECK_SUGGESTION");
     await waitFor(() => expect(listReviews).toHaveBeenCalledWith(expect.objectContaining({ action: "RECHECK_SUGGESTION" })));
+  });
+
+  it("sends the selected AI judgment to the marketing list API", async () => {
+    const listReviews = vi.fn().mockResolvedValue({ items: [], nextCursor: null });
+    renderReviews(new ApiProvider({ reviewFlow: { listReviews } as unknown as ReviewFlowApi }), "/reviews?aiJudgment=rejected");
+    await waitFor(() => expect(listReviews).toHaveBeenCalledWith(expect.objectContaining({ decision: "UNSUITABLE" })));
   });
 });

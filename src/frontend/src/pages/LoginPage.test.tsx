@@ -27,6 +27,7 @@ function ApiLoginRoute() {
 }
 
 function renderApiLogin(api: AuthApi) {
+  vi.stubEnv("VITE_USE_FIXTURES", "false");
   return render(
     <AuthProvider api={api} useFixtures={false}>
       <MemoryRouter initialEntries={["/login"]}>
@@ -107,23 +108,23 @@ describe("LoginPage", () => {
     expect(sessionStorage.getItem(AUTH_DEPARTMENT_STORAGE_KEY)).toBe("legal");
   });
 
-  it("returns to the previous page when the user clicks exit", async () => {
+  it("opens the administrator login from the staff form", async () => {
     const user = userEvent.setup();
 
     render(
       <AuthProvider>
-        <MemoryRouter initialEntries={["/previous", "/login"]} initialIndex={1}>
+        <MemoryRouter initialEntries={["/login"]}>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
-            <Route path="/previous" element={<h1>이전 페이지</h1>} />
+            <Route path="/login/admin" element={<LoginPage />} />
           </Routes>
         </MemoryRouter>
       </AuthProvider>,
     );
 
-    await user.click(screen.getByRole("button", { name: "나가기" }));
+    await user.click(screen.getByRole("button", { name: "관리자 계정으로 로그인" }));
 
-    expect(await screen.findByRole("heading", { name: "이전 페이지" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "AdGuard AI 관리자" })).toBeInTheDocument();
   });
 
   it("keeps the login form mounted while an API login is pending", async () => {
@@ -131,13 +132,12 @@ describe("LoginPage", () => {
     const login = vi.fn(() => new Promise<never>(() => undefined));
     renderApiLogin(apiLogin({ login }));
 
-    await screen.findByRole("heading", { name: "로그인" });
-    await user.type(screen.getByLabelText("이메일 주소"), "reviewer@adguard.local");
+    await screen.findByRole("heading", { name: "AdGuard AI" });
+    await user.type(screen.getByLabelText("아이디 (이메일)"), "reviewer@adguard.local");
     await user.type(screen.getByLabelText("비밀번호"), "password");
-    await user.click(screen.getByRole("radio", { name: "마케팅 담당자" }));
     await user.click(screen.getByRole("button", { name: "로그인" }));
 
-    expect(screen.getByLabelText("이메일 주소")).toHaveValue("reviewer@adguard.local");
+    expect(screen.getByLabelText("아이디 (이메일)")).toHaveValue("reviewer@adguard.local");
     expect(screen.getByRole("button", { name: "로그인 중..." })).toBeDisabled();
     expect(screen.queryByRole("heading", { name: "세션을 확인하고 있습니다." })).not.toBeInTheDocument();
   });
@@ -147,16 +147,15 @@ describe("LoginPage", () => {
     const login = vi.fn().mockRejectedValue(new Error("로그인에 실패했습니다."));
     renderApiLogin(apiLogin({ login }));
 
-    await screen.findByRole("heading", { name: "로그인" });
-    await user.type(screen.getByLabelText("이메일 주소"), "reviewer@adguard.local");
+    await screen.findByRole("heading", { name: "AdGuard AI" });
+    await user.type(screen.getByLabelText("아이디 (이메일)"), "reviewer@adguard.local");
     await user.type(screen.getByLabelText("비밀번호"), "password");
-    await user.click(screen.getByRole("radio", { name: "법무 담당자" }));
     await user.click(screen.getByRole("button", { name: "로그인" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("로그인에 실패했습니다.");
-    expect(screen.getByLabelText("이메일 주소")).toHaveValue("reviewer@adguard.local");
+    expect(screen.getByLabelText("아이디 (이메일)")).toHaveValue("reviewer@adguard.local");
     expect(screen.getByLabelText("비밀번호")).toHaveValue("password");
-    expect(screen.getByRole("radio", { name: "법무 담당자" })).toBeChecked();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   });
 
   it("shows the backend message from a structured API login error", async () => {
@@ -164,10 +163,9 @@ describe("LoginPage", () => {
     const login = vi.fn().mockRejectedValue(createApiError("http", "서버 오류가 발생했습니다.", {}, 500));
     renderApiLogin(apiLogin({ login }));
 
-    await screen.findByRole("heading", { name: "로그인" });
-    await user.type(screen.getByLabelText("이메일 주소"), "admin@example.com");
+    await screen.findByRole("heading", { name: "AdGuard AI" });
+    await user.type(screen.getByLabelText("아이디 (이메일)"), "admin@example.com");
     await user.type(screen.getByLabelText("비밀번호"), "temporary123");
-    await user.click(screen.getByRole("radio", { name: "관리자" }));
     await user.click(screen.getByRole("button", { name: "로그인" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("서버 오류가 발생했습니다.");

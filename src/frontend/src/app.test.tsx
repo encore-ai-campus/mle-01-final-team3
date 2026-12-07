@@ -9,6 +9,6 @@ describe("App", () => {
     render(<App />);
 
     expect(await screen.findByRole("main")).toBeInTheDocument();
-    expect(await screen.findByRole("heading", { name: "로그인" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "AdGuard AI" })).toBeInTheDocument();
   });
 });

@@ -29,6 +29,7 @@ import type { AdminUsersApi } from "../api/adminUsersApi";
 import type { AllowedAction, ProductCategory, ReviewListItem, ReviewStage } from "../api/reviewFlowTypes";
 
 export interface ReviewQuery {
+  view?: "ALL" | "SENT";
   search?: string;
   aiJudgment?: string;
   processingStatus?: string;
@@ -80,8 +81,8 @@ export interface DataProvider {
   updatePassword(
     input: PasswordUpdateInput,
   ): Promise<import("./domain").DataState<PasswordUpdateResult>>;
-  listNotifications(): Promise<import("./domain").DataState<NotificationFeed>>;
-  markNotificationsRead(): Promise<import("./domain").DataState<NotificationFeed>>;
+  listNotifications(recentOnly?: boolean): Promise<import("./domain").DataState<NotificationFeed>>;
+  markNotificationsRead(recentOnly?: boolean): Promise<import("./domain").DataState<NotificationFeed>>;
   listEmployees(search?: string): Promise<import("./domain").DataState<Employee[]>>;
   getEmployee(employeeId: string): Promise<import("./domain").DataState<Employee>>;
   createEmployee(input: EmployeeInput): Promise<import("./domain").DataState<Employee>>;

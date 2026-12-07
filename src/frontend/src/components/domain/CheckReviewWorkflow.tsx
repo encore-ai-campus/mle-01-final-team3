@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { CheckDataProvider } from "../../types/api";
 import type { CheckInput, CheckRecommendationResult, CheckResult, CheckStartResult, DataState, ReviewReport } from "../../types/domain";
@@ -21,7 +21,6 @@ export function CheckReviewWorkflow({ result, provider }: CheckReviewWorkflowPro
   const [recommendationState, setRecommendationState] = useState<DataState<CheckRecommendationResult> | null>(null);
   const [recheckState, setRecheckState] = useState<DataState<CheckStartResult> | null>(null);
   const [recommendationOpen, setRecommendationOpen] = useState(false);
-  const legalRequestStarted = useRef<string | null>(null);
   const judgment = result.marketingJudgment ?? (result.findings.some((finding) => finding.severity === "violation-suspected") ? "rejected" : "approved");
   const recommendedCopy = recommendationState?.status === "ready" ? recommendationState.data.selectedRecommendation : null;
   const report = useMemo<ReviewReport>(() => ({
@@ -44,11 +43,6 @@ export function CheckReviewWorkflow({ result, provider }: CheckReviewWorkflowPro
     setMutation(next);
     if (next.status === "ready") close();
   }, [close, provider, result.id, result.reviewId]);
-  useEffect(() => {
-    if (judgment !== "approved" || legalRequestStarted.current === result.id) return;
-    legalRequestStarted.current = result.id;
-    void runMarketingAction("request-legal-review");
-  }, [judgment, result.id, runMarketingAction]);
   const requestRecommendation = async () => {
     setRecommendationState({ status: "loading" });
     const next = await provider.requestRecommendation(result.id);
@@ -79,7 +73,7 @@ export function CheckReviewWorkflow({ result, provider }: CheckReviewWorkflowPro
         <ReviewReportPanel report={report} />
         {error ? <p className="inline-error" role="alert">{error}</p> : null}
         <div className="workflow-actions">
-          {judgment === "approved" ? <p className="field__hint" role="status">적합 결과를 확인했습니다. 법무팀 검토를 요청하고 있습니다.</p> : <><Button variant="danger" onClick={() => void runMarketingAction("cancel-review")} disabled={mutation?.status === "loading"}>심의 취소</Button><Button onClick={() => void requestRecommendation()} disabled={recommendationState?.status === "loading"}>AI 추천 요청</Button></>}
+          {judgment === "approved" ? <p className="field__hint" role="status">적합 보고서가 법무팀 검토함에 자동 접수되었습니다.</p> : <><Button variant="danger" onClick={() => void runMarketingAction("cancel-review")} disabled={mutation?.status === "loading"}>심의 취소</Button><Button onClick={() => void requestRecommendation()} disabled={recommendationState?.status === "loading"}>AI 추천 요청</Button></>}
           <Button variant="secondary" onClick={close} disabled={mutation?.status === "loading"}>닫기</Button>
         </div>
       </Card>

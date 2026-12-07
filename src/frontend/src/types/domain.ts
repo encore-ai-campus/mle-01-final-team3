@@ -31,6 +31,7 @@ export interface ReviewTask {
   legalStatus?: string | null;
   latestRunId?: string | null;
   reportRunId?: string | null;
+  submissionId?: string | null;
   allowedActions?: AllowedAction[];
 }
 
@@ -170,7 +171,7 @@ export interface PasswordUpdateResult {
   message: string;
 }
 
-export type CheckProductType = "general-food" | "health-functional-food";
+export type CheckProductType = "" | "general-food" | "health-functional-food" | "children-preferred-food";
 export type CheckFindingSeverity = "violation-suspected" | "ambiguous" | "safe";
 export type CheckProgressStatus = "completed" | "in-progress" | "skipped" | "waiting";
 
@@ -223,6 +224,9 @@ export interface CheckFinding {
 
 export interface CheckResult extends CheckInput {
   id: string;
+    runStatus?: "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | null;
+    runError?: { code: string; message: string; retryable: boolean } | null;
+    reportReady?: boolean;
   findings: CheckFinding[];
   reviewId: string | null;
   nextStep: string;

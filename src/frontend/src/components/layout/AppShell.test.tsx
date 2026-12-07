@@ -9,7 +9,7 @@ describe("AppShell", () => {
     const provider = { reviewFlow: { markMenuSeen: vi.fn().mockResolvedValue({ unreadCount: 0, menuBadges: { inbox: false, sentList: false } }), getNotificationSummary: vi.fn().mockResolvedValue({ unreadCount: 0, menuBadges: { inbox: false, sentList: false } }) } } as unknown as DataProvider;
     const { container } = render(<AppShell currentPath="/legal-submissions" user={{ name: "법무", department: "법무팀", role: "reviewer" }} onNavigate={vi.fn()} provider={provider} workDepartment="legal" apiMode><p>본문</p></AppShell>);
     const header = container.querySelector(".shell__header");
-    expect(header).toHaveTextContent("CoSafy");
+    expect(header).toHaveTextContent("AdGuard AI");
     expect(header).toHaveTextContent("법무팀 / 검토함");
     expect(header?.nextElementSibling).toHaveClass("sidebar");
     expect(header?.nextElementSibling?.nextElementSibling).toHaveClass("shell__content");
@@ -33,6 +33,7 @@ describe("AppShell", () => {
     render(<AppShell currentPath="/" user={{ name: "법무 담당", department: "legal", role: "reviewer" }} onNavigate={onNavigate} provider={provider} workDepartment="legal"><p>본문</p></AppShell>);
     await userEvent.setup().click(await screen.findByRole("button", { name: "처리할 업무 없음" }));
     expect(await screen.findByText("새 요청")).toBeInTheDocument();
+    expect(provider.listNotifications).toHaveBeenCalledWith(true);
     expect(screen.queryByText("오래된 알림")).not.toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", { name: /검토 요청 새 요청/ }));
     expect(onNavigate).toHaveBeenCalledWith("/legal-submissions/sub_001");
@@ -61,7 +62,7 @@ describe("AppShell", () => {
 
     expect(screen.getByRole("navigation", { name: "주요 메뉴" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "검토함" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "광고 문구 검사" })).toHaveAttribute("href", "/checks/new");
+    expect(screen.getByRole("link", { name: "검토하기" })).toHaveAttribute("href", "/checks/new");
     expect(screen.queryByRole("link", { name: "진행 상황" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "마이페이지" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "담당자 계정 메뉴" })).toHaveAttribute("aria-expanded", "false");
@@ -138,7 +139,7 @@ describe("AppShell", () => {
     );
 
     expect(screen.queryByRole("link", { name: "업무 흐름 시각화" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "직원 관리" })).toHaveAttribute("href", "/employees");
+    expect(screen.getByRole("link", { name: "사용자·권한 관리" })).toHaveAttribute("href", "/employees");
     expect(screen.getByRole("link", { name: "직원 목록" })).toHaveAttribute("href", "/employees");
     expect(screen.getByRole("link", { name: "직원 등록" })).toHaveAttribute("href", "/employees/new");
   });
@@ -168,7 +169,7 @@ describe("AppShell", () => {
       </AppShell>,
     );
 
-    expect(screen.queryByRole("link", { name: "직원 관리" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "사용자·권한 관리" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "직원 목록" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "직원 등록" })).not.toBeInTheDocument();
   });
@@ -203,7 +204,7 @@ describe("AppShell", () => {
       </AppShell>,
     );
 
-    expect(screen.getByRole("link", { name: "직원 관리" })).toHaveAttribute("href", "/employees");
+    expect(screen.getByRole("link", { name: "사용자·권한 관리" })).toHaveAttribute("href", "/employees");
     expect(screen.getByRole("group", { name: "직원 관리" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "직원 목록" })).toHaveAttribute("href", "/employees");
     expect(screen.getByRole("link", { name: "직원 등록" })).toHaveAttribute("href", "/employees/new");
@@ -219,7 +220,7 @@ describe("AppShell", () => {
       </AppShell>,
     );
 
-    expect(screen.getByRole("link", { name: "직원 관리" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "사용자·권한 관리" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "직원 등록" })).toHaveAttribute("aria-current", "page");
   });
 

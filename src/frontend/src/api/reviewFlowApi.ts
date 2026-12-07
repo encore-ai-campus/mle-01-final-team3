@@ -55,7 +55,7 @@ export interface ReviewFlowApi {
   createReview(input: CreateReviewInput, idempotencyKey?: string): Promise<ReviewAccepted>;
   listReviews(query?: ReviewListQuery): Promise<ReviewListResponse>;
   listLegalSubmissions(query?: LegalSubmissionListQuery): Promise<LegalSubmissionListResponse>;
-  listNotifications(): Promise<NotificationListResponse>;
+  listNotifications(query?: { cursor?: string }): Promise<NotificationListResponse>;
   markNotificationsRead(): Promise<void>;
   getNotificationSummary(): Promise<NotificationSummary>;
   markMenuSeen(menu: "INBOX" | "SENT_LIST"): Promise<NotificationSummary>;
@@ -113,8 +113,8 @@ export class RestReviewFlowApi implements ReviewFlowApi {
     return parseLegalSubmissionListResponse((await this.client.request<unknown>(`legal-submissions${toQuery(query)}`)).data);
   }
 
-  public async listNotifications(): Promise<NotificationListResponse> {
-    return parseNotificationListResponse((await this.client.request<unknown>("notifications?limit=100")).data);
+  public async listNotifications(query: { cursor?: string } = {}): Promise<NotificationListResponse> {
+    return parseNotificationListResponse((await this.client.request<unknown>(`notifications${toQuery({ limit: 100, ...query })}`)).data);
   }
 
   public async markNotificationsRead(): Promise<void> {

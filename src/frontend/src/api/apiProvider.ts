@@ -2,6 +2,7 @@ import { ContractApiClient } from "./client";
 import { createApiError, toApiError, type ApiError } from "./errors";
 import { mapBackendDashboardToDomain, mapLegalSubmissionDetailToDomain, mapReviewDetailToDomain, mapReviewListResponseToTasks } from "./reviewFlowMappers";
 import type { RestClient } from "./restClient";
+import type { ReviewFlowApi } from "./reviewFlowApi";
 import type { NotificationListResponse } from "./reviewFlowTypes";
 import type { ApiProviderOptions, DataProvider, ReviewQuery } from "../types/api";
 import type {
@@ -97,9 +98,10 @@ export class ApiProvider implements DataProvider {
     );
   }
 
-  public listNotifications(): Promise<DataState<NotificationFeed>> {
+  public listNotifications(recentOnly = false): Promise<DataState<NotificationFeed>> {
     if (this.reviewFlow) {
-      return this.run("listNotifications", () => this.reviewFlow?.listNotifications(), mapBackendNotifications, true);
+      const reviewFlow = this.reviewFlow;
+      return this.run("listNotifications", () => recentOnly ? loadRecentNotifications(reviewFlow) : reviewFlow.listNotifications(), mapBackendNotifications, true);
     }
     return this.run(
       "listNotifications",
@@ -108,12 +110,12 @@ export class ApiProvider implements DataProvider {
     );
   }
 
-  public markNotificationsRead(): Promise<DataState<NotificationFeed>> {
+  public markNotificationsRead(recentOnly = false): Promise<DataState<NotificationFeed>> {
     if (this.reviewFlow) {
       const reviewFlow = this.reviewFlow;
       return this.run("markNotificationsRead", async () => {
         await reviewFlow.markNotificationsRead();
-        return reviewFlow.listNotifications();
+        return recentOnly ? loadRecentNotifications(reviewFlow) : reviewFlow.listNotifications();
       }, mapBackendNotifications, true);
     }
     return this.run(
@@ -181,6 +183,7 @@ function toReviewFlowQuery(query: ReviewQuery): import("./reviewFlowTypes").Revi
   const mappedLegalStatus = processingStatus === "legal-pending" ? "PENDING" : processingStatus === "legal-in-progress" ? "IN_REVIEW" : processingStatus?.startsWith("legal-completed") ? "OPINION_SENT" : undefined;
   const mappedResult = query.result ?? (processingStatus === "marketing-completed-approved" ? "SUITABLE" : processingStatus === "marketing-completed-rejected" ? "UNSUITABLE" : processingStatus === "marketing-cancelled" ? "CANCELED" : undefined);
   return {
+    view: query.view,
     q: query.search,
     decision: query.aiJudgment === "approved" ? "SUITABLE" : query.aiJudgment === "rejected" ? "UNSUITABLE" : undefined,
     legalStatus: mappedLegalStatus,
@@ -341,6 +344,24 @@ function parseNotificationFeed(payload: unknown): NotificationFeed {
   });
 
   return { notifications };
+}
+
+async function loadRecentNotifications(reviewFlow: ReviewFlowApi): Promise<NotificationListResponse> {
+  const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const items: NotificationListResponse["items"] = [];
+  const seen = new Set<string>();
+  let cursor: string | undefined;
+  while (true) {
+    const page = await reviewFlow.listNotifications(cursor ? { cursor } : undefined);
+    for (const item of page.items) {
+      if (Date.parse(item.createdAt) < cutoff) return { items, nextCursor: null };
+      items.push(item);
+    }
+    if (!page.nextCursor) return { items, nextCursor: null };
+    if (seen.has(page.nextCursor)) throw new Error("알림 페이지 조회가 반복됐습니다.");
+    seen.add(page.nextCursor);
+    cursor = page.nextCursor;
+  }
 }
 
 function mapBackendNotifications(payload: NotificationListResponse): NotificationFeed {

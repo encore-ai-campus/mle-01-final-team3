@@ -38,14 +38,13 @@ describe("dashboard provider mapping", () => {
       data: {
         role: "MARKETING",
         metrics: [
-          { id: "completed-reviews", label: "이번 달 검토", value: 12 },
+          { id: "completed-reviews", label: "이번 달 심의", value: 12 },
           { id: "ra-reviews", label: "이번 달 AI 추천", value: 3 },
-          { id: "legal-sent-reviews", label: "이번 달 법무 요청", value: 5 },
+          { id: "legal-sent-reviews", label: "이번 달 검토 요청", value: 5 },
         ],
         tasks: [
           { id: "unsuitable-to-act", count: 2, path: "/reviews?aiJudgment=rejected&assignee=ME&action=RUN_RA" },
-          { id: "opinion-to-check", count: 1, path: "/reviews?processingStatus=legal-completed-approved&assignee=ME&action=PUBLISH" },
-          { id: "suggestion-to-check", count: 4, path: "/reviews?assignee=ME&action=RECHECK_SUGGESTION" },
+          { id: "opinion-to-check", count: 1, path: "/reviews?assignee=ME&action=PUBLISH" },
         ],
         recentReports: [{ id: "revw_001", detailPath: "/reviews/revw_001", title: "홍삼 광고" }],
       },
@@ -63,8 +62,7 @@ describe("dashboard provider mapping", () => {
         role: "LEGAL",
         metrics: [
           { id: "received-this-month", label: "이번 달 접수", value: 8 },
-          { id: "legal-suitable", label: "검토 적합", value: "—" },
-          { id: "legal-unsuitable", label: "검토 부적합", value: "—" },
+          { id: "opinion-sent-this-month", label: "이번 달 의견 전송", value: 2 },
         ],
         tasks: [
           { id: "pending", count: 3, path: "/legal-submissions?status=PENDING" },

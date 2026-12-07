@@ -135,6 +135,21 @@ class ReviewJobStore:
             row = cur.fetchone()
             return row[0] if row is not None else None
 
+    def next_actionable_run_id(self) -> str | None:
+        """가장 오래된 대기 작업 또는 백엔드 통지가 남은 작업의 runId를 읽는다.
+
+        실행 상태 전환은 run_one의 claim_review가 원자적으로 처리한다.
+        """
+        with self._tx() as cur:
+            cur.execute("""
+                SELECT run_id FROM review_jobs
+                WHERE status = 'QUEUED'
+                   OR (status IN ('SUCCEEDED', 'FAILED') AND payload IS NOT NULL)
+                ORDER BY seq LIMIT 1
+            """)
+            row = cur.fetchone()
+            return row[0] if row is not None else None
+
     def mark_completed(self, run_id: str, status: CompletedStatus, completion: dict | None = None) -> bool:
         """완료 상태와 미전송 완료 통지를 함께 기록한다."""
         if status not in COMPLETED_STATUSES:

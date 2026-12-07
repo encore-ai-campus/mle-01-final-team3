@@ -7,6 +7,7 @@ export interface ShellUser {
   name: string;
   department: string;
   role?: UserRole;
+  email?: string;
 }
 
 interface SidebarProps {
@@ -30,7 +31,7 @@ interface NavigationItem {
 
 const navItems: NavigationItem[] = [
   { path: "/", label: "대시보드", icon: "⌂" },
-  { path: "/checks/new", label: "광고 문구 검사", icon: "✎" },
+  { path: "/checks/new", label: "검토하기", icon: "✎" },
   { path: "/reviews", label: "검토함", icon: "▤" },
   { path: "/legal-submissions", label: "검토함", icon: "⚖" },
 ];
@@ -98,7 +99,7 @@ export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, on
 
   return (
     <aside className={`sidebar ${open ? "sidebar--open" : ""}`} aria-label="사이드바">
-      <nav className="sidebar__nav" aria-label="주요 메뉴">
+      <nav className="sidebar__nav" aria-label="주요 메뉴" data-role={user.role === "admin" ? "admin" : "staff"}>
         {navItems.filter((item) => apiMode
           ? user.role !== "admin" && (workDepartment === "legal" ? ["/", "/legal-submissions"].includes(item.path) : workDepartment === "marketing" && ["/", "/checks/new", "/reviews"].includes(item.path))
           : workDepartment === "legal" ? ["/", "/legal-submissions"].includes(item.path)
@@ -106,10 +107,10 @@ export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, on
               : item.path !== "/legal-submissions" || user.role === "admin" || user.department === "법무팀").map((item) => <SidebarLink key={item.path} item={item} currentSearch={currentSearch} active={isCurrent(item.path)} onNavigate={onNavigate} onClose={onClose} badge={inboxBadge && (user.department === "법무팀" ? item.path === "/legal-submissions" : item.path === "/reviews")} />)}
         {user.role === "admin" ? <>
           <div className="sidebar__group" role="group" aria-label="직원 관리">
-            <SidebarLink item={{ path: "/employees", label: "직원 관리", icon: "♙" }} currentSearch={currentSearch} active={isCurrent("/employees")} onNavigate={onNavigate} onClose={onClose} />
-            <div className="sidebar__submenu" aria-label="직원 관리 하위 메뉴">
+            <SidebarLink item={{ path: "/employees", label: "사용자·권한 관리", icon: "♙" }} currentSearch={currentSearch} active={isCurrent("/employees")} onNavigate={onNavigate} onClose={onClose} />
+            {!apiMode ? <div className="sidebar__submenu" aria-label="직원 관리 하위 메뉴">
               {employeeItems.map((item) => <SidebarLink key={item.path} item={item} currentSearch={currentSearch} active={item.path === "/employees" ? currentPath === "/employees" : isCurrent(item.path)} onNavigate={onNavigate} onClose={onClose} className="sidebar__link--nested" />)}
-            </div>
+            </div> : null}
           </div>
         </> : null}
       </nav>
@@ -132,7 +133,7 @@ export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, on
           <span className="avatar" aria-hidden="true">{user.name.slice(0, 1)}</span>
           <span>
             <strong>{user.name}</strong>
-            <small>{user.department}</small>
+            <small>{user.email ?? user.department}</small>
           </span>
         </button>
         {accountMenuOpen ? (

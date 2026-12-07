@@ -40,11 +40,13 @@
    uv run uvicorn src.supervisor.main:create_app_from_env --factory --host 127.0.0.1 --port 9000 --env-file .env
    ```
 
-5. **접수된 심의 실행.** 백엔드에서 검토를 요청한 뒤 해당 `runId`로 워커를 실행합니다. 워커는 현재 자동 상주 프로세스가 아니라 **작업 한 건을 처리하는 명령**입니다. `--index-version`을 생략하면 완성된 전체 색인 중 최신 버전을 선택합니다. 결과는 백엔드로 완료 통지됩니다. 완료 통지에 실패했다면 같은 `runId`로 다시 실행해 저장된 결과를 재전송합니다.
+5. **접수된 심의 실행.** 백엔드에서 검토를 요청하면 접수 서버가 Agent DB에 작업을 저장합니다. 자동 처리가 필요하면 아래 큐 워커를 별도 터미널에서 실행합니다. 워커는 대기 작업과 미전송 완료 통지를 순서대로 찾아 처리하며, 실패하면 종료하므로 원인을 해결한 뒤 다시 실행합니다. `--index-version`을 생략하면 완성된 전체 색인 중 최신 버전을 선택합니다. 모델 API 인증과 검색 색인·원문 청크가 준비되어 있어야 실제 판정이 가능합니다.
 
    ```powershell
-   uv run python -m src.supervisor.review_worker '실제-runId' --index-version '실제-색인-버전'
+   uv run python -m src.supervisor.queue_worker --index-version '실제-색인-버전'
    ```
+
+   한 건을 직접 처리하거나 완료 통지를 재전송할 때는 `uv run python -m src.supervisor.review_worker '실제-runId' --index-version '실제-색인-버전'`를 사용합니다. 큐 워커를 한 건만 점검할 때는 `--once`를 붙입니다.
 
 6. **화면 실행.** `src/frontend`에서 `npm.cmd install` 후 `npm.cmd run dev`를 실행합니다. 실제 API 대신 화면 흐름만 확인할 때는 루트 `.env`에서 `VITE_USE_FIXTURES=true`로 설정합니다. API 연동 모드는 [프런트엔드 README](src/frontend/README.md)를 참고하세요. 백엔드 API 문서는 `http://localhost:8000/docs`, Vite 기본 화면은 `http://localhost:5173`입니다.
 

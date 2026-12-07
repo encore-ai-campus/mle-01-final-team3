@@ -90,13 +90,9 @@ export class ApiCheckProvider implements CheckDataProvider {
 
   private async loadResult(reviewId: string): Promise<DataState<CheckResult>> {
     try {
-      let detail = await this.reviewFlow!.getReview(reviewId);
-      if (detail.latestRunId && (detail.runStatus === "QUEUED" || detail.runStatus === "RUNNING")) {
-        const run = await pollReviewRun(this.reviewFlow!.getRun.bind(this.reviewFlow), detail.latestRunId);
-        if (run.runStatus === "FAILED") throw new Error(run.error?.message ?? "검토 실행에 실패했습니다.");
-        detail = await this.reviewFlow!.getReview(reviewId);
-      }
-      return { status: "ready", data: mapDetailToCheckResult(detail) };
+      const detail = await this.reviewFlow!.getReview(reviewId);
+      const run = detail.latestRunId ? await this.reviewFlow!.getRun(detail.latestRunId) : null;
+      return { status: "ready", data: mapDetailToCheckResult(detail, run) };
     }
     catch (error) { return { status: "error", error: toProviderError(error) }; }
   }
@@ -113,7 +109,7 @@ export { FixtureCheckProvider } from "./checkFixtureProvider";
 function toCreateReviewInput(input: CheckInput, attachmentIds: string[] = []) {
   return {
     title: input.title,
-    productCategory: input.productType === "health-functional-food" ? "HEALTH_FUNCTIONAL_FOOD" as ProductCategory : "GENERAL_FOOD" as ProductCategory,
+    productCategory: (input.productType === "health-functional-food" ? "HEALTH_FUNCTIONAL_FOOD" : input.productType === "children-preferred-food" ? "CHILDREN_PREFERRED_FOOD" : "GENERAL_FOOD") as ProductCategory,
     ...(input.productType === "health-functional-food" && input.recognitionNo?.trim() ? { recognitionNo: input.recognitionNo.trim() } : {}),
     text: input.copy,
     channel: toReviewChannel(input.channel),
@@ -128,13 +124,16 @@ function toReviewChannel(channel: string): ReviewChannel {
   return "DETAIL_PAGE";
 }
 
-function mapDetailToCheckResult(detail: BackendReviewDetail): CheckResult {
+function mapDetailToCheckResult(detail: BackendReviewDetail, run: ReviewRun | null): CheckResult {
   const baseUrl = getApiBaseUrl();
-  const productType = detail.productCategory === "HEALTH_FUNCTIONAL_FOOD" ? "health-functional-food" : "general-food";
+  const productType = detail.productCategory === "HEALTH_FUNCTIONAL_FOOD" ? "health-functional-food" : detail.productCategory === "CHILDREN_PREFERRED_FOOD" ? "children-preferred-food" : "general-food";
   const findings = detail.report?.findings.map(mapReviewFindingToDomain) ?? [];
   const judgment = detail.report?.decision === "SUITABLE" ? "approved" as const : detail.report?.decision === "UNSUITABLE" ? "rejected" as const : undefined;
   return {
     id: detail.reviewId,
+    runStatus: run?.runStatus ?? detail.runStatus,
+    runError: run?.error ?? null,
+    reportReady: Boolean(detail.report),
     title: detail.title,
     productType,
     recognitionNo: detail.recognitionNo ?? undefined,
@@ -167,7 +166,7 @@ function mapDetailToCheckProgress(detail: BackendReviewDetail, run: ReviewRun | 
     { id: "AI_SCREENING", label: "AI 검토", status: runStage === "AI_SCREENING" ? runStepStatus : detail.report ? "completed" : "waiting", owner: "AI", detail: runStage === "AI_SCREENING" ? runStatus ?? "대기" : "선행 검토" },
     { id: "RA_SUGGEST", label: "RA 추천", status: runStage === "RA_SUGGEST" ? runStepStatus : runStage === "RA_RECHECK" ? "completed" : "waiting", owner: "RA", detail: runStage === "RA_SUGGEST" ? runStatus ?? "대기" : "후속 검토" },
     { id: "RA_RECHECK", label: "RA 재검토", status: runStage === "RA_RECHECK" ? runStepStatus : "waiting", owner: "RA", detail: runStage === "RA_RECHECK" ? runStatus ?? "대기" : "후속 검토" },
-    { id: "LEGAL_REVIEW", label: "법무 검토", status: legalStepStatus, owner: "법무", detail: legalStatus ?? "자동 전환 대기" },
+    { id: "LEGAL_REVIEW", label: "법무 검토", status: legalStepStatus, owner: "법무", detail: legalStatus ?? "자동 접수 대기" },
   ] satisfies CheckProgress["steps"];
   const currentStep = legalStatus ? "LEGAL_REVIEW" : runStage;
   return {

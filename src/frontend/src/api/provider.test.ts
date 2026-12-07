@@ -1,9 +1,25 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider } from "./apiProvider";
 import { FixtureProvider } from "./fixtureProvider";
 import type { ReviewFlowApi } from "./reviewFlowApi";
 
 describe("data providers", () => {
+  afterEach(() => vi.useRealTimers());
+  it("loads every recent notification page and stops at the first older page", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-07T12:00:00+09:00"));
+    const recent = (id: string, createdAt: string) => ({ notificationId: id, type: "SUBMISSION_RECEIVED", message: id, target: "sub_001", createdAt, readAt: null });
+    const listNotifications = vi.fn().mockImplementation(async (query?: { cursor?: string }) => {
+      if (!query?.cursor) return { items: [recent("first", "2026-12-07T10:00:00+09:00")], nextCursor: "page-2" };
+      if (query.cursor === "page-2") return { items: [recent("second", "2026-12-06T10:00:00+09:00"), recent("old", "2026-11-20T10:00:00+09:00")], nextCursor: "page-3" };
+      throw new Error("older pages should not be requested");
+    });
+    const provider = new ApiProvider({ reviewFlow: { listNotifications } as unknown as ReviewFlowApi });
+    const result = await provider.listNotifications(true);
+    expect(result).toMatchObject({ status: "ready", data: { notifications: [{ id: "first" }, { id: "second" }] } });
+    expect(listNotifications).toHaveBeenCalledTimes(2);
+    expect(listNotifications).toHaveBeenNthCalledWith(2, { cursor: "page-2" });
+  });
   it("loads and marks backend notifications through the API provider", async () => {
     const markNotificationsRead = vi.fn().mockResolvedValue(undefined);
     const listNotifications = vi.fn().mockResolvedValue({

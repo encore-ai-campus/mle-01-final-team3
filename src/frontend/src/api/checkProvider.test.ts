@@ -60,13 +60,20 @@ describe("CheckDataProvider", () => {
     expect(createReview).toHaveBeenLastCalledWith(expect.not.objectContaining({ recognitionNo: expect.any(String) }));
   });
 
-  it("does not start legal review again when backend auto-transitions a suitable result", async () => {
-    const startLegalReview = vi.fn();
+  it("maps children's preferred food to the backend category", async () => {
+    const createReview = vi.fn().mockResolvedValue({ reviewId: "review-1", runId: "run-1", stage: "AI_SCREENING", runStatus: "QUEUED", location: null });
+    const provider = new ApiCheckProvider(null, { createReview } as never);
+    await provider.startCheck({ title: "광고", productType: "children-preferred-food", ingredient: "", channel: "배너", copy: "문구", attachments: [] });
+    expect(createReview).toHaveBeenCalledWith(expect.objectContaining({ productCategory: "CHILDREN_PREFERRED_FOOD", channel: "BANNER" }));
+  });
+
+  it("does not resend an automatically created legal request", async () => {
+    const requestLegalReview = vi.fn();
     const getReview = vi.fn().mockResolvedValue({ reviewId: "review-1", title: "광고", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "문구", author: null, createdAt: "2026-11-30", runStatus: "SUCCEEDED", latestRunId: null, report: null, previousReport: null, suggestion: null, legal: null, closeType: null, closedAt: null, allowedActions: [] });
-    const provider = new ApiCheckProvider(null, { getReview, startLegalReview } as never);
+    const provider = new ApiCheckProvider(null, { getReview, requestLegalReview } as never);
 
     await expect(provider.performMarketingAction({ checkId: "review-1", reviewId: "review-1", action: "request-legal-review" })).resolves.toMatchObject({ status: "ready" });
-    expect(startLegalReview).not.toHaveBeenCalled();
+    expect(requestLegalReview).not.toHaveBeenCalled();
   });
 
   it.each(["QUEUED", "RUNNING", "SUCCEEDED", "FAILED"] as const)("maps backend %s progress state", async (runStatus) => {
@@ -87,6 +94,21 @@ describe("CheckDataProvider", () => {
       expect(progress.data.error).toEqual({ code: "RUN_FAILED", message: "분석 서비스 응답 실패", retryable: true });
     }
     expect(getRun).toHaveBeenCalledWith("run-1");
+  });
+
+  it("returns an active screening immediately instead of waiting for Agent completion", async () => {
+    const getReview = vi.fn().mockResolvedValue({ reviewId: "review-1", title: "광고", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "문구", createdAt: "2026-12-07", runStatus: "RUNNING", latestRunId: "run-1", report: null, suggestion: null, legal: null, attachments: [] });
+    const getRun = vi.fn().mockResolvedValue({ runId: "run-1", reviewId: "review-1", stage: "AI_SCREENING", runStatus: "RUNNING", error: null });
+    const result = await new ApiCheckProvider(null, { getReview, getRun } as never).getResult("review-1");
+    expect(result).toMatchObject({ status: "ready", data: { runStatus: "RUNNING", reportReady: false } });
+    expect(getRun).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves the backend failure message without inventing a judgment", async () => {
+    const getReview = vi.fn().mockResolvedValue({ reviewId: "review-1", title: "광고", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "문구", createdAt: "2026-12-07", runStatus: "FAILED", latestRunId: "run-1", report: null, suggestion: null, legal: null, attachments: [] });
+    const getRun = vi.fn().mockResolvedValue({ runId: "run-1", reviewId: "review-1", stage: "AI_SCREENING", runStatus: "FAILED", error: { code: "RUN_TIMEOUT", message: "검토 시간이 초과되었습니다.", retryable: true } });
+    const result = await new ApiCheckProvider(null, { getReview, getRun } as never).getResult("review-1");
+    expect(result).toMatchObject({ status: "ready", data: { runStatus: "FAILED", reportReady: false, runError: { code: "RUN_TIMEOUT", message: "검토 시간이 초과되었습니다." } } });
   });
 
   it("uses the backend run stage for RA progress", async () => {

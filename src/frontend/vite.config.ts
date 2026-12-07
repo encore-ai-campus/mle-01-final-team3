@@ -7,6 +7,10 @@ import { fileURLToPath } from "node:url";
 export default defineConfig({
   plugins: [react()],
   envDir: fileURLToPath(new URL("../../", import.meta.url)),
+  server: {
+    port: 5173,
+    strictPort: true,
+  },
   test: {
     environment: "jsdom",
     setupFiles: "./src/test/setup.ts",

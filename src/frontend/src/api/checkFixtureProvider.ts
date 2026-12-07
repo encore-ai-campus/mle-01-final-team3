@@ -113,7 +113,7 @@ function createFixtureResult(id: string, input?: CheckInput): CheckResult {
       },
     ] : [{ id: "fixture-finding-safe", severity: "safe", phrase: "건강한 생활에 도움을 줄 수 있어요", reason: "효과를 단정하지 않는 표현입니다.", allowedCopy: null, evidence: [], alternatives: [] }],
     reviewId: "fixture-review-1",
-    nextStep: rejected ? "위반 의심이 있어 법무팀 검토 또는 AI 추천을 진행합니다." : "적합 결과를 확인하고 법무팀 검토를 요청할 수 있습니다.",
+    nextStep: rejected ? "위반 의심이 있어 법무팀 검토 또는 AI 추천을 진행합니다." : "적합 보고서가 법무팀 검토함에 자동 접수됩니다.",
     reviewJudgments: { first: rejected ? "rejected" : "approved", second: "approved" },
     marketingJudgment: rejected ? "rejected" : "approved",
     recommendations: rejected ? ["건강한 생활에 도움을 줄 수 있어요"] : [],

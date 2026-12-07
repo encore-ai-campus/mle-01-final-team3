@@ -20,16 +20,16 @@ describe("App routes", () => {
     window.history.pushState({}, "", "/reviews");
     render(<App />);
 
-    expect(await screen.findByRole("heading", { name: "로그인" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "AdGuard AI" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "로그인" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "나가기" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "관리자 계정으로 로그인" })).toBeInTheDocument();
   });
 
   it("renders the ad check route", () => {
     window.history.pushState({}, "", "/checks/new");
     render(<App />);
-    expect(screen.getByRole("heading", { name: "광고 문구 검사" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "자동 검사 시작" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "광고 문구 검토하기" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "심의 요청" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "임시 저장" })).not.toBeInTheDocument();
   });
 
@@ -40,7 +40,7 @@ describe("App routes", () => {
   });
 
   it.each([
-    ["ADMIN", "/", "직원 관리", ["대시보드", "검토함", "광고 문구 검사", "법무 검토 제출"]],
+    ["ADMIN", "/", "사용자·권한 관리", ["대시보드", "검토함", "광고 문구 검사", "법무 검토 제출"]],
     ["MARKETING", "/legal-submissions", "이 화면을 사용할 권한이 없습니다", ["법무 검토 제출", "직원 관리"]],
     ["LEGAL", "/reviews", "이 화면을 사용할 권한이 없습니다", ["광고 문구 검사", "직원 관리"]],
   ] as const)("matches API navigation and routes for %s", async (role, path, heading, hiddenLinks) => {
@@ -61,6 +61,7 @@ describe("App routes", () => {
     expect(await screen.findByRole("heading", { name: heading })).toBeInTheDocument();
     for (const label of hiddenLinks) expect(screen.queryByRole("link", { name: label })).not.toBeInTheDocument();
     if (role === "LEGAL") expect(screen.getByRole("link", { name: "검토함" })).toHaveAttribute("href", "/legal-submissions");
+    expect(screen.queryByRole("link", { name: "검토 요청 내역" })).not.toBeInTheDocument();
   });
 
   it("renders the unknown route state", () => {
@@ -90,7 +91,7 @@ describe("App routes", () => {
     window.history.pushState({}, "", "/employees");
     render(<App />);
 
-    expect(await screen.findByRole("heading", { name: "로그인" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "AdGuard AI" })).toBeInTheDocument();
   });
 
   it("shows legal outcome actions regardless of the team query in the default access mode", async () => {
@@ -123,7 +124,7 @@ describe("App routes", () => {
     window.history.pushState({}, "", "/employees?role=admin");
     render(<App />);
 
-    expect(await screen.findByRole("heading", { name: "로그인" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "AdGuard AI" })).toBeInTheDocument();
   });
 
   it("keeps the existing legal default when gated review URLs omit a team", async () => {
