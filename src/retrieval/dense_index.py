@@ -18,6 +18,7 @@ from src.retrieval.bm25_retriever import (
 from src.retrieval.corpus import load_index_chunks
 from src.retrieval.document_status import REGISTRY_PATH, STATUS_PATH, load_status, load_temporal_metadata
 from src.retrieval.embedder import Embedder, SentenceTransformerEmbedder
+from src.retrieval.vector_backend import VectorBackend, make_backend
 
 INDEX_ROOT = ROOT / "tmp" / "retrieval" / "dense"
 
@@ -184,13 +185,16 @@ def build_dense_index(*, embedder: Embedder, chunk_path: Path = CS.TEXT_PATH, ou
 class DenseRetriever:
     def __init__(self, chunks: list[dict], embeddings: np.ndarray, embedder: Embedder,
                  titles: dict[str, str], statuses: dict[str, str] | None = None,
-                 meta: dict | None = None, temporal_metadata: dict[str, dict] | None = None):
+                 meta: dict | None = None, temporal_metadata: dict[str, dict] | None = None,
+                 vector_backend: VectorBackend | None = None):
         _validate_vectors(embeddings, len(chunks), embedder.dim)
         if len({c["chunk_id"] for c in chunks}) != len(chunks):
             raise ValueError("duplicate chunk_id")
         self.chunks, self.embeddings, self.embedder = chunks, embeddings, embedder
         self.titles, self.statuses = titles, statuses or {}
         self.temporal_metadata = temporal_metadata
+        # 점수 계산 방식. 지정하지 않으면 DENSE_VECTOR_BACKEND(기본 numpy)를 따른다.
+        self.vector_backend = vector_backend or make_backend(embeddings)
         self.meta = {**(meta or {}), "retriever": "dense"}
 
     @classmethod
@@ -276,7 +280,7 @@ class DenseRetriever:
     def _ranked(self, query, candidates):
         vector = np.asarray(self.embedder.encode_query(query))
         _validate_vectors(vector.reshape(1, -1), 1, self.embedder.dim)
-        scores = self.embeddings @ vector
+        scores = self.vector_backend.scores(vector)
         return sorted(candidates, key=lambda i: (-scores[i], self.chunks[i]["chunk_id"])), scores
 
     def search(self, query: str, k: int = 10, scope: str = "all", current_only: bool = False,
