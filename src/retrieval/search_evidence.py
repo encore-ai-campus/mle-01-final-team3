@@ -40,6 +40,7 @@ from src.retrieval.legal_recall_v8 import (
 from src.retrieval.legal_recall_v10 import (
     NARROW_RULES as V10_NARROW_RULES, STRATEGY_VERSION as V10_STRATEGY_VERSION, hypothesis_queries_v10,
 )
+from src.retrieval.legal_nutrient_v13 import STRATEGY_VERSION as V13_STRATEGY_VERSION, nutrient_queries_v13
 from src.retrieval.legal_reference_v11 import select_cited_item
 from src.retrieval.legal_standard_v12 import (
     STRATEGY_VERSION as V12_STRATEGY_VERSION, nutrient_claim_target, nutrient_exception_target, nutrient_requirements,
@@ -60,11 +61,12 @@ logger = logging.getLogger(__name__)
 _SCOPES = {"LEGAL_PROVISION": "law", "REFERENCE_CASE": "reference"}
 _FUSED_PREFIX = f"bm25-{TOKENIZER_VERSION}+"
 JUDGMENT_SLOTS = 3
-LEGAL_STRATEGIES = ("v7.1", "guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12")
-_GUARDED = ("guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12")  # 가설 질의·R012 검사·예외 보존을 쓰는 전략
-_V9_SELECTION = ("guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12")  # 공전 선택 조정을 쓰는 전략
-_V10_QUERIES = ("guarded_v10", "guarded_v11", "guarded_v12")  # 4·7호 가설 질의를 쓰는 전략
-_V11_REFERENCES = ("guarded_v11", "guarded_v12")  # 그래프 조항 인용 확장을 쓰는 전략
+LEGAL_STRATEGIES = ("v7.1", "guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13")
+_GUARDED = ("guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13")  # 가설 질의·R012 검사·예외 보존을 쓰는 전략
+_V9_SELECTION = ("guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13")  # 공전 선택 조정을 쓰는 전략
+_V10_QUERIES = ("guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13")  # 4·7호 가설 질의를 쓰는 전략
+_V11_REFERENCES = ("guarded_v11", "guarded_v12", "guarded_v13")  # 그래프 조항 인용 확장을 쓰는 전략
+_V12_NUTRIENTS = ("guarded_v12", "guarded_v13")  # 공전 영양성분 규칙을 쓰는 전략
 EXAMPLE_THRESHOLD = 0.6495708227157593  # 안내서 문구 1~8호, 호간 최댓값의 95분위수
 
 
@@ -324,7 +326,7 @@ class EvidenceSearchService:
                                  {c["chunk_id"]: c for c in dense.chunks}, registry, encoder_lock,
                                  judgment_ids, example_vectors, example_meta,
                                  item_headings(dense.chunks) if self.legal_strategy in _V9_SELECTION else {},
-                                 nutrient_requirements(dense.chunks) if self.legal_strategy == "guarded_v12" else {})
+                                 nutrient_requirements(dense.chunks) if self.legal_strategy in _V12_NUTRIENTS else {})
             except SearchFailure:
                 raise
             except Exception as exc:
@@ -387,6 +389,10 @@ class EvidenceSearchService:
         expansions = ((hypothesis_queries_v10 if v10 else hypothesis_queries if self.legal_strategy in _GUARDED
                        else legal_queries)(
             parsed.claim.text, parsed.product.productCategory) if target == "LEGAL_PROVISION" else [])
+        nutrient_target = (nutrient_claim_target(parsed.claim.text, bundle.nutrients)
+                           if target == "LEGAL_PROVISION" and self.legal_strategy in _V12_NUTRIENTS else None)
+        if self.legal_strategy == "guarded_v13":
+            expansions = nutrient_queries_v13(expansions, nutrient_target is not None)
         subset_rankings = {}
         with bundle.encoder_lock:
             hits = bundle.retriever.search(query, **options)
@@ -414,9 +420,8 @@ class EvidenceSearchService:
                 hits = [hit for hit in hits if eligible(hit)]
                 judgment = [hit for hit in narrow_query_heads(subset_rankings, judgment, narrow) if eligible(hit)]
         v9 = target == "LEGAL_PROVISION" and self.legal_strategy in _V9_SELECTION
-        if v9 and self.legal_strategy == "guarded_v12":
-            ordered = prioritize_scoped_v12(hits, parsed.product.productCategory,
-                                            nutrient_claim_target(parsed.claim.text, bundle.nutrients))
+        if v9 and self.legal_strategy in _V12_NUTRIENTS:
+            ordered = prioritize_scoped_v12(hits, parsed.product.productCategory, nutrient_target)
         else:
             ordered = (prioritize_scoped if v9 else prioritize)(hits, parsed.product.productCategory)
         specific_first = (narrow_head_ids(subset_rankings, narrow) if self.legal_strategy in _GUARDED
@@ -434,7 +439,7 @@ class EvidenceSearchService:
                                            lambda cid, rank: self._structural_hit(bundle, parsed, cid, rank))
         if target == "LEGAL_PROVISION" and self.legal_strategy in _V11_REFERENCES:
             selected = self._attach_reference(bundle, parsed, query, options, selected)
-        if target == "LEGAL_PROVISION" and self.legal_strategy == "guarded_v12":
+        if target == "LEGAL_PROVISION" and self.legal_strategy in _V12_NUTRIENTS:
             selected = self._attach_nutrient_standard(bundle, parsed, selected)
         logger.info("evidence search queries", extra={"request_id": parsed.requestId, "target": target,
                     "search_strategy": strategy_version(self.legal_strategy), "original_query": query,
@@ -700,6 +705,8 @@ def strategy_version(legal_strategy: str) -> str:
             "guarded_v10": f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}",
             "guarded_v11": f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}+graph-references-v1",
             "guarded_v12": f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}+graph-references-v1+{V12_STRATEGY_VERSION}",
+            "guarded_v13": (f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}+graph-references-v1+{V12_STRATEGY_VERSION}"
+                            f"+{V13_STRATEGY_VERSION}"),
             }.get(legal_strategy, STRATEGY_VERSION)
 
 
