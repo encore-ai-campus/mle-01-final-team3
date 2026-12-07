@@ -11,6 +11,7 @@ pgvector 표는 scripts/load_pgvector_index.py로 채운다. 표 형식:
 """
 from __future__ import annotations
 
+import json
 import os
 import threading
 from pathlib import Path
@@ -80,6 +81,18 @@ class PgvectorBackend:
         if stored != set(self.positions):
             raise ValueError(f"pgvector 적재 내용이 색인 청크와 다릅니다: 저장 {len(stored)}개, 색인 {len(self.positions)}개")
 
+    @staticmethod
+    def stored_chunk_ids(index_version: str, url: str | None = None) -> set[str]:
+        import psycopg2
+
+        conn = psycopg2.connect(url or agent_database_url())
+        try:
+            with conn, conn.cursor() as cur:
+                cur.execute("SELECT chunk_id FROM chunk_embeddings WHERE index_version = %s", (index_version,))
+                return {row[0] for row in cur.fetchall()}
+        finally:
+            conn.close()
+
     def _cursor(self):
         if self._conn is None or self._conn.closed:
             self._conn = self._psycopg2.connect(self.url)
@@ -130,6 +143,31 @@ class PgvectorBackend:
         if len(rows) != len(self.positions):
             raise RuntimeError("pgvector 점수 개수가 색인 청크 수와 다릅니다")
         return out
+
+
+def fetch_manifest(index_version: str | None = None, url: str | None = None) -> dict:
+    """Agent DB에 적재된 색인의 manifest. 버전을 주지 않으면 가장 최근에 적재한 것."""
+    import psycopg2
+
+    conn = psycopg2.connect(url or agent_database_url())
+    try:
+        with conn, conn.cursor() as cur:
+            if index_version is None:
+                cur.execute("SELECT index_version, manifest FROM dense_index_versions "
+                            "ORDER BY loaded_at DESC, index_version DESC LIMIT 1")
+            else:
+                cur.execute("SELECT index_version, manifest FROM dense_index_versions WHERE index_version = %s",
+                            (index_version,))
+            row = cur.fetchone()
+    finally:
+        conn.close()
+    if row is None:
+        raise FileNotFoundError(f"INDEX_NOT_FOUND: pgvector에 적재된 색인이 없습니다: {index_version or '(최신)'}")
+    version, manifest = row
+    manifest = json.loads(manifest) if isinstance(manifest, str) else manifest
+    if manifest.get("index_version") != version:
+        raise ValueError("pgvector의 index_version과 manifest가 다릅니다")
+    return manifest
 
 
 def backend_name(env: Mapping[str, str] | None = None) -> str:

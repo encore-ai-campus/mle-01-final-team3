@@ -149,3 +149,37 @@ def test_pgvector_top_sends_shorter_candidate_list():
     assert "AND chunk_id = ANY" in calls[1][0] and calls[1][1][2] == ["b"]
     assert "NOT (chunk_id = ANY" in calls[2][0] and calls[2][1][2] == ["d"]
     assert all('COLLATE "C"' in sql for sql, _ in calls)
+
+
+def test_same_text_sha_accepts_crlf_checkout(tmp_path):
+    import hashlib
+    from src.retrieval.dense_index import _same_text_sha
+
+    path = tmp_path / "a.csv"
+    path.write_bytes(b"a,b\r\n1,2\r\n")
+    assert _same_text_sha(path, hashlib.sha256(b"a,b\n1,2\n").hexdigest())
+    assert _same_text_sha(path, hashlib.sha256(b"a,b\r\n1,2\r\n").hexdigest())
+    assert not _same_text_sha(path, hashlib.sha256(b"a,b\n1,3\n").hexdigest())
+
+
+def test_pgvector_without_local_index_files(retrieval_corpus, pg_url):
+    """적재 후 로컬 색인 폴더를 지워도 DB 적재본만으로 numpy와 같은 검색을 한다."""
+    import shutil
+    from conftest import FakeEmbedder
+    from scripts.load_pgvector_index import load
+    from src.retrieval.dense_index import DenseRetriever, build_dense_index
+
+    f = retrieval_corpus
+    out = build_dense_index(embedder=FakeEmbedder(), **{k: v for k, v in f.items() if k != "chunks"})
+    numpy_r = DenseRetriever.load(out, embedder=FakeEmbedder(), chunk_path=f["chunk_path"])
+    load(out, pg_url)
+    shutil.rmtree(out)
+    paths = {"chunk_path": f["chunk_path"], "registry_path": f["registry_path"], "status_path": f["status_path"]}
+    pg_r = DenseRetriever.from_pgvector(None, embedder=FakeEmbedder(), url=pg_url, **paths)
+    assert pg_r.meta["index_version"] == out.name and pg_r.embeddings is None
+    for options in ({}, {"scope": "law"}, {"allowed_chunk_ids": {"z:1"}}):
+        a, b = numpy_r.search("광고 표시", **options), pg_r.search("광고 표시", **options)
+        assert [h.chunk_id for h in a] == [h.chunk_id for h in b]
+    f["status_path"].write_text("changed", encoding="utf-8")
+    with pytest.raises(ValueError, match="metadata snapshot"):
+        DenseRetriever.from_pgvector(out.name, embedder=FakeEmbedder(), url=pg_url, **paths)
