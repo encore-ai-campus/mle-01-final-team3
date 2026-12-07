@@ -88,7 +88,7 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
     </Card>
     <Card><h2>검토한 광고 문구</h2><p className="report-copy">{detail.text}</p></Card>
     <Card><h2>AI 검토 요약</h2><p>{detail.report.summary || "요약이 없습니다."}</p>{detail.report.improvementNote ? <p className="field__hint">개선 안내: {detail.report.improvementNote}</p> : null}</Card>
-    <ReviewAttachments detail={mapped} />
+    <ReviewAttachments detail={mapped} reviewFlow={provider.reviewFlow} />
     <ReviewEvidencePanel detail={mapped} title="검토 포인트" />
     <Card><h2>검토 의견</h2>{detail.reason ? <p className="report-copy">{detail.reason}</p> : <p>등록된 법무 의견이 없습니다.</p>}
       <div className="legal-report-actions">{canStart ? <Button disabled={pending} onClick={() => void start()}>검토 시작</Button> : null}{canSend ? <Button disabled={pending} onClick={() => setConfirmOpen(true)}>검토 의견 작성</Button> : null}<Button variant="secondary" onClick={() => navigate("/legal-submissions")}>닫기</Button></div>

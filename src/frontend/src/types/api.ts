@@ -94,6 +94,7 @@ export interface DataProvider {
 }
 
 export interface CheckDataProvider {
+  downloadAttachment?(attachmentId: string): Promise<Blob>;
   getResult(checkId: string): Promise<import("./domain").DataState<CheckResult>>;
   saveDraft(input: CheckInput): Promise<import("./domain").DataState<CheckDraftResult>>;
   startCheck(input: CheckInput): Promise<import("./domain").DataState<CheckStartResult>>;

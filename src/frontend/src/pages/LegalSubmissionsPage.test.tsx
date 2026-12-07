@@ -40,7 +40,7 @@ describe("LegalSubmissionsPage", () => {
 
     render(<MemoryRouter initialEntries={["/legal-submissions/sub_001"]}><Routes><Route path="/legal-submissions/:submissionId" element={<LegalSubmissionsPage provider={new ApiProvider({ reviewFlow })} />} /></Routes></MemoryRouter>);
 
-    expect(await screen.findByRole("link", { name: "법무참고.pdf" })).toHaveAttribute("href", "http://localhost:8000/api/v1/attachments/att_001");
+    expect(await screen.findByRole("button", { name: "법무참고.pdf" })).toBeInTheDocument();
     expect(screen.getByText("작성일").nextElementSibling).toHaveTextContent("2026-11-30");
     expect(screen.getByText("접수일").nextElementSibling).toHaveTextContent("2026-11-30");
   });

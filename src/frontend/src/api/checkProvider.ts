@@ -31,6 +31,11 @@ export class ApiCheckProvider implements CheckDataProvider {
     this.reviewFlow = reviewFlow;
   }
 
+  public downloadAttachment(attachmentId: string): Promise<Blob> {
+    if (!this.reviewFlow) return Promise.reject(new Error(notConfiguredMessage));
+    return this.reviewFlow.downloadAttachment(attachmentId);
+  }
+
   public getResult(checkId: string): Promise<DataState<CheckResult>> {
     return this.reviewFlow ? this.loadResult(checkId) : Promise.resolve(this.notConfigured(`getResult(${checkId})`));
   }

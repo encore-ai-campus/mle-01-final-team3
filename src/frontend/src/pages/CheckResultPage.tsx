@@ -9,6 +9,7 @@ import { StateView } from "../components/ui/StateView";
 import { Badge } from "../components/ui/Badge";
 import { FindingList } from "../components/domain/FindingList";
 import { CheckReviewWorkflow } from "../components/domain/CheckReviewWorkflow";
+import { AttachmentDownload } from "../components/domain/AttachmentDownload";
 
 export function CheckResultPage({ provider }: { provider: CheckDataProvider }) {
   const { checkId = "" } = useParams();
@@ -33,14 +34,14 @@ function RunState({ result, onRetry, search }: { result: CheckResult; onRetry: (
   </Card>;
 }
 
-function CheckAttachments({ attachments }: { attachments: CheckAttachment[] }) {
+function CheckAttachments({ attachments, provider }: { attachments: CheckAttachment[]; provider: CheckDataProvider }) {
   if (attachments.length === 0) return null;
   return <Card><h2>첨부 파일</h2><ul>{attachments.map((file) => <li key={file.id}>
-    {file.downloadUrl ? <a href={file.downloadUrl}>{file.name}</a> : file.name}
+    <AttachmentDownload name={file.name} href={file.downloadUrl} download={provider.downloadAttachment ? () => provider.downloadAttachment!(file.id) : undefined} />
   </li>)}</ul></Card>;
 }
 
 function ResultContent({ result, search, provider }: { result: CheckResult; search: string; provider: CheckDataProvider }) {
   const counts = { violation: result.findings.filter((finding) => finding.severity === "violation-suspected").length, ambiguous: result.findings.filter((finding) => finding.severity === "ambiguous").length, safe: result.findings.filter((finding) => finding.severity === "safe").length };
-  return <><div className="result-summary"><Badge tone="danger">{`위반 의심 ${counts.violation}`}</Badge><Badge tone="warning">{`애매 ${counts.ambiguous}`}</Badge><Badge tone="success">{`안전 ${counts.safe}`}</Badge></div><Card><p className="page-header__eyebrow">내 광고 문구</p><h2>{result.title}</h2><p className="report-copy">{result.copy}</p><p>{result.productType} · {result.ingredient} · {result.channel}</p></Card><CheckAttachments attachments={result.attachments} /><FindingList findings={result.findings} />{result.reviewId ? <CheckReviewWorkflow result={result} provider={provider} /> : null}<Card className="next-step"><strong>다음 단계</strong><p>{result.nextStep}</p><div className="next-step__actions">{result.reviewId ? <Link className="button" to={`/reviews/${result.reviewId}${search}`}>검토 보고서 보기</Link> : null}<Link className="button button--secondary" to={`/reviews${search}`}>검토함 보기</Link></div></Card></>;
+  return <><div className="result-summary"><Badge tone="danger">{`위반 의심 ${counts.violation}`}</Badge><Badge tone="warning">{`애매 ${counts.ambiguous}`}</Badge><Badge tone="success">{`안전 ${counts.safe}`}</Badge></div><Card><p className="page-header__eyebrow">내 광고 문구</p><h2>{result.title}</h2><p className="report-copy">{result.copy}</p><p>{result.productType} · {result.ingredient} · {result.channel}</p></Card><CheckAttachments attachments={result.attachments} provider={provider} /><FindingList findings={result.findings} />{result.reviewId ? <CheckReviewWorkflow result={result} provider={provider} /> : null}<Card className="next-step"><strong>다음 단계</strong><p>{result.nextStep}</p><div className="next-step__actions">{result.reviewId ? <Link className="button" to={`/reviews/${result.reviewId}${search}`}>검토 보고서 보기</Link> : null}<Link className="button button--secondary" to={`/reviews${search}`}>검토함 보기</Link></div></Card></>;
 }

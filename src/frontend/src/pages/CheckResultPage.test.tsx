@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { FixtureCheckProvider } from "../api/checkProvider";
@@ -62,6 +63,7 @@ describe("CheckResultPage", () => {
       nextStep: "확인",
     };
     const provider: CheckDataProvider = {
+      downloadAttachment: async () => { throw new Error("첨부 파일을 찾을 수 없습니다."); },
       getResult: async (): Promise<DataState<CheckResult>> => ({ status: "ready", data: result }),
       saveDraft: async () => ({ status: "not-configured", message: "미설정" }),
       startCheck: async () => ({ status: "not-configured", message: "미설정" }),
@@ -74,7 +76,8 @@ describe("CheckResultPage", () => {
     render(<MemoryRouter initialEntries={["/checks/check-empty-evidence"]}><Routes><Route path="/checks/:checkId" element={<CheckResultPage provider={provider} />} /></Routes></MemoryRouter>);
 
     expect(await screen.findByText("근거 자료가 없습니다.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "근거자료.pdf" })).toHaveAttribute("href", "http://localhost:8000/api/v1/attachments/att-1");
+    await userEvent.click(screen.getByRole("button", { name: "근거자료.pdf" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("첨부 파일을 찾을 수 없습니다.");
     expect(screen.getByText("적용할 대안 문구가 없습니다.")).toBeInTheDocument();
   });
 
