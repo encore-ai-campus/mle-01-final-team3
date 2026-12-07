@@ -3,6 +3,7 @@
 - 작성일: 2026-12-05
 - 대상: 그래프 적재, 검색·추출·모델 평가셋 제작, 심의 연동 담당자
 - 상태: 저장소 구현과 2026-12-04 Aura 스냅샷을 대조한 기준 문서
+- 갱신(2026-12-06): 조항 인용 `REFERENCES`의 방향·키·속성·추출 제한과 검색 사용 범위, 위반 유형 시드 보완 이력을 반영했다. 아래 12/04 수량표는 당시 스냅샷으로 유지한다.
 - 이전 판: [v1.2](./Neo4j_그래프_스키마_설계서v1.2.md). v1.2의 로컬 측정 수치와 당시 검증 이력은 기록으로만 사용한다.
 
 ## 1. 먼저 정할 기준
@@ -71,9 +72,37 @@ RETURN count(DISTINCT p) AS products_with_occurrences,
 | 광고 표현의 위험 후보 | `AdvertisementClaim -[:INDICATES_RISK_OF]-> ViolationType` | 동일 | 위험 후보이며 확정 심의 판정이 아니다. |
 | 승인된 심의 판단 | `ReviewDecision -[:DETERMINES]-> ViolationType` | 백엔드 원장 참조 모델 | Aura에 실제 적재된 경로인지 조회 후 사용한다. |
 | 위반 코드의 조항 | `ViolationType -[:DEFINED_BY]-> LegalProvision -[:PART_OF]-> LegalDocument` | 동일 | 조항 ID, 문서 버전, 시행일, 원문을 대조한다. |
+| 같은 문서 조항 간 인용 | 추출 JSON의 술어가 아닌 전용 규칙 로더 `provision_references.py` | `LegalProvision -[:REFERENCES]-> LegalProvision` | 인용한 조항 → 인용된 조항의 호. 검색 근거 확장이며 위반 확정 관계가 아니다. §3.1 참조. |
 | 근거 추적 | 추출 결과의 출처 필드 | `(주체)-[:ASSERTS]->(Evidence)-[:OBJECT]->(객체)`, `Evidence -[:CITES]-> Chunk <-[:HAS_CHUNK]- Document` | `ASSERTS`의 시작점은 **Evidence가 아니라 도메인 주체**다. |
 
 상세한 클래스·식별키·제약조건과 관계별 근거는 [v1.2 §3–7](./Neo4j_그래프_스키마_설계서v1.2.md)에 있다. 단, 위 표의 실제 적재 경로와 §2의 DB별 수량이 v1.2의 축약 경로 및 2026-12-02 검증 상태보다 우선한다. `PROHIBITS`는 사용하지 않으며, `INDICATES_RISK_OF`의 주어를 `ReviewDecision`으로 바꾸지 않는다. `ViolationType`은 `(code, rule_version)` 복합키를 사용하고, 원료명·기능성 인정번호를 단독 유일키로 삼지 않는다.
+
+### 3.1 조항 인용 관계 `REFERENCES` (2026-12-06 반영)
+
+| 항목 | 현행 구현 |
+| --- | --- |
+| 방향·카디널리티 | 인용한 `LegalProvision` → 같은 문서에서 인용된 `LegalProvision`의 호. 한 조항에서 여러 호를 참조할 수 있는 N:M 관계다. |
+| 식별키 | 양쪽 노드의 `provision_id = chunk_id`. `MERGE` 기준은 출발 노드·관계 타입·도착 노드 조합이다. |
+| 관계 속성 | `citation`(예: `제2조 각 호`), `rule_version=provision-references-v1`, `load_source=provision_references`. |
+| 추출 범위 | `data/data_parsing/law/` 청크의 `제N조(의M) 각 호` 표현. `document_id`가 같은 문서의 호 청크만 연결한다. 다른 법령명 또는 `법 제N조` 인용, 목적지 호가 없는 경우, 자기 참조는 제외한다. 목 청크로 직접 연결하지 않는다. |
+| 없는 노드 | `MERGE`로 생성하며 `source_chunk_id`, `document_id`, `source_document_id`, `load_source`는 `ON CREATE`에서만 기록한다. 기존 속성을 덮어쓰지 않는다. |
+| 검색 사용 | 선택 실행 전략 `guarded_v11` 및 이를 확장한 `guarded_v12`가 인용된 조항 중 최대 1개를 추가한다. 기본 `guarded_v8`에는 이 인용 확장을 적용하지 않는다. 그래프 장애 시 이 확장만 생략한다. |
+| 시행령 제2조 호 선택 | 날짜·기한은 제2호, 유전자변형은 제3호, 이력추적은 제4호, 나머지는 제1호를 우선한다. 운영 분류가 지원하지 않는 축산물 인증 제5호는 선택하지 않는다. 일반 법적 적용성 판단 규칙으로 확장 해석하지 않는다. |
+| 원문 근거 | `provision_id`·`source_chunk_id`로 원문과 문서를 확인한다. 이 전용 로더는 `Evidence` 노드를 만들지 않으므로 `REFERENCES`가 `Evidence → CITES` 경로를 갖는다고 가정하지 않는다. |
+
+구현: [추출·적재](../src/graph_loading/provision_references.py), [그래프 조회](../src/retrieval/graph_expansion.py), [호 선택](../src/retrieval/legal_reference_v11.py). 검증 범위: [인용 추출 테스트](../tests/test_provision_references.py)·[호 선택 테스트](../tests/test_legal_reference_v11.py). 이 테스트는 DB 없이 규칙을 검사하며 Aura 접속·전체 CQ 성공 증빙을 대신하지 않는다.
+
+12/06 [검색 개선·그래프 정비 기록 §10](./experiments/search_first_stage_diagnosis_2026-12-06.md)에 Aura 인용 관계 38개와 `DEFINED_BY` 64개가 기록됐다. 시드에는 누락된 2-나·4-다·5-가·5-마·5-바·5-사 6개 유형을 보완했다. 이는 12/04 수량표 이후 변경이며 전체 노드·관계 수는 추정하지 않는다. 실시간 수량을 인용하려면 새 스냅샷을 남긴다.
+
+읽기 전용 점검 예시(실행 DB·시각을 결과와 함께 기록):
+
+```cypher
+MATCH (a:LegalProvision)-[r:REFERENCES]->(b:LegalProvision)
+RETURN count(r) AS references,
+       sum(CASE WHEN a.document_id IS NULL OR b.document_id IS NULL
+                     OR a.document_id <> b.document_id THEN 1 ELSE 0 END) AS document_issues,
+       sum(CASE WHEN a.provision_id = b.provision_id THEN 1 ELSE 0 END) AS self_references;
+```
 
 ## 4. CQ와 평가셋 작성 규칙
 
@@ -92,6 +121,9 @@ RETURN count(DISTINCT p) AS products_with_occurrences,
 | Aura 핵심 범위 재적재 | [2026-12-04 실행·전후 비교](./Aura_새_로더_실적재_2026-12-04.md) | 노드 36,444·관계 36,837 유지. 원료·제품 전수 적재 검증은 아니다. |
 | Aura 개체·관계 중복 및 출처 정합성 | [적재 중복·정합성 검증](./적재_중복_정합성_검증_2026-12-04.md) | 고정된 핵심 입력 15,017행의 재적재 검증이다. 다른 입력 범위로 일반화하지 않는다. |
 | 로컬 CQ | [v1.2 §8](./Neo4j_그래프_스키마_설계서v1.2.md) | 로컬 `kgeval` 및 픽스처 결과다. Aura 평가셋의 실행 증거로 대체하지 않는다. |
+| 12/06 관계 규칙 재검증 | `test_provision_references`·`test_legal_reference_v11`·`test_relation_endpoints`·`test_violation_type_seed` 총 46개 통과 | 아래 명령으로 DB 없이 실행했다. 인용·호 선택·관계 방향·시드 규칙 범위이며 전체 E2E 통과는 아니다. |
+
+12/06 재검증: PowerShell에서 `$env:PYTEST_DISABLE_PLUGIN_AUTOLOAD='1'`을 지정한 뒤 `.venv/Scripts/python.exe -m pytest tests/test_provision_references.py tests/test_legal_reference_v11.py tests/test_relation_endpoints.py tests/test_violation_type_seed.py -q`를 실행했다. 최초 시도는 무관한 deepeval 자동 플러그인의 의존 파일 접근 오류로 중단돼, 이 규칙 테스트에 필요 없는 플러그인 자동 로드를 끄고 재실행했다. 결과는 46 passed, 경고 2건(asyncio 설정·pytest 캐시 쓰기 권한)이며 DB나 모델을 호출하지 않았다. 로컬 실행 로그: `tmp/pdfs/schema_verification_20261206.log`.
 
 이 문서는 DB 상태를 실시간으로 동기화하지 않는다. 다음 적재·평가 릴리스에서는 §2의 스냅샷과 §4의 질문별 실행 결과를 함께 갱신한다.
 

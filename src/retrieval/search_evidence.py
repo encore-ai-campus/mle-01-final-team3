@@ -24,7 +24,7 @@ from src.data_chunking import chunk_store as CS
 from src.retrieval.annex_examples import examples_sha256, load_example_meta
 from src.retrieval.bm25_retriever import ROOT, TOKENIZER_VERSION, candidate_indices, make_hit
 from src.retrieval.dense_index import INDEX_ROOT, INDEX_TEXT_FORMAT, DenseRetriever
-from src.retrieval.document_status import parse_date
+from src.retrieval.document_status import REGISTRY_PATH, parse_date
 from src.retrieval.evidence_contract import (
     TARGETS, Evidence, Failure, SearchError, SearchRequest, SearchResult, SupportingSource, TargetFailure,
     TargetStatus,
@@ -53,6 +53,7 @@ from src.retrieval.product_applicability import (
     RERANK_DEPTH, is_judgment_search_candidate, prioritize, scope_conditions,
 )
 from src.retrieval.product_fact_lookup import ProductFactIndex, ProductFactSourceMissing
+from src.retrieval.vector_backend import backend_name, fetch_manifest
 from src.supervisor.violation_codes import allowed_codes, load_annex1_codes
 
 logger = logging.getLogger(__name__)
@@ -231,6 +232,8 @@ class EvidenceSearchService:
         self.graph = graph
         self.use_examples = use_examples
         self.legal_strategy = legal_strategy
+        # DENSE_VECTOR_BACKEND=pgvector면 로컬 색인 폴더 없이 Agent DB 적재본으로 검색한다.
+        self.use_pgvector = backend_name() == "pgvector"
 
     def initialize(self, index_version: str | None = None) -> "EvidenceSearchService":
         """Prewarm and pin the default; repeated initialization reuses caches."""
@@ -243,6 +246,14 @@ class EvidenceSearchService:
         if version is None:
             if self._default_version is not None:
                 return self._default_version
+            if self.use_pgvector:
+                try:
+                    version = fetch_manifest()["index_version"]  # 가장 최근에 적재한 색인
+                except FileNotFoundError as exc:
+                    raise SearchFailure("INDEX_NOT_FOUND", str(exc)) from exc
+                except Exception as exc:
+                    raise SearchFailure("INDEX_INVALID", f"Cannot read pgvector index list: {exc}") from exc
+                return self._resolve_version(version)
             candidates = []
             for manifest in self.index_root.glob("*/manifest.json"):
                 if "-smoke-" in manifest.parent.name:
@@ -272,18 +283,30 @@ class EvidenceSearchService:
             if version in self._bundles:
                 return self._bundles[version]
             directory = self.index_root / version
-            if not directory.resolve().is_relative_to(self.index_root):
-                raise SearchFailure("INDEX_INVALID", "Index path escapes the configured root")
-            if not (directory / "manifest.json").is_file():
-                raise SearchFailure("INDEX_NOT_FOUND", f"Index version is not available: {version}")
+            if not self.use_pgvector:
+                if not directory.resolve().is_relative_to(self.index_root):
+                    raise SearchFailure("INDEX_INVALID", "Index path escapes the configured root")
+                if not (directory / "manifest.json").is_file():
+                    raise SearchFailure("INDEX_NOT_FOUND", f"Index version is not available: {version}")
             try:
-                manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+                if self.use_pgvector:
+                    try:
+                        manifest = fetch_manifest(version)
+                    except FileNotFoundError as exc:
+                        raise SearchFailure("INDEX_NOT_FOUND", str(exc)) from exc
+                else:
+                    manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
                 if self.retriever_name == "fused" and manifest.get("index_text_format") != INDEX_TEXT_FORMAT:
                     raise SearchFailure("INDEX_INVALID", "Dense index text format is outdated; rebuild the dense index")
                 model_key = json.dumps(manifest["model"], sort_keys=True)
                 encoder, encoder_lock = self._encoders.get(model_key, (None, threading.RLock()))
-                dense = DenseRetriever.load(directory, embedder=encoder, chunk_path=self.chunk_path)
-                with (directory / "document_registry.csv").open(encoding="utf-8-sig", newline="") as fh:
+                if self.use_pgvector:  # 문서 목록은 적재 당시와 같은지 확인된 data/ 파일을 쓴다.
+                    dense = DenseRetriever.from_pgvector(version, embedder=encoder, chunk_path=self.chunk_path)
+                    registry_path = REGISTRY_PATH
+                else:
+                    dense = DenseRetriever.load(directory, embedder=encoder, chunk_path=self.chunk_path)
+                    registry_path = directory / "document_registry.csv"
+                with registry_path.open(encoding="utf-8-sig", newline="") as fh:
                     registry = {row["document_id"]: row for row in csv.DictReader(fh)}
                 retriever = FusedRetriever.from_dense(dense) if self.retriever_name == "fused" else dense
                 actual_version = _FUSED_PREFIX + version if self.retriever_name == "fused" else version

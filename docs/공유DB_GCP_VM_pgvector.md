@@ -2,7 +2,7 @@
 
 팀이 함께 쓰는 PostgreSQL 17 + pgvector DB를 GCP VM 한 대에 Docker로 띄우고, 팀원은 SSH 터널로 접속하는 방법입니다. 팀원 PC에는 Docker나 pgvector를 설치하지 않습니다.
 
-> **상태:** 계획 단계입니다. 검색은 아직 NumPy 전수 검색([벡터_검색_설계_v0.2.md](벡터_검색_설계_v0.2.md) D3)을 쓰며, pgvector 백엔드는 구현되지 않았습니다. 아래 "시작 전에 팀이 정할 것"을 먼저 정한 뒤 진행합니다.
+> **상태:** 계획 단계입니다. 검색은 아직 NumPy 전수 검색([벡터_검색_설계_v0.2.md](벡터_검색_설계_v0.2.md) D3)을 쓰며, pgvector 백엔드는 구현되지 않았습니다. 공유 DB에 벡터 표(9-1절)를 만들어 두었고(2026-12-07, 형식은 검색 담당과 확정), 적재와 검색 코드는 검색 담당이 진행합니다.
 
 순서는 수업 자료 day78 **부록 01(GCP VM 준비)**과 같습니다. 이 문서는 프로젝트에서 달라지는 부분만 자세히 적고, 같은 부분은 부록의 절 번호를 적습니다.
 
@@ -14,12 +14,12 @@
 
 ## 시작 전에 팀이 정할 것
 
-| 항목 | 정할 내용 |
-|---|---|
-| VM 주인 | 누구의 GCP 계정에 만들지. 무료 등급은 결제 계정당 e2-micro 1대분이라, 그 계정에 수업용 `serving-vm`이 켜져 있으면 중지·삭제해야 합니다 |
-| 테스트 DB | 테스트는 `adguard_test`를 자동으로 만들어 씁니다. 공유 DB에서 두 명이 동시에 돌리면 데이터가 꼬이므로, 테스트를 CI에서만 돌릴지 사람마다 DB 이름을 나눌지 정합니다 |
-| 마이그레이션 담당 | `alembic upgrade`는 모두에게 적용됩니다. 누가 언제 실행할지 정합니다 |
-| 벡터 테이블 위치 | 백엔드 DB(`adguard`)에 둘지 에이전트 DB(`adguard_agent`)에 둘지 정합니다 |
+| 항목 | 내용 | 결정 |
+|---|---|---|
+| VM 주인 | 누구의 GCP 계정에 만들지. 무료 등급은 결제 계정당 e2-micro 1대분이라, 그 계정에 수업용 `serving-vm`이 켜져 있으면 중지·삭제해야 합니다 | 백엔드 검토함·대시보드 담당 |
+| 테스트 DB | 테스트는 `adguard_test`를 자동으로 만들어 씁니다. 공유 DB에서 두 명이 동시에 돌리면 데이터가 꼬이므로, 테스트를 CI에서만 돌릴지 사람마다 DB 이름을 나눌지 정합니다 | 미정 |
+| 마이그레이션 담당 | `alembic upgrade`는 모두에게 적용됩니다. 누가 언제 실행할지 정합니다 | VM 주인 |
+| 벡터 테이블 위치 | 백엔드 DB(`adguard`)에 둘지 에이전트 DB(`adguard_agent`)에 둘지 정합니다 | 에이전트 DB (`adguard_agent`) |
 
 ## 1~2. GCP 가입, 예산 알림, Compute Engine API
 
@@ -146,6 +146,39 @@ docker compose exec db psql -U postgres -d adguard -c "SELECT extversion FROM pg
 - `CREATE EXTENSION`은 DB마다 따로 해야 합니다. 테스트 DB처럼 자동으로 만들어지는 DB를 위해, 확장 생성은 나중에 alembic 마이그레이션에 넣습니다. 위 명령은 설치 확인용입니다.
 - 이미지 버전을 고정하려면 Docker Hub의 `pgvector/pgvector` 태그 목록에서 `<pgvector 버전>-pg17` 형태의 태그를 확인해 씁니다.
 
+## 9-1. Agent DB와 벡터 표 만들기 (VM 주인, 한 번)
+
+Agent 전용 계정 `agent`, DB `adguard_agent`, pgvector 확장, 벡터 표 두 개를 [scripts/agent_db_pgvector_setup.sql](../scripts/agent_db_pgvector_setup.sql) 하나로 만듭니다. 이 DB는 백엔드 alembic이 관리하지 않습니다(작업 큐 `review_jobs`도 Agent 코드가 직접 만듭니다).
+
+내 PC의 프로젝트 최상위에서 파일을 VM으로 보냅니다.
+
+```powershell
+scp scripts/agent_db_pgvector_setup.sql adguard-db:~/adguard-db/
+```
+
+VM 터미널에서 실행합니다.
+
+```bash
+cd ~/adguard-db
+docker compose exec -T db psql -U postgres < agent_db_pgvector_setup.sql
+```
+
+마지막에 pgvector 버전과, 표 두 개의 주인이 `agent`로 출력되면 성공입니다. 다시 실행해도 이미 있는 것은 건너뜁니다.
+
+출력에 `CREATE ROLE`이 있을 때만(계정을 새로 만들었을 때만) 비밀번호를 정합니다. 입력해도 화면에 보이지 않습니다. 이미 있던 계정에 실행하면 비밀번호가 바뀌어, 그 계정을 쓰던 Agent가 접속하지 못합니다.
+
+```bash
+docker compose exec db psql -U postgres -c '\password agent'
+```
+
+| 표 | 내용 |
+|---|---|
+| `dense_index_versions` | 적재한 색인 버전과 그 `manifest.json`. 벡터를 다 넣은 뒤 마지막에 행을 넣으며, 행이 있는 버전만 검색에 씁니다 |
+| `chunk_embeddings` | `(index_version, chunk_id)`당 벡터 하나(`vector(1024)`, 길이 1로 정규화). 청크 본문·문서 상태는 넣지 않고 지금처럼 파일에서 읽습니다 |
+
+- 근사 인덱스(HNSW)는 만들지 않습니다. 2.4만 건은 전수 비교로도 충분히 빠르고, 결과가 NumPy 검색과 같습니다.
+- 벡터가 정규화되어 있어 코사인 거리(`<=>`)와 내적(`<#>`)의 순위가 같습니다.
+
 ## 10. 팀원이 DB에 붙는 법 (각자 PC)
 
 SSH 터널을 켭니다. 작업하는 동안 이 창은 열어 둡니다.
@@ -171,6 +204,9 @@ VS Code Remote-SSH로 `adguard-db`에 접속해 있는 동안에는 **Ports** �
 ## 11. 운영 규칙
 
 - **마이그레이션:** 정한 담당자만 `alembic upgrade`를 실행하거나, 실행 전에 팀에 공유합니다.
+- **테스트 DB:** `DATABASE_URL`을 공유 DB로 바꾸면 테스트도 공유 DB의 `adguard_test`·`adguard_agent_test`를 씁니다. 테스트는 시작할 때 표를 지우므로 두 명이 동시에 돌리면 서로의 테스트가 깨집니다(실제 DB `adguard`·`adguard_agent`는 건드리지 않습니다). 내 PC의 PostgreSQL로 돌리려면 `TEST_DATABASE_URL`(백엔드 테스트)과 `AGENT_TEST_DATABASE_URL`(Agent 큐 테스트)을 환경 변수로 줍니다. 두 값은 `.env`에서는 읽지 않습니다.
+- **Agent 작업 큐:** 공유 DB의 `adguard_agent`를 쓰면 작업 큐(`review_jobs`)도 팀이 함께 씁니다. 워커는 지정한 runId만 처리하므로 남의 작업을 가져가지 않지만, 남의 runId로 실행하면 완료 통지가 내 백엔드(`AGENT_BACKEND_BASE_URL`)로 가서 원래 백엔드는 실행 시간 초과가 됩니다.
+- **벡터 표 구조 변경:** alembic 밖이라 기록이 남지 않습니다. 바꿀 때는 9-1절 SQL을 함께 고치고 팀에 알립니다.
 - **백업:** 색인 재적재 같은 큰 작업 전에 VM에서 백업합니다.
   ```bash
   cd ~/adguard-db && docker compose exec -T db pg_dump -U postgres adguard > backup_$(date +%Y%m%d).sql

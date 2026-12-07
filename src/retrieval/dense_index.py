@@ -18,6 +18,7 @@ from src.retrieval.bm25_retriever import (
 from src.retrieval.corpus import load_index_chunks
 from src.retrieval.document_status import REGISTRY_PATH, STATUS_PATH, load_status, load_temporal_metadata
 from src.retrieval.embedder import Embedder, SentenceTransformerEmbedder
+from src.retrieval.vector_backend import VectorBackend, make_backend
 
 INDEX_ROOT = ROOT / "tmp" / "retrieval" / "dense"
 
@@ -51,6 +52,12 @@ def _version(model, corpus_sha, metadata, ids, smoke, text_format=INDEX_TEXT_FOR
     if smoke:
         version += f"-smoke-{len(ids)}-{_digest(ids)[:12]}"
     return version
+
+
+def _same_text_sha(path, expected):
+    """파일 SHA-256 비교. Windows 체크아웃의 CRLF는 LF로 바꿔서도 비교한다."""
+    data = Path(path).read_bytes()
+    return expected in (hashlib.sha256(data).hexdigest(), hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest())
 
 
 def _validate_vectors(vectors, n, dim):
@@ -182,15 +189,22 @@ def build_dense_index(*, embedder: Embedder, chunk_path: Path = CS.TEXT_PATH, ou
 
 
 class DenseRetriever:
-    def __init__(self, chunks: list[dict], embeddings: np.ndarray, embedder: Embedder,
+    def __init__(self, chunks: list[dict], embeddings: np.ndarray | None, embedder: Embedder,
                  titles: dict[str, str], statuses: dict[str, str] | None = None,
-                 meta: dict | None = None, temporal_metadata: dict[str, dict] | None = None):
-        _validate_vectors(embeddings, len(chunks), embedder.dim)
+                 meta: dict | None = None, temporal_metadata: dict[str, dict] | None = None,
+                 vector_backend: VectorBackend | None = None):
+        if embeddings is None and vector_backend is None:
+            raise ValueError("embeddings가 없으면 vector_backend(pgvector)를 지정해야 합니다")
+        if embeddings is not None:
+            _validate_vectors(embeddings, len(chunks), embedder.dim)
         if len({c["chunk_id"] for c in chunks}) != len(chunks):
             raise ValueError("duplicate chunk_id")
         self.chunks, self.embeddings, self.embedder = chunks, embeddings, embedder
         self.titles, self.statuses = titles, statuses or {}
         self.temporal_metadata = temporal_metadata
+        # 점수 계산 방식. 지정하지 않으면 DENSE_VECTOR_BACKEND(기본 numpy)를 따른다.
+        self.vector_backend = vector_backend or make_backend(
+            embeddings, index_version=(meta or {}).get("index_version"), chunk_ids=[c["chunk_id"] for c in chunks])
         self.meta = {**(meta or {}), "retriever": "dense"}
 
     @classmethod
@@ -244,6 +258,59 @@ class DenseRetriever:
             raise ValueError(f"invalid index: {index_dir}: {exc}") from exc
 
     @classmethod
+    def from_pgvector(cls, index_version: str | None = None, *, embedder: Embedder | None = None,
+                      chunk_path: Path = CS.TEXT_PATH, registry_path: Path = REGISTRY_PATH,
+                      status_path: Path = STATUS_PATH, url: str | None = None) -> "DenseRetriever":
+        """로컬 색인 폴더(embeddings.npy) 없이 Agent DB pgvector의 적재본으로 검색기를 만든다.
+
+        manifest는 dense_index_versions에서 읽는다. 청크 파일과 data/의 문서 목록·상태 파일이
+        적재 당시와 같은지(SHA-256, 줄바꿈 차이는 허용) 확인한 뒤 그 파일을 메타데이터로 쓴다.
+        """
+        from src.retrieval.vector_backend import PgvectorBackend, agent_database_url, fetch_manifest
+
+        url = url or agent_database_url()
+        manifest = fetch_manifest(index_version, url)
+        version = manifest["index_version"]
+        try:
+            if manifest["corpus"]["sha256"] != file_sha256(chunk_path):
+                raise ValueError("pgvector 색인이 현재 청크 파일과 다르다")
+            for path, key in ((registry_path, "registry_sha256"), (status_path, "status_sha256")):
+                if not _same_text_sha(path, manifest["metadata"][key]):
+                    raise ValueError(f"metadata snapshot hash mismatch: {Path(path).name}")
+            text_format = manifest["index_text_format"]
+            if text_format not in {"ctx-v1", INDEX_TEXT_FORMAT}:
+                raise ValueError(f"unsupported index text format: {text_format}")
+            all_chunks = load_index_chunks(chunk_path)
+            is_smoke = bool(re.search(r"-smoke-\d+-[0-9a-f]{12}$", version))
+            if is_smoke:
+                stored = PgvectorBackend.stored_chunk_ids(version, url)
+                ids = [c["chunk_id"] for c in all_chunks if c["chunk_id"] in stored]  # 빌드도 말뭉치 순서를 따른다
+            else:
+                ids = [c["chunk_id"] for c in all_chunks]
+            if (len(ids) != manifest["corpus"]["chunk_count"] or _digest(ids) != manifest["selection_sha256"]
+                    or _version(manifest["model"], manifest["corpus"]["sha256"], manifest["metadata"], ids,
+                                is_smoke, text_format) != version):
+                raise ValueError("index identity does not match manifest configuration")
+            if embedder is None:
+                model = manifest["model"]
+                embedder = SentenceTransformerEmbedder(model_name=model["name"], revision=model["revision"],
+                                                       max_seq_length=model["max_seq_length"],
+                                                       num_threads=manifest["build"].get("num_threads") or 8)
+            if _model(embedder) != manifest["model"]:
+                raise ValueError("embedder model configuration differs from index")
+            backend = PgvectorBackend(version, ids, url)  # 적재된 청크 ID 집합이 같은지 확인한다.
+            by_id = {c["chunk_id"]: c for c in all_chunks}
+            obj = cls([by_id[cid] for cid in ids], None, embedder, load_titles(registry_path),
+                      load_status(status_path), manifest, load_temporal_metadata(status_path),
+                      vector_backend=backend)
+        except (KeyError, TypeError, OSError) as exc:
+            raise ValueError(f"invalid pgvector index: {version}: {exc}") from exc
+        obj.index_dir = None
+        obj.article_headings = {c["chunk_id"]: c.get("text") or "" for c in all_chunks
+                                if c.get("chunk_type") == "article"}
+        return obj
+
+    @classmethod
     def by_version(cls, index_version: str, root: Path = INDEX_ROOT, **kw):
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", index_version) or ".." in index_version:
             raise ValueError("invalid index version")
@@ -273,10 +340,13 @@ class DenseRetriever:
         return candidate_indices(self.chunks, self.statuses, scope, current_only,
                                  temporal_metadata=self.temporal_metadata, **kw)
 
-    def _ranked(self, query, candidates):
+    def _query_vector(self, query):
         vector = np.asarray(self.embedder.encode_query(query))
         _validate_vectors(vector.reshape(1, -1), 1, self.embedder.dim)
-        scores = self.embeddings @ vector
+        return vector
+
+    def _ranked(self, query, candidates):
+        scores = self.vector_backend.scores(self._query_vector(query))
         return sorted(candidates, key=lambda i: (-scores[i], self.chunks[i]["chunk_id"])), scores
 
     def search(self, query: str, k: int = 10, scope: str = "all", current_only: bool = False,
@@ -287,9 +357,14 @@ class DenseRetriever:
             candidates = [i for i in candidates if self.chunks[i]["chunk_id"] in allowed_chunk_ids]
         if not query.strip() or not candidates:
             return []
-        order, scores = self._ranked(query, candidates)
-        return [make_hit(self.chunks[i], rank, scores[i], self.titles, self.statuses,
-                         self.temporal_metadata, as_of_date) for rank, i in enumerate(order[:k], start=1)]
+        top = getattr(self.vector_backend, "top", None)
+        if top is not None:  # DB 백엔드는 후보 중 상위 k개만 받아 온다.
+            pairs = top(self._query_vector(query), candidates, k)
+        else:
+            order, scores = self._ranked(query, candidates)
+            pairs = [(i, scores[i]) for i in order[:k]]
+        return [make_hit(self.chunks[i], rank, score, self.titles, self.statuses,
+                         self.temporal_metadata, as_of_date) for rank, (i, score) in enumerate(pairs, start=1)]
 
     def rank_of(self, query: str, chunk_ids: Iterable[str], scope: str = "all", current_only: bool = False,
                 *, as_of_date=None, date_policy=None, filters=None):
