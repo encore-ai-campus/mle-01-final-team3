@@ -1,0 +1,70 @@
+{
+  "trainRows": 299,
+  "validationRows": 64,
+  "trainSha256": "0aedfa6499bb01e05bda46a8497323a5348d643e148973ff5a1d72de2e78ada2",
+  "validationSha256": "0814c88286d7cba2f8221b9669cd708d488284d1b108cd01fb778718182dcffd",
+  "trainDecisionDistribution": {
+    "SUITABLE": 79,
+    "UNSUITABLE": 220
+  },
+  "trainReviewDistribution": {
+    "APPROVED": 60,
+    "NOT_APPROVED": 239
+  },
+  "trainSetDistribution": {
+    "ai_verified": 239,
+    "approved_baseline": 60
+  },
+  "promptCompletionConsistency": true,
+  "targetFieldsAbsentFromPrompts": true,
+  "trainPromptTargetConflictGroups": 0,
+  "trainValidationIdOverlap": 0,
+  "completionOnlyLoss": true,
+  "conditionSets": {
+    "rowsPerCondition": {
+      "A": 64,
+      "B": 64,
+      "C": 64,
+      "D": 64
+    },
+    "targetCompletionsIdentical": true,
+    "noSupplementSearchRows": 51,
+    "supplementTriggeredRows": 13,
+    "classifierPromptControlsVerified": true,
+    "sha256": {
+      "A": "0814c88286d7cba2f8221b9669cd708d488284d1b108cd01fb778718182dcffd",
+      "B": "4ea092df6fbdc1945b89d8080d2adc0f2653695b5b5fd0aca1a29541f2a7b15e",
+      "C": "b95a35e340ae82884a19420224c958f06eb54590464b188ae2456ac242a80914",
+      "D": "971e7767b8b7ed1c2c22704365af7a310555a71628bc947d1cfdb3a3c86f640d"
+    }
+  },
+  "generationPreflight": {
+    "contextTokens": 8192,
+    "reserveTokens": 512,
+    "maxPromptTokens": 7680,
+    "passed": true,
+    "datasets": {
+      "eval-retrieved.jsonl": {
+        "rows": 64,
+        "maxTokens": 3885,
+        "sha256": "0814c88286d7cba2f8221b9669cd708d488284d1b108cd01fb778718182dcffd"
+      },
+      "eval-cot.jsonl": {
+        "rows": 64,
+        "maxTokens": 4025,
+        "sha256": "4ea092df6fbdc1945b89d8080d2adc0f2653695b5b5fd0aca1a29541f2a7b15e"
+      },
+      "eval-react.jsonl": {
+        "rows": 64,
+        "maxTokens": 5204,
+        "sha256": "b95a35e340ae82884a19420224c958f06eb54590464b188ae2456ac242a80914"
+      },
+      "eval-cot-react.jsonl": {
+        "rows": 64,
+        "maxTokens": 5344,
+        "sha256": "971e7767b8b7ed1c2c22704365af7a310555a71628bc947d1cfdb3a3c86f640d"
+      }
+    }
+  },
+  "validationCompletionRowsAudited": 64
+}
