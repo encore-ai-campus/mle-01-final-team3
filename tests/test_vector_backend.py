@@ -109,10 +109,13 @@ def test_pgvector_search_matches_numpy(retrieval_corpus, pg_url, monkeypatch):
     monkeypatch.setenv(ENV_NAME, "pgvector")
     pg_r = DenseRetriever.load(out, embedder=FakeEmbedder(), chunk_path=f["chunk_path"])
     assert pg_r.vector_backend.name == "pgvector"
+    option_sets = [{}, {"k": 2}, {"scope": "law"}, {"current_only": True},  # 전체·상위 일부·제외 목록
+                   {"allowed_chunk_ids": {"z:1", "book:1"}}, {"allowed_chunk_ids": {"z:1"}}]  # 포함 목록
     for query in ("광고", "광고 표시 법령", "사례"):
-        a, b = numpy_r.search(query), pg_r.search(query)
-        assert [h.chunk_id for h in a] == [h.chunk_id for h in b]
-        assert np.allclose([h.score for h in a], [h.score for h in b], atol=1e-5)
+        for options in option_sets:
+            a, b = numpy_r.search(query, **options), pg_r.search(query, **options)
+            assert [h.chunk_id for h in a] == [h.chunk_id for h in b], (query, options)
+            assert np.allclose([h.score for h in a], [h.score for h in b], atol=1e-5)
         assert numpy_r.rank_of(query, ["z:1"])["z:1"]["rank"] == pg_r.rank_of(query, ["z:1"])["z:1"]["rank"]
 
 
@@ -126,3 +129,23 @@ def test_pgvector_rejects_unloaded_index(retrieval_corpus, pg_url, monkeypatch):
     monkeypatch.setenv(ENV_NAME, "pgvector")
     with pytest.raises(ValueError, match="적재되지 않은"):
         DenseRetriever.load(out, embedder=FakeEmbedder(), chunk_path=f["chunk_path"])
+
+
+def test_pgvector_top_sends_shorter_candidate_list():
+    """후보 조건은 포함·제외 목록 중 짧은 쪽을 SQL에 넣는다(DB 없이 SQL만 확인)."""
+    from src.retrieval.vector_backend import PgvectorBackend
+
+    backend = PgvectorBackend.__new__(PgvectorBackend)
+    backend.chunk_ids = ["a", "b", "c", "d"]
+    backend.positions = {c: i for i, c in enumerate(backend.chunk_ids)}
+    backend.index_version = "v"
+    calls = []
+    backend._fetch = lambda sql, params: calls.append((sql, params)) or [("b", 0.5)]
+    q = np.ones(2, dtype=np.float32) / np.sqrt(2)
+    assert backend.top(q, [0, 1, 2, 3], 2) == [(1, np.float32(0.5))]
+    backend.top(q, [1], 2)
+    backend.top(q, [0, 1, 2], 2)
+    assert "ANY" not in calls[0][0] and calls[0][1][-1] == 2
+    assert "AND chunk_id = ANY" in calls[1][0] and calls[1][1][2] == ["b"]
+    assert "NOT (chunk_id = ANY" in calls[2][0] and calls[2][1][2] == ["d"]
+    assert all('COLLATE "C"' in sql for sql, _ in calls)

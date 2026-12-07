@@ -278,10 +278,13 @@ class DenseRetriever:
         return candidate_indices(self.chunks, self.statuses, scope, current_only,
                                  temporal_metadata=self.temporal_metadata, **kw)
 
-    def _ranked(self, query, candidates):
+    def _query_vector(self, query):
         vector = np.asarray(self.embedder.encode_query(query))
         _validate_vectors(vector.reshape(1, -1), 1, self.embedder.dim)
-        scores = self.vector_backend.scores(vector)
+        return vector
+
+    def _ranked(self, query, candidates):
+        scores = self.vector_backend.scores(self._query_vector(query))
         return sorted(candidates, key=lambda i: (-scores[i], self.chunks[i]["chunk_id"])), scores
 
     def search(self, query: str, k: int = 10, scope: str = "all", current_only: bool = False,
@@ -292,9 +295,14 @@ class DenseRetriever:
             candidates = [i for i in candidates if self.chunks[i]["chunk_id"] in allowed_chunk_ids]
         if not query.strip() or not candidates:
             return []
-        order, scores = self._ranked(query, candidates)
-        return [make_hit(self.chunks[i], rank, scores[i], self.titles, self.statuses,
-                         self.temporal_metadata, as_of_date) for rank, i in enumerate(order[:k], start=1)]
+        top = getattr(self.vector_backend, "top", None)
+        if top is not None:  # DB 백엔드는 후보 중 상위 k개만 받아 온다.
+            pairs = top(self._query_vector(query), candidates, k)
+        else:
+            order, scores = self._ranked(query, candidates)
+            pairs = [(i, scores[i]) for i in order[:k]]
+        return [make_hit(self.chunks[i], rank, score, self.titles, self.statuses,
+                         self.temporal_metadata, as_of_date) for rank, (i, score) in enumerate(pairs, start=1)]
 
     def rank_of(self, query: str, chunk_ids: Iterable[str], scope: str = "all", current_only: bool = False,
                 *, as_of_date=None, date_policy=None, filters=None):

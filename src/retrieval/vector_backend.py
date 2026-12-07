@@ -1,7 +1,8 @@
 """Dense 검색의 점수 계산 방식(벡터 백엔드)을 고른다.
 
 DENSE_VECTOR_BACKEND=numpy     (기본) 메모리의 embeddings.npy와 전수 내적
-DENSE_VECTOR_BACKEND=pgvector  Agent DB(AGENT_DATABASE_URL)의 chunk_embeddings 표에서 전수 코사인
+DENSE_VECTOR_BACKEND=pgvector  Agent DB(AGENT_DATABASE_URL)의 chunk_embeddings 표에서 전수 코사인.
+                               search()는 DB에서 상위 k개만 받고(top), rank_of()는 전체 점수를 받는다(scores)
 
 백엔드는 질의 벡터를 받아 색인 청크 순서와 같은 길이의 코사인 점수 배열을 돌려준다.
 pgvector 표는 scripts/load_pgvector_index.py로 채운다. 표 형식:
@@ -64,7 +65,8 @@ class PgvectorBackend:
 
         self._psycopg2 = psycopg2
         self.index_version = index_version
-        self.positions = {cid: i for i, cid in enumerate(chunk_ids)}
+        self.chunk_ids = list(chunk_ids)
+        self.positions = {cid: i for i, cid in enumerate(self.chunk_ids)}
         self.url = url or agent_database_url()
         self._lock = threading.Lock()
         self._conn = None
@@ -84,20 +86,44 @@ class PgvectorBackend:
             self._conn.autocommit = True
         return self._conn.cursor()
 
-    def scores(self, query_vector):
-        sql = ("SELECT chunk_id, 1 - (embedding <=> %s::vector) FROM chunk_embeddings "
-               "WHERE index_version = %s")
-        params = (vector_literal(query_vector), self.index_version)
+    def _fetch(self, sql, params):
         with self._lock:
             try:
                 with self._cursor() as cur:
                     cur.execute(sql, params)
-                    rows = cur.fetchall()
+                    return cur.fetchall()
             except self._psycopg2.OperationalError:
                 self._conn = None  # 끊긴 연결은 한 번만 다시 연결한다.
                 with self._cursor() as cur:
                     cur.execute(sql, params)
-                    rows = cur.fetchall()
+                    return cur.fetchall()
+
+    def top(self, query_vector, candidates: Sequence[int], k: int) -> list[tuple[int, float]]:
+        """후보(색인 위치) 중 코사인 점수 상위 k개를 DB에서 받아 (위치, 점수)로 돌려준다.
+
+        numpy 경로와 같은 순서가 되도록 동점은 chunk_id 코드포인트 순(COLLATE "C")으로 정렬한다.
+        후보 조건은 포함 목록과 제외 목록 중 짧은 쪽을 보낸다.
+        """
+        ids = self.chunk_ids
+        q = vector_literal(query_vector)
+        where, params = "index_version = %s", [q, self.index_version]
+        if len(candidates) < len(ids):
+            chosen = set(candidates)
+            if len(chosen) <= len(ids) - len(chosen):
+                where += " AND chunk_id = ANY(%s)"
+                params.append([ids[i] for i in sorted(chosen)])
+            else:
+                where += " AND NOT (chunk_id = ANY(%s))"
+                params.append([cid for i, cid in enumerate(ids) if i not in chosen])
+        sql = (f"SELECT chunk_id, 1 - (embedding <=> %s::vector) FROM chunk_embeddings WHERE {where} "
+               f"ORDER BY embedding <=> %s::vector, chunk_id COLLATE \"C\" LIMIT %s")
+        rows = self._fetch(sql, (*params, q, k))
+        return [(self.positions[cid], np.float32(score)) for cid, score in rows]
+
+    def scores(self, query_vector):
+        sql = ("SELECT chunk_id, 1 - (embedding <=> %s::vector) FROM chunk_embeddings "
+               "WHERE index_version = %s")
+        rows = self._fetch(sql, (vector_literal(query_vector), self.index_version))
         out = np.full(len(self.positions), -np.inf, dtype=np.float32)
         for chunk_id, score in rows:
             out[self.positions[chunk_id]] = score
