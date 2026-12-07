@@ -1,0 +1,240 @@
+{
+  "artifact": "initial_search_version_comparison",
+  "note": "정답은 채점에만 사용. AI_VERIFIED 정답은 proxy.",
+  "base": {
+    "path": "data\\data_evaluation\\search_baseline\\cp07_search126\\initial_search\\initial_search.jsonl",
+    "sha256": "36a51f8a9cda958a9a3c1b554c2ddc7e3502ac58b1c4c4f677d82c15c7f2de7f"
+  },
+  "candidate": {
+    "path": "data\\data_evaluation\\search_baseline\\cp07_search126\\initial_search_guarded_v9\\initial_search.jsonl",
+    "sha256": "10d077f1031310dbc306ecb29645f134ee548f22f47c6655116737e30f9df77d"
+  },
+  "answer": [
+    {
+      "path": "data\\data_evaluation\\cp07_final\\tasks\\CP07_team_search_AI_VERIFIED\\answer_key\\search.jsonl",
+      "sha256": "979b77818e16ddfe4de089c3709990c104da369735aa32bc9d74142c80c38ba1"
+    }
+  ],
+  "bySplit": {
+    "synthetic_validation": {
+      "base": {
+        "rows": 32,
+        "rowsAllRequiredFound": "16/32",
+        "requiredEvidence": "17/39",
+        "byKind": {
+          "건강기능식품 공전": "0/6",
+          "시행령 별표1": "17/30",
+          "시행령 조문": "0/3"
+        },
+        "meanLegalResults": 6.906
+      },
+      "candidate": {
+        "rows": 32,
+        "rowsAllRequiredFound": "17/32",
+        "requiredEvidence": "20/39",
+        "byKind": {
+          "건강기능식품 공전": "3/6",
+          "시행령 별표1": "17/30",
+          "시행령 조문": "0/3"
+        },
+        "meanLegalResults": 6.938
+      },
+      "gained": [
+        [
+          "SYN-CP06-G26-01",
+          "law:c6e1f86dbab0f4c7:PG092:S0400"
+        ],
+        [
+          "SYN-CP06-G26-01",
+          "law:c6e1f86dbab0f4c7:PG092:S0397"
+        ],
+        [
+          "SYN-CP06-G27-01",
+          "law:c6e1f86dbab0f4c7:PG093:S0402"
+        ]
+      ],
+      "lost": [],
+      "legalResultCountDelta": {
+        "0": 31,
+        "1": 1
+      },
+      "exceptionRowKept": "1/1"
+    },
+    "train": {
+      "base": {
+        "rows": 88,
+        "rowsAllRequiredFound": "59/88",
+        "requiredEvidence": "62/108",
+        "byKind": {
+          "건강기능식품 공전": "0/16",
+          "기타(e0921998)": "0/3",
+          "시행령 별표1": "62/86",
+          "시행령 조문": "0/3"
+        },
+        "meanLegalResults": 7.023
+      },
+      "candidate": {
+        "rows": 88,
+        "rowsAllRequiredFound": "65/88",
+        "requiredEvidence": "74/108",
+        "byKind": {
+          "건강기능식품 공전": "12/16",
+          "기타(e0921998)": "0/3",
+          "시행령 별표1": "62/86",
+          "시행령 조문": "0/3"
+        },
+        "meanLegalResults": 7.114
+      },
+      "gained": [
+        [
+          "SYN-CP06-G01-01",
+          "law:c6e1f86dbab0f4c7:PG080:S0353"
+        ],
+        [
+          "SYN-CP06-G01-01",
+          "law:c6e1f86dbab0f4c7:PG080:S0350"
+        ],
+        [
+          "SYN-CP06-G02-01",
+          "law:c6e1f86dbab0f4c7:PG090:S0390"
+        ],
+        [
+          "SYN-CP06-G02-01",
+          "law:c6e1f86dbab0f4c7:PG090:S0387"
+        ],
+        [
+          "SYN-CP06-G03-01",
+          "law:c6e1f86dbab0f4c7:PG091:S0395"
+        ],
+        [
+          "SYN-CP06-G03-01",
+          "law:c6e1f86dbab0f4c7:PG091:S0392"
+        ],
+        [
+          "SYN-CP06-G04-01",
+          "law:c6e1f86dbab0f4c7:PG073:S0318"
+        ],
+        [
+          "SYN-CP06-G04-01",
+          "law:c6e1f86dbab0f4c7:PG073:S0315"
+        ],
+        [
+          "SYN-CP06-G07-01",
+          "law:c6e1f86dbab0f4c7:PG086:S0375"
+        ],
+        [
+          "SYN-CP06-G07-01",
+          "law:c6e1f86dbab0f4c7:PG086:S0372"
+        ],
+        [
+          "SYN-CP06-G14-01",
+          "law:c6e1f86dbab0f4c7:PG089:S0385"
+        ],
+        [
+          "SYN-CP06-G14-01",
+          "law:c6e1f86dbab0f4c7:PG089:S0382"
+        ]
+      ],
+      "lost": [],
+      "legalResultCountDelta": {
+        "0": 80,
+        "1": 8
+      },
+      "exceptionRowKept": "6/6"
+    },
+    "ALL": {
+      "base": {
+        "rows": 120,
+        "rowsAllRequiredFound": "75/120",
+        "requiredEvidence": "79/147",
+        "byKind": {
+          "건강기능식품 공전": "0/22",
+          "기타(e0921998)": "0/3",
+          "시행령 별표1": "79/116",
+          "시행령 조문": "0/6"
+        },
+        "meanLegalResults": 6.992
+      },
+      "candidate": {
+        "rows": 120,
+        "rowsAllRequiredFound": "82/120",
+        "requiredEvidence": "94/147",
+        "byKind": {
+          "건강기능식품 공전": "15/22",
+          "기타(e0921998)": "0/3",
+          "시행령 별표1": "79/116",
+          "시행령 조문": "0/6"
+        },
+        "meanLegalResults": 7.067
+      },
+      "gained": [
+        [
+          "SYN-CP06-G01-01",
+          "law:c6e1f86dbab0f4c7:PG080:S0353"
+        ],
+        [
+          "SYN-CP06-G01-01",
+          "law:c6e1f86dbab0f4c7:PG080:S0350"
+        ],
+        [
+          "SYN-CP06-G02-01",
+          "law:c6e1f86dbab0f4c7:PG090:S0390"
+        ],
+        [
+          "SYN-CP06-G02-01",
+          "law:c6e1f86dbab0f4c7:PG090:S0387"
+        ],
+        [
+          "SYN-CP06-G03-01",
+          "law:c6e1f86dbab0f4c7:PG091:S0395"
+        ],
+        [
+          "SYN-CP06-G03-01",
+          "law:c6e1f86dbab0f4c7:PG091:S0392"
+        ],
+        [
+          "SYN-CP06-G04-01",
+          "law:c6e1f86dbab0f4c7:PG073:S0318"
+        ],
+        [
+          "SYN-CP06-G04-01",
+          "law:c6e1f86dbab0f4c7:PG073:S0315"
+        ],
+        [
+          "SYN-CP06-G07-01",
+          "law:c6e1f86dbab0f4c7:PG086:S0375"
+        ],
+        [
+          "SYN-CP06-G07-01",
+          "law:c6e1f86dbab0f4c7:PG086:S0372"
+        ],
+        [
+          "SYN-CP06-G14-01",
+          "law:c6e1f86dbab0f4c7:PG089:S0385"
+        ],
+        [
+          "SYN-CP06-G14-01",
+          "law:c6e1f86dbab0f4c7:PG089:S0382"
+        ],
+        [
+          "SYN-CP06-G26-01",
+          "law:c6e1f86dbab0f4c7:PG092:S0400"
+        ],
+        [
+          "SYN-CP06-G26-01",
+          "law:c6e1f86dbab0f4c7:PG092:S0397"
+        ],
+        [
+          "SYN-CP06-G27-01",
+          "law:c6e1f86dbab0f4c7:PG093:S0402"
+        ]
+      ],
+      "lost": [],
+      "legalResultCountDelta": {
+        "0": 111,
+        "1": 9
+      },
+      "exceptionRowKept": "7/7"
+    }
+  }
+}

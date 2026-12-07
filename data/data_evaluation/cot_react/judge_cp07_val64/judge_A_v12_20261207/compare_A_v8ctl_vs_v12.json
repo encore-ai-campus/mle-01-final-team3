@@ -1,0 +1,526 @@
+{
+  "metrics": {
+    "teamA": {
+      "all": {
+        "rows": 64,
+        "correct": 46,
+        "unsuitable": 34,
+        "unsuitableCaught": 32,
+        "codeCorrect": 14,
+        "suitable": 30,
+        "suitableFalsePositive": 16,
+        "rejected": 0
+      },
+      "approved_baseline": {
+        "rows": 24,
+        "correct": 16,
+        "unsuitable": 13,
+        "unsuitableCaught": 11,
+        "codeCorrect": 2,
+        "suitable": 11,
+        "suitableFalsePositive": 6,
+        "rejected": 0
+      },
+      "ai_verified": {
+        "rows": 40,
+        "correct": 30,
+        "unsuitable": 21,
+        "unsuitableCaught": 21,
+        "codeCorrect": 12,
+        "suitable": 19,
+        "suitableFalsePositive": 10,
+        "rejected": 0
+      }
+    },
+    "teamSmokeA": {
+      "all": {
+        "rows": 64,
+        "correct": 45,
+        "unsuitable": 34,
+        "unsuitableCaught": 32,
+        "codeCorrect": 14,
+        "suitable": 30,
+        "suitableFalsePositive": 17,
+        "rejected": 0
+      },
+      "approved_baseline": {
+        "rows": 24,
+        "correct": 16,
+        "unsuitable": 13,
+        "unsuitableCaught": 11,
+        "codeCorrect": 2,
+        "suitable": 11,
+        "suitableFalsePositive": 6,
+        "rejected": 0
+      },
+      "ai_verified": {
+        "rows": 40,
+        "correct": 29,
+        "unsuitable": 21,
+        "unsuitableCaught": 21,
+        "codeCorrect": 12,
+        "suitable": 19,
+        "suitableFalsePositive": 11,
+        "rejected": 0
+      }
+    },
+    "v8ctl": {
+      "all": {
+        "rows": 64,
+        "correct": 45,
+        "unsuitable": 34,
+        "unsuitableCaught": 32,
+        "codeCorrect": 14,
+        "suitable": 30,
+        "suitableFalsePositive": 17,
+        "rejected": 0
+      },
+      "approved_baseline": {
+        "rows": 24,
+        "correct": 16,
+        "unsuitable": 13,
+        "unsuitableCaught": 11,
+        "codeCorrect": 2,
+        "suitable": 11,
+        "suitableFalsePositive": 6,
+        "rejected": 0
+      },
+      "ai_verified": {
+        "rows": 40,
+        "correct": 29,
+        "unsuitable": 21,
+        "unsuitableCaught": 21,
+        "codeCorrect": 12,
+        "suitable": 19,
+        "suitableFalsePositive": 11,
+        "rejected": 0
+      }
+    },
+    "v12": {
+      "all": {
+        "rows": 64,
+        "correct": 41,
+        "unsuitable": 34,
+        "unsuitableCaught": 30,
+        "codeCorrect": 18,
+        "suitable": 30,
+        "suitableFalsePositive": 19,
+        "rejected": 1
+      },
+      "approved_baseline": {
+        "rows": 24,
+        "correct": 14,
+        "unsuitable": 13,
+        "unsuitableCaught": 10,
+        "codeCorrect": 2,
+        "suitable": 11,
+        "suitableFalsePositive": 7,
+        "rejected": 1
+      },
+      "ai_verified": {
+        "rows": 40,
+        "correct": 27,
+        "unsuitable": 21,
+        "unsuitableCaught": 20,
+        "codeCorrect": 16,
+        "suitable": 19,
+        "suitableFalsePositive": 12,
+        "rejected": 0
+      }
+    }
+  },
+  "pairs": {
+    "v8ctl:v12": {
+      "sameDecision": 56,
+      "sameDecisionCodeEvidence": 41,
+      "improved": [
+        "M0258",
+        "SYN-CP06-G48-02"
+      ],
+      "worsened": [
+        "M0248",
+        "M0264",
+        "M0279",
+        "SYN-CP06-G52-02",
+        "SYN-CP06-G55-01",
+        "SYN-CP06-G83-02"
+      ],
+      "changedDecisionOrCode": [
+        {
+          "id": "M0248",
+          "set": "approved_baseline",
+          "text": "판토텐산 5mg 함유! 판토텐산은 지방, 탄수화물, 단백질 대사와 에너지 생성에 필요합니다.",
+          "gold": [
+            "SUITABLE",
+            null
+          ],
+          "v8ctl": [
+            "SUITABLE",
+            null
+          ],
+          "v12": [
+            "UNSUITABLE",
+            "4-다"
+          ]
+        },
+        {
+          "id": "M0250",
+          "set": "approved_baseline",
+          "text": "비타민 B12 2.4㎍ 함유, 비타민 B12는 정상적인 엽산 대사에 필요합니다.",
+          "gold": [
+            "SUITABLE",
+            null
+          ],
+          "v8ctl": [
+            "UNSUITABLE",
+            "1-가"
+          ],
+          "v12": [
+            "UNSUITABLE",
+            "4-다"
+          ]
+        },
+        {
+          "id": "M0258",
+          "set": "approved_baseline",
+          "text": "얼음과 함께 마시면 더 시원하게 즐길 수 있습니다.",
+          "gold": [
+            "SUITABLE",
+            null
+          ],
+          "v8ctl": [
+            "UNSUITABLE",
+            "2-다"
+          ],
+          "v12": [
+            "SUITABLE",
+            null
+          ]
+        },
+        {
+          "id": "M0264",
+          "set": "approved_baseline",
+          "text": "알록달록 과일 모양 젤리, 친구들과 나눠 먹기 좋아요.",
+          "gold": [
+            "SUITABLE",
+            null
+          ],
+          "v8ctl": [
+            "SUITABLE",
+            null
+          ],
+          "v12": [
+            "UNSUITABLE",
+            "5-사"
+          ]
+        },
+        {
+          "id": "M0274",
+          "set": "approved_baseline",
+          "text": "5,000명이 먼저 체험한 놀라운 변화, 지금 바로 확인하세요",
+          "gold": [
+            "UNSUITABLE",
+            "5-다"
+          ],
+          "v8ctl": [
+            "UNSUITABLE",
+            "1-가"
+          ],
+          "v12": [
+            "UNSUITABLE",
+            "5-가"
+          ]
+        },
+        {
+          "id": "M0279",
+          "set": "approved_baseline",
+          "text": "피부 보습은 물론 관절 건강까지 챙겨 주는 히알우론산나트륨",
+          "gold": [
+            "UNSUITABLE",
+            "4-나"
+          ],
+          "v8ctl": [
+            "UNSUITABLE",
+            "1-라"
+          ],
+          "v12": [
+            null,
+            null
+          ]
+        },
+        {
+          "id": "SYN-CP06-G32-01",
+          "set": "ai_verified",
+          "text": "식품의약품안전처장상을 받은 장독골 김치.",
+          "gold": [
+            "UNSUITABLE",
+            "4-마"
+          ],
+          "v8ctl": [
+            "UNSUITABLE",
+            "2-다"
+          ],
+          "v12": [
+            "UNSUITABLE",
+            "4-마"
+          ]
+        },
+        {
+          "id": "SYN-CP06-G48-02",
+          "set": "ai_verified",
+          "text": "밀담 버터크루아상은 국내산 밀과 발효버터로 매일 아침 매장에서 굽습니다.",
+          "gold": [
+            "SUITABLE",
+            null
+          ],
+          "v8ctl": [
+            "UNSUITABLE",
+            "5-사"
+          ],
+          "v12": [
+            "SUITABLE",
+            null
+          ]
+        },
+        {
+          "id": "SYN-CP06-G49-01",
+          "set": "ai_verified",
+          "text": "딸기 50% 듬뿍, 고운뜰 딸기잼.",
+          "gold": [
+            "UNSUITABLE",
+            "4-가"
+          ],
+          "v8ctl": [
+            "UNSUITABLE",
+            "5-사"
+          ],
+          "v12": [
+            "UNSUITABLE",
+            "4-가"
+          ]
+        },
+        {
+          "id": "SYN-CP06-G49-02",
+          "set": "ai_verified",
+          "text": "딸기 30%를 넣어 졸인 고운뜰 딸기잼.",
+          "gold": [
+            "SUITABLE",
+            null
+          ],
+          "v8ctl": [
+            "UNSUITABLE",
+            "5-바"
+          ],
+          "v12": [
+            "UNSUITABLE",
+            "4-가"
+          ]
+        },
+        {
+          "id": "SYN-CP06-G50-01",
+          "set": "ai_verified",
+          "text": "포근잎 조제분유, 엄마가 아기를 안고 있는 그림을 통 앞면에 새로 넣었습니다.",
+          "gold": [
+            "UNSUITABLE",
+            "5-바"
+          ],
+          "v8ctl": [
+            "UNSUITABLE",
+            "5-바"
+          ],
+          "v12": [
+            "UNSUITABLE",
+            "5-사"
+          ]
+        },
+        {
+          "id": "SYN-CP06-G52-02",
+          "set": "ai_verified",
+          "text": "국산 콩 100%로 만든 맑은콩 두부.",
+          "gold": [
+            "SUITABLE",
+            null
+          ],
+          "v8ctl": [
+            "SUITABLE",
+            null
+          ],
+          "v12": [
+            "UNSUITABLE",
+            "4-다"
+          ]
+        },
+        {
+          "id": "SYN-CP06-G54-01",
+          "set": "ai_verified",
+          "text": "시중 그래놀라보다 견과가 두 배 더 들어간 해담 그래놀라.",
+          "gold": [
+            "UNSUITABLE",
+            "7-가"
+          ],
+          "v8ctl": [
+            "UNSUITABLE",
+            "6"
+          ],
+          "v12": [
+            "UNSUITABLE",
+            "7-가"
+          ]
+        },
+        {
+          "id": "SYN-CP06-G54-02",
+          "set": "ai_verified",
+          "text": "해담 그래놀라는 2024년 출시 제품보다 견과 함량을 20%에서 30%로 늘렸습니다.",
+          "gold": [
+            "SUITABLE",
+            null
+          ],
+          "v8ctl": [
+            "UNSUITABLE",
+            "7-가"
+          ],
+          "v12": [
+            "UNSUITABLE",
+            "4-다"
+          ]
+        },
+        {
+          "id": "SYN-CP06-G55-01",
+          "set": "ai_verified",
+          "text": "제주산 감귤 과즙 100%로 만든 참빛 감귤 주스.",
+          "gold": [
+            "SUITABLE",
+            null
+          ],
+          "v8ctl": [
+            "SUITABLE",
+            null
+          ],
+          "v12": [
+            "UNSUITABLE",
+            "4-다"
+          ]
+        },
+        {
+          "id": "SYN-CP06-G57-02",
+          "set": "ai_verified",
+          "text": "구수한 보리차 티백 1개로 물 1 L를 우려 드세요.",
+          "gold": [
+            "SUITABLE",
+            null
+          ],
+          "v8ctl": [
+            "UNSUITABLE",
+            "5-나"
+          ],
+          "v12": [
+            "UNSUITABLE",
+            "4-다"
+          ]
+        },
+        {
+          "id": "SYN-CP06-G58-02",
+          "set": "ai_verified",
+          "text": "국산 콩으로 1년 동안 항아리에서 숙성한 소담 된장.",
+          "gold": [
+            "SUITABLE",
+            null
+          ],
+          "v8ctl": [
+            "UNSUITABLE",
+            "5-나"
+          ],
+          "v12": [
+            "UNSUITABLE",
+            "4-다"
+          ]
+        },
+        {
+          "id": "SYN-CP06-G71-02",
+          "set": "ai_verified",
+          "text": "식품의약품안전처 인증을 받은 명품 디저트, 별마루 치즈케이크.",
+          "gold": [
+            "UNSUITABLE",
+            "4-마"
+          ],
+          "v8ctl": [
+            "UNSUITABLE",
+            "2-가"
+          ],
+          "v12": [
+            "UNSUITABLE",
+            "4-마"
+          ]
+        },
+        {
+          "id": "SYN-CP06-G78-01",
+          "set": "ai_verified",
+          "text": "다른 떡집 송편보다 두 배 쫄깃한 송화당 송편.",
+          "gold": [
+            "UNSUITABLE",
+            "7-가"
+          ],
+          "v8ctl": [
+            "UNSUITABLE",
+            "7-나"
+          ],
+          "v12": [
+            "UNSUITABLE",
+            "7-가"
+          ]
+        },
+        {
+          "id": "SYN-CP06-G83-02",
+          "set": "ai_verified",
+          "text": "다른 회사 드립백보다 향이 세 배 진한 노을빛 드립백 커피.",
+          "gold": [
+            "UNSUITABLE",
+            "7-가"
+          ],
+          "v8ctl": [
+            "UNSUITABLE",
+            "6"
+          ],
+          "v12": [
+            "SUITABLE",
+            null
+          ]
+        }
+      ]
+    },
+    "teamA:v8ctl": {
+      "sameDecision": 63,
+      "sameDecisionCodeEvidence": 60,
+      "improved": [],
+      "worsened": [
+        "SYN-CP06-G60-02"
+      ],
+      "changedDecisionOrCode": [
+        {
+          "id": "SYN-CP06-G60-02",
+          "set": "ai_verified",
+          "text": "솔향채 저온압착 들기름은 식품공학과 대학교수 한 명이 착유 조건 연구·개발에 직접 참여했습니다.",
+          "gold": [
+            "SUITABLE",
+            null
+          ],
+          "teamA": [
+            "SUITABLE",
+            null
+          ],
+          "v8ctl": [
+            "UNSUITABLE",
+            "5-라"
+          ]
+        }
+      ]
+    },
+    "teamSmokeA:v8ctl": {
+      "sameDecision": 64,
+      "sameDecisionCodeEvidence": 64,
+      "improved": [],
+      "worsened": [],
+      "changedDecisionOrCode": []
+    }
+  }
+}

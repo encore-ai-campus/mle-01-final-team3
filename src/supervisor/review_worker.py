@@ -76,9 +76,8 @@ def main() -> int:
     parser.add_argument("--snapshot", type=Path, default=DEFAULT_SNAPSHOT)
     parser.add_argument("--index-version", help="live에서 쓸 색인 버전. 없으면 검색기가 완성된 전체 색인 중 최신을 고른다")
     parser.add_argument("--env-file", type=Path, default=ROOT / ".env")
-    parser.add_argument("--legal-strategy", choices=("guarded_v8", "v7.1"), default="guarded_v8",
-                        help="live 법령 근거 검색 전략. guarded_v8: 광고 문구 가설 질의 확대+R012 조건 검사(기본), "
-                             "v7.1: 이전 전략으로 되돌릴 때")
+    parser.add_argument("--legal-strategy", choices=("guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "v7.1"), default="guarded_v8",
+                        help="live 법령 근거 검색 전략. guarded_v8: 광고 문구 가설 질의 확대+R012 조건 검사(기본), guarded_v9: v8 + 건강기능식품 공전 선택 조정(검토 중), guarded_v10: v9 + 별표 1 4·7호 가설 질의(검토 중), guarded_v11: v10 + 그래프 조항 인용 확장(검토 중), guarded_v12: v11 + 공전 영양성분 예외·시험법 후순위(검토 중), v7.1: 이전 전략으로 되돌릴 때, v7.1: 이전 전략으로 되돌릴 때")
     parser.add_argument("--prompt-variant", choices=PROMPT_VARIANTS, default="baseline",
                         help="실험 옵션. baseline(기본): 운영 판정 프롬프트 그대로, cot: 단계별 근거 검토 지시를 덧붙임")
     parser.add_argument("--supplement", choices=SUPPLEMENT_MODES, default="off",

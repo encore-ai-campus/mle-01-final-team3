@@ -1,0 +1,25 @@
+{
+  "artifact": "cp07_search_search_input",
+  "datasetZip": {
+    "name": "AdGuard_CP07_FINAL_TEAM_DATASETS.zip",
+    "sha256": "468702c2c9d354988798ba871c2aa8dbfffe0cb2bd798968e1cc71062d46d7a9"
+  },
+  "taskZip": {
+    "member": "task_zips/CP07_team_search_AI_VERIFIED.zip",
+    "sha256": "36937a98636be5a777645f75ba79a74651fb13182825f99c9dcfc8c9f2f2ec83"
+  },
+  "sources": [
+    {
+      "member": "data/search/input.jsonl",
+      "sha256": "22970ed12aa521b48667b71d30bf1a227282ea47e01253dc46e3c907cb494e43",
+      "rows": 126,
+      "cp07Set": "search_ai_verified"
+    }
+  ],
+  "rows": 126,
+  "excluded": "answer_key/, evidence/, test_only/ 는 읽지 않음",
+  "output": {
+    "path": "search_input.jsonl",
+    "sha256": "3490347aac33f051860bdaebb0c1d5a3a0da120037820e13997588f6d6cbe607"
+  }
+}

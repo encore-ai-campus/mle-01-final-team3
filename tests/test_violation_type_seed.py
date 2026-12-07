@@ -13,7 +13,8 @@ spec.loader.exec_module(SEED)
 def test_seed_rows_cover_all_codes_with_both_basis_levels():
     rows, docs, rule_version = SEED.build()
     assert rule_version == L.violation_rule_version()          # 추출 결과·평가 샘플과 같은 키
-    assert len(rows) == 25 and {d["source_id"] for d in docs} == {SEED.LAW_DOC, SEED.DECREE_DOC}
+    # 2026-12-06: 백엔드 VIOLATION_CODES에 추가된 2-나·4-다·5-가·5-마·5-바·5-사 포함 31개
+    assert len(rows) == 31 and {d["source_id"] for d in docs} == {SEED.LAW_DOC, SEED.DECREE_DOC}
     by_code = {r["violation"]["code"]: r for r in rows}
     for code, r in by_code.items():
         levels = {b["basis_level"]: b["provision"] for b in r["bases"]}
@@ -26,8 +27,9 @@ def test_seed_rows_cover_all_codes_with_both_basis_levels():
         else:
             assert "시행령 별표1 세부" not in levels                # 9·10호는 별표1 에 없다
     assert by_code["3"]["bases"][1]["provision"]["label"] == "시행령 별표1 제3호"
+    assert by_code["4-다"]["bases"][1]["provision"]["provision_id"] == "426e03491e10c123:B001:R020"
     assert by_code["5-아"]["bases"][1]["provision"]["label"] == "시행령 별표1 제5호아목"
-    assert sum(len(r["bases"]) for r in rows) == 48
+    assert sum(len(r["bases"]) for r in rows) == 60
 
 
 def test_backend_code_flag_matches_backend_file():

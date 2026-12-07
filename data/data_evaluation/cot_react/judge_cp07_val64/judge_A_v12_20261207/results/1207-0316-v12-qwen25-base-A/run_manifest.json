@@ -1,0 +1,124 @@
+{
+  "runKind": "MODEL",
+  "model": "qwen25-base",
+  "generation": {
+    "temperature": 0,
+    "maxTokens": 512,
+    "responseSchemaSha256": "95a586b3a18081f0bc7cea31485d6c860245e3b91e9b761cb590b1308eecc5a8",
+    "conditionsManifestSha256": "a99f32f1cbfc7fdaa41cf5bd01b0dff94e480bb7b71182b15ef119f22321dc37"
+  },
+  "liveSearchPerformed": false,
+  "protectedTestAccessed": false,
+  "servingState": {
+    "status": "READY",
+    "runId": "20261207T031608Z-1f163d29be",
+    "pid": 2660,
+    "processStartTicks": 165100964,
+    "processGroup": 2660,
+    "processMarker": "/root/.vllm-venv-cp08/bin/vllm",
+    "pidFile": "/workspace/cp08/logs/vllm-runs/qwen25-base-20261207T031608Z-1f163d29be/vllm.pid",
+    "runDir": "/workspace/cp08/logs/vllm-runs/qwen25-base-20261207T031608Z-1f163d29be",
+    "port": 8000,
+    "host": "127.0.0.1",
+    "alias": "qwen25-base",
+    "baseModel": "Qwen/Qwen2.5-7B-Instruct",
+    "baseRevision": "a09a35458c702b33eeacc393d103063234e8bc28",
+    "baseModelPath": "/workspace/runpod-upload-v8_1_candidate_guard_graph/models/qwen25-7b/a09a35458c702b33eeacc393d103063234e8bc28",
+    "adapterPath": null,
+    "adapterHashes": {},
+    "logPath": "/workspace/cp08/logs/vllm-runs/qwen25-base-20261207T031608Z-1f163d29be/serve.log",
+    "apiKeyEnvName": "VLLM_API_KEY",
+    "startedAtUtc": "2026-12-07T03:16:08.509041+00:00",
+    "generationSettings": {
+      "temperature": 0,
+      "maxTokens": 512,
+      "maxModelLen": 8192
+    },
+    "runtime": {
+      "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+      "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+      "libraries": {
+        "torch": "2.8.0+cu129",
+        "vllm": "0.11.0",
+        "transformers": "4.57.3",
+        "peft": null,
+        "trl": null,
+        "accelerate": null
+      }
+    },
+    "servedAliases": [
+      "qwen25-base"
+    ],
+    "readyAtUtc": "2026-12-07T03:18:03.882986+00:00"
+  },
+  "evidenceMetricScope": {
+    "originalProductFacts": "Input-side product evidence; excluded from legal citation scoring.",
+    "legalEvidenceCitation": "Reviewed validation target law IDs matched against supplied citable law evidence."
+  },
+  "conditions": [
+    "A"
+  ],
+  "conditionMetrics": {
+    "A": {
+      "samples": 64,
+      "positiveSamples": 34,
+      "negativeSamples": 30,
+      "truePositive": 30,
+      "falsePositive": 19,
+      "falseNegative": 4,
+      "trueNegative": 11,
+      "accuracy": 0.6406,
+      "precision": 0.6122,
+      "recall": 0.8824,
+      "f1": 0.7229,
+      "macroF1": 0.6114,
+      "unsuitableFalseNegativeRate": 0.1176,
+      "suitableFalsePositiveRate": 0.6333,
+      "suitableFalseNegativeRate": 0.6333,
+      "representativeCodeAccuracy": 0.5294,
+      "goldEvidenceRetrievalRate": 0.7059,
+      "goldEvidencePartialMatchRate": 0.5294,
+      "goldEvidenceExactMatchRate": 0.4706,
+      "goldEvidenceCitationRate": 0.8824,
+      "citableEvidenceCitationRate": 0.8824,
+      "citableEvidenceCitationPrecision": 0.878,
+      "unsupportedCitationCount": 5,
+      "validOutputs": 63,
+      "invalidSuitableRows": 0,
+      "invalidUnsuitableRows": 1,
+      "invalidOutputs": 1,
+      "invalidOutputRate": 0.0156,
+      "validOutputRate": 0.9844,
+      "noEvidenceRows": 0,
+      "noEvidenceRate": 0.0,
+      "searchFailureRows": 0,
+      "searchFailureRate": 0.0,
+      "modelFailureRows": 0,
+      "rejections": {
+        "finish_reason": 1
+      },
+      "inputTokens": 148417,
+      "outputTokens": 14350,
+      "modelCalls": 64,
+      "searchCalls": 0,
+      "latencyMeanSeconds": 6.5641,
+      "latencyP50Seconds": 6.7039,
+      "latencyP95Seconds": 8.8878,
+      "estimatedInferenceCost": null,
+      "gpuMemoryPeakMiB": 42222
+    }
+  },
+  "harnessChecks": {},
+  "conditionOutputs": {
+    "A": {
+      "metrics": "A/metrics.json",
+      "modelIo": "A/model_io.jsonl",
+      "scoredPredictions": "A/scored_predictions.jsonl"
+    }
+  },
+  "sameModelAndGenerationAcrossConditions": true,
+  "conditionStatuses": {
+    "A": "EVALUATED"
+  },
+  "overallStatus": "COMPLETED"
+}
