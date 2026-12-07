@@ -1611,9 +1611,9 @@
     "dangling_relationship": "대상 개체가 같은 범위에 없거나 검증 키가 없어 관계 생성 제외"
   },
   "inputs": {
-    "output/extraction_core/legal.jsonl": "0a31def6708a4f71deac1e1623af237b39ac88ed1e0463cc86ffb0db13c06893",
-    "output/extraction_core/structured.jsonl": "f0e45650f44f237c8583dbad3bda8e082683d32520d897f56b649bdd11575522",
-    "output/extraction_core/llm.jsonl": "4120148486417e58490e5be51e2dee2ef852993d6796441496ac165939936e2c",
+    "data/data_extraction/core_20261204/legal.jsonl": "0a31def6708a4f71deac1e1623af237b39ac88ed1e0463cc86ffb0db13c06893",
+    "data/data_extraction/core_20261204/structured.jsonl": "f0e45650f44f237c8583dbad3bda8e082683d32520d897f56b649bdd11575522",
+    "data/data_extraction/core_20261204/llm.jsonl": "4120148486417e58490e5be51e2dee2ef852993d6796441496ac165939936e2c",
     "data/data_evaluation/load_runs/retry_20261203.jsonl": "5412e8aeb09df5f05970dd89b603cefec956d8a862eb9a459596e33be5deb569"
   }
 }
