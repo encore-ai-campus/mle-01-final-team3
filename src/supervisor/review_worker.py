@@ -131,11 +131,11 @@ def main() -> int:
             return judge_with_http(client, model_url, model_name, job, search, model_key,
                                    prompt_variant=args.prompt_variant)
 
-        def suggest(job):
+        def suggest(job, avoid=()):
             # 판정과 같은 AGENT_MODEL_* 연결을 쓰되, 프롬프트·출력 스키마는 추천 전용(suggestion.py)
             if not model_url or not model_name:
                 raise ModelUnavailable
-            return suggest_with_http(client, model_url, model_name, job, model_key)
+            return suggest_with_http(client, model_url, model_name, job, model_key, avoid)
 
         def notify(run_id: str, payload: dict) -> None:
             response = client.post(
