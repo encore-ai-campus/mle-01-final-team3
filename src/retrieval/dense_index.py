@@ -194,7 +194,8 @@ class DenseRetriever:
         self.titles, self.statuses = titles, statuses or {}
         self.temporal_metadata = temporal_metadata
         # 점수 계산 방식. 지정하지 않으면 DENSE_VECTOR_BACKEND(기본 numpy)를 따른다.
-        self.vector_backend = vector_backend or make_backend(embeddings)
+        self.vector_backend = vector_backend or make_backend(
+            embeddings, index_version=(meta or {}).get("index_version"), chunk_ids=[c["chunk_id"] for c in chunks])
         self.meta = {**(meta or {}), "retriever": "dense"}
 
     @classmethod
