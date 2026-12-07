@@ -26,6 +26,7 @@ import json
 import math
 import os
 import re
+import statistics
 import time
 import urllib.error
 import urllib.request
@@ -220,14 +221,35 @@ def http_sender(base_url: str, timeout: float = 120.0, api_key: str = ""):
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 return json.loads(response.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:  # 서버가 요청을 거절한 경우(프롬프트 길이 초과 등). 기록하고 다음 표본으로 간다
-            return {"error": f"HTTP {exc.code}: " + exc.read().decode("utf-8", "replace")[:500]}
+        except urllib.error.HTTPError as exc:  # 서버가 요청을 거절한 경우. 전체 본문을 진단 로그에 남긴다
+            body_text = exc.read().decode("utf-8", "replace")
+            return {"error": f"HTTP {exc.code}: {body_text}", "failureType": "http_error",
+                    "statusCode": exc.code, "responseBody": body_text}
     return send
 
 
 def get_json(url: str, timeout: float = 10.0, api_key: str = ""):
     with urllib.request.urlopen(urllib.request.Request(url, headers=auth_headers(api_key)), timeout=timeout) as response:
         return json.loads(response.read().decode("utf-8"))
+
+
+def require_served_model(base_url: str, model: str, api_key: str = "", timeout: float = 10.0) -> list[str]:
+    """Fail before evaluation unless vLLM is healthy and serves the requested alias."""
+    base = base_url.rstrip("/")
+    health_url = base[:-3] + "/health" if base.endswith("/v1") else base + "/health"
+    request = urllib.request.Request(health_url, headers=auth_headers(api_key))
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        status = getattr(response, "status", 200)
+        if not 200 <= status < 300:
+            raise ValueError(f"vLLM health endpoint returned HTTP {status}: {health_url}")
+    payload = get_json(f"{base}/models", timeout=timeout, api_key=api_key)
+    entries = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(entries, list):
+        raise ValueError(f"vLLM /models response is malformed: {base}/models")
+    served = [entry.get("id") for entry in entries if isinstance(entry, dict) and isinstance(entry.get("id"), str)]
+    if model not in served:
+        raise ValueError(f"vLLM is healthy but requested alias {model!r} is unavailable; served aliases: {served}")
+    return served
 
 
 def rate(numerator, denominator):
@@ -244,25 +266,57 @@ def evaluate(rows: list[dict], send, model: str, schema: dict, high_risk_codes: 
         gold = json.loads(row["completion"][0]["content"])
         started = time.perf_counter()
         messages, request_schema = request_parts(prompt, schema, supplied["evidence"], variant)
-        response = send(chat_request(model, messages, request_schema, chat_template_kwargs))
+        try:
+            response = send(chat_request(model, messages, request_schema, chat_template_kwargs))
+        except TimeoutError as exc:
+            response = {"error": f"request timeout: {exc}", "rejected": "timeout"}
+        except urllib.error.URLError as exc:
+            reason = "timeout" if isinstance(getattr(exc, "reason", None), TimeoutError) else "connection_error"
+            response = {"error": f"request connection error: {exc}", "rejected": reason}
+        except (ConnectionError, OSError) as exc:
+            response = {"error": f"request connection error: {exc}", "rejected": "connection_error"}
         seconds = time.perf_counter() - started
-        if "error" in response:  # 운영에서는 MODEL_FAILED
-            prediction, reason, raw = None, "http_error", response["error"]
+        if isinstance(response.get("recordedSeconds"), (int, float)):  # Agent 경로가 미리 잰 요청 시간(재채점용)
+            seconds = response["recordedSeconds"]
+        usage = response.get("usage") or {}
+        input_tokens = usage.get("prompt_tokens")
+        output_tokens = usage.get("completion_tokens")
+        if "error" in response:  # network/HTTP request failure is a per-row MODEL_FAILED
+            prediction, reason, raw = None, response.get("failureType", response.get("rejected", "http_error")), response["error"]
         else:
             prediction, reason = accept(response, supplied)
             raw = raw_content(response)
+        if response.get("error"):
+            response_category = reason
+        elif prediction is not None:
+            response_category = "valid_schema_response"
+        elif raw is None:
+            response_category = "missing_response_content"
+        elif reason == "parse":
+            response_category = "invalid_json"
+        else:
+            response_category = "invalid_response_schema"
         retrieved = {item["id"] for item in supplied["evidence"]}
         cited = set(prediction["evidenceIds"]) if prediction else set()
         gold_ids = set(gold["evidenceIds"])
+        citable_evidence = [item for item in supplied["evidence"]
+                            if item.get("kind") == "LAW" and item.get("reference") and item.get("id")]
         predictions.append({
             "example": line_no, "sentenceId": supplied["sentenceId"], "gold": gold, "prediction": prediction,
-            "rejected": reason, "raw": raw,
+            "rejected": reason, "raw": raw, "responseCategory": response_category,
+            "responseEnvelope": response,
+            "failureType": "MODEL_FAILED" if reason in {"http_error", "timeout", "connection_error", "model_error"} else None,
             "seconds": round(seconds, 4),
+            "inputTokens": input_tokens if isinstance(input_tokens, int) else None,
+            "outputTokens": output_tokens if isinstance(output_tokens, int) else None,
+            "modelCalls": 1,
             "detected": bool(prediction and prediction["decision"] == "UNSUITABLE"),
             "correctCode": bool(prediction and prediction["decision"] == "UNSUITABLE"
                                 and prediction["violationCode"] == gold["violationCode"]),
             "goldEvidenceRetrieved": bool(retrieved & gold_ids),
             "goldEvidenceCited": bool(cited & gold_ids),
+            "citableEvidenceIds": [item["id"] for item in citable_evidence],
+            "citableEvidenceCodes": {item["id"]: item.get("allowedCodes", []) for item in citable_evidence},
         })
     positives = [p for p in predictions if p["gold"]["decision"] == "UNSUITABLE"]
     negatives = [p for p in predictions if p["gold"]["decision"] == "SUITABLE"]
@@ -285,7 +339,13 @@ def evaluate(rows: list[dict], send, model: str, schema: dict, high_risk_codes: 
         "gold_evidence_retrieval_rate": rate(sum(p["goldEvidenceRetrieved"] for p in with_evidence), len(with_evidence)),
         "gold_evidence_citation_rate": rate(sum(p["goldEvidenceCited"] for p in with_evidence), len(with_evidence)),
         "invalid_outputs": invalid, "invalid_output_rate": rate(invalid, len(predictions)), "rejections": rejections,
+        "model_failures": sum(p.get("failureType") == "MODEL_FAILED" for p in predictions),
         "request_p95_seconds": durations[math.ceil(0.95 * len(durations)) - 1] if durations else None,
+        "request_mean_seconds": round(statistics.fmean(durations), 4) if durations else None,
+        "request_p50_seconds": round(statistics.median(durations), 4) if durations else None,
+        "input_tokens": sum(p["inputTokens"] or 0 for p in predictions),
+        "output_tokens": sum(p["outputTokens"] or 0 for p in predictions),
+        "model_calls": sum(p["modelCalls"] for p in predictions),
     }
     return predictions, metrics
 

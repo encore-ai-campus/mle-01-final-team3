@@ -137,14 +137,21 @@ def retrieval_request(job: ReviewJob, as_of: date) -> dict:
     }
 
 
-def evaluate_with_search(job: ReviewJob, search: Search, judge: Judge, as_of: date | None = None) -> dict:
-    """검색기로 근거를 찾아 판정하고 완료 통지 본문을 만든다. as_of를 주지 않으면 오늘(한국 시간)."""
+def evaluate_with_search(job: ReviewJob, search: Search, judge: Judge, as_of: date | None = None,
+                         supplement: Callable[[ReviewJob, dict, dict], dict] | None = None) -> dict:
+    """검색기로 근거를 찾아 판정하고 완료 통지 본문을 만든다. as_of를 주지 않으면 오늘(한국 시간).
+
+    supplement(실험 옵션, 기본 None)를 주면 최초 검색 응답을 받은 뒤 근거 부족 규칙을 판단해 보완 검색 결과를 병합한 응답으로
+    바꾼다 (src/supervisor/experiment_options.R3bSupplement). 주지 않으면 이전과 같은 동작이다.
+    """
     if failed := _attachments_unsupported(job):
         return failed
     request = retrieval_request(job, as_of or datetime.now(KST).date())
     try:
         response = search(request)
         payload = response.model_dump(mode="json") if hasattr(response, "model_dump") else response
+        if supplement is not None:
+            payload = supplement(job, request, payload)
         evidence = search_from_retrieval(payload, job)
     except ValidationError as exc:
         return _fail(job, "SEARCH_FAILED", f"검색기 응답이 §11 형식과 다름 (오류 {exc.error_count()}개)")
