@@ -121,7 +121,7 @@ def main(argv=None) -> int:
     parser.add_argument("--ids", help="쉼표로 구분한 표본 ID만")
     parser.add_argument("--index-version", help="권장: 명시. 없으면 검색기가 고른 최신 완성 색인을 기록한다")
     parser.add_argument("--legal-strategy", choices=LEGAL_STRATEGIES, default="guarded_v8",
-                        help="guarded_v9: v8 + 공전 선택 조정, guarded_v10: v9 + 4·7호 가설 질의, guarded_v11: v10 + 그래프 조항 인용 확장, guarded_v12: v11 + 공전 영양성분 예외·시험법 후순위 (실험용). CoT 기준선은 guarded_v8")
+                        help="guarded_v9: v8 + 공전 선택 조정, guarded_v10: v9 + 4·7호 가설 질의, guarded_v11: v10 + 그래프 조항 인용 확장, guarded_v12: v11 + 공전 영양성분 예외·시험법 후순위, guarded_v13: v12 + 영양성분 광고 4호 수치 가설 끔·예외 가설 켬 (실험용). CoT 기준선은 guarded_v8")
     parser.add_argument("--no-graph", action="store_true", help="그래프 확장 끄기 (운영 기본은 켬)")
     parser.add_argument("--env-file", type=Path, default=ROOT / ".env")
     parser.add_argument("--out-dir", type=Path, required=True)

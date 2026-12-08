@@ -1,0 +1,89 @@
+{
+  "runKind": "MODEL",
+  "model": "qwen25-base",
+  "generation": {
+    "temperature": 0,
+    "maxTokens": 512,
+    "responseSchemaSha256": "95a586b3a18081f0bc7cea31485d6c860245e3b91e9b761cb590b1308eecc5a8",
+    "conditionsManifestSha256": "cc39477d8bda25a3d12de7b688c934081914e1ae789a10f91fe175326e1225c6"
+  },
+  "liveSearchPerformed": false,
+  "protectedTestAccessed": false,
+  "servingState": {
+    "alias": "qwen25-base",
+    "remote": true,
+    "baseRevision": "a09a35458c702b33eeacc393d103063234e8bc28",
+    "adapterPath": null,
+    "note": "remote RunPod vLLM via AGENT_MODEL_BASE_URL; local process state not available"
+  },
+  "evidenceMetricScope": {
+    "originalProductFacts": "Input-side product evidence; excluded from legal citation scoring.",
+    "legalEvidenceCitation": "Reviewed validation target law IDs matched against supplied citable law evidence."
+  },
+  "conditions": [
+    "A"
+  ],
+  "conditionMetrics": {
+    "A": {
+      "samples": 64,
+      "positiveSamples": 34,
+      "negativeSamples": 30,
+      "truePositive": 29,
+      "falsePositive": 16,
+      "falseNegative": 5,
+      "trueNegative": 14,
+      "accuracy": 0.6719,
+      "precision": 0.6444,
+      "recall": 0.8529,
+      "f1": 0.7342,
+      "macroF1": 0.6588,
+      "unsuitableFalseNegativeRate": 0.1471,
+      "suitableFalsePositiveRate": 0.5333,
+      "suitableFalseNegativeRate": 0.5333,
+      "representativeCodeAccuracy": 0.5,
+      "goldEvidenceRetrievalRate": 0.7059,
+      "goldEvidencePartialMatchRate": 0.5294,
+      "goldEvidenceExactMatchRate": 0.4118,
+      "goldEvidenceCitationRate": 0.8529,
+      "citableEvidenceCitationRate": 0.8529,
+      "citableEvidenceCitationPrecision": 0.8537,
+      "unsupportedCitationCount": 6,
+      "validOutputs": 63,
+      "invalidSuitableRows": 0,
+      "invalidUnsuitableRows": 1,
+      "invalidOutputs": 1,
+      "invalidOutputRate": 0.0156,
+      "validOutputRate": 0.9844,
+      "noEvidenceRows": 0,
+      "noEvidenceRate": 0.0,
+      "searchFailureRows": 0,
+      "searchFailureRate": 0.0,
+      "modelFailureRows": 0,
+      "rejections": {
+        "finish_reason": 1
+      },
+      "inputTokens": 149470,
+      "outputTokens": 13995,
+      "modelCalls": 64,
+      "searchCalls": 0,
+      "latencyMeanSeconds": 6.1673,
+      "latencyP50Seconds": 6.1633,
+      "latencyP95Seconds": 8.0911,
+      "estimatedInferenceCost": null,
+      "gpuMemoryPeakMiB": null
+    }
+  },
+  "harnessChecks": {},
+  "conditionOutputs": {
+    "A": {
+      "metrics": "A/metrics.json",
+      "modelIo": "A/model_io.jsonl",
+      "scoredPredictions": "A/scored_predictions.jsonl"
+    }
+  },
+  "sameModelAndGenerationAcrossConditions": true,
+  "conditionStatuses": {
+    "A": "EVALUATED"
+  },
+  "overallStatus": "COMPLETED"
+}
