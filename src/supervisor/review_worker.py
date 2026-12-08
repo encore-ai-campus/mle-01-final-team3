@@ -104,7 +104,8 @@ def main() -> int:
     if args.supplement != "off" and args.search != "live":
         parser.error("--supplement는 --search live에서만 쓸 수 있습니다.")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-    load_dotenv(args.env_file)
+    # queue_worker가 오래 실행되는 동안 .env가 바뀌어도 각 작업은 최신 모델·검색 설정을 쓴다.
+    load_dotenv(args.env_file, override=True)
 
     token = os.environ.get("AGENT_TOKEN")
     if not token:

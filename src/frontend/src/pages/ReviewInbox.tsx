@@ -12,7 +12,7 @@ import { StateView } from "../components/ui/StateView";
 import { withRouteContext } from "../utils/routeContext";
 import type { DataState } from "../types/domain";
 
-const statusText = { PENDING: "검토 대기", IN_REVIEW: "검토 중", OPINION_SENT: "검토 완료" } as const;
+const statusText = { PENDING: "검토 대기", IN_REVIEW: "검토 중", OPINION_SENT: "검토 의견 전송" } as const;
 const decisionText = { SUITABLE: "적합", UNSUITABLE: "부적합" } as const;
 type InboxStatus = keyof typeof statusText;
 type InboxMode = "marketing" | "legal";
@@ -175,7 +175,7 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
     <Card>
       <><h2>보고서 목록</h2><div className="legal-filters">
         <input aria-label={mode === "marketing" ? "보고서명 또는 작성자 검색" : "보고서명 또는 담당자 검색"} placeholder={mode === "marketing" ? "보고서명 또는 작성자 검색" : "보고서명 또는 담당자 검색"} value={query} onChange={(event) => update("q", event.target.value)} />
-        {mode === "marketing" ? <><select aria-label="분류" value={category} onChange={(event) => update("category", event.target.value)}><option value="">분류: 전체</option><option value="HEALTH_FUNCTIONAL_FOOD">건강기능식품</option><option value="GENERAL_FOOD">일반식품</option><option value="CHILDREN_PREFERRED_FOOD">어린이기호식품</option></select><select aria-label="검토 단계" value={stageVersion} onChange={(event) => update("stageVersion", event.target.value)}><option value="">검토 단계: 전체</option><option value="1">1차 심의</option><option value="2">2차 심의</option><option value="3">3차 심의</option></select><input aria-label="담당자" placeholder="담당자" value={authorQuery} onChange={(event) => update("author", event.target.value)} /></> : <><select aria-label="AI 판정" value={decision} onChange={(event) => update("decision", event.target.value)}><option value="">AI 판정: 전체</option><option value="SUITABLE">적합</option><option value="UNSUITABLE">부적합</option></select><select aria-label="처리 상태" value={status} onChange={(event) => update("status", event.target.value)}><option value="">처리 상태: 전체</option>{[{ value: "PENDING", label: "검토 대기" }, { value: "IN_REVIEW", label: "검토 중" }, { value: "OPINION_SENT", label: "검토 완료" }].map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select><input aria-label="담당자" placeholder="담당자" value={reviewerNameQuery} onChange={(event) => update("reviewerName", event.target.value)} /><input aria-label="의견 전송일" type="date" value={decidedDate} onChange={(event) => update("decidedDate", event.target.value)} /></>}
+        {mode === "marketing" ? <><select aria-label="분류" value={category} onChange={(event) => update("category", event.target.value)}><option value="">분류: 전체</option><option value="HEALTH_FUNCTIONAL_FOOD">건강기능식품</option><option value="GENERAL_FOOD">일반식품</option><option value="CHILDREN_PREFERRED_FOOD">어린이기호식품</option></select><select aria-label="검토 단계" value={stageVersion} onChange={(event) => update("stageVersion", event.target.value)}><option value="">검토 단계: 전체</option><option value="1">1차 심의</option><option value="2">2차 심의</option><option value="3">3차 심의</option></select><input aria-label="담당자" placeholder="담당자" value={authorQuery} onChange={(event) => update("author", event.target.value)} /></> : <><select aria-label="AI 판정" value={decision} onChange={(event) => update("decision", event.target.value)}><option value="">AI 판정: 전체</option><option value="SUITABLE">적합</option><option value="UNSUITABLE">부적합</option></select><select aria-label="처리 상태" value={status} onChange={(event) => update("status", event.target.value)}><option value="">처리 상태: 전체</option>{[{ value: "PENDING", label: "검토 대기" }, { value: "IN_REVIEW", label: "검토 중" }, { value: "OPINION_SENT", label: "검토 의견 전송" }].map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select><input aria-label="담당자" placeholder="담당자" value={reviewerNameQuery} onChange={(event) => update("reviewerName", event.target.value)} /><input aria-label="의견 전송일" type="date" value={decidedDate} onChange={(event) => update("decidedDate", event.target.value)} /></>}
         <select aria-label="페이지당 표시수" value={pageSize} onChange={(event) => update("limit", event.target.value)}><option value="10">10개씩</option><option value="20">20개씩</option><option value="50">50개씩</option></select>
         <Button variant="secondary" onClick={load}>새로고침</Button>
       </div></>
@@ -184,12 +184,13 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
         { key: "author", header: "담당자", render: (item) => item.authorName ?? "—" },
         { key: "category", header: "분류", render: (item) => item.category === "HEALTH_FUNCTIONAL_FOOD" ? "건강기능식품" : item.category === "CHILDREN_PREFERRED_FOOD" ? "어린이기호식품" : "일반식품" },
         { key: "stage", header: "검토 단계", render: (item) => item.version ? `${item.version}차 심의` : "심의 중" },
-        { key: "request", header: "법무 접수", render: (item) => item.legalStatus ? "접수 완료" : item.decision === "SUITABLE" ? "접수 확인 필요" : "—" },
-        { key: "sent", header: "요청일", render: (item) => item.legalStatus ? item.sentAt.slice(0, 10) : "—" },
+        { key: "decision", header: "AI 심의 결과", render: (item) => item.decision ? <Badge tone={item.decision === "SUITABLE" ? "success" : "danger"}>{decisionText[item.decision]}</Badge> : "—" },
+        { key: "request", header: "법무 처리 상태", render: (item) => item.legalStatus === "PENDING" || item.legalStatus === "IN_REVIEW" || item.legalStatus === "OPINION_SENT" ? statusText[item.legalStatus] : "—" },
+        { key: "sent", header: "요청일", render: (item) => item.legalStatus === "PENDING" || item.legalStatus === "IN_REVIEW" || item.legalStatus === "OPINION_SENT" ? item.sentAt.slice(0, 10) : "—" },
         { key: "view", header: "결과", render: (item) => <Link className="button button--secondary" to={withRouteContext(item.detailPath, searchParams.toString())}>결과 보기</Link> },
       ] : [
         { key: "title", header: "보고서", render: (item) => item.title },
-        { key: "decision", header: "AI 판정", render: (item) => <Badge tone={item.decision === "SUITABLE" ? "success" : item.decision === "UNSUITABLE" ? "danger" : "neutral"}>{item.decision ? decisionText[item.decision] : "판정 보류"}</Badge> },
+        { key: "decision", header: "AI 심의 결과", render: (item) => item.decision ? <Badge tone={item.decision === "SUITABLE" ? "success" : "danger"}>{decisionText[item.decision]}</Badge> : "—" },
         { key: "status", header: "처리 상태", render: (item) => <Badge tone={item.status === "OPINION_SENT" ? "success" : item.status === "IN_REVIEW" ? "info" : "neutral"}>{statusText[item.status as InboxStatus]}</Badge> },
         { key: "reviewer", header: "담당자", render: (item) => item.reviewerName ?? "—" },
         { key: "sent", header: "접수일", render: (item) => item.sentAt.slice(0, 10) },
@@ -198,6 +199,6 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
       ]} /> : <div className="table-empty">조회 후 표시됩니다.</div>}
       {state.status === "ready" && filtered.length > 0 ? <div className="list-pagination"><Button variant="secondary" disabled={currentPage === 1} onClick={() => goPage(currentPage - 1)}>이전</Button><span>{currentPage} / {pageCount}</span><Button variant="secondary" disabled={currentPage >= pageCount} onClick={() => goPage(currentPage + 1)}>다음</Button></div> : null}
     </Card>
-    <p className="field__hint">{mode === "legal" ? "검토 대기: 법무팀 미열람 · 검토 중: 담당자가 확인 중 · 검토 완료: 법무팀 의견 전송 완료" : "검토 대기: AI 검사 전 · 검토 중: AI 검사 중 · 검토 완료: 보고서 생성 또는 법무 의견 확인"}</p>
+    <p className="field__hint">{mode === "legal" ? "검토 대기 → 검토 중 → 검토 의견 전송" : "AI 심의 결과: 적합 또는 부적합 · 적합 시 법무 검토 대기로 자동 접수"}</p>
   </div>;
 }

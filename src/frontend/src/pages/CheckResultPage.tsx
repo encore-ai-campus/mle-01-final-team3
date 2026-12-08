@@ -40,7 +40,7 @@ function RunState({ result, onRetry, search }: { result: CheckResult; onRetry: (
   return <Card><h2>{result.title}</h2><p>AI 심의 상태: <strong>{result.runStatus ?? "확인 중"}</strong></p>
     {failed ? <div className="inline-error" role="alert"><strong>{result.runError?.code ?? "RUN_FAILED"}</strong><p>{result.runError?.message ?? "AI 심의에 실패했습니다."}</p></div>
       : <p role="status">심의 결과를 기다리고 있습니다. 상태를 자동으로 갱신합니다.</p>}
-    <div className="workflow-actions"><button className="button button--secondary" type="button" onClick={onRetry}>상태 새로고침</button><Link className="button" to={`/reviews/${encodeURIComponent(result.reviewId ?? result.id)}${search}`}>검토함에서 확인</Link></div>
+    <div className="workflow-actions"><button className="button button--secondary" type="button" onClick={onRetry}>상태 새로고침</button><Link className="button" to={`/reviews/${encodeURIComponent(result.reviewId ?? result.id)}${search}`}>{failed ? "보고서에서 다시 검토" : "검토함에서 확인"}</Link></div>
   </Card>;
 }
 

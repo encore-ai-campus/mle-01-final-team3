@@ -3,7 +3,7 @@ import type { AllowedAction, LegalInfo, ReviewReport as BackendReviewReport, Sug
 export type UserRole = "admin" | "reviewer" | "viewer";
 export type Department = "legal" | "marketing" | "quality" | "unknown";
 export type ReviewJudgment = "pending" | "approved" | "rejected" | "hold";
-export type ReviewStatus = "waiting" | "in-progress" | "completed" | "first-review-completed" | "second-review-completed" | "legal-review" | "marketing-completed-approved" | "marketing-completed-rejected" | "legal-pending" | "legal-in-progress" | "legal-completed-approved" | "legal-completed-rejected" | "legal-completed-needs-revision" | "legal-completed-continuable" | "marketing-cancelled";
+export type ReviewStatus = "waiting" | "in-progress" | "completed" | "first-review-completed" | "second-review-completed" | "legal-review" | "marketing-completed-approved" | "marketing-completed-rejected" | "legal-pending" | "legal-in-progress" | "legal-opinion-sent" | "legal-completed-approved" | "legal-completed-rejected" | "legal-completed-needs-revision" | "legal-completed-continuable" | "marketing-cancelled";
 export type ReviewReportStage = "first-review" | "second-review" | "legal-review" | "completed" | "marketing" | "legal";
 export type ReviewWorkflowRole = "legal" | "marketing" | "unknown";
 export type ReviewWorkflowAction = "request-second-review" | "request-legal-review" | "approve-legal" | "reject-legal" | "delete-review" | "start-legal-review" | "complete-legal-approved" | "complete-legal-rejected" | "complete-legal-needs-revision" | "complete-legal-continuable" | "cancel-review" | "close-review";

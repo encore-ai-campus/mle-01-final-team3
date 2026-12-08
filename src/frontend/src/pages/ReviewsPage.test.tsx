@@ -28,7 +28,7 @@ describe("ReviewsPage", () => {
   it("shows the marketing review columns and report links", async () => {
     renderReviews(new FixtureProvider("LG-8"));
     expect(await screen.findByRole("columnheader", { name: "제품명" })).toBeInTheDocument();
-    for (const heading of ["담당자", "분류", "검토 단계", "법무 접수", "요청일"]) {
+    for (const heading of ["담당자", "분류", "검토 단계", "AI 심의 결과", "법무 처리 상태", "요청일"]) {
       expect(screen.getByRole("columnheader", { name: heading })).toBeInTheDocument();
     }
     expect(screen.getByRole("textbox", { name: "보고서명 또는 작성자 검색" })).toBeInTheDocument();
@@ -79,5 +79,18 @@ describe("ReviewsPage", () => {
     const listReviews = vi.fn().mockResolvedValue({ items: [], nextCursor: null });
     renderReviews(new ApiProvider({ reviewFlow: { listReviews } as unknown as ReviewFlowApi }), "/reviews?aiJudgment=rejected");
     await waitFor(() => expect(listReviews).toHaveBeenCalledWith(expect.objectContaining({ decision: "UNSUITABLE" })));
+  });
+
+  it("shows AI judgment separately from the three legal processing states", async () => {
+    const items = ["PENDING", "IN_REVIEW", "OPINION_SENT"].map((legalStatus, index) => ({
+      ...backendItem(index), legalStatus, submissionId: `sub-${index}`,
+    }));
+    const listReviews = vi.fn().mockResolvedValue({ items, nextCursor: null });
+    renderReviews(new ApiProvider({ reviewFlow: { listReviews } as unknown as ReviewFlowApi }));
+    expect(await screen.findAllByText("적합")).toHaveLength(3);
+    for (const label of ["검토 대기", "검토 중", "검토 의견 전송"]) {
+      expect(screen.getByText(label)).toBeInTheDocument();
+    }
+    expect(screen.queryByText("승인")).not.toBeInTheDocument();
   });
 });

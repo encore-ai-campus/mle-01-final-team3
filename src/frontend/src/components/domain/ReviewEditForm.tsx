@@ -10,7 +10,7 @@ interface ReviewEditFormProps {
   onCancel: () => void;
 }
 
-const statusLabels: Record<ReviewStatus, string> = { waiting: "검토 대기", "in-progress": "검토 중", completed: "검토 완료", "first-review-completed": "1차 검토 완료", "second-review-completed": "2차 검토 완료", "legal-review": "법무팀 검토", "marketing-completed-approved": "[마케팅]검토 완료(적합)", "marketing-completed-rejected": "[마케팅]검토 완료(부적합)", "legal-pending": "[법무]검토 대기", "legal-in-progress": "[법무]검토 중", "legal-completed-approved": "[법무]검토 완료(적합)", "legal-completed-rejected": "[법무]검토 완료(부적합)", "legal-completed-needs-revision": "[법무]검토 완료(보완 필요)", "legal-completed-continuable": "[법무]검토 완료(진행 가능)", "marketing-cancelled": "[마케팅]심의 취소" };
+const statusLabels: Record<ReviewStatus, string> = { waiting: "검토 대기", "in-progress": "검토 중", completed: "검토 완료", "first-review-completed": "1차 검토 완료", "second-review-completed": "2차 검토 완료", "legal-review": "법무팀 검토", "marketing-completed-approved": "[마케팅]검토 완료(적합)", "marketing-completed-rejected": "[마케팅]검토 완료(부적합)", "legal-pending": "[법무]검토 대기", "legal-in-progress": "[법무]검토 중", "legal-opinion-sent": "검토 의견 전송", "legal-completed-approved": "[법무]검토 완료(적합)", "legal-completed-rejected": "[법무]검토 완료(부적합)", "legal-completed-needs-revision": "[법무]검토 완료(보완 필요)", "legal-completed-continuable": "[법무]검토 완료(진행 가능)", "marketing-cancelled": "[마케팅]심의 취소" };
 
 export function ReviewEditForm({ detail, pending, onSave, onCancel }: ReviewEditFormProps) {
   const [value, setValue] = useState<ReviewUpdateInput>({ title: detail.title, category: detail.category, copy: detail.copy });

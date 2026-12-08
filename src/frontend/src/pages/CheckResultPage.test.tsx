@@ -9,6 +9,18 @@ import { CheckResultPage } from "./CheckResultPage";
 import { ReviewToastProvider } from "../components/ui/ReviewToast";
 
 describe("CheckResultPage", () => {
+  it("links a failed model run to the report's retry action", async () => {
+    const provider = new FixtureCheckProvider();
+    const initial = await provider.getResult("fixture-check-1");
+    if (initial.status !== "ready") throw new Error("Fixture result missing");
+    vi.spyOn(provider, "getResult").mockResolvedValue({ status: "ready", data: {
+      ...initial.data, reviewId: "revw_009", reportReady: false, runStatus: "FAILED",
+      runError: { code: "MODEL_FAILED", message: "AI 판정 중 오류가 발생했습니다.", retryable: true },
+    } });
+    render(<MemoryRouter initialEntries={["/checks/fixture-check-1"]}><Routes><Route path="/checks/:checkId" element={<CheckResultPage provider={provider} />} /></Routes></MemoryRouter>);
+    expect(await screen.findByText("MODEL_FAILED")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "보고서에서 다시 검토" })).toHaveAttribute("href", "/reviews/revw_009");
+  });
   it("announces a completed third review at the bottom after navigation", async () => {
     const provider = new FixtureCheckProvider();
     const result = await provider.getResult("fixture-check-1");

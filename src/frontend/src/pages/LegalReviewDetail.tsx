@@ -15,7 +15,7 @@ import { ReviewEvidencePanel } from "../components/domain/ReviewEvidencePanel";
 import { PdfAction } from "../components/domain/PdfAction";
 import { useReviewToast } from "../components/ui/reviewToastContext";
 
-const legalStatusText = { PENDING: "검토 대기", IN_REVIEW: "검토 중", OPINION_SENT: "검토 완료" } as const;
+const legalStatusText = { PENDING: "검토 대기", IN_REVIEW: "검토 중", OPINION_SENT: "검토 의견 전송" } as const;
 const categoryText = { GENERAL_FOOD: "일반식품", HEALTH_FUNCTIONAL_FOOD: "건강기능식품", CHILDREN_PREFERRED_FOOD: "어린이 기호식품" } as const;
 
 export function LegalReviewDetail({ provider, submissionId }: { provider: DataProvider; submissionId: string }) {
