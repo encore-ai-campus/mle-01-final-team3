@@ -31,6 +31,33 @@ const rejectedResult: CheckResult = {
 };
 
 describe("CheckReviewWorkflow", () => {
+  it("requires confirmation before canceling the check result", async () => {
+    const user = userEvent.setup();
+    const provider = new FixtureCheckProvider();
+    const performMarketingAction = vi.spyOn(provider, "performMarketingAction");
+    render(<MemoryRouter initialEntries={["/checks/fixture-check-rejected"]}><Routes><Route path="/checks/:checkId" element={<CheckReviewWorkflow result={rejectedResult} provider={provider} />} /><Route path="/reviews" element={<h1>검토함</h1>} /></Routes></MemoryRouter>);
+    await user.click(screen.getByRole("button", { name: "심의 취소" }));
+    expect(performMarketingAction).not.toHaveBeenCalled();
+    await user.click(within(screen.getByRole("dialog", { name: "심의를 취소하시겠습니까?" })).getByRole("button", { name: "심의 취소" }));
+    expect(performMarketingAction).toHaveBeenCalledWith(expect.objectContaining({ action: "cancel-review" }));
+    expect(await screen.findByRole("heading", { name: "검토함" })).toBeInTheDocument();
+  });
+
+  it("keeps a different author's result read only", () => {
+    const provider = new FixtureCheckProvider();
+    render(<MemoryRouter><CheckReviewWorkflow result={{ ...rejectedResult, allowedActions: [], runStatus: "SUCCEEDED", authorName: "담당자 C" }} provider={provider} /></MemoryRouter>);
+    expect(screen.getByRole("button", { name: "심의 취소" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "AI 추천 요청" })).toBeDisabled();
+    expect(screen.getByText("작성자(담당자 C)만 할 수 있습니다.")).toBeInTheDocument();
+  });
+
+  it("reopens an existing backend suggestion after a page reload", async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><CheckReviewWorkflow result={{ ...rejectedResult, allowedActions: ["RECHECK_SUGGESTION", "DISMISS_SUGGESTION"], recommendations: ["수정된 광고 문구"] }} provider={new FixtureCheckProvider()} /></MemoryRouter>);
+    await user.click(screen.getByRole("button", { name: "AI 추천 문구 보기" }));
+    expect(screen.getByRole("dialog", { name: "AI 추천 문구" })).toHaveTextContent("수정된 광고 문구");
+    expect(screen.getByRole("button", { name: "재심의" })).toBeEnabled();
+  });
   it("shows automatic legal handoff without sending another request", () => {
     const provider = new FixtureCheckProvider();
     const performMarketingAction = vi.spyOn(provider, "performMarketingAction");
@@ -57,7 +84,7 @@ describe("CheckReviewWorkflow", () => {
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     expect(within(await screen.findByRole("dialog")).getByText("추천 광고 문구")).toBeInTheDocument();
     expect(within(await screen.findByRole("dialog")).getByText("건강한 생활에 도움을 줄 수 있어요")).toBeInTheDocument();
-    expect(within(await screen.findByRole("dialog")).getByRole("button", { name: "추천 문구로 재검사" })).toBeInTheDocument();
+    expect(within(await screen.findByRole("dialog")).getByRole("button", { name: "재심의" })).toBeInTheDocument();
   });
 
   it("does not request legal review when a different approved result is rendered", () => {
@@ -94,7 +121,7 @@ describe("CheckReviewWorkflow", () => {
     await user.click(screen.getByRole("button", { name: "AI 추천 요청" }));
     const dialog = await screen.findByRole("dialog");
     expect(requestAdCheck).not.toHaveBeenCalled();
-    await user.click(within(dialog).getByRole("button", { name: "추천 문구로 재검사" }));
+    await user.click(within(dialog).getByRole("button", { name: "재심의" }));
     expect(requestAdCheck).toHaveBeenCalledWith(expect.objectContaining({ copy: "건강한 생활에 도움을 줄 수 있어요" }), "fixture-check-rejected");
     expect(await screen.findByRole("heading", { name: "재검사 결과" })).toBeInTheDocument();
   });

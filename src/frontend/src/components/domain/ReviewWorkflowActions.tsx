@@ -29,16 +29,16 @@ export function ReviewWorkflowActions({ status, judgment, role, onAction, onClos
       allowedAction("SEND_OPINION", "검토 의견 전송", legalOpinion.trim());
     };
     return <div className="workflow-actions">
-      {has("RUN_RA") ? <Button onClick={() => allowedAction("RUN_RA", "AI 추천 요청")}>AI 추천 요청</Button> : null}
-      {has("RECHECK_SUGGESTION") ? <Button onClick={() => allowedAction("RECHECK_SUGGESTION", "재작성")}>재작성</Button> : null}
-      {has("DISMISS_SUGGESTION") ? <Button variant="secondary" onClick={() => allowedAction("DISMISS_SUGGESTION", "닫기")}>닫기</Button> : null}
-      {has("RETRY_RUN") ? <Button onClick={() => allowedAction("RETRY_RUN", "다시 검토")} disabled={pending}>다시 검토</Button> : null}
-      {has("CANCEL") ? <Button variant="danger" onClick={() => allowedAction("CANCEL", "심의 취소")} disabled={pending}>심의 취소</Button> : null}
+      {has("RUN_RA") ? <Button onClick={() => allowedAction("RUN_RA", "AI 추천 요청")} disabled={pending}>{pending ? "처리 중..." : "AI 추천 요청"}</Button> : null}
+      {has("RECHECK_SUGGESTION") ? <Button onClick={() => allowedAction("RECHECK_SUGGESTION", "재심의")} disabled={pending}>{pending ? "처리 중..." : "재심의"}</Button> : null}
+      {has("DISMISS_SUGGESTION") ? <Button variant="secondary" onClick={() => allowedAction("DISMISS_SUGGESTION", "닫기")} disabled={pending}>닫기</Button> : null}
+      {has("RETRY_RUN") ? <Button onClick={() => allowedAction("RETRY_RUN", "다시 검토")} disabled={pending}>{pending ? "처리 중..." : "다시 검토"}</Button> : null}
+      {has("CANCEL") ? <Button variant="danger" onClick={() => allowedAction("CANCEL", "심의 취소")} disabled={pending}>{pending ? "처리 중..." : "심의 취소"}</Button> : null}
       {has("PUBLISH") ? <Button onClick={() => allowedAction("PUBLISH", "게시 및 완료")} disabled={pending}>게시 및 완료</Button> : null}
       {has("START_LEGAL_REVIEW") ? <Button onClick={() => allowedAction("START_LEGAL_REVIEW", "검토 시작")} disabled={pending}>검토 시작</Button> : null}
       {has("SEND_OPINION") ? <><label className="field"><span>의견 <span aria-hidden="true">*</span></span><textarea aria-label="의견" value={legalOpinion} onChange={(event) => setLegalOpinion(event.target.value)} required disabled={pending} /></label><Button onClick={submitOpinion} disabled={pending}>검토 의견 전송</Button></> : null}
       {allowedActions.length === 0 ? <p className="field__hint" role="status">현재 처리할 수 있는 작업이 없습니다.</p> : null}
-      {message ? <p role="status">{message}</p> : null}
+      {pending ? <p role="status">처리 중입니다. 잠시만 기다려 주세요.</p> : message ? <p role="status">{message}</p> : null}
     </div>;
   }
 

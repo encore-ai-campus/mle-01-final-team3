@@ -73,6 +73,7 @@ export interface ReviewDetail extends ReviewTask {
   suggestion?: Suggestion | null;
   legal?: LegalInfo | null;
   backendReport?: BackendReviewReport | null;
+  closeType?: "ENDED" | "PUBLISHED" | "CANCELED" | null;
 }
 
 export interface ReviewReferenceDocument {
@@ -224,6 +225,9 @@ export interface CheckFinding {
 
 export interface CheckResult extends CheckInput {
   id: string;
+  authorName?: string | null;
+  allowedActions?: AllowedAction[];
+  closeType?: "ENDED" | "PUBLISHED" | "CANCELED" | null;
     runStatus?: "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | null;
     runError?: { code: string; message: string; retryable: boolean } | null;
     reportReady?: boolean;

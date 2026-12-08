@@ -97,6 +97,7 @@ export function mapReviewDetailToDomain(detail: BackendReviewDetail): ReviewDeta
     legal: detail.legal,
     allowedActions: detail.allowedActions,
     backendReport: detail.report,
+    closeType: detail.closeType,
   };
 }
 
@@ -197,6 +198,7 @@ export function mapReviewFindingToDomain(finding: BackendReviewReport["findings"
 }
 
 function mapDetailStatus(detail: BackendReviewDetail): ReviewStatus {
+  if (detail.closeType === "CANCELED") return "marketing-cancelled";
   if (detail.legal?.legalStatus === "PENDING") return "legal-pending";
   if (detail.legal?.legalStatus === "IN_REVIEW") return "legal-in-progress";
   if (detail.legal?.legalStatus === "OPINION_SENT") return "legal-review";

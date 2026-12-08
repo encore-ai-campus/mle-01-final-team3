@@ -13,16 +13,17 @@ export function RecommendationDialog({ open, recommendation, pending = false, on
   return (
     <Dialog
       open={open}
-      title="AI 추천 광고 문구"
-      description="추천 문구를 확인한 뒤 광고 문구 검사를 다시 요청할 수 있습니다."
+      title="AI 추천 문구"
+      description="부적합 사유를 반영해 만든 문구입니다."
       onClose={onClose}
     >
       <div className="recommendation-dialog__copy">
         <span className="page-header__eyebrow">추천 광고 문구</span>
         <p>{recommendation}</p>
       </div>
+      <p>이 문구로 재심의하시겠습니까?</p>
       <div className="workflow-actions">
-        <Button onClick={onRequestCheck} disabled={pending}>추천 문구로 재검사</Button>
+        <Button onClick={onRequestCheck} disabled={pending}>{pending ? "재심의 중..." : "재심의"}</Button>
         <Button variant="secondary" onClick={onClose} disabled={pending}>닫기</Button>
       </div>
     </Dialog>

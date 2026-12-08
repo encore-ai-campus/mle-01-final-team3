@@ -8,6 +8,67 @@ import type { ReviewFlowApi } from "../api/reviewFlowApi";
 import { ReviewDetailPage } from "./ReviewDetailPage";
 
 describe("ReviewDetailPage", () => {
+  const unsuitableDetail = {
+    reviewId: "revw_marketing", title: "광고 보고서", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "광고 문구",
+    author: { userId: "author_1", name: "담당자 C" }, createdAt: "2026-12-08T10:00:00+09:00", runStatus: "SUCCEEDED", latestRunId: "run_1",
+    report: { runId: "run_1", stage: "AI_SCREENING", version: 1, reviewedText: "광고 문구", decision: "UNSUITABLE", summary: "근거 부족", improvementNote: null, findings: [] },
+    previousReport: null, suggestion: null, legal: null, closeType: null, closedAt: null, allowedActions: ["RUN_RA", "CANCEL"],
+  };
+  const renderMarketing = (reviewFlow: ReviewFlowApi) => render(<MemoryRouter initialEntries={["/reviews/revw_marketing"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={new ApiProvider({ reviewFlow })} workflowRole="marketing" />} /><Route path="/reviews" element={<p>검토함 도착</p>} /></Routes></MemoryRouter>);
+
+  it("confirms cancellation and moves to the inbox only after the API succeeds", async () => {
+    const user = userEvent.setup();
+    let finish!: (value: unknown) => void;
+    const closeReview = vi.fn().mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    renderMarketing({ getReview: vi.fn().mockResolvedValue(unsuitableDetail), closeReview } as unknown as ReviewFlowApi);
+    await user.click(await screen.findByRole("button", { name: "심의 취소" }));
+    expect(screen.getByRole("dialog", { name: "심의를 취소하시겠습니까?" })).toBeInTheDocument();
+    expect(closeReview).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("dialog", { name: "심의를 취소하시겠습니까?" }).querySelector(".button--danger")!);
+    expect(closeReview).toHaveBeenCalledWith("revw_marketing", "CANCELED");
+    expect(screen.getByRole("button", { name: "심의 취소 중..." })).toBeDisabled();
+    finish({ reviewId: "revw_marketing", closeType: "CANCELED", closedAt: "2026-12-08T10:01:00+09:00" });
+    expect(await screen.findByText("검토함 도착")).toBeInTheDocument();
+  });
+
+  it("disables both marketing actions for another author", async () => {
+    renderMarketing({ getReview: vi.fn().mockResolvedValue({ ...unsuitableDetail, allowedActions: [] }) } as unknown as ReviewFlowApi);
+    expect(await screen.findByText(/다른 담당자가 작성한 보고서입니다/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "심의 취소" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "AI 추천 요청" })).toBeDisabled();
+    expect(screen.getByText("작성자(담당자 C)만 할 수 있습니다.")).toBeInTheDocument();
+  });
+
+  it("shows a canceled report with its footer note and no action buttons", async () => {
+    renderMarketing({ getReview: vi.fn().mockResolvedValue({ ...unsuitableDetail, closeType: "CANCELED", closedAt: "2026-12-08T10:01:00+09:00", allowedActions: [] }) } as unknown as ReviewFlowApi);
+    expect(await screen.findByText(/취소한 심의입니다/)).toBeInTheDocument();
+    expect(screen.getByText(/취소됨 · 2026-12-08/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "심의 취소" })).not.toBeInTheDocument();
+  });
+
+  it("restores the recommendation action after an API failure", async () => {
+    const user = userEvent.setup();
+    const requestRecommendation = vi.fn().mockRejectedValue(new Error("Agent 연결 실패"));
+    renderMarketing({ getReview: vi.fn().mockResolvedValue(unsuitableDetail), requestRecommendation } as unknown as ReviewFlowApi);
+    await user.click(await screen.findByRole("button", { name: "AI 추천 요청" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("다시 시도해 주세요");
+    expect(screen.getByRole("button", { name: "AI 추천 요청" })).toBeEnabled();
+  });
+
+  it("opens the recommendation popup and starts a second review", async () => {
+    const user = userEvent.setup();
+    const suggestion = { runId: "run_ra", text: "수정된 광고 문구", rationale: "근거 반영", createdAt: "2026-12-08T10:01:00+09:00" };
+    const getReview = vi.fn().mockResolvedValueOnce(unsuitableDetail).mockResolvedValue({ ...unsuitableDetail, suggestion, allowedActions: ["RECHECK_SUGGESTION", "DISMISS_SUGGESTION"] });
+    const requestRecommendation = vi.fn().mockResolvedValue({ runId: "run_ra" });
+    const recheckSuggestion = vi.fn().mockResolvedValue({ runId: "run_recheck" });
+    const getRun = vi.fn().mockResolvedValue({ runStatus: "SUCCEEDED" });
+    renderMarketing({ getReview, requestRecommendation, recheckSuggestion, getRun } as unknown as ReviewFlowApi);
+    await user.click(await screen.findByRole("button", { name: "AI 추천 요청" }));
+    const dialog = await screen.findByRole("dialog", { name: "AI 추천 문구" });
+    expect(dialog).toHaveTextContent("수정된 광고 문구");
+    await user.click(screen.getByRole("button", { name: "재심의" }));
+    expect(recheckSuggestion).toHaveBeenCalledWith("revw_marketing", "run_ra");
+  });
   afterEach(() => vi.unstubAllEnvs());
   it("renders report detail and read-only state", async () => {
     render(<MemoryRouter initialEntries={["/reviews/fixture-review-1"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={new FixtureProvider("LG-17")} />} /></Routes></MemoryRouter>);
