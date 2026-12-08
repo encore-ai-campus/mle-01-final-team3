@@ -168,11 +168,11 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
         {otherAuthor ? <small>작성자({detail.author})만 할 수 있습니다.</small> : null}
       </div>
       <Dialog open={cancelOpen} title="심의를 취소하시겠습니까?" description="취소한 심의는 검토함에 '취소됨'으로 남고, 다시 진행할 수 없습니다." onClose={() => { if (!backendPending) setCancelOpen(false); }}>
-        <p>{detail.title} · 부적합</p>
+        <p className="marketing-dialog-summary">{detail.title} · 부적합</p>
         <div className="workflow-actions"><Button variant="secondary" onClick={() => setCancelOpen(false)} disabled={backendPending}>닫기</Button><Button variant="danger" onClick={() => void performBackendAction("CANCEL")} disabled={backendPending}>{pendingAction === "CANCEL" ? "심의 취소 중..." : "심의 취소"}</Button></div>
       </Dialog>
       <Dialog open={suggestionOpen && !!detail.suggestion} title="AI 추천 문구" description="부적합 사유를 반영해 만든 문구입니다." onClose={() => { if (!backendPending) setSuggestionOpen(false); }}>
-        <p>{detail.title} · 부적합</p><p className="recommendation-dialog__copy">{detail.suggestion?.text}</p><p>이 문구로 재심의하시겠습니까?</p>
+        <p className="marketing-dialog-summary">{detail.title} · 부적합</p><p className="recommendation-dialog__copy">{detail.suggestion?.text}</p><p>이 문구로 재심의하시겠습니까?</p>
         <div className="workflow-actions"><Button variant="secondary" onClick={() => setSuggestionOpen(false)} disabled={backendPending}>닫기</Button><Button onClick={() => void performBackendAction("RECHECK_SUGGESTION")} disabled={backendPending || !detail.allowedActions?.includes("RECHECK_SUGGESTION")}>{pendingAction === "RECHECK_SUGGESTION" ? "재심의 중..." : "재심의"}</Button></div>
       </Dialog>
     </>;

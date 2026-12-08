@@ -92,9 +92,9 @@ export function CheckReviewWorkflow({ result, provider }: CheckReviewWorkflowPro
           {otherAuthor ? <small>작성자({result.authorName ?? "담당자"})만 할 수 있습니다.</small> : null}
         </div>
       </Card>
-      <RecommendationDialog open={recommendationOpen && recommendationState?.status === "ready"} recommendation={recommendationState?.status === "ready" ? recommendationState.data.selectedRecommendation : ""} pending={recheckState?.status === "loading"} onRequestCheck={() => void requestAdCheck()} onClose={() => setRecommendationOpen(false)} />
+      <RecommendationDialog open={recommendationOpen && recommendationState?.status === "ready"} reportTitle={result.title} recommendation={recommendationState?.status === "ready" ? recommendationState.data.selectedRecommendation : ""} pending={recheckState?.status === "loading"} onRequestCheck={() => void requestAdCheck()} onClose={() => setRecommendationOpen(false)} />
       <Dialog open={cancelOpen} title="심의를 취소하시겠습니까?" description="취소한 심의는 검토함에 '취소됨'으로 남고, 다시 진행할 수 없습니다." onClose={() => { if (!busy) setCancelOpen(false); }}>
-        <p>{result.title} · 부적합</p><div className="workflow-actions"><Button variant="secondary" onClick={() => setCancelOpen(false)} disabled={busy}>닫기</Button><Button variant="danger" onClick={() => void runMarketingAction("cancel-review")} disabled={busy}>{mutation?.status === "loading" ? "심의 취소 중..." : "심의 취소"}</Button></div>
+        <p className="marketing-dialog-summary">{result.title} · 부적합</p><div className="workflow-actions"><Button variant="secondary" onClick={() => setCancelOpen(false)} disabled={busy}>닫기</Button><Button variant="danger" onClick={() => void runMarketingAction("cancel-review")} disabled={busy}>{mutation?.status === "loading" ? "심의 취소 중..." : "심의 취소"}</Button></div>
       </Dialog>
     </>
   );
