@@ -53,7 +53,7 @@ function mapDashboardRecentReport(item: BackendDashboardRow): DashboardRecentRep
 function mapLegalSubmissionStatus(status: "PENDING" | "IN_REVIEW" | "OPINION_SENT"): ReviewStatus {
   if (status === "PENDING") return "legal-pending";
   if (status === "IN_REVIEW") return "legal-in-progress";
-  return "completed";
+  return "legal-opinion-sent";
 }
 
 export function mapReviewListResponseToTasks(response: ReviewListResponse): ReviewTask[] {
@@ -97,6 +97,7 @@ export function mapReviewDetailToDomain(detail: BackendReviewDetail): ReviewDeta
     legal: detail.legal,
     allowedActions: detail.allowedActions,
     backendReport: detail.report,
+    closeType: detail.closeType,
   };
 }
 
@@ -197,9 +198,10 @@ export function mapReviewFindingToDomain(finding: BackendReviewReport["findings"
 }
 
 function mapDetailStatus(detail: BackendReviewDetail): ReviewStatus {
+  if (detail.closeType === "CANCELED") return "marketing-cancelled";
   if (detail.legal?.legalStatus === "PENDING") return "legal-pending";
   if (detail.legal?.legalStatus === "IN_REVIEW") return "legal-in-progress";
-  if (detail.legal?.legalStatus === "OPINION_SENT") return "legal-review";
+  if (detail.legal?.legalStatus === "OPINION_SENT") return "legal-opinion-sent";
   if (detail.runStatus === "RUNNING" || detail.runStatus === "QUEUED") return "in-progress";
   if (detail.report?.decision === "SUITABLE") return "marketing-completed-approved";
   if (detail.report?.decision === "UNSUITABLE") return "marketing-completed-rejected";
@@ -211,7 +213,7 @@ function mapListStatus(item: ReviewListItem): ReviewStatus {
   if (item.result === "CANCELED") return "marketing-cancelled";
   if (item.legalStatus === "PENDING") return "legal-pending";
   if (item.legalStatus === "IN_REVIEW") return "legal-in-progress";
-  if (item.legalStatus === "OPINION_SENT" || item.result === "LEGAL_OPINION_SENT") return "completed";
+  if (item.legalStatus === "OPINION_SENT" || item.result === "LEGAL_OPINION_SENT") return "legal-opinion-sent";
   if (item.runStatus === "RUNNING" || item.runStatus === "QUEUED") return "in-progress";
   if (item.decision === "SUITABLE") return "marketing-completed-approved";
   if (item.decision === "UNSUITABLE") return "marketing-completed-rejected";

@@ -13,19 +13,19 @@ import { StateView } from "../components/ui/StateView";
 import { ReviewAttachments } from "../components/domain/ReviewAttachments";
 import { ReviewEvidencePanel } from "../components/domain/ReviewEvidencePanel";
 import { PdfAction } from "../components/domain/PdfAction";
+import { useReviewToast } from "../components/ui/reviewToastContext";
 
-const legalStatusText = { PENDING: "검토 대기", IN_REVIEW: "검토 중", OPINION_SENT: "검토 완료" } as const;
+const legalStatusText = { PENDING: "검토 대기", IN_REVIEW: "검토 중", OPINION_SENT: "검토 의견 전송" } as const;
 const categoryText = { GENERAL_FOOD: "일반식품", HEALTH_FUNCTIONAL_FOOD: "건강기능식품", CHILDREN_PREFERRED_FOOD: "어린이 기호식품" } as const;
 
 export function LegalReviewDetail({ provider, submissionId }: { provider: DataProvider; submissionId: string }) {
   const navigate = useNavigate();
+  const { showToast } = useReviewToast();
   const [state, setState] = useState<DataState<LegalSubmissionDetail>>({ status: "loading" });
   const [revision, setRevision] = useState(0);
   const [opinion, setOpinion] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
   const autoStartAttempted = useRef<string | null>(null);
   const load = useCallback(() => setRevision((value) => value + 1), []);
 
@@ -43,15 +43,15 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
 
   const start = useCallback(async () => {
     if (!provider.reviewFlow) return;
-    setPending(true); setError(null); setSuccess(null);
+    setPending(true);
     try {
       await provider.reviewFlow.startLegalReview(submissionId);
-      setSuccess("검토를 시작했습니다.");
+      showToast("success", "검토를 시작했습니다.");
       load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "검토를 시작하지 못했습니다.");
+      showToast("error", reason instanceof Error ? reason.message : "검토를 시작하지 못했습니다.");
     } finally { setPending(false); }
-  }, [provider, submissionId, load]);
+  }, [provider, submissionId, load, showToast]);
 
   useEffect(() => {
     if (state.status !== "ready" || state.data.legalStatus !== "PENDING" || autoStartAttempted.current === submissionId) return;
@@ -61,16 +61,16 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
 
   const send = async () => {
     if (!provider.reviewFlow || !opinion.trim()) return;
-    setPending(true); setError(null); setSuccess(null);
+    setPending(true);
     try {
       await provider.reviewFlow.sendLegalOpinion(submissionId, opinion.trim());
       setConfirmOpen(false);
       setOpinion("");
-      setSuccess("법무 검토 의견을 전송했습니다.");
+      showToast("success", "법무 검토 의견을 전송했습니다.");
       load();
     } catch (reason) {
       setConfirmOpen(false);
-      setError(reason instanceof Error ? reason.message : "검토 의견 전송에 실패했습니다. 다시 시도해 주세요.");
+      showToast("error", reason instanceof Error ? reason.message : "검토 의견 전송에 실패했습니다. 다시 시도해 주세요.");
     } finally { setPending(false); }
   };
 
@@ -88,13 +88,11 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
     </Card>
     <Card><h2>검토한 광고 문구</h2><p className="report-copy">{detail.text}</p></Card>
     <Card><h2>AI 검토 요약</h2><p>{detail.report.summary || "요약이 없습니다."}</p>{detail.report.improvementNote ? <p className="field__hint">개선 안내: {detail.report.improvementNote}</p> : null}</Card>
-    <ReviewAttachments detail={mapped} />
+    <ReviewAttachments detail={mapped} reviewFlow={provider.reviewFlow} />
     <ReviewEvidencePanel detail={mapped} title="검토 포인트" />
     <Card><h2>검토 의견</h2>{detail.reason ? <p className="report-copy">{detail.reason}</p> : <p>등록된 법무 의견이 없습니다.</p>}
       <div className="legal-report-actions">{canStart ? <Button disabled={pending} onClick={() => void start()}>검토 시작</Button> : null}{canSend ? <Button disabled={pending} onClick={() => setConfirmOpen(true)}>검토 의견 작성</Button> : null}<Button variant="secondary" onClick={() => navigate("/legal-submissions")}>닫기</Button></div>
     </Card>
-    {success ? <div className="notice-banner" role="status">{success}</div> : null}
-    {error ? <div className="inline-error" role="alert">{error}</div> : null}
     <Dialog open={confirmOpen} title="검토 의견 작성" description="법무 검토 의견을 입력해 주세요." onClose={() => { if (!pending) setConfirmOpen(false); }}><label className="field" htmlFor="legal-opinion"><span>검토 의견</span><textarea id="legal-opinion" value={opinion} onChange={(event) => setOpinion(event.target.value)} placeholder="검토 의견을 입력해 주세요." rows={5} required /></label><div className="legal-report-actions"><Button variant="secondary" disabled={pending} onClick={() => setConfirmOpen(false)}>취소</Button><Button disabled={pending || !opinion.trim()} onClick={() => void send()}>{pending ? "전송 중…" : "전송"}</Button></div></Dialog>
   </div>;
 }

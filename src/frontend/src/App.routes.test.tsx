@@ -20,7 +20,7 @@ describe("App routes", () => {
     window.history.pushState({}, "", "/reviews");
     render(<App />);
 
-    expect(await screen.findByRole("heading", { name: "AdGuard AI" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "CoSafy" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "로그인" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "관리자 계정으로 로그인" })).toBeInTheDocument();
   });
@@ -91,7 +91,7 @@ describe("App routes", () => {
     window.history.pushState({}, "", "/employees");
     render(<App />);
 
-    expect(await screen.findByRole("heading", { name: "AdGuard AI" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "CoSafy" })).toBeInTheDocument();
   });
 
   it("shows legal outcome actions regardless of the team query in the default access mode", async () => {
@@ -124,7 +124,7 @@ describe("App routes", () => {
     window.history.pushState({}, "", "/employees?role=admin");
     render(<App />);
 
-    expect(await screen.findByRole("heading", { name: "AdGuard AI" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "CoSafy" })).toBeInTheDocument();
   });
 
   it("keeps the existing legal default when gated review URLs omit a team", async () => {

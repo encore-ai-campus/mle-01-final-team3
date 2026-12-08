@@ -58,7 +58,7 @@ export function LoginPage() {
       <section className="login-card" aria-labelledby="login-title">
         <div className="login-card__brand" aria-hidden="true">✓</div>
         {isAdminLogin ? <p className="login-card__admin-label">관리자 전용</p> : null}
-        <h1 id="login-title">AdGuard AI{isAdminLogin ? " 관리자" : ""}</h1>
+        <h1 id="login-title">CoSafy{isAdminLogin ? " 관리자" : ""}</h1>
         {!isAdminLogin ? <p className="login-card__description">광고 문구 AI 심의 및 법무 검토 시스템</p> : null}
         <form className="login-form" onSubmit={submit} aria-busy={isLoggingIn}>
           <TextField label="아이디 (이메일)" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required={!useFixtures} />

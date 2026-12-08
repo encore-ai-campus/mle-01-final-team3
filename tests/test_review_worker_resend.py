@@ -2,6 +2,7 @@
 
 import sys
 import types
+import os
 
 import pytest
 
@@ -49,9 +50,9 @@ def worker(monkeypatch, tmp_path):
 
     monkeypatch.setattr(review_worker, "run_one", run_one)
 
-    def run(*flags, pending=None, init_error=None, stage="AI_SCREENING"):
+    def run(*flags, pending=None, init_error=None, stage="AI_SCREENING", env_file=None):
         state["pending"], state["init_error"], state["stage"] = pending, init_error, stage
-        monkeypatch.setattr(sys, "argv", ["review_worker", "run-1", "--env-file", str(tmp_path / "none.env"), *flags])
+        monkeypatch.setattr(sys, "argv", ["review_worker", "run-1", "--env-file", str(env_file or tmp_path / "none.env"), *flags])
         return review_worker.main()
 
     run.calls = calls
@@ -73,6 +74,17 @@ def test_new_job_prepares_search_by_default(worker):
     assert worker.calls["initialize"] == 1
     assert worker.calls["run_one"][0]["search"] is sys.modules["src.retrieval.search_evidence"].search_evidence
     assert worker.calls["legal_strategy"] == ["guarded_v8"]
+
+
+def test_new_job_uses_updated_env_file_over_inherited_worker_settings(worker, monkeypatch, tmp_path):
+    env_file = tmp_path / "agent.env"
+    env_file.write_text("AGENT_MODEL_BASE_URL=https://new-model.example/v1\nDENSE_VECTOR_BACKEND=numpy\n", encoding="utf-8")
+    monkeypatch.setenv("AGENT_MODEL_BASE_URL", "https://old-model.example/v1")
+    monkeypatch.setenv("DENSE_VECTOR_BACKEND", "pgvector")
+
+    assert worker(env_file=env_file) == 0
+    assert os.environ["AGENT_MODEL_BASE_URL"] == "https://new-model.example/v1"
+    assert os.environ["DENSE_VECTOR_BACKEND"] == "numpy"
 
 
 def test_legal_strategy_can_roll_back_to_v7_1(worker):

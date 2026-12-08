@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
 import { ReviewWorkflowActions } from "./ReviewWorkflowActions";
+import { ReviewToastProvider } from "../ui/ReviewToast";
 
 describe("ReviewWorkflowActions", () => {
   it("shows only the next action for the recorded first-review result", async () => {
@@ -50,10 +51,10 @@ describe("ReviewWorkflowActions", () => {
   it("requires a legal opinion before a legal reviewer can complete the review", async () => {
     const user = userEvent.setup();
     const onAction = vi.fn();
-    render(<ReviewWorkflowActions reviewId="fixture-review-3" status="legal-pending" judgment="pending" role="legal" onAction={onAction} onClose={vi.fn()} />);
+    render(<ReviewToastProvider><ReviewWorkflowActions reviewId="fixture-review-3" status="legal-pending" judgment="pending" role="legal" onAction={onAction} onClose={vi.fn()} /></ReviewToastProvider>);
 
     await user.click(screen.getByRole("button", { name: "진행 가능" }));
-    expect(screen.getByRole("status")).toHaveTextContent("의견을 입력해 주세요.");
+    expect(screen.getByRole("alert")).toHaveTextContent("의견을 입력해 주세요.");
     expect(onAction).not.toHaveBeenCalled();
     await user.type(screen.getByRole("textbox", { name: "의견" }), "문구를 확인했습니다.");
     await user.click(screen.getByRole("button", { name: "진행 가능" }));
@@ -63,14 +64,14 @@ describe("ReviewWorkflowActions", () => {
   it.each(["legal-pending", "legal-in-progress"] as const)("shows legal outcome actions for %s", async (status) => {
     const user = userEvent.setup();
     const onAction = vi.fn();
-    render(<ReviewWorkflowActions reviewId="fixture-review-3" status={status} judgment="pending" role="legal" onAction={onAction} onClose={vi.fn()} />);
+    render(<ReviewToastProvider><ReviewWorkflowActions reviewId="fixture-review-3" status={status} judgment="pending" role="legal" onAction={onAction} onClose={vi.fn()} /></ReviewToastProvider>);
 
     expect(screen.getByRole("button", { name: "보완 필요" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "진행 가능" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "닫기" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "보완 필요" }));
-    expect(screen.getByRole("status")).toHaveTextContent("의견을 입력해 주세요.");
+    expect(screen.getByRole("alert")).toHaveTextContent("의견을 입력해 주세요.");
     expect(onAction).not.toHaveBeenCalled();
 
     await user.type(screen.getByRole("textbox", { name: "의견" }), "보완 후 다시 확인해 주세요.");

@@ -52,6 +52,7 @@ export type {
 
 export interface ReviewFlowApi {
   uploadAttachment(file: File, purpose?: string): Promise<AttachmentUploadResult>;
+  downloadAttachment(attachmentId: string): Promise<Blob>;
   createReview(input: CreateReviewInput, idempotencyKey?: string): Promise<ReviewAccepted>;
   listReviews(query?: ReviewListQuery): Promise<ReviewListResponse>;
   listLegalSubmissions(query?: LegalSubmissionListQuery): Promise<LegalSubmissionListResponse>;
@@ -86,6 +87,10 @@ export class RestReviewFlowApi implements ReviewFlowApi {
       throw invalidPayload(response.data);
     }
     return { attachmentId: payload.attachmentId, filename: payload.filename, size: payload.size };
+  }
+
+  public async downloadAttachment(attachmentId: string): Promise<Blob> {
+    return (await this.client.requestBlob(`attachments/${encodeURIComponent(attachmentId)}`)).data;
   }
 
   public async createReview(input: CreateReviewInput, idempotencyKey = createIdempotencyKey()): Promise<ReviewAccepted> {

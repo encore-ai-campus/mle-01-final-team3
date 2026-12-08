@@ -1,12 +1,48 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { FixtureCheckProvider } from "../api/checkProvider";
 import type { CheckDataProvider } from "../types/api";
 import type { CheckResult, DataState } from "../types/domain";
 import { CheckResultPage } from "./CheckResultPage";
+import { ReviewToastProvider } from "../components/ui/ReviewToast";
 
 describe("CheckResultPage", () => {
+  it("links a failed model run to the report's retry action", async () => {
+    const provider = new FixtureCheckProvider();
+    const initial = await provider.getResult("fixture-check-1");
+    if (initial.status !== "ready") throw new Error("Fixture result missing");
+    vi.spyOn(provider, "getResult").mockResolvedValue({ status: "ready", data: {
+      ...initial.data, reviewId: "revw_009", reportReady: false, runStatus: "FAILED",
+      runError: { code: "MODEL_FAILED", message: "AI 판정 중 오류가 발생했습니다.", retryable: true },
+    } });
+    render(<MemoryRouter initialEntries={["/checks/fixture-check-1"]}><Routes><Route path="/checks/:checkId" element={<CheckResultPage provider={provider} />} /></Routes></MemoryRouter>);
+    expect(await screen.findByText("MODEL_FAILED")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "보고서에서 다시 검토" })).toHaveAttribute("href", "/reviews/revw_009");
+  });
+  it("announces a completed third review at the bottom after navigation", async () => {
+    const provider = new FixtureCheckProvider();
+    const result = await provider.getResult("fixture-check-1");
+    if (result.status !== "ready") throw new Error("Fixture result missing");
+    vi.spyOn(provider, "getResult").mockResolvedValue({ status: "ready", data: { ...result.data, reportVersion: 3, reportReady: true } });
+    render(<ReviewToastProvider><MemoryRouter initialEntries={[{ pathname: "/checks/fixture-check-1", state: { reviewNoticePending: true } }]}><Routes><Route path="/checks/:checkId" element={<CheckResultPage provider={provider} />} /></Routes></MemoryRouter></ReviewToastProvider>);
+    expect((await screen.findByText("3차 심의 결과가 검토함에 저장되었습니다.")).closest(".toast")).toBeInTheDocument();
+    expect(screen.queryByText("3차 심의 결과가 검토함에 저장되었습니다.", { selector: ".success-banner" })).not.toBeInTheDocument();
+  });
+  it("waits for the backend report before announcing the saved result", async () => {
+    const provider = new FixtureCheckProvider();
+    const initial = await provider.getResult("fixture-check-1");
+    if (initial.status !== "ready") throw new Error("Fixture result missing");
+    vi.spyOn(provider, "getResult")
+      .mockResolvedValueOnce({ status: "ready", data: { ...initial.data, reportReady: false, runStatus: "QUEUED" } })
+      .mockResolvedValue({ status: "ready", data: { ...initial.data, reportReady: true, reportVersion: 3, runStatus: "SUCCEEDED" } });
+    render(<ReviewToastProvider><MemoryRouter initialEntries={[{ pathname: "/checks/fixture-check-1", state: { reviewNoticePending: true } }]}><Routes><Route path="/checks/:checkId" element={<CheckResultPage provider={provider} />} /></Routes></MemoryRouter></ReviewToastProvider>);
+    expect(await screen.findByText("QUEUED")).toBeInTheDocument();
+    expect(screen.queryByText("3차 심의 결과가 검토함에 저장되었습니다.")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "상태 새로고침" }));
+    expect((await screen.findByText("3차 심의 결과가 검토함에 저장되었습니다.")).closest(".toast")).toBeInTheDocument();
+  });
   it("shows a queued run without a fabricated decision or report", async () => {
     const provider = new FixtureCheckProvider();
     const getResult = vi.spyOn(provider, "getResult").mockResolvedValue({ status: "ready", data: {
@@ -62,6 +98,7 @@ describe("CheckResultPage", () => {
       nextStep: "확인",
     };
     const provider: CheckDataProvider = {
+      downloadAttachment: async () => { throw new Error("첨부 파일을 찾을 수 없습니다."); },
       getResult: async (): Promise<DataState<CheckResult>> => ({ status: "ready", data: result }),
       saveDraft: async () => ({ status: "not-configured", message: "미설정" }),
       startCheck: async () => ({ status: "not-configured", message: "미설정" }),
@@ -74,7 +111,8 @@ describe("CheckResultPage", () => {
     render(<MemoryRouter initialEntries={["/checks/check-empty-evidence"]}><Routes><Route path="/checks/:checkId" element={<CheckResultPage provider={provider} />} /></Routes></MemoryRouter>);
 
     expect(await screen.findByText("근거 자료가 없습니다.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "근거자료.pdf" })).toHaveAttribute("href", "http://localhost:8000/api/v1/attachments/att-1");
+    await userEvent.click(screen.getByRole("button", { name: "근거자료.pdf" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("첨부 파일을 찾을 수 없습니다.");
     expect(screen.getByText("적용할 대안 문구가 없습니다.")).toBeInTheDocument();
   });
 

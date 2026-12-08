@@ -6,8 +6,72 @@ import { FixtureProvider } from "../api/fixtureProvider";
 import { ApiProvider } from "../api/apiProvider";
 import type { ReviewFlowApi } from "../api/reviewFlowApi";
 import { ReviewDetailPage } from "./ReviewDetailPage";
+import { ReviewToastProvider } from "../components/ui/ReviewToast";
 
 describe("ReviewDetailPage", () => {
+  const unsuitableDetail = {
+    reviewId: "revw_marketing", title: "광고 보고서", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "광고 문구",
+    author: { userId: "author_1", name: "담당자 C" }, createdAt: "2026-12-08T10:00:00+09:00", runStatus: "SUCCEEDED", latestRunId: "run_1",
+    report: { runId: "run_1", stage: "AI_SCREENING", version: 1, reviewedText: "광고 문구", decision: "UNSUITABLE", summary: "근거 부족", improvementNote: null, findings: [] },
+    previousReport: null, suggestion: null, legal: null, closeType: null, closedAt: null, allowedActions: ["RUN_RA", "CANCEL"],
+  };
+  const renderMarketing = (reviewFlow: ReviewFlowApi) => render(<ReviewToastProvider><MemoryRouter initialEntries={["/reviews/revw_marketing"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={new ApiProvider({ reviewFlow })} workflowRole="marketing" />} /><Route path="/reviews" element={<p>검토함 도착</p>} /></Routes></MemoryRouter></ReviewToastProvider>);
+
+  it("confirms cancellation and moves to the inbox only after the API succeeds", async () => {
+    const user = userEvent.setup();
+    let finish!: (value: unknown) => void;
+    const closeReview = vi.fn().mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    renderMarketing({ getReview: vi.fn().mockResolvedValue(unsuitableDetail), closeReview } as unknown as ReviewFlowApi);
+    await user.click(await screen.findByRole("button", { name: "심의 취소" }));
+    expect(screen.getByRole("dialog", { name: "심의를 취소하시겠습니까?" })).toBeInTheDocument();
+    expect(closeReview).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("dialog", { name: "심의를 취소하시겠습니까?" }).querySelector(".button--danger")!);
+    expect(closeReview).toHaveBeenCalledWith("revw_marketing", "CANCELED");
+    expect(screen.getByRole("button", { name: "심의 취소 중..." })).toBeDisabled();
+    expect(screen.queryByText("심의를 취소했습니다.")).not.toBeInTheDocument();
+    finish({ reviewId: "revw_marketing", closeType: "CANCELED", closedAt: "2026-12-08T10:01:00+09:00" });
+    expect(await screen.findByText("검토함 도착")).toBeInTheDocument();
+    expect(screen.getByText("심의를 취소했습니다.").closest(".toast")).toBeInTheDocument();
+  });
+
+  it("disables both marketing actions for another author", async () => {
+    renderMarketing({ getReview: vi.fn().mockResolvedValue({ ...unsuitableDetail, allowedActions: [] }) } as unknown as ReviewFlowApi);
+    expect(await screen.findByText(/다른 담당자가 작성한 보고서입니다/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "심의 취소" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "AI 추천 요청" })).toBeDisabled();
+    expect(screen.getByText("작성자(담당자 C)만 할 수 있습니다.")).toBeInTheDocument();
+  });
+
+  it("shows a canceled report with its footer note and no action buttons", async () => {
+    renderMarketing({ getReview: vi.fn().mockResolvedValue({ ...unsuitableDetail, closeType: "CANCELED", closedAt: "2026-12-08T10:01:00+09:00", allowedActions: [] }) } as unknown as ReviewFlowApi);
+    expect(await screen.findByText(/취소한 심의입니다/)).toBeInTheDocument();
+    expect(screen.getByText(/취소됨 · 2026-12-08/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "심의 취소" })).not.toBeInTheDocument();
+  });
+
+  it("restores the recommendation action after an API failure", async () => {
+    const user = userEvent.setup();
+    const requestRecommendation = vi.fn().mockRejectedValue(new Error("Agent 연결 실패"));
+    renderMarketing({ getReview: vi.fn().mockResolvedValue(unsuitableDetail), requestRecommendation } as unknown as ReviewFlowApi);
+    await user.click(await screen.findByRole("button", { name: "AI 추천 요청" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("다시 시도해 주세요");
+    expect(screen.getByRole("button", { name: "AI 추천 요청" })).toBeEnabled();
+  });
+
+  it("opens the recommendation popup and starts a second review", async () => {
+    const user = userEvent.setup();
+    const suggestion = { runId: "run_ra", text: "수정된 광고 문구", rationale: "근거 반영", createdAt: "2026-12-08T10:01:00+09:00" };
+    const getReview = vi.fn().mockResolvedValueOnce(unsuitableDetail).mockResolvedValue({ ...unsuitableDetail, suggestion, allowedActions: ["RECHECK_SUGGESTION", "DISMISS_SUGGESTION"] });
+    const requestRecommendation = vi.fn().mockResolvedValue({ runId: "run_ra" });
+    const recheckSuggestion = vi.fn().mockResolvedValue({ runId: "run_recheck" });
+    const getRun = vi.fn().mockResolvedValue({ runStatus: "SUCCEEDED" });
+    renderMarketing({ getReview, requestRecommendation, recheckSuggestion, getRun } as unknown as ReviewFlowApi);
+    await user.click(await screen.findByRole("button", { name: "AI 추천 요청" }));
+    const dialog = await screen.findByRole("dialog", { name: "AI 추천 문구" });
+    expect(dialog).toHaveTextContent("수정된 광고 문구");
+    await user.click(screen.getByRole("button", { name: "재심의" }));
+    expect(recheckSuggestion).toHaveBeenCalledWith("revw_marketing", "run_ra");
+  });
   afterEach(() => vi.unstubAllEnvs());
   it("renders report detail and read-only state", async () => {
     render(<MemoryRouter initialEntries={["/reviews/fixture-review-1"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={new FixtureProvider("LG-17")} />} /></Routes></MemoryRouter>);
@@ -17,7 +81,9 @@ describe("ReviewDetailPage", () => {
 
   it("renders the backend report version and structured action state", async () => {
     vi.stubEnv("VITE_API_BASE_URL", "http://localhost:8000/api/v1");
+    const downloadAttachment = vi.fn().mockRejectedValue(new Error("첨부 파일을 조회할 권한이 없습니다."));
     const reviewFlow = {
+      downloadAttachment,
       getReview: async () => ({
         reviewId: "revw_001", title: "홍삼 광고", productCategory: "HEALTH_FUNCTIONAL_FOOD", recognitionNo: "2023-40", channel: "DETAIL_PAGE", mainIngredients: ["홍삼"], text: "광고 문구",
         author: { userId: "usr_001", name: "마케팅 담당자" }, createdAt: "2026-11-30T10:12:03+09:00", runStatus: "SUCCEEDED", latestRunId: "run_001",
@@ -31,7 +97,9 @@ describe("ReviewDetailPage", () => {
 
     expect((await screen.findAllByText("3차 심의")).length).toBeGreaterThan(0);
     expect(screen.getByText(/2023-40/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "근거자료.pdf" })).toHaveAttribute("href", "http://localhost:8000/api/v1/attachments/att_001");
+    await userEvent.click(screen.getByRole("button", { name: "근거자료.pdf" }));
+    expect(downloadAttachment).toHaveBeenCalledWith("att_001");
+    expect(await screen.findByRole("alert")).toHaveTextContent("첨부 파일을 조회할 권한이 없습니다.");
     expect(screen.queryByRole("button", { name: "법무팀 검토 요청" })).not.toBeInTheDocument();
   });
 
@@ -65,8 +133,8 @@ describe("ReviewDetailPage", () => {
       .mockResolvedValue({ ...base, runStatus: "FAILED", allowedActions: ["RETRY_RUN"] });
     const getRun = vi.fn().mockResolvedValue({ reviewId: "revw_003", runId: "run_003", stage: "AI_SCREENING", runStatus: "FAILED", error: { code: "RUN_TIMEOUT", message: "검토 시간이 초과되었습니다.", retryable: true } });
     const provider = new ApiProvider({ reviewFlow: { getReview, getRun } as unknown as ReviewFlowApi });
-    render(<MemoryRouter initialEntries={["/reviews/revw_003"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={provider} workflowRole="marketing" />} /></Routes></MemoryRouter>);
-    expect(await screen.findByText("검토 시간이 초과되었습니다.")).toBeInTheDocument();
+    render(<ReviewToastProvider><MemoryRouter initialEntries={["/reviews/revw_003"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={provider} workflowRole="marketing" />} /></Routes></MemoryRouter></ReviewToastProvider>);
+    expect(await screen.findByRole("alert")).toHaveTextContent("검토 시간이 초과되었습니다.");
     expect(await screen.findByRole("button", { name: "다시 검토" })).toBeInTheDocument();
   });
 });

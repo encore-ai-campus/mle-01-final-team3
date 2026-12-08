@@ -64,7 +64,7 @@ export function AppShell({ children, currentPath, currentSearch = "", user, onNa
         <button type="button" className="shell__backdrop" aria-label="배경 닫기" onClick={() => setSidebarOpen(false)} />
       ) : null}
       <header className="shell__header">
-        <strong className="shell__brand"><span className="shell__brand-mark" aria-hidden="true">✓</span>AdGuard AI</strong>
+        <strong className="shell__brand"><span className="shell__brand-mark" aria-hidden="true">✓</span>CoSafy</strong>
         <span className="shell__breadcrumb">{user.department} / {locationLabel}</span>
         <div className="shell__header-actions">
           {user.role === "admin" ? null : provider && workDepartment ? <WorkBadge provider={provider} department={workDepartment} currentPath={currentPath} currentSearch={currentSearch} onNavigate={onNavigate} onOpen={openNotifications} /> : <button type="button" className="work-badge" aria-label="알림 열기" onClick={openNotifications}>♧</button>}

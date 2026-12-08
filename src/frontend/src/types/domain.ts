@@ -3,7 +3,7 @@ import type { AllowedAction, LegalInfo, ReviewReport as BackendReviewReport, Sug
 export type UserRole = "admin" | "reviewer" | "viewer";
 export type Department = "legal" | "marketing" | "quality" | "unknown";
 export type ReviewJudgment = "pending" | "approved" | "rejected" | "hold";
-export type ReviewStatus = "waiting" | "in-progress" | "completed" | "first-review-completed" | "second-review-completed" | "legal-review" | "marketing-completed-approved" | "marketing-completed-rejected" | "legal-pending" | "legal-in-progress" | "legal-completed-approved" | "legal-completed-rejected" | "legal-completed-needs-revision" | "legal-completed-continuable" | "marketing-cancelled";
+export type ReviewStatus = "waiting" | "in-progress" | "completed" | "first-review-completed" | "second-review-completed" | "legal-review" | "marketing-completed-approved" | "marketing-completed-rejected" | "legal-pending" | "legal-in-progress" | "legal-opinion-sent" | "legal-completed-approved" | "legal-completed-rejected" | "legal-completed-needs-revision" | "legal-completed-continuable" | "marketing-cancelled";
 export type ReviewReportStage = "first-review" | "second-review" | "legal-review" | "completed" | "marketing" | "legal";
 export type ReviewWorkflowRole = "legal" | "marketing" | "unknown";
 export type ReviewWorkflowAction = "request-second-review" | "request-legal-review" | "approve-legal" | "reject-legal" | "delete-review" | "start-legal-review" | "complete-legal-approved" | "complete-legal-rejected" | "complete-legal-needs-revision" | "complete-legal-continuable" | "cancel-review" | "close-review";
@@ -73,6 +73,7 @@ export interface ReviewDetail extends ReviewTask {
   suggestion?: Suggestion | null;
   legal?: LegalInfo | null;
   backendReport?: BackendReviewReport | null;
+  closeType?: "ENDED" | "PUBLISHED" | "CANCELED" | null;
 }
 
 export interface ReviewReferenceDocument {
@@ -224,6 +225,10 @@ export interface CheckFinding {
 
 export interface CheckResult extends CheckInput {
   id: string;
+  reportVersion?: number | null;
+  authorName?: string | null;
+  allowedActions?: AllowedAction[];
+  closeType?: "ENDED" | "PUBLISHED" | "CANCELED" | null;
     runStatus?: "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | null;
     runError?: { code: string; message: string; retryable: boolean } | null;
     reportReady?: boolean;
