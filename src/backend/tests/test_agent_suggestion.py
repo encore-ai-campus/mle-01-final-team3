@@ -49,7 +49,7 @@ def model_suggester(seen, content=None):
         return httpx.Response(200, json={"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(body, ensure_ascii=False)}}]})
 
     client = httpx.Client(transport=httpx.MockTransport(respond))
-    return lambda job: suggest_with_http(client, "http://model.invalid/v1", "test-suggester", job)
+    return lambda job, avoid=(): suggest_with_http(client, "http://model.invalid/v1", "test-suggester", job, avoid=avoid)
 
 
 def backend_notify(agent_http, codes=None):

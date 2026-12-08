@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "sourceFiles": [
+    {
+      "name": "integration_run_003.json",
+      "sha256": "1632bb337b47b7716bd8c9e43f0851275a657840ef14f846817290cbb788521c"
+    },
+    {
+      "name": "worker_run_003.log",
+      "sha256": "448009232bab536e518192454fb7f53f334abfcb887a15ad15ebb91e88a30175"
+    },
+    {
+      "name": "report_run_003.json",
+      "sha256": "3747d8ca954186ffcadeca9d0f5a74b4ef7a1e221fdc158a9e84a41b0490533e"
+    }
+  ],
+  "run": {
+    "reviewId": "revw_003",
+    "runId": "run_003",
+    "productCategory": "GENERAL_FOOD",
+    "stage": "AI_SCREENING",
+    "startedAt": "2026-12-07T12:20:50+09:00",
+    "finishedAt": "2026-12-07T12:22:05+09:00",
+    "statusBeforeWorker": "RUNNING",
+    "statusAfterWorker": "SUCCEEDED",
+    "workerExitCode": 0,
+    "workerSeconds": 65.8
+  },
+  "observedEvents": [
+    {
+      "event": "index_ready",
+      "loggedAt": "2026-12-07 12:21:44",
+      "httpStatus": null
+    },
+    {
+      "event": "search_requested",
+      "loggedAt": "2026-12-07 12:21:49",
+      "httpStatus": null
+    },
+    {
+      "event": "graph_expansion",
+      "loggedAt": "2026-12-07 12:21:53",
+      "httpStatus": null
+    },
+    {
+      "event": "search_completed",
+      "loggedAt": "2026-12-07 12:21:56",
+      "httpStatus": null
+    },
+    {
+      "event": "model_response",
+      "loggedAt": "2026-12-07 12:22:03",
+      "httpStatus": 200
+    },
+    {
+      "event": "backend_completion",
+      "loggedAt": "2026-12-07 12:22:05",
+      "httpStatus": 200
+    }
+  ],
+  "verification": {
+    "loginHttpStatus": 200,
+    "runBeforeHttpStatus": 200,
+    "runAfterHttpStatus": 200,
+    "reportFetchHttpStatus": 200,
+    "reportVersion": 1,
+    "reportDecision": "UNSUITABLE",
+    "findingCount": 1,
+    "citationChunkIds": [
+      "426e03491e10c123:B001:R003",
+      "7d237411cc7cb62e:A008:P001:I001"
+    ],
+    "legalSubmissionPresent": false
+  }
+}

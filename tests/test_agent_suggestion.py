@@ -65,7 +65,7 @@ def http_suggester(handler, sent=None):
         return handler(request)
 
     client = httpx.Client(transport=httpx.MockTransport(transport))
-    return lambda job: suggest_with_http(client, MODEL_URL, "test-suggester", job, API_KEY)
+    return lambda job, avoid=(): suggest_with_http(client, MODEL_URL, "test-suggester", job, API_KEY, avoid)
 
 
 # ---------- 프롬프트 입력 ----------
@@ -131,8 +131,8 @@ def test_success_sends_only_suggestion():
     {"text": SUGGESTED},  # rationale 없음
     {"text": "   ", "rationale": "이유"},  # 공백만
     {"text": SUGGESTED, "rationale": "이유", "decision": "SUITABLE"},  # 판정 필드는 받지 않는다
-    {"text": RECHECKED, "rationale": "그대로 둠"},  # 직전 심의 문구 그대로
-    {"text": f" {ORIGINAL}", "rationale": "그대로 둠"},  # 원문 그대로
+    {"text": RECHECKED, "rationale": "그대로 둠"},  # 다시 불러도 직전 심의 문구 그대로
+    {"text": f" {ORIGINAL}", "rationale": "그대로 둠"},  # 다시 불러도 원문 그대로
     ["리스트"],
 ])
 def test_invalid_model_output_is_reported_as_invalid_model_output(content):
@@ -140,6 +140,31 @@ def test_invalid_model_output_is_reported_as_invalid_model_output(content):
     assert completion["runStatus"] == "FAILED"
     assert completion["error"] == {"code": "INVALID_MODEL_OUTPUT", "message": FAILURES["INVALID_MODEL_OUTPUT"][0], "retryable": True}
     assert "suggestion" not in completion and "report" not in completion
+
+
+@pytest.mark.parametrize("repeated", [RECHECKED, f" {ORIGINAL}"])
+def test_repeated_input_is_retried_once_with_the_rejected_text(repeated):
+    sent = []
+    replies = iter([{"text": repeated, "rationale": "그대로 둠"}, {"text": SUGGESTED, "rationale": "질병 표현을 뺐습니다."}])
+    completion = evaluate_suggestion(make_job(), http_suggester(lambda request: model_reply(next(replies)), sent))
+
+    assert completion["runStatus"] == "SUCCEEDED" and completion["suggestion"]["text"] == SUGGESTED
+    assert len(sent) == 2
+    first = json.loads(json.loads(sent[0].content)["messages"][1]["content"])
+    retry = json.loads(json.loads(sent[1].content)["messages"][1]["content"])
+    assert "rejectedTexts" not in first
+    assert retry["rejectedTexts"] == [repeated.strip()]
+
+
+def test_repeated_input_twice_fails_after_one_retry():
+    sent = []
+    completion = evaluate_suggestion(make_job(), http_suggester(lambda request: model_reply({"text": RECHECKED, "rationale": "이유"}), sent))
+    assert completion["error"]["code"] == "INVALID_MODEL_OUTPUT"
+    assert len(sent) == 2  # 무한히 다시 부르지 않는다
+
+
+def test_prompt_asks_for_new_text():
+    assert "reviewedText, originalText와 다른 새 문구" in SUGGEST_SYSTEM_PROMPT
 
 
 @pytest.mark.parametrize("reply", [

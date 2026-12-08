@@ -26,6 +26,17 @@ def _no_suggester(job: ReviewJob):
     raise ModelUnavailable
 
 
+def _is_state_conflict(exc: httpx.HTTPStatusError) -> bool:
+    """백엔드의 409 STATE_CONFLICT인지. 다른 409나 형식이 다른 응답은 해당하지 않는다."""
+    if exc.response.status_code != 409:
+        return False
+    try:
+        error = exc.response.json().get("error")
+    except (ValueError, AttributeError):
+        return False
+    return isinstance(error, dict) and error.get("code") == "STATE_CONFLICT"
+
+
 def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Judge,
             notify: Callable[[str, dict], None], search: Search | None = None,
             suggest: Suggester | None = None, supplement=None) -> bool:
@@ -52,6 +63,12 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
     try:
         notify(run_id, completion)
     except httpx.HTTPStatusError as exc:
+        if _is_state_conflict(exc):
+            # 백엔드가 이미 확정한 실행(예: 180초 타임아웃 실패). 늦은 결과는 버려도 손해가 없으므로
+            # 전송 완료로 표시하고 다음 건으로 넘어간다. 그대로 두면 같은 건을 계속 재전송하며 워커가 멈춘다
+            logger.warning("늦은 결과를 버립니다 runId=%s 원인=백엔드가 이미 확정한 실행(409 STATE_CONFLICT)", run_id)
+            store.mark_delivered(run_id)
+            return True
         if exc.response.status_code != 422 or completion["runStatus"] != "SUCCEEDED":
             raise
         # 백엔드 보고서·추천 문구 검증(422)을 통과하지 못한 결과. fieldErrors는 로그에만 남긴다
@@ -131,11 +148,11 @@ def main() -> int:
             return judge_with_http(client, model_url, model_name, job, search, model_key,
                                    prompt_variant=args.prompt_variant)
 
-        def suggest(job):
+        def suggest(job, avoid=()):
             # 판정과 같은 AGENT_MODEL_* 연결을 쓰되, 프롬프트·출력 스키마는 추천 전용(suggestion.py)
             if not model_url or not model_name:
                 raise ModelUnavailable
-            return suggest_with_http(client, model_url, model_name, job, model_key)
+            return suggest_with_http(client, model_url, model_name, job, model_key, avoid)
 
         def notify(run_id: str, payload: dict) -> None:
             response = client.post(
