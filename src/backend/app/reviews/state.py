@@ -193,7 +193,7 @@ def detail_view(db: DbSession, state: ReviewState, user: User) -> dict:
     if report is not None and report.version > 1:
         prev = report_of_version(db, review.id, report.version - 1)
         if prev is not None:
-            previous = {"version": prev.version, "decision": prev.decision, "reviewedText": prev.reviewed_text}
+            previous = report_view(prev)
 
     suggestion = None
     if (sug := pending_suggestion(run)) is not None:

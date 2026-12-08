@@ -1,4 +1,4 @@
-import type { AllowedAction, LegalInfo, ReviewReport as BackendReviewReport, Suggestion } from "../api/reviewFlowTypes";
+import type { AllowedAction, LegalInfo, PreviousReport, ReviewReport as BackendReviewReport, Suggestion } from "../api/reviewFlowTypes";
 
 export type UserRole = "admin" | "reviewer" | "viewer";
 export type Department = "legal" | "marketing" | "quality" | "unknown";
@@ -73,6 +73,7 @@ export interface ReviewDetail extends ReviewTask {
   suggestion?: Suggestion | null;
   legal?: LegalInfo | null;
   backendReport?: BackendReviewReport | null;
+  previousBackendReport?: PreviousReport | null;
   closeType?: "ENDED" | "PUBLISHED" | "CANCELED" | null;
 }
 

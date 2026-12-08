@@ -66,11 +66,7 @@ export interface ReviewReport {
   findings: ReviewFinding[];
 }
 
-export interface PreviousReport {
-  version: number;
-  decision: ReportDecision;
-  reviewedText: string;
-}
+export type PreviousReport = Pick<ReviewReport, "version" | "decision" | "reviewedText"> & Partial<ReviewReport>;
 
 export interface Suggestion {
   runId: string;
@@ -595,6 +591,7 @@ function parseAuthor(value: unknown, parent: unknown): ReviewAuthor {
 
 function parsePreviousReport(value: unknown, parent: unknown): PreviousReport {
   const record = requireRecord(value, "previousReport");
+  if (record.runId !== undefined) return parseReport(value, parent);
   return {
     version: readPositiveInteger(record.version, "previousReport.version", parent),
     decision: readEnum(record.decision, ["SUITABLE", "UNSUITABLE"], "previousReport.decision", parent),

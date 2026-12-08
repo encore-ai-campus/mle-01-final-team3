@@ -533,6 +533,7 @@ p {
 .report-result strong { color: var(--color-primary-strong); font-size: clamp(1.5rem, 3vw, 2.25rem); }
 .check-review-workflow { display: grid; gap: var(--space-4); border-color: #bfdbfe; }
 .review-report-tabs { display: grid; gap: var(--space-3); }
+.previous-review-report { display: grid; gap: var(--space-3); }
 .review-report-tabs__list { display: flex; gap: var(--space-1); overflow-x: auto; border-bottom: 1px solid var(--color-border); }
 .review-report-tabs__tab { flex: 0 0 auto; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--color-muted); cursor: pointer; padding: var(--space-3) var(--space-4); font: inherit; font-weight: 700; }
 .review-report-tabs__tab:hover, .review-report-tabs__tab--active { border-bottom-color: var(--color-primary); color: var(--color-primary); }
