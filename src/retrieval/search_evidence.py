@@ -32,7 +32,7 @@ from src.retrieval.evidence_contract import (
 from src.retrieval.fusion import FusedRetriever, rrf_fuse
 from src.retrieval.graph_expansion import GraphExpander, graph_expander_from_env
 from src.retrieval.legal_query_expansion import STRATEGY_VERSION, legal_queries
-from src.retrieval.legal_candidate_guard import r012_eligible
+from src.retrieval.legal_candidate_guard import codes_conflict_with_product, r012_eligible
 from src.retrieval.legal_recall_v8 import (
     STRATEGY_VERSION as V8_STRATEGY_VERSION, hypothesis_queries,
     narrow_head_ids, narrow_query_heads, preserve_exception,
@@ -410,7 +410,8 @@ class EvidenceSearchService:
             # prefer a recorded clause to a page-only notice. Never invent one.
             hits = sorted(hits, key=lambda hit: _legal_citation(hit.source_span) is None)
             if self.legal_strategy in _GUARDED:
-                eligible = lambda hit: r012_eligible(hit, parsed.claim.text, parsed.product.productCategory)
+                eligible = lambda hit: (r012_eligible(hit, parsed.claim.text, parsed.product.productCategory)
+                                        and not self._product_conflict(hit, parsed))
                 hits = [hit for hit in hits if eligible(hit)]
                 judgment = [hit for hit in narrow_query_heads(subset_rankings, judgment, narrow) if eligible(hit)]
         v9 = target == "LEGAL_PROVISION" and self.legal_strategy in _V9_SELECTION
@@ -436,6 +437,9 @@ class EvidenceSearchService:
             selected = self._attach_reference(bundle, parsed, query, options, selected)
         if target == "LEGAL_PROVISION" and self.legal_strategy == "guarded_v12":
             selected = self._attach_nutrient_standard(bundle, parsed, selected)
+        if target == "LEGAL_PROVISION" and self.legal_strategy in _GUARDED:
+            # 덧붙이기 단계(조항 인용·항목 제목 등)가 다시 들여온 행도 거른다.
+            selected = [hit for hit in selected if not self._product_conflict(hit, parsed)]
         logger.info("evidence search queries", extra={"request_id": parsed.requestId, "target": target,
                     "search_strategy": strategy_version(self.legal_strategy), "original_query": query,
                     "derived_queries": [{"rule": q.rule, "text": q.text} for q in expansions],
@@ -445,6 +449,11 @@ class EvidenceSearchService:
                     "example_threshold": EXAMPLE_THRESHOLD})
         return [replace(hit, rank=rank) for rank, hit in enumerate(
             selected, start=1)]
+
+    def _product_conflict(self, hit, parsed) -> bool:
+        """건강기능식품 건에 제3호(건강기능식품이 아닌 것…)만 가리키는 근거인지."""
+        return codes_conflict_with_product(usable_codes_for_hit(hit, self._annex1_codes),
+                                           parsed.product.productCategory)
 
     def _attach_reference(self, bundle, parsed, query, options, selected):
         """guarded_v11: 선택 결과가 그래프 REFERENCES로 가리키는 조항 중 1개를 덧붙인다.
