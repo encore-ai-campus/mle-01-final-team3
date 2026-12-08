@@ -36,3 +36,12 @@ def test_reservation_needs_retrieval_support_and_clause_condition():
     assert reservation_rejection(hit(ANNEX1_R012), "맛있는 과자", "GENERAL_FOOD",
                                  original_ids={ANNEX1_R012}, subset_original_top3=set(),
                                  derived_top3=set(), example_ids=set()) == "no_functional_claim"
+
+
+def test_item3_codes_conflict_only_with_health_functional_food():
+    from src.retrieval.legal_candidate_guard import codes_conflict_with_product
+    assert codes_conflict_with_product(["3"], "HEALTH_FUNCTIONAL_FOOD")
+    assert not codes_conflict_with_product(["3"], "GENERAL_FOOD")
+    assert not codes_conflict_with_product(["3"], None)
+    assert not codes_conflict_with_product([], "HEALTH_FUNCTIONAL_FOOD")
+    assert not codes_conflict_with_product(["4-가", "4-나"], "HEALTH_FUNCTIONAL_FOOD")

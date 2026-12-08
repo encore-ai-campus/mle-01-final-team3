@@ -21,6 +21,17 @@ def clause_applicable(hit, product_category: str | None) -> bool:
     return not (hit.chunk_id == ANNEX1_R012 and product_category == "HEALTH_FUNCTIONAL_FOOD")
 
 
+# 법 제8조제1항제3호(건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려)의 코드.
+# 근거 행이 R012(별표 1 제3호)든 법 본문 제3호 청크든 코드로 판별해, 청크 ID가 바뀌어도 걸러진다.
+NON_HFF_ONLY_CODES = frozenset({"3"})
+
+
+def codes_conflict_with_product(codes, product_category: str | None) -> bool:
+    """건강기능식품 접수 건에서 코드가 모두 제3호뿐인 근거면 True (적용될 수 없는 조항)."""
+    return (product_category == "HEALTH_FUNCTIONAL_FOOD" and bool(codes)
+            and set(codes) <= NON_HFF_ONLY_CODES)
+
+
 def functional_claim_signal(ad_text: str, product_category: str | None) -> bool:
     """A retrieval hypothesis, never a violation decision or proof."""
     if product_category not in {"GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD"}:
