@@ -9,7 +9,7 @@ describe("AppShell", () => {
     const provider = { reviewFlow: { markMenuSeen: vi.fn().mockResolvedValue({ unreadCount: 0, menuBadges: { inbox: false, sentList: false } }), getNotificationSummary: vi.fn().mockResolvedValue({ unreadCount: 0, menuBadges: { inbox: false, sentList: false } }) } } as unknown as DataProvider;
     const { container } = render(<AppShell currentPath="/legal-submissions" user={{ name: "법무", department: "법무팀", role: "reviewer" }} onNavigate={vi.fn()} provider={provider} workDepartment="legal" apiMode><p>본문</p></AppShell>);
     const header = container.querySelector(".shell__header");
-    expect(header).toHaveTextContent("AdGuard AI");
+    expect(header).toHaveTextContent("CoSafy");
     expect(header).toHaveTextContent("법무팀 / 검토함");
     expect(header?.nextElementSibling).toHaveClass("sidebar");
     expect(header?.nextElementSibling?.nextElementSibling).toHaveClass("shell__content");
