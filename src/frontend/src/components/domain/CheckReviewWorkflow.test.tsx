@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { FixtureCheckProvider } from "../../api/checkProvider";
 import type { CheckResult } from "../../types/domain";
 import { CheckReviewWorkflow } from "./CheckReviewWorkflow";
+import { ReviewToastProvider } from "../ui/ReviewToast";
 
 const approvedResult: CheckResult = {
   id: "fixture-check-approved",
@@ -35,12 +36,13 @@ describe("CheckReviewWorkflow", () => {
     const user = userEvent.setup();
     const provider = new FixtureCheckProvider();
     const performMarketingAction = vi.spyOn(provider, "performMarketingAction");
-    render(<MemoryRouter initialEntries={["/checks/fixture-check-rejected"]}><Routes><Route path="/checks/:checkId" element={<CheckReviewWorkflow result={rejectedResult} provider={provider} />} /><Route path="/reviews" element={<h1>검토함</h1>} /></Routes></MemoryRouter>);
+    render(<ReviewToastProvider><MemoryRouter initialEntries={["/checks/fixture-check-rejected"]}><Routes><Route path="/checks/:checkId" element={<CheckReviewWorkflow result={rejectedResult} provider={provider} />} /><Route path="/reviews" element={<h1>검토함</h1>} /></Routes></MemoryRouter></ReviewToastProvider>);
     await user.click(screen.getByRole("button", { name: "심의 취소" }));
     expect(performMarketingAction).not.toHaveBeenCalled();
     await user.click(within(screen.getByRole("dialog", { name: "심의를 취소하시겠습니까?" })).getByRole("button", { name: "심의 취소" }));
     expect(performMarketingAction).toHaveBeenCalledWith(expect.objectContaining({ action: "cancel-review" }));
     expect(await screen.findByRole("heading", { name: "검토함" })).toBeInTheDocument();
+    expect(screen.getByText("심의를 취소했습니다.").closest(".toast")).toBeInTheDocument();
   });
 
   it("keeps a different author's result read only", () => {

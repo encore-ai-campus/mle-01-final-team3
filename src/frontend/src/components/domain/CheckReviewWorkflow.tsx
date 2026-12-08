@@ -9,6 +9,7 @@ import { Card } from "../ui/Card";
 import { ReviewReportPanel } from "./ReviewReportPanel";
 import { RecommendationDialog } from "./RecommendationDialog";
 import { Dialog } from "../ui/Dialog";
+import { useReviewToast } from "../ui/reviewToastContext";
 
 interface CheckReviewWorkflowProps {
   result: CheckResult;
@@ -17,6 +18,7 @@ interface CheckReviewWorkflowProps {
 
 export function CheckReviewWorkflow({ result, provider }: CheckReviewWorkflowProps) {
   const navigate = useNavigate();
+  const { showToast } = useReviewToast();
   const { search } = useLocation();
   const [mutation, setMutation] = useState<DataState<CheckResult> | null>(null);
   const [recommendationState, setRecommendationState] = useState<DataState<CheckRecommendationResult> | null>(result.allowedActions?.includes("RECHECK_SUGGESTION") && result.recommendations?.[0] ? { status: "ready", data: { checkId: result.id, recommendations: result.recommendations, selectedRecommendation: result.recommendations[0] } } : null);
@@ -38,18 +40,22 @@ export function CheckReviewWorkflow({ result, provider }: CheckReviewWorkflowPro
     references: [],
   }), [judgment, recommendedCopy, result.copy]);
 
-  const close = useCallback((notice?: string) => navigate(withRouteContext("/reviews", search), notice ? { state: { notice } } : undefined), [navigate, search]);
+  const close = useCallback(() => navigate(withRouteContext("/reviews", search)), [navigate, search]);
   const runMarketingAction = useCallback(async (action: "request-legal-review" | "cancel-review") => {
     setMutation({ status: "loading" });
     const next = await provider.performMarketingAction({ checkId: result.id, reviewId: result.reviewId ?? "", action });
     setMutation(next);
-    if (next.status === "ready") close(action === "cancel-review" ? "심의를 취소했습니다." : undefined);
-  }, [close, provider, result.id, result.reviewId]);
+    if (next.status === "ready") { showToast("success", action === "cancel-review" ? "심의를 취소했습니다." : "처리가 완료되었습니다."); close(); }
+    else if (next.status === "error") showToast("error", next.error.message);
+    else if (next.status === "not-configured") showToast("error", next.message);
+  }, [close, provider, result.id, result.reviewId, showToast]);
   const requestRecommendation = async () => {
     setRecommendationState({ status: "loading" });
     const next = await provider.requestRecommendation(result.id);
     setRecommendationState(next);
-    if (next.status === "ready") setRecommendationOpen(true);
+    if (next.status === "ready") { setRecommendationOpen(true); showToast("success", "AI 추천 문구가 생성되었습니다."); }
+    else if (next.status === "error") showToast("error", `추천 문구 생성 중 문제가 발생했습니다. 다시 시도해 주세요. ${next.error.message}`);
+    else if (next.status === "not-configured") showToast("error", next.message);
   };
   const requestAdCheck = async () => {
     const recommendation = recommendationState?.status === "ready" ? recommendationState.data.selectedRecommendation : "";
@@ -58,12 +64,14 @@ export function CheckReviewWorkflow({ result, provider }: CheckReviewWorkflowPro
     setRecheckState({ status: "loading" });
     const next = await provider.requestAdCheck(input, result.id);
     if (next.status === "ready") {
-      navigate(withRouteContext(`/checks/${next.data.checkId}`, search));
+      showToast("info", "재심의를 요청했습니다.");
+      navigate(withRouteContext(`/checks/${next.data.checkId}`, search), { state: { reviewNoticePending: true } });
     } else {
       setRecheckState(next);
+      if (next.status === "error") showToast("error", next.error.message);
+      else if (next.status === "not-configured") showToast("error", next.message);
     }
   };
-  const error = mutation?.status === "error" ? mutation.error.message : recommendationState?.status === "error" ? `추천 문구 생성 중 문제가 발생했습니다. 다시 시도해 주세요. ${recommendationState.error.message}` : recheckState?.status === "error" ? recheckState.error.message : null;
   const busy = mutation?.status === "loading" || recommendationState?.status === "loading" || recheckState?.status === "loading";
   const canceled = result.closeType === "CANCELED";
   const canCancel = result.allowedActions ? result.allowedActions.includes("CANCEL") : true;
@@ -79,7 +87,6 @@ export function CheckReviewWorkflow({ result, provider }: CheckReviewWorkflowPro
           <Badge tone={judgment === "approved" ? "success" : "danger"}>{judgment === "approved" ? "적합" : "부적합"}</Badge>
         </div>
         <ReviewReportPanel report={report} />
-        {error ? <p className="inline-error" role="alert">{error}</p> : null}
         <div className="marketing-report-footer">
           {canceled ? <p role="status">취소한 심의입니다. 다시 진행할 수 없고, 검토함에 '취소됨'으로 남습니다.</p>
             : judgment === "approved" ? <p role="status">적합 보고서가 법무팀 검토함에 자동 접수되었습니다.</p>

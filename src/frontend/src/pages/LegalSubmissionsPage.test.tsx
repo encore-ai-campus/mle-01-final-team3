@@ -6,6 +6,7 @@ import { ApiProvider } from "../api/apiProvider";
 import type { ReviewFlowApi } from "../api/reviewFlowApi";
 import type { DataProvider } from "../types/api";
 import { LegalSubmissionsPage } from "./LegalSubmissionsPage";
+import { ReviewToastProvider } from "../components/ui/ReviewToast";
 
 describe("LegalSubmissionsPage", () => {
   afterEach(() => vi.unstubAllEnvs());
@@ -75,7 +76,7 @@ describe("LegalSubmissionsPage", () => {
     const getLegalSubmission = vi.fn().mockResolvedValueOnce(detail).mockResolvedValue({ ...detail, legalStatus: "OPINION_SENT", reason: "법무 의견", allowedActions: [] });
     const sendLegalOpinion = vi.fn().mockResolvedValue({});
     const provider = new ApiProvider({ reviewFlow: { getLegalSubmission, sendLegalOpinion } as unknown as ReviewFlowApi });
-    render(<MemoryRouter initialEntries={["/legal-submissions/sub_001"]}><Routes><Route path="/legal-submissions/:submissionId" element={<LegalSubmissionsPage provider={provider} />} /></Routes></MemoryRouter>);
+    render(<ReviewToastProvider><MemoryRouter initialEntries={["/legal-submissions/sub_001"]}><Routes><Route path="/legal-submissions/:submissionId" element={<LegalSubmissionsPage provider={provider} />} /></Routes></MemoryRouter></ReviewToastProvider>);
     const user = userEvent.setup();
     expect(await screen.findByText("AI 요약")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "적합" })).not.toBeInTheDocument();
@@ -88,5 +89,6 @@ describe("LegalSubmissionsPage", () => {
     await user.click(screen.getByRole("button", { name: "전송" }));
     await waitFor(() => expect(sendLegalOpinion).toHaveBeenCalledWith("sub_001", "법무 의견"));
     expect(await screen.findByRole("status")).toHaveTextContent("법무 검토 의견을 전송했습니다.");
+    expect(screen.getByText("법무 검토 의견을 전송했습니다.").closest(".toast")).toBeInTheDocument();
   });
 });

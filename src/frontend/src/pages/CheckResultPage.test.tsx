@@ -6,8 +6,31 @@ import { FixtureCheckProvider } from "../api/checkProvider";
 import type { CheckDataProvider } from "../types/api";
 import type { CheckResult, DataState } from "../types/domain";
 import { CheckResultPage } from "./CheckResultPage";
+import { ReviewToastProvider } from "../components/ui/ReviewToast";
 
 describe("CheckResultPage", () => {
+  it("announces a completed third review at the bottom after navigation", async () => {
+    const provider = new FixtureCheckProvider();
+    const result = await provider.getResult("fixture-check-1");
+    if (result.status !== "ready") throw new Error("Fixture result missing");
+    vi.spyOn(provider, "getResult").mockResolvedValue({ status: "ready", data: { ...result.data, reportVersion: 3, reportReady: true } });
+    render(<ReviewToastProvider><MemoryRouter initialEntries={[{ pathname: "/checks/fixture-check-1", state: { reviewNoticePending: true } }]}><Routes><Route path="/checks/:checkId" element={<CheckResultPage provider={provider} />} /></Routes></MemoryRouter></ReviewToastProvider>);
+    expect((await screen.findByText("3차 심의 결과가 검토함에 저장되었습니다.")).closest(".toast")).toBeInTheDocument();
+    expect(screen.queryByText("3차 심의 결과가 검토함에 저장되었습니다.", { selector: ".success-banner" })).not.toBeInTheDocument();
+  });
+  it("waits for the backend report before announcing the saved result", async () => {
+    const provider = new FixtureCheckProvider();
+    const initial = await provider.getResult("fixture-check-1");
+    if (initial.status !== "ready") throw new Error("Fixture result missing");
+    vi.spyOn(provider, "getResult")
+      .mockResolvedValueOnce({ status: "ready", data: { ...initial.data, reportReady: false, runStatus: "QUEUED" } })
+      .mockResolvedValue({ status: "ready", data: { ...initial.data, reportReady: true, reportVersion: 3, runStatus: "SUCCEEDED" } });
+    render(<ReviewToastProvider><MemoryRouter initialEntries={[{ pathname: "/checks/fixture-check-1", state: { reviewNoticePending: true } }]}><Routes><Route path="/checks/:checkId" element={<CheckResultPage provider={provider} />} /></Routes></MemoryRouter></ReviewToastProvider>);
+    expect(await screen.findByText("QUEUED")).toBeInTheDocument();
+    expect(screen.queryByText("3차 심의 결과가 검토함에 저장되었습니다.")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "상태 새로고침" }));
+    expect((await screen.findByText("3차 심의 결과가 검토함에 저장되었습니다.")).closest(".toast")).toBeInTheDocument();
+  });
   it("shows a queued run without a fabricated decision or report", async () => {
     const provider = new FixtureCheckProvider();
     const getResult = vi.spyOn(provider, "getResult").mockResolvedValue({ status: "ready", data: {

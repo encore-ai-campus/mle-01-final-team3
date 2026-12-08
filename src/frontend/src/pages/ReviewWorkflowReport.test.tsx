@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { FixtureProvider } from "../api/fixtureProvider";
 import { ReviewDetailPage } from "./ReviewDetailPage";
 import { ReviewReportPage } from "./ReviewReportPage";
+import { ReviewToastProvider } from "../components/ui/ReviewToast";
 
 describe("ReviewWorkflowReport", () => {
   it("renders the marketing report for a marketing-completed document", async () => {
@@ -42,11 +43,11 @@ describe("ReviewWorkflowReport", () => {
 
   it("lets only a legal reviewer complete a legal review with a required opinion", async () => {
     const user = userEvent.setup();
-    render(<MemoryRouter initialEntries={["/reviews/fixture-review-5?team=legal"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={new FixtureProvider("LG-1", "legal-pending")} workflowRole="legal" />} /><Route path="/reviews" element={<h1>검토함</h1>} /></Routes></MemoryRouter>);
+    render(<ReviewToastProvider><MemoryRouter initialEntries={["/reviews/fixture-review-5?team=legal"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={new FixtureProvider("LG-1", "legal-pending")} workflowRole="legal" />} /><Route path="/reviews" element={<h1>검토함</h1>} /></Routes></MemoryRouter></ReviewToastProvider>);
 
     const opinion = await screen.findByRole("textbox", { name: "의견" });
     await user.click(screen.getByRole("button", { name: "진행 가능" }));
-    expect(screen.getAllByRole("status").some((element) => element.textContent?.includes("의견을 입력해 주세요."))).toBe(true);
+    expect(screen.getByRole("alert")).toHaveTextContent("의견을 입력해 주세요.");
     await user.type(opinion, "표현상 문제가 없어 승인합니다.");
     await user.click(screen.getByRole("button", { name: "진행 가능" }));
     expect(await screen.findByRole("heading", { name: "검토함" })).toBeInTheDocument();

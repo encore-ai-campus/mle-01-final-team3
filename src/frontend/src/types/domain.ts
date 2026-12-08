@@ -225,6 +225,7 @@ export interface CheckFinding {
 
 export interface CheckResult extends CheckInput {
   id: string;
+  reportVersion?: number | null;
   authorName?: string | null;
   allowedActions?: AllowedAction[];
   closeType?: "ENDED" | "PUBLISHED" | "CANCELED" | null;

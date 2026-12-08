@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import type { DataProvider, ReviewQuery } from "../types/api";
 import type { LegalSubmissionListItem } from "../api/reviewFlowTypes";
 import type { ReviewStatus, ReviewTask } from "../types/domain";
@@ -64,7 +64,6 @@ function fromMarketing(item: ReviewTask): InboxRow {
 }
 
 export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: InboxMode }) {
-  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [state, setState] = useState<DataState<InboxRow[]>>({ status: "loading" });
   const [revision, setRevision] = useState(0);
@@ -171,7 +170,6 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
 
   return <div className="page-stack">
     <PageHeader title="검토함" description={mode === "legal" ? "적합 보고서를 확인하고 검토 의견을 처리합니다." : "마케팅팀이 작성한 광고 문구 보고서를 확인합니다."} actions={mode === "marketing" ? <Link className="button" to="/checks/new">+ 새 검토</Link> : null} />
-    {typeof (location.state as { notice?: unknown } | null)?.notice === "string" ? <div className="success-banner" role="status">{(location.state as { notice: string }).notice}</div> : null}
     {state.status !== "ready" ? <StateView state={state} onRetry={load} /> : null}
     {state.status === "not-configured" && mode === "marketing" ? <Link className="button button--secondary" to="/reviews?demo=true">데모 보고서 확인</Link> : null}
     <Card>

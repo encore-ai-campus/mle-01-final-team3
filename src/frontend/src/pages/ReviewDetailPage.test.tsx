@@ -6,6 +6,7 @@ import { FixtureProvider } from "../api/fixtureProvider";
 import { ApiProvider } from "../api/apiProvider";
 import type { ReviewFlowApi } from "../api/reviewFlowApi";
 import { ReviewDetailPage } from "./ReviewDetailPage";
+import { ReviewToastProvider } from "../components/ui/ReviewToast";
 
 describe("ReviewDetailPage", () => {
   const unsuitableDetail = {
@@ -14,7 +15,7 @@ describe("ReviewDetailPage", () => {
     report: { runId: "run_1", stage: "AI_SCREENING", version: 1, reviewedText: "광고 문구", decision: "UNSUITABLE", summary: "근거 부족", improvementNote: null, findings: [] },
     previousReport: null, suggestion: null, legal: null, closeType: null, closedAt: null, allowedActions: ["RUN_RA", "CANCEL"],
   };
-  const renderMarketing = (reviewFlow: ReviewFlowApi) => render(<MemoryRouter initialEntries={["/reviews/revw_marketing"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={new ApiProvider({ reviewFlow })} workflowRole="marketing" />} /><Route path="/reviews" element={<p>검토함 도착</p>} /></Routes></MemoryRouter>);
+  const renderMarketing = (reviewFlow: ReviewFlowApi) => render(<ReviewToastProvider><MemoryRouter initialEntries={["/reviews/revw_marketing"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={new ApiProvider({ reviewFlow })} workflowRole="marketing" />} /><Route path="/reviews" element={<p>검토함 도착</p>} /></Routes></MemoryRouter></ReviewToastProvider>);
 
   it("confirms cancellation and moves to the inbox only after the API succeeds", async () => {
     const user = userEvent.setup();
@@ -27,8 +28,10 @@ describe("ReviewDetailPage", () => {
     await user.click(screen.getByRole("dialog", { name: "심의를 취소하시겠습니까?" }).querySelector(".button--danger")!);
     expect(closeReview).toHaveBeenCalledWith("revw_marketing", "CANCELED");
     expect(screen.getByRole("button", { name: "심의 취소 중..." })).toBeDisabled();
+    expect(screen.queryByText("심의를 취소했습니다.")).not.toBeInTheDocument();
     finish({ reviewId: "revw_marketing", closeType: "CANCELED", closedAt: "2026-12-08T10:01:00+09:00" });
     expect(await screen.findByText("검토함 도착")).toBeInTheDocument();
+    expect(screen.getByText("심의를 취소했습니다.").closest(".toast")).toBeInTheDocument();
   });
 
   it("disables both marketing actions for another author", async () => {
@@ -130,8 +133,8 @@ describe("ReviewDetailPage", () => {
       .mockResolvedValue({ ...base, runStatus: "FAILED", allowedActions: ["RETRY_RUN"] });
     const getRun = vi.fn().mockResolvedValue({ reviewId: "revw_003", runId: "run_003", stage: "AI_SCREENING", runStatus: "FAILED", error: { code: "RUN_TIMEOUT", message: "검토 시간이 초과되었습니다.", retryable: true } });
     const provider = new ApiProvider({ reviewFlow: { getReview, getRun } as unknown as ReviewFlowApi });
-    render(<MemoryRouter initialEntries={["/reviews/revw_003"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={provider} workflowRole="marketing" />} /></Routes></MemoryRouter>);
-    expect(await screen.findByText("검토 시간이 초과되었습니다.")).toBeInTheDocument();
+    render(<ReviewToastProvider><MemoryRouter initialEntries={["/reviews/revw_003"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={provider} workflowRole="marketing" />} /></Routes></MemoryRouter></ReviewToastProvider>);
+    expect(await screen.findByRole("alert")).toHaveTextContent("검토 시간이 초과되었습니다.");
     expect(await screen.findByRole("button", { name: "다시 검토" })).toBeInTheDocument();
   });
 });

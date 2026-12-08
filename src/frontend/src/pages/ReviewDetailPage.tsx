@@ -17,6 +17,7 @@ import { ReviewReportTabs } from "../components/domain/ReviewReportTabs";
 import { ReviewEditForm } from "../components/domain/ReviewEditForm";
 import { ReviewWorkflowActions } from "../components/domain/ReviewWorkflowActions";
 import { Dialog } from "../components/ui/Dialog";
+import { useReviewToast } from "../components/ui/reviewToastContext";
 import { reportStagesForStatus } from "../components/domain/reviewStageNavigationData";
 
 const categoryLabel: Record<string, string> = {
@@ -35,38 +36,43 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
   const { reviewId = "" } = useParams();
   const { search } = useLocation();
   const navigate = useNavigate();
+  const { showToast } = useReviewToast();
   const editMode = new URLSearchParams(search).get("edit") === "true";
   const [state, setState] = useState<DataState<ReviewDetail>>({ status: "loading" });
   const [mutation, setMutation] = useState<DataState<ReviewDetail> | null>(null);
   const [editMutation, setEditMutation] = useState<DataState<ReviewTask> | null>(null);
-  const [backendError, setBackendError] = useState<string | null>(null);
-  const [backendSuccess, setBackendSuccess] = useState<string | null>(null);
   const [backendPending, setBackendPending] = useState(false);
   const [pendingAction, setPendingAction] = useState<AllowedAction | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [suggestionOpen, setSuggestionOpen] = useState(false);
   const startRequested = useRef(false);
-  const load = useCallback(() => { setBackendError(null); setState({ status: "loading" }); void provider.getReviewDetail(reviewId).then(setState); }, [provider, reviewId]);
+  const load = useCallback(() => { setState({ status: "loading" }); void provider.getReviewDetail(reviewId).then(setState); }, [provider, reviewId]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     if (provider.reviewFlow || state.status !== "ready" || workflowRole !== "legal" || state.data.status !== "legal-pending" || startRequested.current) return;
     startRequested.current = true;
     setMutation({ status: "loading" });
-    void provider.performReviewAction({ reviewId, action: "start-legal-review", role: workflowRole }).then((result) => { setMutation(result); if (result.status === "ready") setState(result); });
-  }, [provider, reviewId, state, workflowRole]);
+    void provider.performReviewAction({ reviewId, action: "start-legal-review", role: workflowRole }).then((result) => { setMutation(result); if (result.status === "ready") { setState(result); showToast("success", "법무 검토를 시작했습니다."); } else if (result.status === "error") showToast("error", result.error.message); else if (result.status === "not-configured") showToast("error", result.message); });
+  }, [provider, reviewId, showToast, state, workflowRole]);
   const refreshAfterRun = useCallback(async (runId: string, action?: AllowedAction) => {
     if (!provider.reviewFlow) return;
     const run = await pollReviewRun(provider.reviewFlow.getRun.bind(provider.reviewFlow), runId);
     if (run.runStatus === "FAILED") {
       setState(await provider.getReviewDetail(reviewId));
-      setBackendError(action === "RUN_RA" ? `추천 문구 생성 중 문제가 발생했습니다. 다시 시도해 주세요. ${run.error?.message ?? ""}` : run.error?.message ?? "검토 실행에 실패했습니다.");
+      showToast("error", action === "RUN_RA" ? `추천 문구 생성 중 문제가 발생했습니다. 다시 시도해 주세요. ${run.error?.message ?? ""}` : run.error?.message ?? "검토 실행에 실패했습니다.");
       return;
     }
     setState({ status: "loading" });
     const next = await provider.getReviewDetail(reviewId);
     setState(next);
-    if (action === "RUN_RA" && next.status === "ready" && next.data.suggestion) setSuggestionOpen(true);
-  }, [provider, reviewId]);
+    if (next.status === "ready") {
+      if (action === "RUN_RA" || run.stage === "RA_SUGGEST") {
+        if (next.data.suggestion) { setSuggestionOpen(true); showToast("success", "AI 추천 문구가 생성되었습니다."); }
+        else showToast("error", "AI 추천 문구가 응답에 없습니다.");
+      }
+      else if (next.data.backendReport) showToast("success", `${next.data.backendReport.version}차 심의 결과가 검토함에 저장되었습니다.`);
+    }
+  }, [provider, reviewId, showToast]);
   useEffect(() => {
     if (!provider.reviewFlow || state.status !== "ready" || !state.data.latestRunId || (state.data.runStatus !== "QUEUED" && state.data.runStatus !== "RUNNING")) return;
     const controller = new AbortController();
@@ -75,18 +81,20 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
         void provider.getReviewDetail(reviewId).then((next) => {
           if (controller.signal.aborted) return;
           setState(next);
-          setBackendError(run.error?.message ?? "검토 실행에 실패했습니다.");
+          showToast("error", run.error?.message ?? "검토 실행에 실패했습니다.");
         });
-      } else void load();
-    }).catch((error: unknown) => { if (error instanceof Error && error.name !== "AbortError") setBackendError(error.message); });
+      } else void provider.getReviewDetail(reviewId).then((next) => {
+        if (controller.signal.aborted) return;
+        setState(next);
+        if (next.status === "ready" && next.data.backendReport) showToast("success", `${next.data.backendReport.version}차 심의 결과가 검토함에 저장되었습니다.`);
+      });
+    }).catch((error: unknown) => { if (error instanceof Error && error.name !== "AbortError") showToast("error", error.message); });
     return () => controller.abort();
-  }, [load, provider, state]);
-  const submitDecision = (input: DecisionInput) => { setMutation({ status: "loading" }); void provider.submitDecision(input).then((result) => { setMutation(result); if (result.status === "ready") setState(result); }); };
-  const performAction = (action: ReviewWorkflowAction, legalOpinion?: string) => { setMutation({ status: "loading" }); void provider.performReviewAction({ reviewId, action, role: workflowRole, legalOpinion }).then((result) => { setMutation(result); if (result.status === "ready") { if (action === "delete-review" || action === "complete-legal-approved" || action === "complete-legal-rejected" || action === "complete-legal-needs-revision" || action === "complete-legal-continuable" || action === "close-review") navigate(`/reviews${search}`); else setState(result); } }); };
+  }, [provider, reviewId, showToast, state]);
+  const submitDecision = (input: DecisionInput) => { setMutation({ status: "loading" }); void provider.submitDecision(input).then((result) => { setMutation(result); if (result.status === "ready") { setState(result); showToast("success", "검토 결과를 저장했습니다."); } else if (result.status === "error") showToast("error", result.error.message); else if (result.status === "not-configured") showToast("error", result.message); }); };
+  const performAction = (action: ReviewWorkflowAction, legalOpinion?: string) => { setMutation({ status: "loading" }); void provider.performReviewAction({ reviewId, action, role: workflowRole, legalOpinion }).then((result) => { setMutation(result); if (result.status === "ready") { showToast("success", "검토 처리가 완료되었습니다."); if (action === "delete-review" || action === "complete-legal-approved" || action === "complete-legal-rejected" || action === "complete-legal-needs-revision" || action === "complete-legal-continuable" || action === "close-review") navigate(`/reviews${search}`); else setState(result); } else if (result.status === "error") showToast("error", result.error.message); else if (result.status === "not-configured") showToast("error", result.message); }); };
   const performBackendAction = useCallback(async (action: AllowedAction, legalOpinion?: string) => {
     if (!provider.reviewFlow || state.status !== "ready") return;
-    setBackendError(null);
-    setBackendSuccess(null);
     setBackendPending(true);
     setPendingAction(action);
     try {
@@ -94,6 +102,7 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
         const suggestionRunId = state.data.suggestion?.runId;
         if (!suggestionRunId) throw new Error("확인할 추천 문구가 없습니다.");
         await provider.reviewFlow.dismissSuggestion(reviewId, suggestionRunId);
+        showToast("success", "추천 문구를 닫았습니다.");
         await load();
         return;
       }
@@ -101,6 +110,7 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
         const submissionId = state.data.legal?.submissionId;
         if (!submissionId) throw new Error("법무 검토 요청을 찾을 수 없습니다.");
         await provider.reviewFlow.startLegalReview(submissionId);
+        showToast("success", "법무 검토를 시작했습니다.");
         await load();
         return;
       }
@@ -108,13 +118,14 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
         const submissionId = state.data.legal?.submissionId;
         if (!submissionId || !legalOpinion?.trim()) throw new Error("법무 검토 의견을 입력해 주세요.");
         await provider.reviewFlow.sendLegalOpinion(submissionId, legalOpinion.trim());
+        showToast("success", "법무 검토 의견을 전송했습니다.");
         await load();
         return;
       }
       if (action === "CANCEL" || action === "PUBLISH") {
         await provider.reviewFlow.closeReview(reviewId, action === "PUBLISH" ? "PUBLISHED" : "CANCELED");
-        if (action === "CANCEL") setBackendSuccess("심의를 취소했습니다. 취소한 심의는 검토함에 '취소됨'으로 남습니다.");
-        navigate(`/reviews${search}`, { state: { notice: action === "CANCEL" ? "심의를 취소했습니다." : "처리가 완료되었습니다." } });
+        showToast("success", action === "CANCEL" ? "심의를 취소했습니다." : "게시 및 완료 처리했습니다.");
+        navigate(`/reviews${search}`);
         return;
       }
       let accepted;
@@ -133,14 +144,14 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
       await refreshAfterRun(accepted.runId, action);
     } catch (error) {
       const message = error instanceof Error ? error.message : "검토 작업을 처리하지 못했습니다.";
-      setBackendError(action === "RUN_RA" ? `추천 문구 생성 중 문제가 발생했습니다. 다시 시도해 주세요. ${message}` : message);
+      showToast("error", action === "RUN_RA" ? `추천 문구 생성 중 문제가 발생했습니다. 다시 시도해 주세요. ${message}` : message);
     } finally {
       setBackendPending(false);
       setPendingAction(null);
     }
-  }, [load, provider, refreshAfterRun, reviewId, state]);
+  }, [load, navigate, provider, refreshAfterRun, reviewId, search, showToast, state]);
   const detailSearch = () => { const params = new URLSearchParams(search); params.delete("edit"); const query = params.toString(); return query ? `?${query}` : ""; };
-  const saveEdit = (input: ReviewUpdateInput) => { setEditMutation({ status: "loading" }); void provider.updateReview(reviewId, input).then((result) => { setEditMutation(result); if (result.status === "ready") { navigate(`/reviews/${reviewId}${detailSearch()}`, { replace: true }); void provider.getReviewDetail(reviewId).then(setState); } }); };
+  const saveEdit = (input: ReviewUpdateInput) => { setEditMutation({ status: "loading" }); void provider.updateReview(reviewId, input).then((result) => { setEditMutation(result); if (result.status === "ready") { showToast("success", "보고서 정보가 저장되었습니다."); navigate(`/reviews/${reviewId}${detailSearch()}`, { replace: true }); void provider.getReviewDetail(reviewId).then(setState); } else if (result.status === "error") showToast("error", result.error.message); else if (result.status === "not-configured") showToast("error", result.message); }); };
   const marketingReport = provider.reviewFlow && workflowRole === "marketing" && state.status === "ready" && state.data.backendReport;
   const marketingActions = marketingReport && state.status === "ready" ? (() => {
     const detail = state.data;
@@ -177,5 +188,5 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
       </Dialog>
     </>;
   })() : null;
-  return <div className={provider.reviewFlow ? "page-stack ai-report-page" : "page-stack"}><PageHeader eyebrow="REVIEW DETAIL" title="AI 심의 보고서" description="광고 문구의 판정 결과와 근거를 확인합니다." actions={<><Link className="button button--secondary" to={`/reviews${search}`}>검토함으로 돌아가기</Link>{state.status === "ready" ? <PdfAction pdfUrl={provider.reviewFlow ? null : state.data.pdfUrl} download={provider.reviewFlow && state.data.report ? () => provider.reviewFlow!.downloadReport(reviewId, workflowRole === "legal" ? state.data.legal?.submissionId : undefined) : undefined} filename={`review-report-${reviewId}.pdf`} /> : null}</>} />{state.status !== "ready" ? <StateView state={state} onRetry={load} /> : <>{editMode ? <ReviewEditForm detail={state.data} pending={editMutation?.status === "loading"} onSave={saveEdit} onCancel={() => navigate(`/reviews/${reviewId}${detailSearch()}`, { replace: true })} /> : null}{editMutation?.status === "error" ? <div className="inline-error" role="alert">{editMutation.error.message}</div> : null}{editMutation?.status === "ready" ? <div className="success-banner" role="status">보고서 정보가 저장되었습니다.</div> : null}{provider.reviewFlow && state.data.backendReport ? <BackendReportHeader detail={state.data} /> : <Card><h2>{state.data.title}</h2><p className="report-copy">{state.data.copy}</p></Card>}<ReviewAttachments detail={state.data} reviewFlow={provider.reviewFlow} />{!provider.reviewFlow ? <ReportMeta detail={state.data} /> : null}{state.data.report ? <ReviewReportTabs provider={provider} reviewId={reviewId} stages={reportStagesForStatus(state.data.status, state.data.report)} activeReport={state.data.report} /> : null}<ReviewEvidencePanel detail={state.data} />{backendSuccess ? <div className="success-banner" role="status">{backendSuccess}</div> : null}{backendError ? <div className="inline-error" role="alert">{backendError}</div> : null}{mutation?.status === "error" ? <div className="inline-error" role="alert">{mutation.error.message}</div> : null}{marketingActions ?? (state.data.canDecide && (provider.reviewFlow || state.data.report) ? <ReviewWorkflowActions reviewId={reviewId} status={state.data.status} judgment={state.data.judgment} role={workflowRole} allowedActions={state.data.allowedActions} onAllowedAction={performBackendAction} onAction={performAction} onClose={() => navigate(`/reviews${search}`)} pending={backendPending || mutation?.status === "loading"} /> : <ReviewDecisionForm detail={state.data} onSubmit={submitDecision} pending={mutation?.status === "loading"} />)}{mutation?.status === "ready" ? <div className="success-banner" role="status">처리가 완료되었습니다. <Button variant="ghost" onClick={() => navigate(`/reviews${search}`)}>검토함으로 이동</Button></div> : null}</>}</div>;
+  return <div className={provider.reviewFlow ? "page-stack ai-report-page" : "page-stack"}><PageHeader eyebrow="REVIEW DETAIL" title="AI 심의 보고서" description="광고 문구의 판정 결과와 근거를 확인합니다." actions={<><Link className="button button--secondary" to={`/reviews${search}`}>검토함으로 돌아가기</Link>{state.status === "ready" ? <PdfAction pdfUrl={provider.reviewFlow ? null : state.data.pdfUrl} download={provider.reviewFlow && state.data.report ? () => provider.reviewFlow!.downloadReport(reviewId, workflowRole === "legal" ? state.data.legal?.submissionId : undefined) : undefined} filename={`review-report-${reviewId}.pdf`} /> : null}</>} />{state.status !== "ready" ? <StateView state={state} onRetry={load} /> : <>{editMode ? <ReviewEditForm detail={state.data} pending={editMutation?.status === "loading"} onSave={saveEdit} onCancel={() => navigate(`/reviews/${reviewId}${detailSearch()}`, { replace: true })} /> : null}{provider.reviewFlow && state.data.backendReport ? <BackendReportHeader detail={state.data} /> : <Card><h2>{state.data.title}</h2><p className="report-copy">{state.data.copy}</p></Card>}<ReviewAttachments detail={state.data} reviewFlow={provider.reviewFlow} />{!provider.reviewFlow ? <ReportMeta detail={state.data} /> : null}{state.data.report ? <ReviewReportTabs provider={provider} reviewId={reviewId} stages={reportStagesForStatus(state.data.status, state.data.report)} activeReport={state.data.report} /> : null}<ReviewEvidencePanel detail={state.data} />{marketingActions ?? (state.data.canDecide && (provider.reviewFlow || state.data.report) ? <ReviewWorkflowActions reviewId={reviewId} status={state.data.status} judgment={state.data.judgment} role={workflowRole} allowedActions={state.data.allowedActions} onAllowedAction={performBackendAction} onAction={performAction} onClose={() => navigate(`/reviews${search}`)} pending={backendPending || mutation?.status === "loading"} /> : <ReviewDecisionForm detail={state.data} onSubmit={submitDecision} pending={mutation?.status === "loading"} />)}</>}</div>;
 }

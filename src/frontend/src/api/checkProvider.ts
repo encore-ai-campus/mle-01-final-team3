@@ -136,6 +136,7 @@ function mapDetailToCheckResult(detail: BackendReviewDetail, run: ReviewRun | nu
   const judgment = detail.report?.decision === "SUITABLE" ? "approved" as const : detail.report?.decision === "UNSUITABLE" ? "rejected" as const : undefined;
   return {
     id: detail.reviewId,
+    reportVersion: detail.report?.version ?? null,
     authorName: detail.author?.name ?? null,
     allowedActions: detail.allowedActions,
     closeType: detail.closeType,

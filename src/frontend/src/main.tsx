@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { ReviewToastProvider } from "./components/ui/ReviewToast";
 import "./styles/tokens.css";
 import "./styles/globals.css";
 
@@ -12,6 +13,6 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <ReviewToastProvider><App /></ReviewToastProvider>
   </StrictMode>,
 );

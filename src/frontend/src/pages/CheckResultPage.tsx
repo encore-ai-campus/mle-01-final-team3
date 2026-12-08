@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import type { CheckDataProvider } from "../types/api";
 import type { CheckAttachment, CheckResult } from "../types/domain";
@@ -10,13 +10,23 @@ import { Badge } from "../components/ui/Badge";
 import { FindingList } from "../components/domain/FindingList";
 import { CheckReviewWorkflow } from "../components/domain/CheckReviewWorkflow";
 import { AttachmentDownload } from "../components/domain/AttachmentDownload";
+import { useReviewToast } from "../components/ui/reviewToastContext";
 
 export function CheckResultPage({ provider }: { provider: CheckDataProvider }) {
   const { checkId = "" } = useParams();
-  const { search } = useLocation();
+  const location = useLocation();
+  const { search } = location;
+  const { showToast } = useReviewToast();
+  const notifiedLocation = useRef<string | null>(null);
   const load = useCallback(() => provider.getResult(checkId), [checkId, provider]);
   const [state, retry] = useDataState<CheckResult>(load, true);
   const pending = state.status === "ready" && state.data.reportReady === false && (state.data.runStatus === "QUEUED" || state.data.runStatus === "RUNNING");
+  useEffect(() => {
+    if (notifiedLocation.current === location.key || !(location.state as { reviewNoticePending?: boolean } | null)?.reviewNoticePending || state.status !== "ready" || state.data.reportReady === false) return;
+    notifiedLocation.current = location.key;
+    const version = state.data.reportVersion;
+    showToast("success", version ? `${version}차 심의 결과가 검토함에 저장되었습니다.` : "심의 결과가 검토함에 저장되었습니다.");
+  }, [location.key, location.state, showToast, state]);
   useEffect(() => {
     if (!pending) return;
     const timer = window.setInterval(retry, 4000);
