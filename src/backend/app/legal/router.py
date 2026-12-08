@@ -70,8 +70,9 @@ def submission_detail(db: DbSession, sub: LegalSubmission, user: User) -> dict:
     """GET /legal-submissions/{submissionId} 응답 (설계서 6장 '법무 검토 보고서 응답'). 보고서는 요청 시점에 고정된 것."""
     review = db.get(Review, sub.review_id)
     report = db.get(Report, sub.report_run_id)
-    # 직전 버전 문구 한 줄만 준다 (화면의 '이전 문구 (v1)'). 요청된 보고서가 v1이면 null
+    # 직전 버전의 번호·판정·문구만 준다 (설계서 마케팅 previousReport와 같은 모양, 화면의 '이전 문구'). v1이면 null
     prev = report_of_version(db, review.id, report.version - 1) if report.version > 1 else None
+    previous = {"version": prev.version, "decision": prev.decision, "reviewedText": prev.reviewed_text} if prev else None
     return {
         "submissionId": sub.id,
         "reviewId": review.id,
@@ -88,7 +89,7 @@ def submission_detail(db: DbSession, sub: LegalSubmission, user: User) -> dict:
         "stage": report.stage,
         "decision": report.decision,
         "report": report_view(report),
-        "previousReport": {"version": prev.version, "reviewedText": prev.reviewed_text} if prev else None,
+        "previousReport": previous,
         "legalStatus": sub.status,
         "reviewer": user_ref(db.get(User, sub.reviewer_id)) if sub.reviewer_id else None,
         "startedAt": to_kst(sub.started_at),
@@ -102,7 +103,7 @@ def submission_detail(db: DbSession, sub: LegalSubmission, user: User) -> dict:
     "/{submissionId}",
     summary="법무 검토 보고서 (LG-12·LG-20·LG-21)",
     description="법무 담당자만. 요청 시점에 고정된 보고서와 법무 상태·검토 의견. 상태를 바꾸지 않는다. "
-    "previousReport는 그 보고서 직전 버전의 {version, reviewedText}(v1이면 null). "
+    "previousReport는 그 보고서 직전 버전의 {version, decision, reviewedText}(v1이면 null). "
     "조회할 때마다 활동 로그 REPORT_VIEWED. 배정된 담당자이고 검토 중이면 allowedActions=[SEND_OPINION]",
 )
 def get_submission(submissionId: str, user: Lawyer, db: DbSession = Depends(get_db)):
