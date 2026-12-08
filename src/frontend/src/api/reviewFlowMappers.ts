@@ -97,6 +97,7 @@ export function mapReviewDetailToDomain(detail: BackendReviewDetail): ReviewDeta
     legal: detail.legal,
     allowedActions: detail.allowedActions,
     backendReport: detail.report,
+    previousBackendReport: detail.previousReport,
     closeType: detail.closeType,
   };
 }
@@ -160,7 +161,7 @@ function mapReviewListItem(item: ReviewListItem): ReviewTask {
 function mapReport(report: BackendReviewReport): ReviewReport {
   return {
     stage: report.stage === "RA_RECHECK" ? "second-review" : "first-review",
-    title: `${report.version}차 심의 보고서`,
+    title: "현재 검토 보고서",
     summary: report.summary,
     sections: [
       { label: "심의 차수", value: `${report.version}차 심의` },

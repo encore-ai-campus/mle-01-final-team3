@@ -180,7 +180,11 @@ def test_ra_suggest_then_recheck_bumps_version(mkt, agent, agent_http):
     d = detail(mkt, rev)
     assert d["report"]["version"] == 2 and d["report"]["stage"] == "RA_RECHECK"
     assert d["report"]["reviewedText"] == SUGGESTION["text"]
-    assert d["previousReport"] == {"version": 1, "decision": "UNSUITABLE", "reviewedText": d["text"]}
+    assert d["previousReport"]["version"] == 1
+    assert d["previousReport"]["decision"] == "UNSUITABLE"
+    assert d["previousReport"]["reviewedText"] == d["text"]
+    assert d["previousReport"]["runId"] == run
+    assert d["previousReport"]["findings"]
     assert d["legal"]["legalStatus"] == "PENDING" and d["allowedActions"] == []  # 재심의 적합도 법무 검토로 자동 전환
 
     with SessionLocal() as db:
@@ -205,6 +209,22 @@ def test_suggest_after_recheck_sends_initial_report(mkt, agent, agent_http):
     assert initial["version"] == 1 and initial["runId"] == run and initial["stage"] == "AI_SCREENING"
     assert initial["reviewedText"] == detail(mkt, rev)["text"] and initial["decision"] == "UNSUITABLE"
     assert set(initial) == set(job["baseReport"])  # baseReport와 같은 형식
+
+    # 3차 판정은 검토함의 단일 최신 행이 되고 상세는 2차 보고서와 연결된다.
+    second_suggestion_run = mkt.get(f"{API}/reviews/{rev}").json()["latestRunId"]
+    assert complete(agent_http, second_suggestion_run, rev, suggestion=SUGGESTION).status_code == 200
+    third_run = mkt.post(f"{API}/reviews/{rev}/ra-runs/{second_suggestion_run}/recheck").json()["runId"]
+    finish(agent_http, third_run, rev, "SUITABLE")
+    latest = detail(mkt, rev)
+    assert latest["report"]["version"] == 3 and latest["report"]["runId"] == third_run
+    assert latest["previousReport"]["version"] == 2
+    assert latest["previousReport"]["runId"] == recheck_run
+    assert latest["previousReport"]["summary"]
+    assert latest["legal"]["legalStatus"] == "PENDING"
+    rows = mkt.get(f"{API}/reviews", params={"view": "ALL"}).json()["items"]
+    linked = [row for row in rows if row["reviewId"] == rev]
+    assert len(linked) == 1
+    assert linked[0]["version"] == 3 and linked[0]["reportRunId"] == third_run
 
 
 def test_recheck_twice_is_409(mkt, agent_http):

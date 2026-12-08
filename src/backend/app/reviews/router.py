@@ -112,7 +112,7 @@ def create_review(
 @router.get(
     "/reviews/{reviewId}",
     summary="AI 검토 보고서 (M-15·M-24·M-30·M-37 등)",
-    description="원문, 최신 성공 보고서(version·reviewedText), 직전 버전 previousReport(v1이면 null), "
+    description="원문, 최신 성공 보고서와 직전 버전의 전체 보고서 previousReport(v1이면 null), "
     "확인 대기 추천 문구 suggestion, 실행·법무 상태, allowedActions. "
     "다른 작성자의 보고서는 allowedActions=[]. 조회할 때마다 활동 로그 REPORT_VIEWED",
 )

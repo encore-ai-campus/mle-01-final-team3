@@ -2,7 +2,7 @@ import type { ReviewReport, ReviewReportStage, ReviewStatus } from "../../types/
 
 export const reviewReportStageLabels: Record<ReviewReportStage, string> = {
   "first-review": "1차 검토 보고서",
-  "second-review": "2차 검토 보고서",
+  "second-review": "이전 검토 보고서",
   "legal-review": "법무팀 검토 보고서",
   completed: "검토 완료 보고서",
   marketing: "[마케팅]광고 문구 검토 보고서",

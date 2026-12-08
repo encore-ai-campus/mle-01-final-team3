@@ -17,6 +17,40 @@ describe("ReviewDetailPage", () => {
   };
   const renderMarketing = (reviewFlow: ReviewFlowApi) => render(<ReviewToastProvider><MemoryRouter initialEntries={["/reviews/revw_marketing"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={new ApiProvider({ reviewFlow })} workflowRole="marketing" />} /><Route path="/reviews" element={<p>검토함 도착</p>} /></Routes></MemoryRouter></ReviewToastProvider>);
 
+  it("shows the immediately preceding report under the latest third review", async () => {
+    const previous = { runId: "run_2", stage: "RA_RECHECK", version: 2, reviewedText: "2차 문구", decision: "UNSUITABLE", summary: "2차 판정 근거", improvementNote: "표현 수정", findings: [] };
+    const current = { ...unsuitableDetail.report, runId: "run_3", stage: "RA_RECHECK", version: 3, reviewedText: "3차 문구", summary: "3차 판정 근거" };
+    renderMarketing({ getReview: vi.fn().mockResolvedValue({ ...unsuitableDetail, report: current, previousReport: previous }) } as unknown as ReviewFlowApi);
+    expect((await screen.findAllByText("3차 문구")).length).toBeGreaterThan(0);
+    const latest = screen.getByRole("region", { name: "현재 검토 보고서" });
+    const prior = screen.getByRole("region", { name: "이전 검토 보고서" });
+    expect(latest).toHaveTextContent("3차 심의");
+    expect(latest).toHaveTextContent("3차 문구");
+    expect(latest).not.toHaveTextContent("2차 문구");
+    expect(prior).toHaveTextContent("2차 심의");
+    expect(prior).toHaveTextContent("2차 문구");
+    expect(prior).toHaveTextContent("2차 판정 근거");
+    expect(prior).not.toHaveTextContent("3차 문구");
+    expect(latest.compareDocumentPosition(prior) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("distinguishes the second review from its first review", async () => {
+    const current = { ...unsuitableDetail.report, runId: "run_2", stage: "RA_RECHECK", version: 2, reviewedText: "2차 문구" };
+    const previous = { ...unsuitableDetail.report, reviewedText: "1차 문구" };
+    renderMarketing({ getReview: vi.fn().mockResolvedValue({ ...unsuitableDetail, report: current, previousReport: previous }) } as unknown as ReviewFlowApi);
+    const latest = await screen.findByRole("region", { name: "현재 검토 보고서" });
+    const prior = screen.getByRole("region", { name: "이전 검토 보고서" });
+    expect(latest).toHaveTextContent("2차 문구");
+    expect(prior).toHaveTextContent("1차 문구");
+    expect(prior).not.toHaveTextContent("2차 문구");
+  });
+
+  it("does not show a previous report for the first review", async () => {
+    renderMarketing({ getReview: vi.fn().mockResolvedValue(unsuitableDetail) } as unknown as ReviewFlowApi);
+    expect((await screen.findAllByText("근거 부족")).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("region", { name: "이전 검토 보고서" })).not.toBeInTheDocument();
+  });
+
   it("confirms cancellation and moves to the inbox only after the API succeeds", async () => {
     const user = userEvent.setup();
     let finish!: (value: unknown) => void;
