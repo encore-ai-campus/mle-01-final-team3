@@ -143,9 +143,12 @@ def test_recheck_suitable_goes_to_legal_with_new_report(mkt, legal, agent_http):
     assert sid2 != sid and detail(mkt, rid)["legal"]["legalStatus"] == "PENDING"
     d = legal.get(f"{API}/legal-submissions/{sid2}").json()
     assert d["stage"] == "RA_RECHECK" and d["report"]["version"] == 2 and d["text"] == SUGGESTION["text"]
-    # 예전 요청은 요청 시점 그대로
+    # 직전 버전(v1) 문구 한 줄
+    assert d["previousReport"] == {"version": 1, "reviewedText": detail(mkt, rid)["text"]}
+    # 예전 요청은 요청 시점 그대로. v1이라 직전 버전이 없다
     old = legal.get(f"{API}/legal-submissions/{sid}").json()
     assert old["report"]["version"] == 1 and old["legalStatus"] == "OPINION_SENT"
+    assert old["previousReport"] is None
 
 
 # ---------- 끝 처리 규칙 ----------
