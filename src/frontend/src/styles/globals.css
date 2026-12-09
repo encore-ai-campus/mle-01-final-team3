@@ -413,7 +413,7 @@ p {
 .ai-report-chip--version { padding: 0.05rem 0.45rem; background: #e8edf5; color: #1e293b; }
 .ai-report-meta { margin: 0; color: #64748b; font-size: 0.9rem; }
 .ai-report-sheet__section { padding: var(--space-5, 1.25rem) var(--space-6); }
-.ai-report-sheet__section--summary { background: #fffbe6; }
+.ai-report-sheet__section--summary > p { padding: var(--space-4); border-radius: var(--radius-sm); background: #fffbe6; }
 .ai-report-sheet__section > h3 { margin: 0 0 var(--space-3); font-size: 1rem; }
 .ai-report-sheet__section > p { margin: 0 0 var(--space-2); color: #334155; }
 .ai-report-copybox { margin: 0 0 var(--space-2); padding: var(--space-4); border-radius: var(--radius-sm); background: #f1f5f9; color: #1e293b; }
