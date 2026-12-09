@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { DataProvider, ReviewQuery } from "../types/api";
 import type { LegalSubmissionListItem } from "../api/reviewFlowTypes";
@@ -67,6 +67,8 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
   const [searchParams, setSearchParams] = useSearchParams();
   const [state, setState] = useState<DataState<InboxRow[]>>({ status: "loading" });
   const [revision, setRevision] = useState(0);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const composingSearchRef = useRef(false);
   const reviewer = searchParams.get("reviewer") ?? undefined;
   const decidedPeriod = searchParams.get("decidedPeriod") as "TODAY" | "LAST_7_DAYS" | null;
   const backendStatus = searchParams.get("status") as "PENDING" | "IN_REVIEW" | "OPINION_SENT" | null;
@@ -76,9 +78,6 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
   const action = searchParams.get("action") as ReviewQuery["action"] ?? undefined;
   const category = searchParams.get("category") ?? "";
   const legalStage = searchParams.get("legalStage") ?? "";
-  const authorQuery = searchParams.get("author") ?? "";
-  const reviewerNameQuery = searchParams.get("reviewerName") ?? "";
-  const decidedDate = searchParams.get("decidedDate") ?? "";
   const load = useCallback(() => setRevision((value) => value + 1), []);
   useEffect(() => {
     window.addEventListener("review-inbox-refresh", load);
@@ -137,6 +136,11 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
   }, [provider, mode, backendStatus, reviewer, decidedPeriod, marketingStatus, marketingJudgment, assignee, action, revision]);
 
   const query = searchParams.get(mode === "marketing" ? "search" : "q") ?? "";
+  useEffect(() => {
+    if (!composingSearchRef.current && searchInputRef.current && searchInputRef.current.value !== query) {
+      searchInputRef.current.value = query;
+    }
+  }, [query, mode]);
   const selectedDecision = searchParams.get(mode === "marketing" ? "aiJudgment" : "decision") ?? "";
   const decision = mode === "marketing" ? selectedDecision === "approved" ? "SUITABLE" : selectedDecision === "rejected" ? "UNSUITABLE" : "" : selectedDecision;
   const selectedStatus = searchParams.get(mode === "marketing" ? "processingStatus" : "status") ?? "";
@@ -150,11 +154,8 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
     const statusMatch = !status || item.status === status;
     const categoryMatch = !category || item.category === category;
     const stageMatch = !legalStage || item.legalStatus === legalStage;
-    const authorMatch = !authorQuery || item.authorName?.toLocaleLowerCase().includes(authorQuery.toLocaleLowerCase());
-    const reviewerMatch = !reviewerNameQuery || item.reviewerName?.toLocaleLowerCase().includes(reviewerNameQuery.toLocaleLowerCase());
-    const decidedMatch = !decidedDate || item.decidedAt?.slice(0, 10) === decidedDate;
-    return textMatch && (!decision || item.decision === decision) && statusMatch && categoryMatch && stageMatch && authorMatch && reviewerMatch && decidedMatch;
-  }), [state, query, decision, status, mode, category, legalStage, authorQuery, reviewerNameQuery, decidedDate]);
+    return textMatch && (!decision || item.decision === decision) && statusMatch && categoryMatch && stageMatch;
+  }), [state, query, decision, status, mode, category, legalStage]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const rows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
@@ -178,9 +179,9 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
     {state.status === "not-configured" && mode === "marketing" ? <Link className="button button--secondary" to="/reviews?demo=true">데모 보고서 확인</Link> : null}
     <Card>
       <><h2>보고서 목록</h2><div className="legal-filters">
-        <input aria-label={mode === "marketing" ? "보고서명 또는 작성자 검색" : "보고서명 또는 담당자 검색"} placeholder={mode === "marketing" ? "보고서명 또는 작성자 검색" : "보고서명 또는 담당자 검색"} value={query} onChange={(event) => update("q", event.target.value)} />
-        {mode === "marketing" ? <><select aria-label="분류" value={category} onChange={(event) => update("category", event.target.value)}><option value="">분류: 전체</option><option value="HEALTH_FUNCTIONAL_FOOD">건강기능식품</option><option value="GENERAL_FOOD">일반식품</option><option value="CHILDREN_PREFERRED_FOOD">어린이기호식품</option></select><select aria-label="검토 단계" value={legalStage} onChange={(event) => update("legalStage", event.target.value)}><option value="">검토 단계: 전체</option><option value="PENDING">검토 대기</option><option value="IN_REVIEW">검토 중</option><option value="OPINION_SENT">검토 의견 전송</option></select><input aria-label="담당자" placeholder="담당자" value={authorQuery} onChange={(event) => update("author", event.target.value)} /></> : <><select aria-label="AI 판정" value={decision} onChange={(event) => update("decision", event.target.value)}><option value="">AI 판정: 전체</option><option value="SUITABLE">적합</option><option value="UNSUITABLE">부적합</option></select><select aria-label="처리 상태" value={status} onChange={(event) => update("status", event.target.value)}><option value="">처리 상태: 전체</option>{[{ value: "PENDING", label: "검토 대기" }, { value: "IN_REVIEW", label: "검토 중" }, { value: "OPINION_SENT", label: "검토 의견 전송" }].map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select><input aria-label="담당자" placeholder="담당자" value={reviewerNameQuery} onChange={(event) => update("reviewerName", event.target.value)} /><input aria-label="의견 전송일" type="date" value={decidedDate} onChange={(event) => update("decidedDate", event.target.value)} /></>}
-        <select aria-label="페이지당 표시수" value={pageSize} onChange={(event) => update("limit", event.target.value)}><option value="10">10개씩</option><option value="20">20개씩</option><option value="50">50개씩</option></select>
+        <input ref={searchInputRef} aria-label={mode === "marketing" ? "보고서명 또는 작성자 검색" : "보고서명 또는 담당자 검색"} placeholder={mode === "marketing" ? "보고서명 또는 작성자 검색" : "보고서명 또는 담당자 검색"} defaultValue={query} onChange={(event) => { if (!composingSearchRef.current) update("q", event.target.value); }} onCompositionStart={() => { composingSearchRef.current = true; }} onCompositionEnd={(event) => { composingSearchRef.current = false; update("q", event.currentTarget.value); }} />
+        {mode === "marketing" ? <><select aria-label="분류" value={category} onChange={(event) => update("category", event.target.value)}><option value="">분류: 전체</option><option value="HEALTH_FUNCTIONAL_FOOD">건강기능식품</option><option value="GENERAL_FOOD">일반식품</option><option value="CHILDREN_PREFERRED_FOOD">어린이기호식품</option></select><select aria-label="검토 단계" value={legalStage} onChange={(event) => update("legalStage", event.target.value)}><option value="">검토 단계: 전체</option><option value="PENDING">검토 대기</option><option value="IN_REVIEW">검토 중</option><option value="OPINION_SENT">검토 의견 전송</option></select></> : <><select aria-label="AI 판정" value={decision} onChange={(event) => update("decision", event.target.value)}><option value="">AI 판정: 전체</option><option value="SUITABLE">적합</option><option value="UNSUITABLE">부적합</option></select><select aria-label="처리 상태" value={status} onChange={(event) => update("status", event.target.value)}><option value="">처리 상태: 전체</option>{[{ value: "PENDING", label: "검토 대기" }, { value: "IN_REVIEW", label: "검토 중" }, { value: "OPINION_SENT", label: "검토 의견 전송" }].map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></>}
+        <select className="legal-filters__page-size" aria-label="페이지당 표시수" value={pageSize} onChange={(event) => update("limit", event.target.value)}><option value="10">10개씩</option><option value="20">20개씩</option><option value="50">50개씩</option></select>
         <Button variant="secondary" onClick={load}>새로고침</Button>
       </div></>
       {state.status === "ready" ? <DataTable rows={rows} getRowKey={(item) => item.submissionId} emptyState={<div className="report-empty"><strong>검토할 보고서가 없습니다.</strong><p>{mode === "legal" ? "적합 보고서가 생성되면 이곳에 자동 접수됩니다." : "광고 문구 검토를 시작하면 이곳에 표시됩니다."}</p></div>} columns={mode === "marketing" ? [
