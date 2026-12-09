@@ -6,7 +6,7 @@
 
 ## 로컬 실행 순서
 
-아래 명령은 별도 표시가 없으면 **저장소 루트**에서 실행합니다. Python 3.12 이상과 `uv`, Node.js와 npm, PostgreSQL 17, 로컬 Neo4j가 필요합니다. Dense 검색에는 KURE-v1 모델과 원문 청크가 필요하고, 실제 심의에는 OpenAI 호환 판정 모델이 필요합니다. 백엔드 DB와 Agent DB는 별도로 만듭니다.
+이 절은 **최초 환경 구축 순서**입니다. 촬영할 때의 화면·업무 순서는 아래 [실제 시연 순서](#실제-시연-순서)를 따릅니다. 아래 명령은 별도 표시가 없으면 **저장소 루트**에서 실행합니다. Python 3.12 이상과 `uv`, Node.js와 npm, PostgreSQL 17, 로컬 Neo4j가 필요합니다. Dense 검색에는 KURE-v1 모델과 원문 청크가 필요하고, 실제 심의에는 OpenAI 호환 판정 모델이 필요합니다. 백엔드 DB와 Agent DB는 별도로 만듭니다.
 
 1. **데이터와 환경 변수 준비.** `data/data_chunking/text_chunks.jsonl`, `data/document_registry.csv`, `data/document_status.csv`를 같은 릴리스로 준비합니다. 원문 청크와 생성 색인은 Git에 포함되지 않을 수 있습니다. 루트의 `.env.example`을 `.env`로 복사하고 `DATABASE_URL`, `AGENT_DATABASE_URL`, `AGENT_TOKEN`, `AGENT_URL`, `NEO4J_LOCAL_*`, `AGENT_MODEL_BASE_URL`, `AGENT_MODEL_NAME`을 로컬 환경에 맞게 채웁니다. 백엔드와 Agent는 같은 `AGENT_TOKEN`을 사용합니다. 판정 모델에 인증이 필요하면 `AGENT_MODEL_API_KEY`도 설정합니다. 자세한 DB 설정은 [백엔드 README](src/backend/README.md)를 참고하세요.
 2. **검색 색인 준비.** 고정 revision의 `nlpai-lab/KURE-v1`을 로컬 Hugging Face 캐시에 준비한 뒤 아래 명령을 실행합니다. 스모크 실행은 전체 작업 시간을 추정합니다. 전체 실행이 10분을 넘는 경우 소요 시간과 실행 환경을 확인한 뒤 `--allow-long-run`을 붙입니다. 색인은 `tmp/retrieval/dense/<index_version>/`에 저장되며, 이후 워커에서 그 버전을 지정할 수 있습니다.
@@ -19,13 +19,26 @@
    uv run python -m src.supervisor.build_annex1_code_map
    ```
 
-3. **Neo4j 그래프 준비.** 로컬 `kgeval` DB를 만들고 `.env`의 `NEO4J_LOCAL_URI`, `NEO4J_LOCAL_USER`, `NEO4J_LOCAL_PASSWORD`를 설정합니다. 검색기의 그래프 확장 기본 DB도 `kgeval`입니다. [광고 심의 핵심 범위 적재 절차](docs/전수_적재_로더.md#광고-심의-핵심-범위-적재-2026-12-03)에 따라 추출 결과 `legal.jsonl`, `structured.jsonl`, `llm.jsonl`을 생성한 다음, 범위와 `schema_invalid=0`을 확인하고 적재합니다. 추출의 LLM 경로에는 `OPENAI_API_KEY`가 필요합니다. 이미 같은 청크 릴리스로 만든 추출 결과가 있다면 재사용할 수 있습니다.
+   `.env`에서 `DENSE_VECTOR_BACKEND=pgvector`를 쓴다면 [Agent DB에 pgvector 확장과 벡터 표를 준비](docs/공유DB_GCP_VM_pgvector.md)하고, **워커가 사용할 동일한 색인 버전**을 적재합니다. `--dry-run`은 로컬 파일만 검사하며 DB 적재 여부는 확인하지 않습니다. 버전이 이미 적재돼 있으면 실제 명령은 건너뜁니다. 새 색인을 만들었다면 새 버전도 적재해야 합니다. [pgvector 연결·검증 결과](docs/pgvector_연결_검증결과_2026-12-07.md)를 참고하세요.
 
    ```powershell
-   uv run python -m src.graph_loading.extraction_loader --input output/extraction_core/legal.jsonl output/extraction_core/structured.jsonl output/extraction_core/llm.jsonl --dry-run
+   uv run python scripts/load_pgvector_index.py --index-dir 'tmp/retrieval/dense/<index_version>' --dry-run
+   uv run python scripts/load_pgvector_index.py --index-dir 'tmp/retrieval/dense/<index_version>'
+   ```
+
+3. **Neo4j 그래프 준비.** 로컬 `kgeval` DB를 만들고 `.env`의 `NEO4J_LOCAL_URI`, `NEO4J_LOCAL_USER`, `NEO4J_LOCAL_PASSWORD`를 설정합니다. 검색기의 그래프 확장 기본 DB도 `kgeval`입니다. `SEARCH_GRAPH_NEO4J_*`가 설정돼 있으면 검색기는 그 주소·인증·DB를 우선 사용하므로, 로컬 그래프 시연 전 대상이 맞는지 확인합니다. [광고 심의 핵심 범위 적재 절차](docs/전수_적재_로더.md#광고-심의-핵심-범위-적재-2026-12-03)에 따라 추출 결과 `legal.jsonl`, `structured.jsonl`, `llm.jsonl`을 생성한 다음, 범위와 `invalid_records=0`을 확인하고 적재합니다. 추출의 LLM 경로에는 `OPENAI_API_KEY`가 필요합니다. 이미 같은 청크 릴리스로 만든 추출 결과가 있다면 재사용할 수 있습니다.
+
+   ```powershell
+   uv run python -m src.graph_loading.extraction_loader --input output/extraction_core/legal.jsonl output/extraction_core/structured.jsonl output/extraction_core/llm.jsonl --dry-run --evidence text
+   uv run python -m scripts.graph_load_snapshot snapshot --database kgeval --output output/kgeval_before.json
+   uv run python -m scripts.migrate_violation_type_unique --target local --database kgeval --dry-run
+   uv run python -m scripts.migrate_violation_type_unique --target local --database kgeval
    uv run python scripts/load_violation_type_seed_to_neo4j.py --target local --database kgeval
    uv run python -m src.graph_loading.extraction_loader --input output/extraction_core/legal.jsonl output/extraction_core/structured.jsonl output/extraction_core/llm.jsonl --target local --database kgeval --evidence text
+   uv run python -m scripts.graph_load_snapshot snapshot --database kgeval --output output/kgeval_after.json
    ```
+
+   기존 DB에서는 `ViolationType(code, rule_version)` 일반 인덱스와 로더의 유일성 제약이 충돌할 수 있어 마이그레이션이 필요합니다. dry-run에서 예상된 `skipped` 사유를 확인하고 적재 후 노드·관계 수, 중복 키, 출처 불일치를 전후 스냅샷으로 대조하세요. `graph_load_snapshot compare`는 짝 조항 **26쌍**을 고정 기대값으로 검사하므로, 시드 버전이 다른 DB에서는 전후 수량이 같아도 실패할 수 있습니다. [2026-12-09 로컬 재적재 증빙](docs/evidence/readme_load_2026-12-09/README.md)은 이 차이와 실제 결과를 분리해 기록했습니다.
 
 4. **백엔드와 Agent 접수 서버 실행.** PostgreSQL에 백엔드용 `adguard`와 Agent 전용 `adguard_agent` DB를 만들고, 서로 다른 접속 주소를 `.env`에 설정합니다. 아래 서버 명령은 각각 별도 터미널에서 계속 실행합니다. Agent 접수 서버는 작업을 DB에 저장하며, 테이블은 처음 실행할 때 생성됩니다.
 
@@ -40,10 +53,10 @@
    uv run uvicorn src.supervisor.main:create_app_from_env --factory --host 127.0.0.1 --port 9000 --env-file .env
    ```
 
-5. **접수된 심의 실행.** 백엔드에서 검토를 요청하면 접수 서버가 Agent DB에 작업을 저장합니다. 자동 처리가 필요하면 아래 큐 워커를 별도 터미널에서 실행합니다. 워커는 대기 작업과 미전송 완료 통지를 순서대로 찾아 처리하며, 실패하면 종료하므로 원인을 해결한 뒤 다시 실행합니다. `--index-version`을 생략하면 완성된 전체 색인 중 최신 버전을 선택합니다. 모델 API 인증과 검색 색인·원문 청크가 준비되어 있어야 실제 판정이 가능합니다.
+5. **Agent 워커 실행.** 백엔드에서 검토를 요청하면 접수 서버가 Agent DB에 작업을 저장합니다. 실제 화면 시연 전 아래 큐 워커를 별도 터미널에서 실행해 둡니다. 워커는 대기 작업과 미전송 완료 통지를 순서대로 찾아 처리하며, 실패하면 종료하므로 원인을 해결한 뒤 다시 실행합니다. `--index-version`을 생략하면 완성된 전체 색인 중 최신 버전을 선택합니다. 모델 API 인증과 검색 색인·원문 청크가 준비되어 있어야 실제 판정이 가능합니다.
 
    ```powershell
-   uv run python -m src.supervisor.queue_worker --index-version '실제-색인-버전'
+   uv run python -m src.supervisor.queue_worker --search live --index-version '실제-색인-버전'
    ```
 
    한 건을 직접 처리하거나 완료 통지를 재전송할 때는 `uv run python -m src.supervisor.review_worker '실제-runId' --index-version '실제-색인-버전'`를 사용합니다. 큐 워커를 한 건만 점검할 때는 `--once`를 붙입니다.
@@ -51,6 +64,17 @@
 6. **화면 실행.** `src/frontend`에서 `npm.cmd install` 후 `npm.cmd run dev`를 실행합니다. 실제 API 대신 화면 흐름만 확인할 때는 루트 `.env`에서 `VITE_USE_FIXTURES=true`로 설정합니다. API 연동 모드는 [프런트엔드 README](src/frontend/README.md)를 참고하세요. 백엔드 API 문서는 `http://localhost:8000/docs`, Vite 기본 화면은 `http://localhost:5173`입니다.
 
 Agent 접수·워커의 요청 형식과 고정 근거 시연은 [백엔드·Agent 연동 문서](docs/백엔드_검토흐름_Agent연동.md#agent-접수-서비스-실행)에 있습니다. 검색 방식과 그래프 확장 조건은 [근거 검색 전략](docs/근거검색_전략.md)을 참고하세요.
+
+## 실제 시연 순서
+
+실제 API를 보여줄 때는 루트 `.env`의 `VITE_USE_FIXTURES=false`, `VITE_API_BASE_URL`을 확인합니다. fixture 화면은 백엔드 없이 흐름을 보여주는 별도 모드이므로 영상에서 실제 판정 결과와 구분해 표시합니다. 촬영 전에 백엔드·Agent 접수 서버·큐 워커·프런트 화면을 모두 켜고, 사용할 색인 버전과 모델 접속을 확인합니다. 개발용 계정이 필요하면 [백엔드 계정 만들기](src/backend/README.md#계정-만들기)를 따릅니다.
+
+1. 마케팅 계정으로 로그인해 `/checks/new`에서 제품 분류, 채널, 원료, 광고 문구를 입력합니다. 벌꿀 예시와 입력값은 [PoC 시연 시나리오](docs/PoC_시연_시나리오_초안.md#5-시연-입력)를 참고합니다.
+2. 심의를 요청하고 실행 상태(`QUEUED → RUNNING → SUCCEEDED`)와 보고서의 판정·법령 출처·참고 사례를 확인합니다.
+3. 부적합이면 수정 문구 추천, 담당자 문구 선택·수정, 재검토를 차례로 보여줍니다. 재검토가 적합일 때만 자동 법무 검토 대기와 법무 계정의 검토함을 보여줍니다.
+4. 보고서와 검토 이력을 확인합니다. 녹화에 사용한 실제 판정·위반 코드·재검토 결과를 먼저 확인하고, 시나리오 문서의 **기대 결과**와 다르면 실제 결과를 설명합니다.
+
+검색·모델만 사전 점검할 때는 `uv run python scripts/check_agent_model.py --live --title '천연벌꿀 인터넷 광고' --text '면역력 강화, 피로회복' --index-version '실제-색인-버전'`을 사용할 수 있습니다. 이 명령은 백엔드 접수·보고서 저장을 거치지 않으므로 전체 화면 시연의 성공 증빙으로 취급하지 않습니다.
 
 ## 시장과 문제
 
