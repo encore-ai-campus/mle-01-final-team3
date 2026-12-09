@@ -402,6 +402,30 @@ p {
 .ai-report-verdict strong { font-size: 1.65rem; }
 .ai-report-verdict--suitable { border-color: #b9dbc5; background: #eaf7ee; color: #17683e; }
 .ai-report-verdict--unsuitable { border-color: #efc4c4; background: #fff0f0; color: #a22121; }
+/* 보고서 카드 한 장: 머리글과 각 구역을 가는 선으로 나눈다 */
+.ai-report-page > .ai-report-sheet { padding: 0; overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: 0 1px 2px rgb(15 23 42 / 4%); }
+.ai-report-sheet > * + * { border-top: 1px solid var(--color-border); }
+.ai-report-sheet__header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); padding: var(--space-6); }
+.ai-report-sheet__header h2 { margin: var(--space-3) 0 var(--space-2); font-size: 1.5rem; }
+.ai-report-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ai-report-chip { display: inline-block; padding: 0.15rem 0.55rem; border-radius: var(--radius-sm); background: #eef1f5; color: #53627b; font-size: 0.8rem; font-weight: 700; }
+.ai-report-chip--muted { background: #f1f5f9; color: #64748b; }
+.ai-report-chip--version { padding: 0.05rem 0.45rem; background: #e8edf5; color: #1e293b; }
+.ai-report-meta { margin: 0; color: #64748b; font-size: 0.9rem; }
+.ai-report-sheet__section { padding: var(--space-5, 1.25rem) var(--space-6); }
+.ai-report-sheet__section > h3 { margin: 0 0 var(--space-3); font-size: 1rem; }
+.ai-report-sheet__section > p { margin: 0 0 var(--space-2); color: #334155; }
+.ai-report-copybox { margin: 0 0 var(--space-2); padding: var(--space-4); border-radius: var(--radius-sm); background: #f1f5f9; color: #1e293b; }
+.ai-report-muted { color: #64748b; }
+.ai-report-sheet__attachments > .card { padding: 0; border: 0; box-shadow: none; }
+.ai-report-sheet__attachments > .card h2 { margin-top: 0; font-size: 1rem; }
+.ai-report-legal { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+.ai-report-legal__label { display: flex; align-items: center; gap: var(--space-2); color: #64748b; font-size: 0.9rem; }
+.ai-report-status { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0.55rem; border-radius: 999px; background: #f1f5f9; color: #475569; font-size: 0.78rem; font-weight: 700; }
+.ai-report-status::before { content: ""; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: currentColor; }
+.ai-report-status--arrived { background: #fef3c7; color: #b45309; }
+.ai-report-sheet__footer > .marketing-report-footer, .ai-report-sheet__footer > .card { padding: var(--space-5, 1.25rem) var(--space-6) var(--space-6); border: 0; border-radius: 0; box-shadow: none; background: white; }
+.ai-report-sheet__footer > .workflow-actions { padding: var(--space-5, 1.25rem) var(--space-6) var(--space-6); }
 .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-4); }
 .summary-card__label { display: flex; align-items: center; gap: var(--space-2); color: var(--color-muted); font-size: 0.875rem; font-weight: 700; }
 .summary-card strong { display: block; margin-top: var(--space-3); font-size: 2rem; }
@@ -585,7 +609,7 @@ p {
   .page-header__actions { width: 100%; }
   .page-header__actions .button { flex: 1; }
   .summary-grid, .dashboard-grid, .dashboard-task-grid, .report-meta, .legal-report-meta, .account-meta, .check-layout, .evidence-card { grid-template-columns: 1fr; }
-  .ai-report-header { flex-direction: column; align-items: stretch; }
+  .ai-report-header, .ai-report-sheet__header { flex-direction: column; align-items: stretch; }
   .legal-filters { align-items: stretch; }
   .legal-report-actions .button { flex: 1 1 auto; }
   .filter-bar { grid-template-columns: 1fr; }

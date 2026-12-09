@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import type { DataProvider } from "../types/api";
 import type { AllowedAction } from "../api/reviewFlowTypes";
@@ -19,7 +19,8 @@ import { ReviewWorkflowActions } from "../components/domain/ReviewWorkflowAction
 import { Dialog } from "../components/ui/Dialog";
 import { useReviewToast } from "../components/ui/reviewToastContext";
 import { reportStagesForStatus } from "../components/domain/reviewStageNavigationData";
-import { mapReviewFindingToDomain } from "../api/reviewFlowMappers";
+import { Badge } from "../components/ui/Badge";
+import { EvidenceCard } from "../components/domain/EvidenceCard";
 
 const categoryLabel: Record<string, string> = {
   GENERAL_FOOD: "일반식품",
@@ -27,10 +28,39 @@ const categoryLabel: Record<string, string> = {
   CHILDREN_PREFERRED_FOOD: "어린이기호식품",
 };
 
-function BackendReportHeader({ detail }: { detail: ReviewDetail }) {
+const legalStatusLabel = { PENDING: "검토 대기", IN_REVIEW: "검토 중", OPINION_SENT: "의견 도착" } as const;
+
+/** 실제 API 보고서를 카드 한 장(머리글 → 문구 → 요약 → 근거 → 이전 문구·법무 의견 → 하단 버튼)으로 보여준다. */
+function BackendReportSheet({ detail, reviewFlow, workflowRole, footer }: { detail: ReviewDetail; reviewFlow?: DataProvider["reviewFlow"]; workflowRole: ReviewWorkflowRole; footer: ReactNode }) {
   const report = detail.backendReport;
   if (!report) return null;
-  return <><Card className="ai-report-header"><div><span className="ai-report-version">{report.version}차 심의</span>{detail.closeType === "CANCELED" ? <span className="ai-report-version">취소됨 · {detail.processedAt?.slice(0, 10) ?? ""}</span> : null}<h2>{detail.title}</h2><p>{categoryLabel[detail.category] ?? detail.category} · 작성자 {detail.author} · 작성일 {detail.submittedAt.slice(0, 10)}</p>{detail.recognitionNo ? <p>기능성원료 인정번호 {detail.recognitionNo}</p> : null}</div><div className={report.decision === "SUITABLE" ? "ai-report-verdict ai-report-verdict--suitable" : "ai-report-verdict ai-report-verdict--unsuitable"}><span>판정 결과</span><strong>{report.decision === "SUITABLE" ? "적합" : "부적합"}</strong></div></Card><Card><h2>검토한 광고 문구</h2><p className="report-copy">{report.reviewedText}</p></Card><Card><h2>검토 요약</h2><p>{report.summary || "요약이 없습니다."}</p>{report.improvementNote ? <p>{report.improvementNote}</p> : null}</Card></>;
+  const previous = detail.previousBackendReport;
+  const findings = detail.findings ?? [];
+  const suitable = report.decision === "SUITABLE";
+  const legalStatus = detail.legal?.legalStatus;
+  return <article className="card ai-report-sheet" aria-label="AI 심의 보고서">
+    <header className="ai-report-sheet__header">
+      <div>
+        <div className="ai-report-chips"><span className="ai-report-chip">{report.stage === "RA_RECHECK" ? "재심의 · 추천 문구" : "최초 심의"}</span>{detail.closeType === "CANCELED" ? <span className="ai-report-chip ai-report-chip--muted">취소됨 · {detail.processedAt?.slice(0, 10) ?? ""}</span> : null}</div>
+        <h2>{detail.title}</h2>
+        <p className="ai-report-meta">{categoryLabel[detail.category] ?? detail.category} · 작성자 {detail.author} · 작성일 {detail.submittedAt.slice(0, 10)}{detail.recognitionNo ? ` · 인정번호 ${detail.recognitionNo}` : ""} · 자동 저장 완료 · <span className="ai-report-chip ai-report-chip--version">v{report.version}</span></p>
+      </div>
+      <div className={suitable ? "ai-report-verdict ai-report-verdict--suitable" : "ai-report-verdict ai-report-verdict--unsuitable"}><span>판정 결과</span><strong>{suitable ? "적합" : "부적합"}</strong></div>
+    </header>
+    <section className="ai-report-sheet__section"><h3>검토한 광고 문구</h3><p className="ai-report-copybox report-copy">{report.reviewedText}</p></section>
+    <section className="ai-report-sheet__section"><h3>검토 요약</h3><p>{report.summary || "요약이 없습니다."}</p></section>
+    <section className="ai-report-sheet__section"><h3>판단 근거 및 개선 의견</h3>
+      {report.improvementNote ? <p>{report.improvementNote}</p> : null}
+      {findings.length > 0 ? <div className="review-evidence__list">{findings.map((finding) => <article className="review-evidence__item" key={finding.id}><div className="finding-card__header"><Badge tone={finding.severity === "violation-suspected" ? "danger" : finding.severity === "ambiguous" ? "warning" : "success"}>{finding.severity === "violation-suspected" ? "위반 의심" : finding.severity === "ambiguous" ? "애매" : "안전"}</Badge><strong>{finding.phrase}</strong></div><p>{finding.reason}</p><EvidenceCard finding={finding} /></article>)}</div>
+        : !report.improvementNote ? <p className="ai-report-muted">연결된 AI 근거가 없습니다. 원문과 담당자 검토 기준을 확인해 주세요.</p> : null}
+    </section>
+    {detail.attachments.length > 0 ? <section className="ai-report-sheet__section ai-report-sheet__attachments"><ReviewAttachments detail={detail} reviewFlow={reviewFlow} /></section> : null}
+    {previous || detail.legal ? <section className="ai-report-sheet__section" aria-label="이전 문구와 법무 의견">
+      {previous ? <><h3>이전 문구 (v{previous.version})</h3><p className="ai-report-copybox report-copy">{previous.reviewedText}</p></> : null}
+      {detail.legal && legalStatus ? <div className="ai-report-legal"><div className="ai-report-legal__label"><span>법무팀 검토 의견</span><span className={legalStatus === "OPINION_SENT" ? "ai-report-status ai-report-status--arrived" : "ai-report-status"}>{legalStatusLabel[legalStatus]}</span></div>{detail.legalOpinion && workflowRole !== "legal" ? <p className="ai-report-copybox report-copy">{detail.legalOpinion}</p> : null}</div> : null}
+    </section> : null}
+    {footer ? <div className="ai-report-sheet__footer">{footer}</div> : null}
+  </article>;
 }
 
 export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provider: DataProvider; workflowRole?: ReviewWorkflowRole }) {
@@ -189,5 +219,10 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
       </Dialog>
     </>;
   })() : null;
-  return <div className={provider.reviewFlow ? "page-stack ai-report-page" : "page-stack"}><PageHeader eyebrow="REVIEW DETAIL" title="AI 심의 보고서" description="광고 문구의 판정 결과와 근거를 확인합니다." actions={<><Link className="button button--secondary" to={`/reviews${search}`}>검토함으로 돌아가기</Link>{state.status === "ready" ? <PdfAction pdfUrl={provider.reviewFlow ? null : state.data.pdfUrl} download={provider.reviewFlow && state.data.report ? () => provider.reviewFlow!.downloadReport(reviewId, workflowRole === "legal" ? state.data.legal?.submissionId : undefined) : undefined} filename={`review-report-${reviewId}.pdf`} /> : null}</>} />{state.status !== "ready" ? <StateView state={state} onRetry={load} /> : <>{editMode ? <ReviewEditForm detail={state.data} pending={editMutation?.status === "loading"} onSave={saveEdit} onCancel={() => navigate(`/reviews/${reviewId}${detailSearch()}`, { replace: true })} /> : null}{provider.reviewFlow && state.data.backendReport ? <BackendReportHeader detail={state.data} /> : <Card><h2>{state.data.title}</h2><p className="report-copy">{state.data.copy}</p></Card>}<ReviewAttachments detail={state.data} reviewFlow={provider.reviewFlow} />{!provider.reviewFlow ? <ReportMeta detail={state.data} /> : null}{state.data.report ? <ReviewReportTabs provider={provider} reviewId={reviewId} stages={reportStagesForStatus(state.data.status, state.data.report)} activeReport={state.data.report} /> : null}<ReviewEvidencePanel detail={state.data} />{workflowRole === "marketing" && state.data.legalOpinion ? <Card><h2>법무 검토 의견</h2><p className="report-copy">{state.data.legalOpinion}</p></Card> : null}{marketingActions ?? (state.data.canDecide && (provider.reviewFlow || state.data.report) ? <ReviewWorkflowActions reviewId={reviewId} status={state.data.status} judgment={state.data.judgment} role={workflowRole} allowedActions={state.data.allowedActions} onAllowedAction={performBackendAction} onAction={performAction} onClose={() => navigate(`/reviews${search}`)} pending={backendPending || mutation?.status === "loading"} /> : <ReviewDecisionForm detail={state.data} onSubmit={submitDecision} pending={mutation?.status === "loading"} />)}{provider.reviewFlow && state.data.previousBackendReport ? <section className="previous-review-report" aria-label="이전 검토 보고서"><Card><h2>이전 검토 보고서</h2><p>{state.data.previousBackendReport.version}차 심의 · {state.data.previousBackendReport.decision === "SUITABLE" ? "적합" : "부적합"}</p><p className="report-copy">{state.data.previousBackendReport.reviewedText}</p>{state.data.previousBackendReport.summary ? <p>{state.data.previousBackendReport.summary}</p> : null}{state.data.previousBackendReport.improvementNote ? <p>{state.data.previousBackendReport.improvementNote}</p> : null}</Card>{state.data.previousBackendReport.findings ? <ReviewEvidencePanel detail={{ ...state.data, findings: state.data.previousBackendReport.findings.map(mapReviewFindingToDomain) }} title="이전 검토 근거" /> : null}</section> : null}</>}</div>;
+  return <div className={provider.reviewFlow ? "page-stack ai-report-page" : "page-stack"}><PageHeader eyebrow="REVIEW DETAIL" title="AI 심의 보고서" description="광고 문구의 판정 결과와 근거를 확인합니다." actions={<><Link className="button button--secondary" to={`/reviews${search}`}>검토함으로 돌아가기</Link>{state.status === "ready" ? <PdfAction pdfUrl={provider.reviewFlow ? null : state.data.pdfUrl} download={provider.reviewFlow && state.data.report ? () => provider.reviewFlow!.downloadReport(reviewId, workflowRole === "legal" ? state.data.legal?.submissionId : undefined) : undefined} filename={`review-report-${reviewId}.pdf`} /> : null}</>} />{state.status !== "ready" ? <StateView state={state} onRetry={load} /> : (() => {
+    const actions = marketingActions ?? (state.data.canDecide && (provider.reviewFlow || state.data.report) ? <ReviewWorkflowActions reviewId={reviewId} status={state.data.status} judgment={state.data.judgment} role={workflowRole} allowedActions={state.data.allowedActions} onAllowedAction={performBackendAction} onAction={performAction} onClose={() => navigate(`/reviews${search}`)} pending={backendPending || mutation?.status === "loading"} /> : <ReviewDecisionForm detail={state.data} onSubmit={submitDecision} pending={mutation?.status === "loading"} />);
+    const editForm = editMode ? <ReviewEditForm detail={state.data} pending={editMutation?.status === "loading"} onSave={saveEdit} onCancel={() => navigate(`/reviews/${reviewId}${detailSearch()}`, { replace: true })} /> : null;
+    if (provider.reviewFlow && state.data.backendReport) return <>{editForm}<BackendReportSheet detail={state.data} reviewFlow={provider.reviewFlow} workflowRole={workflowRole} footer={actions} /></>;
+    return <>{editForm}<Card><h2>{state.data.title}</h2><p className="report-copy">{state.data.copy}</p></Card><ReviewAttachments detail={state.data} reviewFlow={provider.reviewFlow} />{!provider.reviewFlow ? <ReportMeta detail={state.data} /> : null}{state.data.report ? <ReviewReportTabs provider={provider} reviewId={reviewId} stages={reportStagesForStatus(state.data.status, state.data.report)} activeReport={state.data.report} /> : null}<ReviewEvidencePanel detail={state.data} />{workflowRole === "marketing" && state.data.legalOpinion ? <Card><h2>법무 검토 의견</h2><p className="report-copy">{state.data.legalOpinion}</p></Card> : null}{actions}</>;
+  })()}</div>;
 }

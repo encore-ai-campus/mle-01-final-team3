@@ -22,25 +22,23 @@ describe("ReviewDetailPage", () => {
     const current = { ...unsuitableDetail.report, runId: "run_3", stage: "RA_RECHECK", version: 3, reviewedText: "3차 문구", summary: "3차 판정 근거" };
     renderMarketing({ getReview: vi.fn().mockResolvedValue({ ...unsuitableDetail, report: current, previousReport: previous }) } as unknown as ReviewFlowApi);
     expect((await screen.findAllByText("3차 문구")).length).toBeGreaterThan(0);
-    const latest = screen.getByRole("region", { name: "현재 검토 보고서" });
-    const prior = screen.getByRole("region", { name: "이전 검토 보고서" });
-    expect(latest).toHaveTextContent("3차 심의");
-    expect(latest).toHaveTextContent("3차 문구");
-    expect(latest).not.toHaveTextContent("2차 문구");
-    expect(prior).toHaveTextContent("2차 심의");
+    const sheet = screen.getByRole("article", { name: "AI 심의 보고서" });
+    const prior = screen.getByRole("region", { name: "이전 문구와 법무 의견" });
+    expect(sheet).toHaveTextContent("v3");
+    expect(sheet).toHaveTextContent("재심의 · 추천 문구");
+    expect(screen.getByRole("heading", { name: "이전 문구 (v2)" })).toBeInTheDocument();
     expect(prior).toHaveTextContent("2차 문구");
-    expect(prior).toHaveTextContent("2차 판정 근거");
     expect(prior).not.toHaveTextContent("3차 문구");
-    expect(latest.compareDocumentPosition(prior) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("3차 문구").compareDocumentPosition(prior) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("distinguishes the second review from its first review", async () => {
     const current = { ...unsuitableDetail.report, runId: "run_2", stage: "RA_RECHECK", version: 2, reviewedText: "2차 문구" };
     const previous = { ...unsuitableDetail.report, reviewedText: "1차 문구" };
     renderMarketing({ getReview: vi.fn().mockResolvedValue({ ...unsuitableDetail, report: current, previousReport: previous }) } as unknown as ReviewFlowApi);
-    const latest = await screen.findByRole("region", { name: "현재 검토 보고서" });
-    const prior = screen.getByRole("region", { name: "이전 검토 보고서" });
-    expect(latest).toHaveTextContent("2차 문구");
+    const prior = await screen.findByRole("region", { name: "이전 문구와 법무 의견" });
+    expect(screen.getByRole("article", { name: "AI 심의 보고서" })).toHaveTextContent("2차 문구");
+    expect(screen.getByRole("heading", { name: "이전 문구 (v1)" })).toBeInTheDocument();
     expect(prior).toHaveTextContent("1차 문구");
     expect(prior).not.toHaveTextContent("2차 문구");
   });
@@ -48,13 +46,14 @@ describe("ReviewDetailPage", () => {
   it("does not show a previous report for the first review", async () => {
     renderMarketing({ getReview: vi.fn().mockResolvedValue(unsuitableDetail) } as unknown as ReviewFlowApi);
     expect((await screen.findAllByText("근거 부족")).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("region", { name: "이전 검토 보고서" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "이전 문구와 법무 의견" })).not.toBeInTheDocument();
   });
 
   it("shows a sent legal opinion on the marketing report", async () => {
     const legal = { submissionId: "legal_1", legalStatus: "OPINION_SENT", reviewer: { userId: "law_1", name: "법무" }, sentAt: "2026-12-09T09:00:00+09:00", decidedAt: "2026-12-09T10:00:00+09:00", reason: "표현 근거를 보완해 주세요." };
     renderMarketing({ getReview: vi.fn().mockResolvedValue({ ...unsuitableDetail, legal }) } as unknown as ReviewFlowApi);
-    expect(await screen.findByRole("heading", { name: "법무 검토 의견" })).toBeInTheDocument();
+    expect(await screen.findByText("법무팀 검토 의견")).toBeInTheDocument();
+    expect(screen.getByText("의견 도착")).toBeInTheDocument();
     expect(screen.getByText("표현 근거를 보완해 주세요.")).toBeInTheDocument();
   });
 
@@ -136,7 +135,7 @@ describe("ReviewDetailPage", () => {
 
     render(<MemoryRouter initialEntries={["/reviews/revw_001"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={new ApiProvider({ reviewFlow })} />} /></Routes></MemoryRouter>);
 
-    expect((await screen.findAllByText("3차 심의")).length).toBeGreaterThan(0);
+    expect(await screen.findByText("v3")).toBeInTheDocument();
     expect(screen.getByText(/2023-40/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "근거자료.pdf" }));
     expect(downloadAttachment).toHaveBeenCalledWith("att_001");
