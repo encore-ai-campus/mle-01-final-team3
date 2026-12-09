@@ -51,6 +51,20 @@ describe("WorkBadge", () => {
     window.dispatchEvent(new Event("notifications-changed"));
     expect(await screen.findByRole("button", { name: "읽지 않은 알림 없음" })).toBeInTheDocument();
   });
+  it("signals the open inbox when a new legal opinion notification arrives", async () => {
+    const getNotificationSummary = vi.fn()
+      .mockResolvedValueOnce({ unreadCount: 0, menuBadges: { inbox: false, sentList: false } })
+      .mockResolvedValueOnce({ unreadCount: 1, menuBadges: { inbox: false, sentList: true } });
+    const provider = { reviewFlow: { getNotificationSummary } } as unknown as DataProvider;
+    const refreshInbox = vi.fn();
+    window.addEventListener("review-inbox-refresh", refreshInbox);
+    render(<MemoryRouter><WorkBadge provider={provider} department="marketing" currentPath="/reviews" currentSearch="" onNavigate={vi.fn()} /></MemoryRouter>);
+    expect(await screen.findByRole("button", { name: "읽지 않은 알림 없음" })).toBeInTheDocument();
+    window.dispatchEvent(new Event("notifications-changed"));
+    expect(await screen.findByRole("button", { name: "읽지 않은 알림 1건" })).toBeInTheDocument();
+    expect(refreshInbox).toHaveBeenCalledTimes(1);
+    window.removeEventListener("review-inbox-refresh", refreshInbox);
+  });
   it("renders a red bell with the marketing user's actionable count", async () => {
     const provider = providerWith({ status: "ready", data: [task("waiting"), task("legal-pending")] });
 

@@ -28,7 +28,7 @@ describe("ReviewsPage", () => {
   it("shows the marketing review columns and report links", async () => {
     renderReviews(new FixtureProvider("LG-8"));
     expect(await screen.findByRole("columnheader", { name: "제품명" })).toBeInTheDocument();
-    for (const heading of ["담당자", "분류", "검토 단계", "AI 심의 결과", "법무 처리 상태", "요청일"]) {
+    for (const heading of ["담당자", "분류", "심의 차수", "AI 심의 결과", "법무 처리 상태", "요청일"]) {
       expect(screen.getByRole("columnheader", { name: heading })).toBeInTheDocument();
     }
     expect(screen.getByRole("textbox", { name: "보고서명 또는 작성자 검색" })).toBeInTheDocument();
@@ -42,6 +42,16 @@ describe("ReviewsPage", () => {
     expect(await screen.findByText("데이터를 불러오지 못했습니다.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "보고서 목록" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "다시 시도" })).toBeInTheDocument();
+  });
+
+  it("reloads the visible inbox after a new notification signal", async () => {
+    const listReviews = vi.fn().mockResolvedValue({ items: [backendItem(1)], nextCursor: null });
+    renderReviews(new ApiProvider({ reviewFlow: { listReviews } as unknown as ReviewFlowApi }));
+    expect(await screen.findByText("광고 1")).toBeInTheDocument();
+    listReviews.mockResolvedValue({ items: [backendItem(1), backendItem(2)], nextCursor: null });
+    window.dispatchEvent(new Event("review-inbox-refresh"));
+    expect(await screen.findByText("광고 2")).toBeInTheDocument();
+    expect(listReviews).toHaveBeenCalledTimes(2);
   });
 
   it("offers the demo report entry when the API is not configured", async () => {
@@ -89,8 +99,19 @@ describe("ReviewsPage", () => {
     renderReviews(new ApiProvider({ reviewFlow: { listReviews } as unknown as ReviewFlowApi }));
     expect(await screen.findAllByText("적합")).toHaveLength(3);
     for (const label of ["검토 대기", "검토 중", "검토 의견 전송"]) {
-      expect(screen.getByText(label)).toBeInTheDocument();
+      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
     expect(screen.queryByText("승인")).not.toBeInTheDocument();
+  });
+
+  it("filters the marketing inbox by the three legal review stages", async () => {
+    const user = userEvent.setup();
+    const items = ["PENDING", "IN_REVIEW", "OPINION_SENT"].map((legalStatus, index) => ({ ...backendItem(index), legalStatus, submissionId: `sub-${index}` }));
+    renderReviews(new ApiProvider({ reviewFlow: { listReviews: vi.fn().mockResolvedValue({ items, nextCursor: null }) } as unknown as ReviewFlowApi }));
+    expect(await screen.findAllByRole("link", { name: "결과 보기" })).toHaveLength(3);
+    await user.selectOptions(screen.getByRole("combobox", { name: "검토 단계" }), "IN_REVIEW");
+    expect(screen.getByText("광고 1")).toBeInTheDocument();
+    expect(screen.queryByText("광고 0")).not.toBeInTheDocument();
+    expect(screen.queryByText("광고 2")).not.toBeInTheDocument();
   });
 });

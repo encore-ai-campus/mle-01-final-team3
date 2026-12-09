@@ -51,6 +51,13 @@ describe("ReviewDetailPage", () => {
     expect(screen.queryByRole("region", { name: "이전 검토 보고서" })).not.toBeInTheDocument();
   });
 
+  it("shows a sent legal opinion on the marketing report", async () => {
+    const legal = { submissionId: "legal_1", legalStatus: "OPINION_SENT", reviewer: { userId: "law_1", name: "법무" }, sentAt: "2026-12-09T09:00:00+09:00", decidedAt: "2026-12-09T10:00:00+09:00", reason: "표현 근거를 보완해 주세요." };
+    renderMarketing({ getReview: vi.fn().mockResolvedValue({ ...unsuitableDetail, legal }) } as unknown as ReviewFlowApi);
+    expect(await screen.findByRole("heading", { name: "법무 검토 의견" })).toBeInTheDocument();
+    expect(screen.getByText("표현 근거를 보완해 주세요.")).toBeInTheDocument();
+  });
+
   it("confirms cancellation and moves to the inbox only after the API succeeds", async () => {
     const user = userEvent.setup();
     let finish!: (value: unknown) => void;

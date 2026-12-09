@@ -16,6 +16,24 @@ describe("API administrator pages", () => {
     expect(screen.queryByText("연락처")).not.toBeInTheDocument();
   });
 
+  it("deletes from the edit dialog only after confirmation", async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const api = { list: vi.fn().mockResolvedValue({ items: [row], nextCursor: null }), delete: vi.fn().mockResolvedValue(undefined) } as unknown as AdminUsersApi;
+    render(<MemoryRouter><AdminEmployeesPage api={api} /></MemoryRouter>);
+    await user.click(await screen.findByRole("button", { name: "수정" }));
+    const dialog = screen.getByRole("dialog", { name: "사용자 정보 수정" });
+    const deleteButton = dialog.querySelector<HTMLButtonElement>(".button--danger");
+    expect(deleteButton).toHaveTextContent("계정 삭제");
+    await user.click(deleteButton!);
+    expect(api.delete).not.toHaveBeenCalled();
+    await user.click(deleteButton!);
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith("usr_1"));
+    expect(await screen.findByText("사용자를 삭제했습니다.")).toBeInTheDocument();
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("user@example.com"));
+    confirm.mockRestore();
+  });
+
   it("creates a user with role and temporary password", async () => {
     const user = userEvent.setup();
     const api = { create: vi.fn().mockResolvedValue(row) } as unknown as AdminUsersApi;
@@ -36,6 +54,23 @@ describe("API administrator pages", () => {
     await user.selectOptions(screen.getByLabelText("상태"), "INACTIVE");
     await user.click(screen.getByRole("button", { name: "변경 저장" }));
     await waitFor(() => expect(api.update).toHaveBeenCalledWith("usr_1", { role: "MARKETING", status: "INACTIVE" }));
+  });
+
+  it("keeps deactivation separate from confirmed account deletion", async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const api = { activity: vi.fn().mockResolvedValue({ user: row, items: [], nextCursor: null }), list: vi.fn().mockResolvedValue({ items: [], nextCursor: null }), delete: vi.fn().mockResolvedValue(undefined) } as unknown as AdminUsersApi;
+    render(<MemoryRouter initialEntries={["/employees/usr_1"]}><Routes><Route path="/employees/:employeeId" element={<AdminEmployeeDetailPage api={api} />} /><Route path="/employees" element={<p>직원 목록</p>} /></Routes></MemoryRouter>);
+    expect(await screen.findByText(/user@example.com/)).toBeInTheDocument();
+    expect(screen.getByText(/비활성화하면 로그인이 제한되며/)).toBeInTheDocument();
+    const deleteButton = screen.getByRole("button", { name: "계정 삭제" });
+    await user.click(deleteButton);
+    expect(api.delete).not.toHaveBeenCalled();
+    await user.click(deleteButton);
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith("usr_1"));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("영구 삭제"));
+    expect(await screen.findByText("직원 목록")).toBeInTheDocument();
+    confirm.mockRestore();
   });
 
   it("offers active marketing users as handover targets", async () => {
