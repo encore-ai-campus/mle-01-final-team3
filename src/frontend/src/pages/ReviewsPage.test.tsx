@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -34,6 +34,23 @@ describe("ReviewsPage", () => {
     expect(screen.getByRole("textbox", { name: "보고서명 또는 작성자 검색" })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "결과 보기" }).length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", { name: "수정" })).not.toBeInTheDocument();
+  });
+
+  it("keeps Korean composition in the search field until it is complete", async () => {
+    const listReviews = vi.fn().mockResolvedValue({ items: [backendItem(1), backendItem(10)], nextCursor: null });
+    renderReviews(new ApiProvider({ reviewFlow: { listReviews } as unknown as ReviewFlowApi }));
+    expect(await screen.findAllByRole("link", { name: "결과 보기" })).toHaveLength(2);
+    const search = screen.getByRole("textbox", { name: "보고서명 또는 작성자 검색" });
+    fireEvent.compositionStart(search);
+    fireEvent.change(search, { target: { value: "ㅎ" } });
+    expect(screen.getByText("광고 1")).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "홍길동" } });
+    fireEvent.compositionEnd(search);
+    expect(search).toHaveValue("홍길동");
+    expect(screen.getByText("광고 10")).toBeInTheDocument();
+    expect(screen.queryByText("광고 1")).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "담당자" })).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "페이지당 표시수" }).previousElementSibling).toHaveAttribute("aria-label", "검토 단계");
   });
 
   it("keeps the shared inbox frame visible when the API fails", async () => {

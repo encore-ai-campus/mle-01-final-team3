@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -44,6 +44,30 @@ describe("LegalSubmissionsPage", () => {
       expect(screen.getAllByText(label).some((node) => node.closest("td"))).toBe(true);
     }
     expect(screen.queryByText("검토 완료")).not.toBeInTheDocument();
+  });
+
+  it("keeps Korean composition in legal search and puts page size after status", async () => {
+    const items = ["홍길동 보고서", "다른 보고서"].map((title, index) => ({
+      submissionId: `sub-${index}`, reviewId: `review-${index}`, title,
+      reportRunId: `run-${index}`, stage: "AI_SCREENING", decision: "SUITABLE",
+      legalStatus: "PENDING", reviewer: null, sentAt: "2026-12-08T10:00:00+09:00",
+      decidedAt: null, allowedActions: [],
+    }));
+    const reviewFlow = { listLegalSubmissions: vi.fn().mockResolvedValue({ items, nextCursor: null }) } as unknown as ReviewFlowApi;
+    render(<MemoryRouter><LegalSubmissionsPage provider={new ApiProvider({ reviewFlow })} /></MemoryRouter>);
+    expect(await screen.findAllByRole("link", { name: "결과 보기" })).toHaveLength(2);
+    const search = screen.getByRole("textbox", { name: "보고서명 또는 담당자 검색" });
+    fireEvent.compositionStart(search);
+    fireEvent.change(search, { target: { value: "ㅎ" } });
+    expect(screen.getByText("다른 보고서")).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "홍길동" } });
+    fireEvent.compositionEnd(search);
+    expect(search).toHaveValue("홍길동");
+    expect(screen.getByText("홍길동 보고서")).toBeInTheDocument();
+    expect(screen.queryByText("다른 보고서")).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "담당자" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("의견 전송일")).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "페이지당 표시수" }).previousElementSibling).toHaveAttribute("aria-label", "처리 상태");
   });
 
   it("shows a downloadable review attachment in legal detail", async () => {
