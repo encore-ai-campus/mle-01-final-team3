@@ -369,6 +369,9 @@ p {
 .dialog__header h2 { margin: 0; font-size: 1.25rem; }
 .dialog__header p { margin: var(--space-2) 0 0; }
 .dialog__body { margin-top: var(--space-6); }
+.dialog .admin-account-delete { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
+.dialog .admin-account-delete h3 { margin: 0 0 var(--space-2); font-size: 0.875rem; }
+.dialog .admin-account-delete p { margin: 0 0 var(--space-3); color: var(--color-muted); font-size: 0.8125rem; }
 .recommendation-dialog__copy { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-primary-soft); }
 .recommendation-dialog__copy p { margin: 0; font-size: 1.05rem; line-height: 1.7; }
 .toast-region { position: fixed; right: clamp(1rem, 2vw, 2rem); bottom: clamp(1rem, 2vw, 2rem); z-index: 100; max-width: calc(100vw - 2rem); pointer-events: none; }

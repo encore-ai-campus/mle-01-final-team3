@@ -44,6 +44,16 @@ describe("ReviewsPage", () => {
     expect(screen.getByRole("button", { name: "다시 시도" })).toBeInTheDocument();
   });
 
+  it("reloads the visible inbox after a new notification signal", async () => {
+    const listReviews = vi.fn().mockResolvedValue({ items: [backendItem(1)], nextCursor: null });
+    renderReviews(new ApiProvider({ reviewFlow: { listReviews } as unknown as ReviewFlowApi }));
+    expect(await screen.findByText("광고 1")).toBeInTheDocument();
+    listReviews.mockResolvedValue({ items: [backendItem(1), backendItem(2)], nextCursor: null });
+    window.dispatchEvent(new Event("review-inbox-refresh"));
+    expect(await screen.findByText("광고 2")).toBeInTheDocument();
+    expect(listReviews).toHaveBeenCalledTimes(2);
+  });
+
   it("offers the demo report entry when the API is not configured", async () => {
     renderReviews(new ApiProvider());
     expect(await screen.findByText(/검증된 API 연결이 설정되지 않았습니다/)).toBeInTheDocument();

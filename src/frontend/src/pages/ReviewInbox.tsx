@@ -80,6 +80,10 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
   const reviewerNameQuery = searchParams.get("reviewerName") ?? "";
   const decidedDate = searchParams.get("decidedDate") ?? "";
   const load = useCallback(() => setRevision((value) => value + 1), []);
+  useEffect(() => {
+    window.addEventListener("review-inbox-refresh", load);
+    return () => window.removeEventListener("review-inbox-refresh", load);
+  }, [load]);
 
   useEffect(() => {
     const flow = provider.reviewFlow;
