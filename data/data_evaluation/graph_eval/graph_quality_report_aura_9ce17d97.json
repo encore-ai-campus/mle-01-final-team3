@@ -2,43 +2,45 @@
  "target": "aura",
  "database": "9ce17d97",
  "neo4j_version": "5.27-aura",
- "measured_at": "2026-12-04T17:16:34+0900",
+ "measured_at": "2026-12-09T11:38:40+0900",
  "perf_measured": false,
  "repeat": null,
  "nodes_by_label": {
-  "Chunk": 14964,
-  "LegalProvision": 7634,
+  "Chunk": 15433,
+  "LegalProvision": 7643,
   "EnforcementAction": 5119,
-  "Company": 5041,
+  "Company": 5103,
+  "ProductIngredient": 3173,
+  "Evidence": 1930,
   "FunctionalClaim": 1101,
-  "Ingredient": 871,
-  "Evidence": 753,
+  "Ingredient": 1040,
   "AdvertisementClaim": 589,
-  "Product": 105,
+  "Product": 405,
   "Case": 100,
-  "Document": 47,
+  "Document": 49,
   "LegalDocument": 42,
+  "ViolationType": 35,
   "Advertisement": 30,
-  "ViolationType": 29,
-  "AllowedPhrase": 16,
-  "ProductIngredient": 3
+  "AllowedPhrase": 16
  },
  "relationships_by_type": {
-  "HAS_CHUNK": 14964,
-  "PART_OF": 7634,
+  "HAS_CHUNK": 15433,
+  "PART_OF": 7640,
   "GROUNDED_IN": 5224,
   "ISSUED_FOR": 5074,
+  "CONTAINS": 3173,
+  "CITES": 3100,
+  "ASSERTS": 1870,
+  "OBJECT": 1866,
+  "REFERS_TO": 1165,
   "HAS_CLAIM": 1105,
-  "CITES": 758,
-  "ASSERTS": 705,
-  "OBJECT": 701,
   "CONTAINS_EXPRESSION": 475,
+  "MANUFACTURES": 307,
   "INDICATES_RISK_OF": 76,
-  "DEFINED_BY": 52,
-  "EVIDENCE_FROM": 48,
-  "CLASSIFIED_AS": 11,
-  "MANUFACTURES": 7,
-  "CONTAINS": 3
+  "DEFINED_BY": 64,
+  "EVIDENCE_FROM": 60,
+  "REFERENCES": 38,
+  "CLASSIFIED_AS": 11
  },
  "constraints": [
   "advertisement_claim_id",
@@ -56,7 +58,8 @@
   "legaldocument_source_id_unique",
   "legalprovision_provision_id_unique",
   "product_product_id_unique",
-  "productingredient_ingredient_occurrence_id_unique"
+  "productingredient_ingredient_occurrence_id_unique",
+  "violationtype_code_rule_version_unique"
  ],
  "indexes": [
   "advertisement_claim_id (RANGE)",
@@ -77,11 +80,11 @@
   "legalprovision_provision_id_unique (RANGE)",
   "product_product_id_unique (RANGE)",
   "productingredient_ingredient_occurrence_id_unique (RANGE)",
-  "violationtype_code_rule_version (RANGE)"
+  "violationtype_code_rule_version_unique (RANGE)"
  ],
  "isolated_nodes": {
   "total": 416,
-  "rate": 0.0114,
+  "rate": 0.01,
   "by_label": {
    "Ingredient": 119,
    "Product": 97,
@@ -95,16 +98,18 @@
   }
  },
  "traceability": {
-  "domain_relationships": 19661,
-  "domain_relationships_traced": 19657,
-  "relationship_rate": 0.9998,
-  "domain_nodes": 20680,
-  "domain_nodes_traced": 20680,
-  "node_rate": 1.0,
-  "untraced_nodes_by_label": {},
-  "evidence": 753,
+  "domain_relationships": 24352,
+  "domain_relationships_traced": 24310,
+  "relationship_rate": 0.9983,
+  "domain_nodes": 24396,
+  "domain_nodes_traced": 24394,
+  "node_rate": 0.9999,
+  "untraced_nodes_by_label": {
+   "LegalProvision": 2
+  },
+  "evidence": 1930,
   "evidence_cites_chunk_rate": 1.0,
-  "chunks": 14964,
+  "chunks": 15433,
   "chunk_has_document_rate": 1.0,
   "legal_chunks": 7609,
   "legal_chunk_effective_from_rate": 0.9775
@@ -194,17 +199,58 @@
   {
    "cq": "rcq_05_product_ingredients",
    "question": "CQ-05(실데이터) 제품의 원재료와 제조 업체 — Product → ProductIngredient, Company → Product",
-   "rows": 1,
+   "rows": 301,
    "status": "PASS",
    "sample_rows": [
     {
-     "제품": "여성청결제랑스러스",
-     "품목보고번호": null,
-     "업체": null,
+     "제품": "'간'편함을 누리다 밀크씨슬 간 肝",
+     "품목보고번호": "20120019007223",
+     "업체": "(주)한풍네이처팜",
      "원재료": [
-      "호장근",
-      "황백",
-      "사상자"
+      "밀크씨슬(카르두스 마리아누스) 추출물(고시형)",
+      "건조효모(셀렌함유)",
+      "니코틴산아미드(고시형)",
+      "산화아연(고시형)",
+      "판토텐산칼슘(고시형)",
+      "비타민 B6 염산염",
+      "비타민 B1염산염",
+      "비타민 B2",
+      "비타민 A 혼합제제",
+      "헛개나무열매추출분말"
+     ]
+    },
+    {
+     "제품": "(Heun) Love Your Body Weight Management for diet",
+     "품목보고번호": "2022001137045",
+     "업체": "동서바이오팜(주) 안성공장",
+     "원재료": [
+      "비타민 C(고시형)",
+      "가르시니아캄보지아 추출물(고시형)",
+      "식용색소청색제1호",
+      "식용색소황색제4호",
+      "글리세린지방산에스테르",
+      "흰강낭콩추출물",
+      "스테아린산마그네슘",
+      "이산화규소",
+      "카복시메틸셀룰로스칼슘",
+      "마테추출물분말"
+     ]
+    },
+    {
+     "제품": "(Homuje) Iron-Fortified Lemon Drink Concentrate(전량수출용)",
+     "품목보고번호": "200400200083481",
+     "업체": "주식회사 노바렉스",
+     "원재료": [
+      "피로인산제이철(고시형)",
+      "비타민 B2(고시형)",
+      "비타민 B6(고시형)",
+      "비타민 C(고시형)",
+      "수크랄로스",
+      "엽산(고시형)",
+      "비타민 B12(고시형)",
+      "정제수",
+      "자일리톨",
+      "D-소비톨액"
      ]
     }
    ]
@@ -238,7 +284,7 @@
   {
    "cq": "rcq_07_violation_provision_source",
    "question": "CQ-07(실데이터) 위반 유형의 법령 조항과 원문 출처 — ViolationType → LegalProvision → LegalDocument, 근거 원문·시행일",
-   "rows": 52,
+   "rows": 64,
    "status": "PASS",
    "sample_rows": [
     {
@@ -302,7 +348,7 @@
   {
    "cq": "rcq_12_provenance_trace",
    "question": "RCQ-12(실데이터) 출처 역추적 — 도메인 관계 → Evidence → Chunk → Document (법령명·시행일·인용)",
-   "rows": 706,
+   "rows": 3036,
    "status": "PASS",
    "sample_rows": [
     {
@@ -340,6 +386,76 @@
      "법령명": null,
      "시행일": null,
      "인용": "수면 건강"
+    }
+   ]
+  },
+  {
+   "cq": "rcq_13_product_functional_multihop",
+   "question": "RCQ-13(실데이터) 제품의 주된 기능성 멀티홉 — 제품 → 원재료 → (규칙 매핑) 표준 원료 → 인정 기능성, 매핑 상태·출처",
+   "rows": 95,
+   "status": "PASS",
+   "sample_rows": [
+    {
+     "제품": "'간'편함을 누리다 밀크씨슬 간 肝",
+     "업체": "(주)한풍네이처팜",
+     "원재료표기": "HK표고버섯균사체(기능성원료 인정 제2010-35호)",
+     "표준원료": "HK표고버섯균사체(기능성원료인정제2010-35호)",
+     "인정번호": "2010-35",
+     "인정기능성": "간건강에 도움을 줄 수 있음(기타 II)",
+     "매핑상태": "CANDIDATE",
+     "기능성출처": "3422fc7d2d8aad23:R000085"
+    },
+    {
+     "제품": "'간'편함을 누리다 밀크씨슬 간 肝",
+     "업체": "(주)한풍네이처팜",
+     "원재료표기": "HK표고버섯균사체(기능성원료 인정 제2010-35호)",
+     "표준원료": "HK표고버섯균사체(기능성원료인정제2010-35호)",
+     "인정번호": "2010-35",
+     "인정기능성": "간 건강에 도움을 줄 수 있음(생리활성기능 2등급)",
+     "매핑상태": "CANDIDATE",
+     "기능성출처": "389128677e1eb090:R000319"
+    },
+    {
+     "제품": "(Homuje) Iron-Fortified Lemon Drink Concentrate(전량수출용)",
+     "업체": "주식회사 노바렉스",
+     "원재료표기": "자일리톨",
+     "표준원료": "자일리톨(기능성원료인정제2004-2호)",
+     "인정번호": "2004-2",
+     "인정기능성": "충치발생 위험 감소에 도움을 줌(치아건강)",
+     "매핑상태": "CANDIDATE",
+     "기능성출처": "3422fc7d2d8aad23:R000006"
+    }
+   ]
+  },
+  {
+   "cq": "rcq_14_case_classification_law",
+   "question": "RCQ-14(실데이터) 사례·처분의 위반 분류 근거 — Case·EnforcementAction → ViolationType → LegalProvision → LegalDocument, 근거 인용",
+   "rows": 18,
+   "status": "PASS",
+   "sample_rows": [
+    {
+     "출처유형": "Case",
+     "사례_처분": "사례집 캡션 청크 fdb75433e5ba9e14:PG069:S0137",
+     "위반코드": "3",
+     "근거조항": "7d237411cc7cb62e:A008:P001:I003",
+     "법령명": "식품 등의 표시·광고에 관한 법률",
+     "근거인용": "1. 제목광고 : ‘체지방컷팅제’, ‘내장지방빼는약’, ‘식욕억제’, ‘뱃살다이어트’,\n‘지방분해알약’\n☞ 식품표시광고법 제8조제1항제2호 식품"
+    },
+    {
+     "출처유형": "Case",
+     "사례_처분": "사례집 캡션 청크 fdb75433e5ba9e14:PG069:S0137",
+     "위반코드": "3",
+     "근거조항": "426e03491e10c123:B001:R012",
+     "법령명": "식품 등의 표시·광고에 관한 법률 시행령",
+     "근거인용": "1. 제목광고 : ‘체지방컷팅제’, ‘내장지방빼는약’, ‘식욕억제’, ‘뱃살다이어트’,\n‘지방분해알약’\n☞ 식품표시광고법 제8조제1항제2호 식품"
+    },
+    {
+     "출처유형": "Case",
+     "사례_처분": "사례집 캡션 청크 fdb75433e5ba9e14:PG073:S0142",
+     "위반코드": "3",
+     "근거조항": "7d237411cc7cb62e:A008:P001:I003",
+     "법령명": "식품 등의 표시·광고에 관한 법률",
+     "근거인용": "1. 제목광고 : ‘키향상’, ‘뼈강도증가’\n☞ 식품표시광고법 제8조제1항제3호 건강기능식품이 아닌 것을 건강기능식품으로\n인식할 우려가 있는 표"
     }
    ]
   }

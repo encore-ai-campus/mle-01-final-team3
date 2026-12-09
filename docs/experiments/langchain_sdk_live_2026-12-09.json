@@ -1,0 +1,164 @@
+{
+  "measured_at_utc": "2026-12-09T02:41:06.987073+00:00",
+  "model": "gpt-4o-mini",
+  "conditions": {
+    "temperature": 0,
+    "response_format": "json_object",
+    "max_retries": 0,
+    "prompt": "same SYSTEM_PROMPT and build_user_prompt",
+    "repeats": 3,
+    "scope": "LLM API call plus JSON/Pydantic parsing; no Neo4j loading or gold-label scoring"
+  },
+  "summary": {
+    "sdk": {
+      "calls": 6,
+      "schema_pass": 0,
+      "latency_median_s": null,
+      "latency_p95_s": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "quotes_in_source": 0,
+      "nonempty_quotes": 0
+    },
+    "langchain": {
+      "calls": 6,
+      "schema_pass": 0,
+      "latency_median_s": null,
+      "latency_p95_s": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "quotes_in_source": 0,
+      "nonempty_quotes": 0
+    }
+  },
+  "pairs": [
+    {
+      "repeat": 1,
+      "sample_id": "functional_claim",
+      "same_parsed_output": null
+    },
+    {
+      "repeat": 1,
+      "sample_id": "advertising_example",
+      "same_parsed_output": null
+    },
+    {
+      "repeat": 2,
+      "sample_id": "functional_claim",
+      "same_parsed_output": null
+    },
+    {
+      "repeat": 2,
+      "sample_id": "advertising_example",
+      "same_parsed_output": null
+    },
+    {
+      "repeat": 3,
+      "sample_id": "functional_claim",
+      "same_parsed_output": null
+    },
+    {
+      "repeat": 3,
+      "sample_id": "advertising_example",
+      "same_parsed_output": null
+    }
+  ],
+  "calls": [
+    {
+      "repeat": 1,
+      "sample_id": "functional_claim",
+      "method": "sdk",
+      "status": "ERROR",
+      "error_type": "AuthenticationError",
+      "seconds": 0.8327
+    },
+    {
+      "repeat": 1,
+      "sample_id": "functional_claim",
+      "method": "langchain",
+      "status": "ERROR",
+      "error_type": "OpenAIAuthenticationError",
+      "seconds": 0.5909
+    },
+    {
+      "repeat": 1,
+      "sample_id": "advertising_example",
+      "method": "sdk",
+      "status": "ERROR",
+      "error_type": "AuthenticationError",
+      "seconds": 0.2718
+    },
+    {
+      "repeat": 1,
+      "sample_id": "advertising_example",
+      "method": "langchain",
+      "status": "ERROR",
+      "error_type": "OpenAIAuthenticationError",
+      "seconds": 0.2627
+    },
+    {
+      "repeat": 2,
+      "sample_id": "functional_claim",
+      "method": "langchain",
+      "status": "ERROR",
+      "error_type": "OpenAIAuthenticationError",
+      "seconds": 0.3932
+    },
+    {
+      "repeat": 2,
+      "sample_id": "functional_claim",
+      "method": "sdk",
+      "status": "ERROR",
+      "error_type": "AuthenticationError",
+      "seconds": 0.3564
+    },
+    {
+      "repeat": 2,
+      "sample_id": "advertising_example",
+      "method": "langchain",
+      "status": "ERROR",
+      "error_type": "OpenAIAuthenticationError",
+      "seconds": 0.3159
+    },
+    {
+      "repeat": 2,
+      "sample_id": "advertising_example",
+      "method": "sdk",
+      "status": "ERROR",
+      "error_type": "AuthenticationError",
+      "seconds": 0.1824
+    },
+    {
+      "repeat": 3,
+      "sample_id": "functional_claim",
+      "method": "sdk",
+      "status": "ERROR",
+      "error_type": "AuthenticationError",
+      "seconds": 0.1786
+    },
+    {
+      "repeat": 3,
+      "sample_id": "functional_claim",
+      "method": "langchain",
+      "status": "ERROR",
+      "error_type": "OpenAIAuthenticationError",
+      "seconds": 0.3163
+    },
+    {
+      "repeat": 3,
+      "sample_id": "advertising_example",
+      "method": "sdk",
+      "status": "ERROR",
+      "error_type": "AuthenticationError",
+      "seconds": 0.171
+    },
+    {
+      "repeat": 3,
+      "sample_id": "advertising_example",
+      "method": "langchain",
+      "status": "ERROR",
+      "error_type": "OpenAIAuthenticationError",
+      "seconds": 0.3501
+    }
+  ]
+}
