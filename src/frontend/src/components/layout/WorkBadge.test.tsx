@@ -65,6 +65,23 @@ describe("WorkBadge", () => {
     expect(refreshInbox).toHaveBeenCalledTimes(1);
     window.removeEventListener("review-inbox-refresh", refreshInbox);
   });
+  it.each([
+    { department: "marketing" as const, path: "/reviews" },
+    { department: "legal" as const, path: "/legal-submissions" },
+  ])("does not refresh the $department inbox on repeated bell clicks", async ({ department, path }) => {
+    const user = userEvent.setup();
+    const refreshInbox = vi.fn();
+    const onOpen = vi.fn();
+    window.addEventListener("review-inbox-refresh", refreshInbox);
+    const provider = { reviewFlow: { getNotificationSummary: vi.fn().mockResolvedValue({ unreadCount: 1, menuBadges: { inbox: true, sentList: false } }) } } as unknown as DataProvider;
+    render(<MemoryRouter><WorkBadge provider={provider} department={department} currentPath={path} currentSearch="" onNavigate={vi.fn()} onOpen={onOpen} /></MemoryRouter>);
+    const bell = await screen.findByRole("button", { name: "읽지 않은 알림 1건" });
+    await user.click(bell);
+    await user.click(bell);
+    expect(onOpen).toHaveBeenCalledTimes(2);
+    expect(refreshInbox).not.toHaveBeenCalled();
+    window.removeEventListener("review-inbox-refresh", refreshInbox);
+  });
   it("renders a red bell with the marketing user's actionable count", async () => {
     const provider = providerWith({ status: "ready", data: [task("waiting"), task("legal-pending")] });
 
