@@ -132,23 +132,25 @@ function toReviewChannel(channel: string): ReviewChannel {
 function mapDetailToCheckResult(detail: BackendReviewDetail, run: ReviewRun | null): CheckResult {
   const baseUrl = getApiBaseUrl();
   const productType = detail.productCategory === "HEALTH_FUNCTIONAL_FOOD" ? "health-functional-food" : detail.productCategory === "CHILDREN_PREFERRED_FOOD" ? "children-preferred-food" : "general-food";
-  const findings = detail.report?.findings.map(mapReviewFindingToDomain) ?? [];
-  const judgment = detail.report?.decision === "SUITABLE" ? "approved" as const : detail.report?.decision === "UNSUITABLE" ? "rejected" as const : undefined;
+  const reportReady = Boolean(detail.report) && (!run || (run.stage !== "AI_SCREENING" && run.stage !== "RA_RECHECK") || detail.report?.runId === run.runId);
+  const currentReport = reportReady ? detail.report : null;
+  const findings = currentReport?.findings.map(mapReviewFindingToDomain) ?? [];
+  const judgment = currentReport?.decision === "SUITABLE" ? "approved" as const : currentReport?.decision === "UNSUITABLE" ? "rejected" as const : undefined;
   return {
     id: detail.reviewId,
-    reportVersion: detail.report?.version ?? null,
+    reportVersion: currentReport?.version ?? null,
     authorName: detail.author?.name ?? null,
     allowedActions: detail.allowedActions,
     closeType: detail.closeType,
     runStatus: run?.runStatus ?? detail.runStatus,
     runError: run?.error ?? null,
-    reportReady: Boolean(detail.report),
+    reportReady,
     title: detail.title,
     productType,
     recognitionNo: detail.recognitionNo ?? undefined,
     ingredient: detail.mainIngredients.join(", "),
     channel: detail.channel,
-    copy: detail.text,
+    copy: currentReport?.reviewedText ?? detail.text,
     attachments: (detail.attachments ?? []).map((item) => ({
       id: item.attachmentId,
       name: item.filename,

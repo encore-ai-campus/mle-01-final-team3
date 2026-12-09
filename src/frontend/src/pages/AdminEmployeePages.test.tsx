@@ -38,6 +38,23 @@ describe("API administrator pages", () => {
     await waitFor(() => expect(api.update).toHaveBeenCalledWith("usr_1", { role: "MARKETING", status: "INACTIVE" }));
   });
 
+  it("keeps deactivation separate from confirmed account deletion", async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const api = { activity: vi.fn().mockResolvedValue({ user: row, items: [], nextCursor: null }), list: vi.fn().mockResolvedValue({ items: [], nextCursor: null }), delete: vi.fn().mockResolvedValue(undefined) } as unknown as AdminUsersApi;
+    render(<MemoryRouter initialEntries={["/employees/usr_1"]}><Routes><Route path="/employees/:employeeId" element={<AdminEmployeeDetailPage api={api} />} /><Route path="/employees" element={<p>직원 목록</p>} /></Routes></MemoryRouter>);
+    expect(await screen.findByText(/user@example.com/)).toBeInTheDocument();
+    expect(screen.getByText(/비활성화하면 로그인이 제한되며/)).toBeInTheDocument();
+    const deleteButton = screen.getByRole("button", { name: "계정 삭제" });
+    await user.click(deleteButton);
+    expect(api.delete).not.toHaveBeenCalled();
+    await user.click(deleteButton);
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith("usr_1"));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("영구 삭제"));
+    expect(await screen.findByText("직원 목록")).toBeInTheDocument();
+    confirm.mockRestore();
+  });
+
   it("offers active marketing users as handover targets", async () => {
     const api = {
       activity: vi.fn().mockResolvedValue({ user: row, items: [], nextCursor: null }),

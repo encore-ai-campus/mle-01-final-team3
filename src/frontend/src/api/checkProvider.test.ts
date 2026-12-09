@@ -111,6 +111,16 @@ describe("CheckDataProvider", () => {
     expect(result).toMatchObject({ status: "ready", data: { runStatus: "FAILED", reportReady: false, runError: { code: "RUN_TIMEOUT", message: "검토 시간이 초과되었습니다." } } });
   });
 
+  it("waits for the recheck report instead of showing the previous report", async () => {
+    const oldReport = { runId: "run-1", stage: "AI_SCREENING", version: 1, reviewedText: "기존 문구", decision: "UNSUITABLE", summary: "근거 부족", improvementNote: null, findings: [] };
+    const newReport = { ...oldReport, runId: "run-2", stage: "RA_RECHECK", version: 2, reviewedText: "추천 문구", decision: "SUITABLE" };
+    const getReview = vi.fn().mockResolvedValueOnce({ reviewId: "review-1", title: "광고", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "기존 문구", createdAt: "2026-12-09", runStatus: "RUNNING", latestRunId: "run-2", report: oldReport, suggestion: null, legal: null, attachments: [] }).mockResolvedValue({ reviewId: "review-1", title: "광고", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "기존 문구", createdAt: "2026-12-09", runStatus: "SUCCEEDED", latestRunId: "run-2", report: newReport, suggestion: null, legal: null, attachments: [] });
+    const getRun = vi.fn().mockResolvedValueOnce({ runId: "run-2", stage: "RA_RECHECK", runStatus: "RUNNING", error: null }).mockResolvedValue({ runId: "run-2", stage: "RA_RECHECK", runStatus: "SUCCEEDED", error: null });
+    const provider = new ApiCheckProvider(null, { getReview, getRun } as never);
+    expect(await provider.getResult("review-1")).toMatchObject({ status: "ready", data: { reportReady: false, reportVersion: null, marketingJudgment: undefined } });
+    expect(await provider.getResult("review-1")).toMatchObject({ status: "ready", data: { reportReady: true, reportVersion: 2, copy: "추천 문구", marketingJudgment: "approved" } });
+  });
+
   it("uses the backend run stage for RA progress", async () => {
     const getReview = vi.fn().mockResolvedValue({
       reviewId: "review-1", title: "광고 검토", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "광고 문구", author: null,

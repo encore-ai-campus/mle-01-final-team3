@@ -20,7 +20,7 @@ export function CheckResultPage({ provider }: { provider: CheckDataProvider }) {
   const notifiedLocation = useRef<string | null>(null);
   const load = useCallback(() => provider.getResult(checkId), [checkId, provider]);
   const [state, retry] = useDataState<CheckResult>(load, true);
-  const pending = state.status === "ready" && state.data.reportReady === false && (state.data.runStatus === "QUEUED" || state.data.runStatus === "RUNNING");
+  const pending = state.status === "ready" && state.data.reportReady === false && (state.data.runStatus === "QUEUED" || state.data.runStatus === "RUNNING" || state.data.runStatus === "SUCCEEDED");
   useEffect(() => {
     if (notifiedLocation.current === location.key || !(location.state as { reviewNoticePending?: boolean } | null)?.reviewNoticePending || state.status !== "ready" || state.data.reportReady === false) return;
     notifiedLocation.current = location.key;
@@ -40,7 +40,7 @@ function RunState({ result, onRetry, search }: { result: CheckResult; onRetry: (
   return <Card><h2>{result.title}</h2><p>AI 심의 상태: <strong>{result.runStatus ?? "확인 중"}</strong></p>
     {failed ? <div className="inline-error" role="alert"><strong>{result.runError?.code ?? "RUN_FAILED"}</strong><p>{result.runError?.message ?? "AI 심의에 실패했습니다."}</p></div>
       : <p role="status">심의 결과를 기다리고 있습니다. 상태를 자동으로 갱신합니다.</p>}
-    <div className="workflow-actions"><button className="button button--secondary" type="button" onClick={onRetry}>상태 새로고침</button><Link className="button" to={`/reviews/${encodeURIComponent(result.reviewId ?? result.id)}${search}`}>{failed ? "보고서에서 다시 검토" : "검토함에서 확인"}</Link></div>
+    <div className="workflow-actions"><button className="button button--secondary" type="button" onClick={onRetry}>상태 새로고침</button><Link className="button" to={failed ? `/reviews/${encodeURIComponent(result.reviewId ?? result.id)}${search}` : `/progress/${encodeURIComponent(result.id)}${search}`}>{failed ? "보고서에서 다시 검토" : "진행 상황 보기"}</Link></div>
   </Card>;
 }
 

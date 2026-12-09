@@ -75,7 +75,7 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
   const assignee = searchParams.get("assignee") ?? undefined;
   const action = searchParams.get("action") as ReviewQuery["action"] ?? undefined;
   const category = searchParams.get("category") ?? "";
-  const stageVersion = searchParams.get("stageVersion") ?? "";
+  const legalStage = searchParams.get("legalStage") ?? "";
   const authorQuery = searchParams.get("author") ?? "";
   const reviewerNameQuery = searchParams.get("reviewerName") ?? "";
   const decidedDate = searchParams.get("decidedDate") ?? "";
@@ -145,12 +145,12 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
     const textMatch = !query || [item.title, mode === "marketing" ? item.authorName : item.reviewerName].some((value) => value?.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
     const statusMatch = !status || item.status === status;
     const categoryMatch = !category || item.category === category;
-    const stageMatch = !stageVersion || item.version === Number(stageVersion);
+    const stageMatch = !legalStage || item.legalStatus === legalStage;
     const authorMatch = !authorQuery || item.authorName?.toLocaleLowerCase().includes(authorQuery.toLocaleLowerCase());
     const reviewerMatch = !reviewerNameQuery || item.reviewerName?.toLocaleLowerCase().includes(reviewerNameQuery.toLocaleLowerCase());
     const decidedMatch = !decidedDate || item.decidedAt?.slice(0, 10) === decidedDate;
     return textMatch && (!decision || item.decision === decision) && statusMatch && categoryMatch && stageMatch && authorMatch && reviewerMatch && decidedMatch;
-  }), [state, query, decision, status, mode, category, stageVersion, authorQuery, reviewerNameQuery, decidedDate]);
+  }), [state, query, decision, status, mode, category, legalStage, authorQuery, reviewerNameQuery, decidedDate]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const rows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
@@ -175,7 +175,7 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
     <Card>
       <><h2>보고서 목록</h2><div className="legal-filters">
         <input aria-label={mode === "marketing" ? "보고서명 또는 작성자 검색" : "보고서명 또는 담당자 검색"} placeholder={mode === "marketing" ? "보고서명 또는 작성자 검색" : "보고서명 또는 담당자 검색"} value={query} onChange={(event) => update("q", event.target.value)} />
-        {mode === "marketing" ? <><select aria-label="분류" value={category} onChange={(event) => update("category", event.target.value)}><option value="">분류: 전체</option><option value="HEALTH_FUNCTIONAL_FOOD">건강기능식품</option><option value="GENERAL_FOOD">일반식품</option><option value="CHILDREN_PREFERRED_FOOD">어린이기호식품</option></select><select aria-label="검토 단계" value={stageVersion} onChange={(event) => update("stageVersion", event.target.value)}><option value="">검토 단계: 전체</option><option value="1">1차 심의</option><option value="2">2차 심의</option><option value="3">3차 심의</option></select><input aria-label="담당자" placeholder="담당자" value={authorQuery} onChange={(event) => update("author", event.target.value)} /></> : <><select aria-label="AI 판정" value={decision} onChange={(event) => update("decision", event.target.value)}><option value="">AI 판정: 전체</option><option value="SUITABLE">적합</option><option value="UNSUITABLE">부적합</option></select><select aria-label="처리 상태" value={status} onChange={(event) => update("status", event.target.value)}><option value="">처리 상태: 전체</option>{[{ value: "PENDING", label: "검토 대기" }, { value: "IN_REVIEW", label: "검토 중" }, { value: "OPINION_SENT", label: "검토 의견 전송" }].map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select><input aria-label="담당자" placeholder="담당자" value={reviewerNameQuery} onChange={(event) => update("reviewerName", event.target.value)} /><input aria-label="의견 전송일" type="date" value={decidedDate} onChange={(event) => update("decidedDate", event.target.value)} /></>}
+        {mode === "marketing" ? <><select aria-label="분류" value={category} onChange={(event) => update("category", event.target.value)}><option value="">분류: 전체</option><option value="HEALTH_FUNCTIONAL_FOOD">건강기능식품</option><option value="GENERAL_FOOD">일반식품</option><option value="CHILDREN_PREFERRED_FOOD">어린이기호식품</option></select><select aria-label="검토 단계" value={legalStage} onChange={(event) => update("legalStage", event.target.value)}><option value="">검토 단계: 전체</option><option value="PENDING">검토 대기</option><option value="IN_REVIEW">검토 중</option><option value="OPINION_SENT">검토 의견 전송</option></select><input aria-label="담당자" placeholder="담당자" value={authorQuery} onChange={(event) => update("author", event.target.value)} /></> : <><select aria-label="AI 판정" value={decision} onChange={(event) => update("decision", event.target.value)}><option value="">AI 판정: 전체</option><option value="SUITABLE">적합</option><option value="UNSUITABLE">부적합</option></select><select aria-label="처리 상태" value={status} onChange={(event) => update("status", event.target.value)}><option value="">처리 상태: 전체</option>{[{ value: "PENDING", label: "검토 대기" }, { value: "IN_REVIEW", label: "검토 중" }, { value: "OPINION_SENT", label: "검토 의견 전송" }].map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select><input aria-label="담당자" placeholder="담당자" value={reviewerNameQuery} onChange={(event) => update("reviewerName", event.target.value)} /><input aria-label="의견 전송일" type="date" value={decidedDate} onChange={(event) => update("decidedDate", event.target.value)} /></>}
         <select aria-label="페이지당 표시수" value={pageSize} onChange={(event) => update("limit", event.target.value)}><option value="10">10개씩</option><option value="20">20개씩</option><option value="50">50개씩</option></select>
         <Button variant="secondary" onClick={load}>새로고침</Button>
       </div></>
@@ -183,7 +183,7 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
         { key: "title", header: "제품명", render: (item) => item.title },
         { key: "author", header: "담당자", render: (item) => item.authorName ?? "—" },
         { key: "category", header: "분류", render: (item) => item.category === "HEALTH_FUNCTIONAL_FOOD" ? "건강기능식품" : item.category === "CHILDREN_PREFERRED_FOOD" ? "어린이기호식품" : "일반식품" },
-        { key: "stage", header: "검토 단계", render: (item) => item.version ? `${item.version}차 심의` : "심의 중" },
+        { key: "stage", header: "심의 차수", render: (item) => item.version ? `${item.version}차 심의` : "심의 중" },
         { key: "decision", header: "AI 심의 결과", render: (item) => item.decision ? <Badge tone={item.decision === "SUITABLE" ? "success" : "danger"}>{decisionText[item.decision]}</Badge> : "—" },
         { key: "request", header: "법무 처리 상태", render: (item) => item.legalStatus === "PENDING" || item.legalStatus === "IN_REVIEW" || item.legalStatus === "OPINION_SENT" ? statusText[item.legalStatus] : "—" },
         { key: "sent", header: "요청일", render: (item) => item.legalStatus === "PENDING" || item.legalStatus === "IN_REVIEW" || item.legalStatus === "OPINION_SENT" ? item.sentAt.slice(0, 10) : "—" },
