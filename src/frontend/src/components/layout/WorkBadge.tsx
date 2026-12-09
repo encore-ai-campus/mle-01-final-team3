@@ -63,7 +63,7 @@ export function WorkBadge({ provider, department, currentPath, currentSearch, on
       className="work-badge"
       aria-label={label}
       title={label}
-      onClick={() => { if (inboxOpen && count && count > 0) window.dispatchEvent(new Event("review-inbox-refresh")); if (onOpen) onOpen(); else onNavigate(destination); }}
+      onClick={() => { if (onOpen) onOpen(); else onNavigate(destination); }}
     >
       <svg className="work-badge__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
