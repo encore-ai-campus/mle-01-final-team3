@@ -25,7 +25,7 @@ export function WorkBadge({ provider, department, currentPath, currentSearch, on
       const refresh = () => { void provider.reviewFlow!.getNotificationSummary().then((summary) => {
         if (!active) return;
         const previous = lastSummary.current;
-        if (inboxOpen && summary.menuBadges.inbox && previous && (summary.unreadCount > previous.unreadCount || !previous.inbox)) {
+        if (inboxOpen && previous && (summary.unreadCount > previous.unreadCount || (!previous.inbox && summary.menuBadges.inbox))) {
           window.dispatchEvent(new Event("review-inbox-refresh"));
         }
         lastSummary.current = { unreadCount: summary.unreadCount, inbox: summary.menuBadges.inbox };

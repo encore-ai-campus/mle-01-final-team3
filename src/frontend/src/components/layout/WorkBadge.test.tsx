@@ -51,10 +51,10 @@ describe("WorkBadge", () => {
     window.dispatchEvent(new Event("notifications-changed"));
     expect(await screen.findByRole("button", { name: "읽지 않은 알림 없음" })).toBeInTheDocument();
   });
-  it("signals the open inbox when a new inbox notification arrives", async () => {
+  it("signals the open inbox when a new legal opinion notification arrives", async () => {
     const getNotificationSummary = vi.fn()
       .mockResolvedValueOnce({ unreadCount: 0, menuBadges: { inbox: false, sentList: false } })
-      .mockResolvedValueOnce({ unreadCount: 1, menuBadges: { inbox: true, sentList: false } });
+      .mockResolvedValueOnce({ unreadCount: 1, menuBadges: { inbox: false, sentList: true } });
     const provider = { reviewFlow: { getNotificationSummary } } as unknown as DataProvider;
     const refreshInbox = vi.fn();
     window.addEventListener("review-inbox-refresh", refreshInbox);
