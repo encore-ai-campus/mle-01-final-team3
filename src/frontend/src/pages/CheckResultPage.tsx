@@ -13,6 +13,12 @@ import { AttachmentDownload } from "../components/domain/AttachmentDownload";
 import { useReviewToast } from "../components/ui/reviewToastContext";
 
 export function CheckResultPage({ provider }: { provider: CheckDataProvider }) {
+  // 재심의는 같은 주소(/checks/{reviewId})로 다시 이동한다. 주소가 같아도 화면을 처음부터 다시 불러오도록 이동마다 새로 만든다.
+  const { key } = useLocation();
+  return <CheckResultView key={key} provider={provider} />;
+}
+
+function CheckResultView({ provider }: { provider: CheckDataProvider }) {
   const { checkId = "" } = useParams();
   const location = useLocation();
   const { search } = location;

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -42,6 +42,29 @@ describe("CheckResultPage", () => {
     expect(screen.queryByText("3차 심의 결과가 검토함에 저장되었습니다.")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "상태 새로고침" }));
     expect((await screen.findByText("3차 심의 결과가 검토함에 저장되었습니다.")).closest(".toast")).toBeInTheDocument();
+  });
+  it("reloads the same result address after a recheck instead of freezing the dialog", async () => {
+    const user = userEvent.setup();
+    const provider = new FixtureCheckProvider();
+    const rejected: CheckResult = {
+      id: "review-1", title: "부적합 광고", productType: "general-food", ingredient: "", channel: "SNS", copy: "처음 문구", attachments: [], reviewId: "review-1", nextStep: "추천 확인",
+      findings: [{ id: "f-1", severity: "violation-suspected", phrase: "보장", reason: "확인 필요", allowedCopy: "추천 문구", evidence: [], alternatives: [] }],
+      marketingJudgment: "rejected", reportReady: true, reportVersion: 1, runStatus: "SUCCEEDED",
+    };
+    const getResult = vi.spyOn(provider, "getResult")
+      .mockResolvedValueOnce({ status: "ready", data: rejected })
+      .mockResolvedValue({ status: "ready", data: { ...rejected, copy: "추천 문구", reportReady: false, runStatus: "RUNNING" } });
+    vi.spyOn(provider, "requestRecommendation").mockResolvedValue({ status: "ready", data: { checkId: "review-1", recommendations: ["추천 문구"], selectedRecommendation: "추천 문구" } });
+    // 실제 백엔드처럼 재심의 후에도 같은 reviewId를 돌려준다
+    vi.spyOn(provider, "requestAdCheck").mockResolvedValue({ status: "ready", data: { checkId: "review-1", progressId: "run-2", reviewId: "review-1" } });
+    render(<ReviewToastProvider><MemoryRouter initialEntries={["/checks/review-1"]}><Routes><Route path="/checks/:checkId" element={<CheckResultPage provider={provider} />} /></Routes></MemoryRouter></ReviewToastProvider>);
+
+    await user.click(await screen.findByRole("button", { name: "AI 추천 요청" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "재심의" }));
+
+    expect(await screen.findByText("RUNNING")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(getResult).toHaveBeenCalledTimes(2);
   });
   it("shows a queued run without a fabricated decision or report", async () => {
     const provider = new FixtureCheckProvider();
