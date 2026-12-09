@@ -52,6 +52,8 @@ def marketing_dashboard(snap: Snapshot, user: User, limit: int) -> dict:
             "legalSentReviews": len({s.review_id for s in snap.legal if s.sent_at >= since}),  # 법무 검토를 요청한 건
         },
         "tasks": {
+            # 적합이라 법무에 자동 접수돼 아직 검토 대기인 내 건. 화면은 검토함 ?legalStage=PENDING 목록과 같은 조건
+            "legalWaiting": count(legal_status=C.PENDING),
             "unsuitableToAct": count(decision=C.UNSUITABLE, action=C.RUN_RA),  # M-6
             "opinionToCheck": count(legal_status=C.OPINION_SENT, action=C.PUBLISH),  # M-7
             "suggestionToCheck": count(action=C.RECHECK_SUGGESTION),

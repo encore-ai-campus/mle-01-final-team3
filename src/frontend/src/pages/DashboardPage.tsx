@@ -16,11 +16,11 @@ export function DashboardPage({ provider }: { provider: DataProvider }) {
 
   return (
     <div className="page-stack">
-      <PageHeader title="대시보드" description={state.status === "ready" && state.data.role === "LEGAL" ? "오늘 접수된 보고서와 처리할 일을 확인합니다." : "광고 문구 심의 현황과 처리할 일을 확인합니다."} actions={state.status === "ready" && state.data.role === "MARKETING" ? <Link className="button" to="/checks/new">+ 새 검토</Link> : null} />
+      <PageHeader title="대시보드" description={state.status === "ready" && state.data.role === "LEGAL" ? "오늘 접수된 보고서와 처리할 일을 확인합니다." : "광고 문구 검토 현황과 최근 결과를 확인합니다."} actions={state.status === "ready" && state.data.role === "MARKETING" ? <Link className="button" to="/checks/new">+ 새 검토</Link> : null} />
       {state.status !== "ready" ? <StateView state={state} onRetry={load} /> : null}
       <div className="summary-grid">
         {state.status === "ready"
-          ? state.data.metrics.map((metric) => <SummaryCard key={metric.id} label={metric.label} value={metric.value} tone={typeof metric.value === "number" && metric.value > 0 ? "success" : "neutral"} />)
+          ? state.data.metrics.map((metric, index) => <Card key={metric.id} className={`dashboard-stat dashboard-stat--${["dark", "purple", "green"][index % 3]}`}><span className="dashboard-stat__label">{metric.label}</span><p className="dashboard-stat__value"><strong>{metric.value}</strong>{typeof metric.value === "number" ? <span>건</span> : null}</p></Card>)
           : ["이번 달 접수", "이번 달 의견 전송"].map((label) => <SummaryCard key={label} label={label} value="—" />)}
       </div>
       <div className="dashboard-grid">

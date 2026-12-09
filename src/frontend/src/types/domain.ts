@@ -29,6 +29,8 @@ export interface ReviewTask {
   version?: number | null;
   stage?: string | null;
   legalStatus?: string | null;
+  /** 마케팅이 닫은 방식: 게시 완료 · 종료 · 취소 */
+  closeType?: "ENDED" | "PUBLISHED" | "CANCELED" | null;
   latestRunId?: string | null;
   reportRunId?: string | null;
   submissionId?: string | null;
@@ -120,6 +122,10 @@ export interface DashboardTask {
   label: string;
   count: number;
   path: string;
+  /** 카드 아래 한 줄 설명 */
+  description?: string;
+  /** 카드 색: info 파랑 · danger 분홍 · warning 노랑 · success 초록 */
+  tone?: "info" | "danger" | "warning" | "success";
 }
 
 export interface DashboardRecentReport {
@@ -131,6 +137,10 @@ export interface DashboardRecentReport {
   processedAt: string | null;
   submittedAt?: string | null;
   detailPath: string;
+  /** 마케팅 최근 결과에만 있다 */
+  category?: string;
+  version?: number | null;
+  legalStatus?: "NOT_SENT" | "PENDING" | "IN_REVIEW" | "OPINION_SENT" | null;
 }
 
 export interface Notification {

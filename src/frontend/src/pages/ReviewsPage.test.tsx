@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -28,10 +28,10 @@ describe("ReviewsPage", () => {
   it("shows the marketing review columns and report links", async () => {
     renderReviews(new FixtureProvider("LG-8"));
     expect(await screen.findByRole("columnheader", { name: "제품명" })).toBeInTheDocument();
-    for (const heading of ["담당자", "분류", "심의 차수", "AI 심의 결과", "법무 처리 상태", "요청일"]) {
+    for (const heading of ["작성자", "분류", "검토 단계", "검토 요청", "요청일"]) {
       expect(screen.getByRole("columnheader", { name: heading })).toBeInTheDocument();
     }
-    expect(screen.getByRole("textbox", { name: "보고서명 또는 작성자 검색" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "제품명 검색" })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "결과 보기" }).length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", { name: "수정" })).not.toBeInTheDocument();
   });
@@ -40,7 +40,7 @@ describe("ReviewsPage", () => {
     const listReviews = vi.fn().mockResolvedValue({ items: [backendItem(1), backendItem(10)], nextCursor: null });
     renderReviews(new ApiProvider({ reviewFlow: { listReviews } as unknown as ReviewFlowApi }));
     expect(await screen.findAllByRole("link", { name: "결과 보기" })).toHaveLength(2);
-    const search = screen.getByRole("textbox", { name: "보고서명 또는 작성자 검색" });
+    const search = screen.getByRole("textbox", { name: "제품명 검색" });
     fireEvent.compositionStart(search);
     fireEvent.change(search, { target: { value: "ㅎ" } });
     expect(screen.getByText("광고 1")).toBeInTheDocument();
@@ -49,8 +49,7 @@ describe("ReviewsPage", () => {
     expect(search).toHaveValue("홍길동");
     expect(screen.getByText("광고 10")).toBeInTheDocument();
     expect(screen.queryByText("광고 1")).not.toBeInTheDocument();
-    expect(screen.queryByRole("textbox", { name: "담당자" })).not.toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "페이지당 표시수" }).previousElementSibling).toHaveAttribute("aria-label", "검토 단계");
+    expect(screen.getByRole("combobox", { name: "작성자" }).previousElementSibling).toHaveAttribute("aria-label", "검토 단계");
   });
 
   it("keeps the shared inbox frame visible when the API fails", async () => {
@@ -89,7 +88,7 @@ describe("ReviewsPage", () => {
     expect(screen.getByText("1 / 2")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "다음" }));
     expect(screen.getByText("광고 10")).toBeInTheDocument();
-    await user.type(screen.getByRole("textbox", { name: "보고서명 또는 작성자 검색" }), "홍길동");
+    await user.type(screen.getByRole("textbox", { name: "제품명 검색" }), "홍길동");
     expect(screen.getByText("광고 10")).toBeInTheDocument();
     expect(screen.queryByText("광고 0")).not.toBeInTheDocument();
     await user.selectOptions(screen.getByRole("combobox", { name: "분류" }), "HEALTH_FUNCTIONAL_FOOD");
@@ -108,27 +107,47 @@ describe("ReviewsPage", () => {
     await waitFor(() => expect(listReviews).toHaveBeenCalledWith(expect.objectContaining({ decision: "UNSUITABLE" })));
   });
 
-  it("shows AI judgment separately from the three legal processing states", async () => {
-    const items = ["PENDING", "IN_REVIEW", "OPINION_SENT"].map((legalStatus, index) => ({
-      ...backendItem(index), legalStatus, submissionId: `sub-${index}`,
-    }));
-    const listReviews = vi.fn().mockResolvedValue({ items, nextCursor: null });
-    renderReviews(new ApiProvider({ reviewFlow: { listReviews } as unknown as ReviewFlowApi }));
-    expect(await screen.findAllByText("적합")).toHaveLength(3);
-    for (const label of ["검토 대기", "검토 중", "검토 의견 전송"]) {
-      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
-    }
-    expect(screen.queryByText("승인")).not.toBeInTheDocument();
+  it("shows the review stage, request mark and request date per row", async () => {
+    const items = [
+      { ...backendItem(0), legalStatus: "PENDING", submissionId: "sub-0", sentAt: "2026-11-19T10:00:00+09:00" },
+      { ...backendItem(1), version: 2, decision: "UNSUITABLE", result: "UNSUITABLE" },
+      { ...backendItem(2), closeType: "PUBLISHED", result: "PUBLISHED", legalStatus: "OPINION_SENT", submissionId: "sub-2", sentAt: "2026-11-18T10:00:00+09:00" },
+      { ...backendItem(3), closeType: "CANCELED", result: "CANCELED" },
+    ];
+    renderReviews(new ApiProvider({ reviewFlow: { listReviews: vi.fn().mockResolvedValue({ items, nextCursor: null }) } as unknown as ReviewFlowApi }));
+    const table = await screen.findByRole("table");
+    for (const label of ["법무 검토", "2차 심의", "게시 완료", "취소됨"]) expect(within(table).getByText(label)).toBeInTheDocument();
+    expect(screen.getAllByRole("img", { name: "검토 요청됨" })).toHaveLength(2);
+    expect(screen.getByText("2026.11.19")).toBeInTheDocument();
   });
 
-  it("filters the marketing inbox by the three legal review stages", async () => {
+  it("filters the marketing inbox by review stage, author and requestable rows", async () => {
     const user = userEvent.setup();
-    const items = ["PENDING", "IN_REVIEW", "OPINION_SENT"].map((legalStatus, index) => ({ ...backendItem(index), legalStatus, submissionId: `sub-${index}` }));
+    const items = [
+      { ...backendItem(0), legalStatus: "IN_REVIEW", submissionId: "sub-0" },
+      { ...backendItem(1), author: { userId: "m-2", name: "담당자 B" } },
+      { ...backendItem(2), version: 2, decision: "UNSUITABLE", result: "UNSUITABLE" },
+    ];
     renderReviews(new ApiProvider({ reviewFlow: { listReviews: vi.fn().mockResolvedValue({ items, nextCursor: null }) } as unknown as ReviewFlowApi }));
     expect(await screen.findAllByRole("link", { name: "결과 보기" })).toHaveLength(3);
-    await user.selectOptions(screen.getByRole("combobox", { name: "검토 단계" }), "IN_REVIEW");
+    await user.selectOptions(screen.getByRole("combobox", { name: "검토 단계" }), "LEGAL");
+    expect(screen.getByText("광고 0")).toBeInTheDocument();
+    expect(screen.queryByText("광고 1")).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByRole("combobox", { name: "검토 단계" }), "");
+    await user.selectOptions(screen.getByRole("combobox", { name: "작성자" }), "담당자 B");
+    expect(screen.getByText("광고 1")).toBeInTheDocument();
+    expect(screen.queryByText("광고 0")).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByRole("combobox", { name: "작성자" }), "");
+    await user.click(screen.getByRole("checkbox", { name: "요청 전만 보기" }));
     expect(screen.getByText("광고 1")).toBeInTheDocument();
     expect(screen.queryByText("광고 0")).not.toBeInTheDocument();
     expect(screen.queryByText("광고 2")).not.toBeInTheDocument();
+  });
+
+  it("keeps the dashboard legal-waiting link filter", async () => {
+    const items = ["PENDING", "OPINION_SENT"].map((legalStatus, index) => ({ ...backendItem(index), legalStatus, submissionId: `sub-${index}` }));
+    renderReviews(new ApiProvider({ reviewFlow: { listReviews: vi.fn().mockResolvedValue({ items, nextCursor: null }) } as unknown as ReviewFlowApi }), "/reviews?legalStage=PENDING");
+    expect(await screen.findByText("광고 0")).toBeInTheDocument();
+    expect(screen.queryByText("광고 1")).not.toBeInTheDocument();
   });
 });

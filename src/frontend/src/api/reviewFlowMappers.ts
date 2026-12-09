@@ -14,13 +14,14 @@ export function mapBackendDashboardToDomain(dashboard: BackendDashboard): Dashbo
     ];
   const tasks: DashboardTask[] = "unsuitableToAct" in dashboard.tasks
     ? [
-      { id: "unsuitable-to-act", label: "후속 처리 필요", count: dashboard.tasks.unsuitableToAct, path: "/reviews?aiJudgment=rejected&assignee=ME&action=RUN_RA" },
-      { id: "opinion-to-check", label: "검토 의견 확인", count: dashboard.tasks.opinionToCheck, path: "/reviews?assignee=ME&action=PUBLISH" },
+      ...(dashboard.tasks.legalWaiting === undefined ? [] : [{ id: "legal-waiting", label: "검토 요청 대기", description: "적합하여 검토 대기중인 건들", tone: "info" as const, count: dashboard.tasks.legalWaiting, path: "/reviews?assignee=ME&legalStage=PENDING" }]),
+      { id: "unsuitable-to-act", label: "부적합 처리 필요", description: "부적합하여 후속 처리가 필요한 건들", tone: "danger" as const, count: dashboard.tasks.unsuitableToAct, path: "/reviews?aiJudgment=rejected&assignee=ME&action=RUN_RA" },
+      { id: "opinion-to-check", label: "검토 의견 확인", description: "법무팀의 피드백이 도착한 건들", tone: "warning" as const, count: dashboard.tasks.opinionToCheck, path: "/reviews?assignee=ME&action=PUBLISH" },
     ]
     : [
-      { id: "pending", label: "검토 대기", count: dashboard.tasks.pending, path: "/legal-submissions?status=PENDING" },
-      { id: "in-review", label: "검토 중", count: dashboard.tasks.inReview, path: "/legal-submissions?status=IN_REVIEW&reviewer=ME" },
-      { id: "completed-today", label: "오늘 처리 완료", count: dashboard.tasks.completedToday, path: "/legal-submissions?decidedPeriod=TODAY" },
+      { id: "pending", label: "검토 대기", description: "새로 접수되어 검토를 기다리는 건들", tone: "info", count: dashboard.tasks.pending, path: "/legal-submissions?status=PENDING" },
+      { id: "in-review", label: "검토 중", description: "내가 검토 중인 건들", tone: "warning", count: dashboard.tasks.inReview, path: "/legal-submissions?status=IN_REVIEW&reviewer=ME" },
+      { id: "completed-today", label: "오늘 처리 완료", description: "오늘 의견을 보낸 건들", tone: "success", count: dashboard.tasks.completedToday, path: "/legal-submissions?decidedPeriod=TODAY" },
     ];
   return { role: dashboard.role, asOf: dashboard.asOf, metrics, tasks, recentReports: dashboard.recentReports.map(mapDashboardRecentReport) };
 }
@@ -36,6 +37,9 @@ function mapDashboardRecentReport(item: BackendDashboardRow): DashboardRecentRep
       processedAt: item.decidedAt ?? item.closedAt,
       submittedAt: item.sentAt ?? item.createdAt,
       detailPath: `/reviews/${encodeURIComponent(item.reviewId)}`,
+      category: item.productCategory,
+      version: item.version,
+      legalStatus: item.legalStatus,
     };
   }
   return {
@@ -151,6 +155,7 @@ function mapReviewListItem(item: ReviewListItem): ReviewTask {
     version: item.version,
     stage: item.stage,
     legalStatus: item.legalStatus,
+    closeType: item.closeType,
     latestRunId: item.latestRunId,
     reportRunId: item.reportRunId,
     submissionId: item.submissionId,

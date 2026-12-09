@@ -158,7 +158,7 @@ export type BackendDashboardSummary =
   | { completedReviews: number; raReviews: number; legalSentReviews: number }
   | { receivedThisMonth: number; opinionSentThisMonth: number };
 export type BackendDashboardTasks =
-  | { unsuitableToAct: number; opinionToCheck: number; suggestionToCheck: number }
+  | { legalWaiting?: number; unsuitableToAct: number; opinionToCheck: number; suggestionToCheck: number }
   | { pending: number; inReview: number; completedToday: number };
 export type BackendDashboardRow = ReviewListItem | LegalSubmissionListItem;
 
@@ -387,6 +387,8 @@ function parseDashboardTasks(value: unknown, parent: unknown, role: BackendDashb
   const record = requireRecord(value, "tasks");
   if (role === "MARKETING") {
     return {
+      // 예전 서버에는 없을 수 있다. 없으면 '검토 요청 대기' 카드를 숨긴다
+      ...(record.legalWaiting === undefined ? {} : { legalWaiting: readNumber(record.legalWaiting, "tasks.legalWaiting", parent) }),
       unsuitableToAct: readNumber(record.unsuitableToAct, "tasks.unsuitableToAct", parent),
       opinionToCheck: readNumber(record.opinionToCheck, "tasks.opinionToCheck", parent),
       suggestionToCheck: readNumber(record.suggestionToCheck, "tasks.suggestionToCheck", parent),

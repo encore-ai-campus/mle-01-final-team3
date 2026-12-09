@@ -52,6 +52,23 @@ describe("dashboard provider mapping", () => {
     if (result.status === "ready") expect(result.data).not.toHaveProperty("advertiser");
   });
 
+  it("adds the legal-waiting card first and keeps row details for the recent table", async () => {
+    const reviewFlow = { getDashboard: async () => ({ ...marketingDashboard, tasks: { ...marketingDashboard.tasks, legalWaiting: 1 } }) } as unknown as ReviewFlowApi;
+    const result = await new ApiProvider({ reviewFlow }).getDashboard();
+
+    expect(result).toMatchObject({
+      status: "ready",
+      data: {
+        tasks: [
+          { id: "legal-waiting", label: "검토 요청 대기", count: 1, tone: "info", path: "/reviews?assignee=ME&legalStage=PENDING" },
+          { id: "unsuitable-to-act", label: "부적합 처리 필요", tone: "danger" },
+          { id: "opinion-to-check", label: "검토 의견 확인", tone: "warning" },
+        ],
+        recentReports: [{ id: "revw_001", category: "GENERAL_FOOD", version: 1, legalStatus: null }],
+      },
+    });
+  });
+
   it("maps legal submissions to legal detail paths and legal task links", async () => {
     const reviewFlow = { getDashboard: async () => legalDashboard } as unknown as ReviewFlowApi;
     const result = await new ApiProvider({ reviewFlow }).getDashboard();

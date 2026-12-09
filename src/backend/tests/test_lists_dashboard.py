@@ -185,7 +185,9 @@ def test_marketing_dashboard(mkt, mkt_b, agent_http):
     assert body["role"] == "MARKETING" and body["asOf"].endswith("+09:00")
     # 적합 3건(a·d·e)은 모두 법무 검토로 자동 요청된다. '법무 요청 대기' 카드에 남는 건은 없다 (카드를 없앨지는 팀 협의)
     assert body["summary"] == {"completedReviews": 5, "raReviews": 1, "legalSentReviews": 3}
-    assert body["tasks"] == {"unsuitableToAct": 1, "opinionToCheck": 1, "suggestionToCheck": 1}
+    # a만 내 건이면서 법무 의견을 기다린다(d는 의견 도착, e는 다른 사람 건)
+    assert body["tasks"] == {"legalWaiting": 1, "unsuitableToAct": 1, "opinionToCheck": 1, "suggestionToCheck": 1}
+    assert len(items(mkt, author="ME", legalStatus="PENDING")) == 1
     assert [x["reviewId"] for x in body["recentReports"]] == [x["reviewId"] for x in items(mkt)[:3]]
 
     # 카드 건수 = 연결된 목록 건수

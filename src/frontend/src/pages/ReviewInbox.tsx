@@ -30,6 +30,35 @@ interface InboxRow {
   category?: string;
   version?: number | null;
   legalStatus?: string | null;
+  closeType?: "ENDED" | "PUBLISHED" | "CANCELED" | null;
+}
+
+const categoryText: Record<string, string> = { HEALTH_FUNCTIONAL_FOOD: "건강기능식품", GENERAL_FOOD: "일반식품", CHILDREN_PREFERRED_FOOD: "어린이기호식품" };
+const stageOptions = [
+  { value: "V1", label: "1차 심의" }, { value: "V2", label: "2차 심의" }, { value: "V3", label: "3차 심의" },
+  { value: "LEGAL", label: "법무 검토" }, { value: "PUBLISHED", label: "게시 완료" }, { value: "ENDED", label: "종료" }, { value: "CANCELED", label: "취소됨" },
+];
+const isSent = (row: InboxRow) => row.legalStatus === "PENDING" || row.legalStatus === "IN_REVIEW" || row.legalStatus === "OPINION_SENT";
+
+/** 검토함 '검토 단계' 칸: 닫힌 건 → 법무로 간 건 → 심의 차수 순으로 정한다 */
+function stageOf(row: InboxRow): { key: string; label: string; tone: string } {
+  if (row.closeType === "PUBLISHED") return { key: "PUBLISHED", label: "게시 완료", tone: "done" };
+  if (row.closeType === "ENDED") return { key: "ENDED", label: "종료", tone: "muted" };
+  if (row.closeType === "CANCELED") return { key: "CANCELED", label: "취소됨", tone: "muted" };
+  if (isSent(row)) return { key: "LEGAL", label: "법무 검토", tone: "legal" };
+  if (row.version) return { key: `V${row.version}`, label: `${row.version}차 심의`, tone: row.version === 1 ? "first" : "recheck" };
+  return { key: "RUNNING", label: "심의 중", tone: "muted" };
+}
+
+/** 적합인데 아직 법무로 보내지 않았고 닫히지 않은 건 */
+const isRequestable = (row: InboxRow) => row.decision === "SUITABLE" && !isSent(row) && !row.closeType;
+
+function PlaneIcon() {
+  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4 20-7z" /></svg>;
+}
+
+function SearchIcon() {
+  return <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>;
 }
 
 function fromApi(item: LegalSubmissionListItem): InboxRow {
@@ -60,6 +89,7 @@ function fromMarketing(item: ReviewTask): InboxRow {
     detailPath: `/reviews/${encodeURIComponent(item.id)}`,
     editPath: `/reviews/${encodeURIComponent(item.id)}?edit=true`,
     category: item.category, version: item.version, legalStatus: item.legalStatus,
+    closeType: item.closeType ?? (item.status === "marketing-cancelled" ? "CANCELED" : null),
   };
 }
 
@@ -78,6 +108,9 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
   const action = searchParams.get("action") as ReviewQuery["action"] ?? undefined;
   const category = searchParams.get("category") ?? "";
   const legalStage = searchParams.get("legalStage") ?? "";
+  const stage = searchParams.get("stage") ?? "";
+  const authorFilter = searchParams.get("author") ?? "";
+  const requestableOnly = searchParams.get("requestable") === "true";
   const load = useCallback(() => setRevision((value) => value + 1), []);
   useEffect(() => {
     window.addEventListener("review-inbox-refresh", load);
@@ -153,9 +186,13 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
     const textMatch = !query || [item.title, mode === "marketing" ? item.authorName : item.reviewerName].some((value) => value?.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
     const statusMatch = !status || item.status === status;
     const categoryMatch = !category || item.category === category;
-    const stageMatch = !legalStage || item.legalStatus === legalStage;
-    return textMatch && (!decision || item.decision === decision) && statusMatch && categoryMatch && stageMatch;
-  }), [state, query, decision, status, mode, category, legalStage]);
+    const legalStageMatch = !legalStage || item.legalStatus === legalStage;
+    const stageMatch = mode !== "marketing" || !stage || stageOf(item).key === stage;
+    const authorMatch = mode !== "marketing" || !authorFilter || item.authorName === authorFilter;
+    const requestMatch = mode !== "marketing" || !requestableOnly || isRequestable(item);
+    return textMatch && (!decision || item.decision === decision) && statusMatch && categoryMatch && legalStageMatch && stageMatch && authorMatch && requestMatch;
+  }), [state, query, decision, status, mode, category, legalStage, stage, authorFilter, requestableOnly]);
+  const authorOptions = useMemo(() => state.status !== "ready" ? [] : [...new Set(state.data.map((item) => item.authorName).filter((name): name is string => Boolean(name)))].sort((a, b) => a.localeCompare(b, "ko")), [state]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const rows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
@@ -173,27 +210,46 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
     setSearchParams(next);
   };
 
-  return <div className="page-stack">
-    <PageHeader title="검토함" description={mode === "legal" ? "적합 보고서를 확인하고 검토 의견을 처리합니다." : "마케팅팀이 작성한 광고 문구 보고서를 확인합니다."} actions={mode === "marketing" ? <Link className="button" to="/checks/new">+ 새 검토</Link> : null} />
+  const searchField = (label: string) => <input ref={searchInputRef} aria-label={label} placeholder={label} defaultValue={query} onChange={(event) => { if (!composingSearchRef.current) update("q", event.target.value); }} onCompositionStart={() => { composingSearchRef.current = true; }} onCompositionEnd={(event) => { composingSearchRef.current = false; update("q", event.currentTarget.value); }} />;
+  const pagination = state.status === "ready" && filtered.length > pageSize ? <div className="list-pagination"><Button variant="secondary" disabled={currentPage === 1} onClick={() => goPage(currentPage - 1)}>이전</Button><span>{currentPage} / {pageCount}</span><Button variant="secondary" disabled={currentPage >= pageCount} onClick={() => goPage(currentPage + 1)}>다음</Button></div> : null;
+
+  if (mode === "marketing") return <div className="page-stack">
+    <PageHeader title="검토함" description="심의 결과와 법무팀 검토 의견이 자동으로 저장됩니다." actions={<Link className="button" to="/checks/new">+ 새 검토</Link>} />
     {state.status !== "ready" ? <StateView state={state} onRetry={load} /> : null}
-    {state.status === "not-configured" && mode === "marketing" ? <Link className="button button--secondary" to="/reviews?demo=true">데모 보고서 확인</Link> : null}
+    {state.status === "not-configured" ? <Link className="button button--secondary" to="/reviews?demo=true">데모 보고서 확인</Link> : null}
+    <Card className="inbox-card">
+      <h2 className="sr-only">보고서 목록</h2>
+      <div className="inbox-toolbar">
+        <label className="inbox-search"><SearchIcon />{searchField("제품명 검색")}</label>
+        <select aria-label="분류" value={category} onChange={(event) => update("category", event.target.value)}><option value="">분류: 전체</option>{Object.entries(categoryText).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+        <select aria-label="검토 단계" value={stage} onChange={(event) => update("stage", event.target.value)}><option value="">검토 단계: 전체</option>{stageOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
+        <select aria-label="작성자" value={authorFilter} onChange={(event) => update("author", event.target.value)}><option value="">작성자: 전체</option>{authorOptions.map((name) => <option key={name} value={name}>{name}</option>)}</select>
+        <label className="inbox-check"><input type="checkbox" checked={requestableOnly} onChange={(event) => update("requestable", event.target.checked ? "true" : "")} />요청 전만 보기</label>
+      </div>
+      {state.status === "ready" ? <DataTable rows={rows} getRowKey={(item) => item.submissionId} emptyState={<div className="report-empty"><strong>검토할 보고서가 없습니다.</strong><p>광고 문구 검토를 시작하면 이곳에 표시됩니다.</p></div>} columns={[
+        { key: "title", header: "제품명", render: (item) => <span className="inbox-title">{item.title}</span> },
+        { key: "author", header: "작성자", render: (item) => item.authorName ?? "—" },
+        { key: "category", header: "분류", render: (item) => <span className="inbox-muted">{categoryText[item.category ?? ""] ?? "일반식품"}</span> },
+        { key: "stage", header: "검토 단계", render: (item) => { const current = stageOf(item); return <span className={`inbox-pill inbox-pill--${current.tone}`}>{current.label}</span>; } },
+        { key: "request", header: "검토 요청", render: (item) => isSent(item) ? <span className="inbox-plane inbox-plane--sent" role="img" aria-label="검토 요청됨" title="법무팀에 검토를 요청했습니다"><PlaneIcon /></span> : isRequestable(item) ? <span className="inbox-plane" role="img" aria-label="요청 전" title="아직 검토를 요청하지 않았습니다"><PlaneIcon /></span> : <span className="inbox-muted">–</span> },
+        { key: "sent", header: "요청일", render: (item) => isSent(item) ? <span className="inbox-date">{item.sentAt.slice(0, 10).replaceAll("-", ".")}</span> : <span className="inbox-muted">–</span> },
+        { key: "view", header: "", render: (item) => <Link className="button button--secondary" to={withRouteContext(item.detailPath, searchParams.toString())}>결과 보기</Link> },
+      ]} /> : <div className="table-empty">조회 후 표시됩니다.</div>}
+      {pagination}
+    </Card>
+  </div>;
+
+  return <div className="page-stack">
+    <PageHeader title="검토함" description="적합 보고서를 확인하고 검토 의견을 처리합니다." />
+    {state.status !== "ready" ? <StateView state={state} onRetry={load} /> : null}
     <Card>
       <><h2>보고서 목록</h2><div className="legal-filters">
-        <input ref={searchInputRef} aria-label={mode === "marketing" ? "보고서명 또는 작성자 검색" : "보고서명 또는 담당자 검색"} placeholder={mode === "marketing" ? "보고서명 또는 작성자 검색" : "보고서명 또는 담당자 검색"} defaultValue={query} onChange={(event) => { if (!composingSearchRef.current) update("q", event.target.value); }} onCompositionStart={() => { composingSearchRef.current = true; }} onCompositionEnd={(event) => { composingSearchRef.current = false; update("q", event.currentTarget.value); }} />
-        {mode === "marketing" ? <><select aria-label="분류" value={category} onChange={(event) => update("category", event.target.value)}><option value="">분류: 전체</option><option value="HEALTH_FUNCTIONAL_FOOD">건강기능식품</option><option value="GENERAL_FOOD">일반식품</option><option value="CHILDREN_PREFERRED_FOOD">어린이기호식품</option></select><select aria-label="검토 단계" value={legalStage} onChange={(event) => update("legalStage", event.target.value)}><option value="">검토 단계: 전체</option><option value="PENDING">검토 대기</option><option value="IN_REVIEW">검토 중</option><option value="OPINION_SENT">검토 의견 전송</option></select></> : <><select aria-label="AI 판정" value={decision} onChange={(event) => update("decision", event.target.value)}><option value="">AI 판정: 전체</option><option value="SUITABLE">적합</option><option value="UNSUITABLE">부적합</option></select><select aria-label="처리 상태" value={status} onChange={(event) => update("status", event.target.value)}><option value="">처리 상태: 전체</option>{[{ value: "PENDING", label: "검토 대기" }, { value: "IN_REVIEW", label: "검토 중" }, { value: "OPINION_SENT", label: "검토 의견 전송" }].map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></>}
+        {searchField("보고서명 또는 담당자 검색")}
+        <select aria-label="AI 판정" value={decision} onChange={(event) => update("decision", event.target.value)}><option value="">AI 판정: 전체</option><option value="SUITABLE">적합</option><option value="UNSUITABLE">부적합</option></select><select aria-label="처리 상태" value={status} onChange={(event) => update("status", event.target.value)}><option value="">처리 상태: 전체</option>{[{ value: "PENDING", label: "검토 대기" }, { value: "IN_REVIEW", label: "검토 중" }, { value: "OPINION_SENT", label: "검토 의견 전송" }].map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
         <select className="legal-filters__page-size" aria-label="페이지당 표시수" value={pageSize} onChange={(event) => update("limit", event.target.value)}><option value="10">10개씩</option><option value="20">20개씩</option><option value="50">50개씩</option></select>
         <Button variant="secondary" onClick={load}>새로고침</Button>
       </div></>
-      {state.status === "ready" ? <DataTable rows={rows} getRowKey={(item) => item.submissionId} emptyState={<div className="report-empty"><strong>검토할 보고서가 없습니다.</strong><p>{mode === "legal" ? "적합 보고서가 생성되면 이곳에 자동 접수됩니다." : "광고 문구 검토를 시작하면 이곳에 표시됩니다."}</p></div>} columns={mode === "marketing" ? [
-        { key: "title", header: "제품명", render: (item) => item.title },
-        { key: "author", header: "담당자", render: (item) => item.authorName ?? "—" },
-        { key: "category", header: "분류", render: (item) => item.category === "HEALTH_FUNCTIONAL_FOOD" ? "건강기능식품" : item.category === "CHILDREN_PREFERRED_FOOD" ? "어린이기호식품" : "일반식품" },
-        { key: "stage", header: "심의 차수", render: (item) => item.version ? `${item.version}차 심의` : "심의 중" },
-        { key: "decision", header: "AI 심의 결과", render: (item) => item.decision ? <Badge tone={item.decision === "SUITABLE" ? "success" : "danger"}>{decisionText[item.decision]}</Badge> : "—" },
-        { key: "request", header: "법무 처리 상태", render: (item) => item.legalStatus === "PENDING" || item.legalStatus === "IN_REVIEW" || item.legalStatus === "OPINION_SENT" ? statusText[item.legalStatus] : "—" },
-        { key: "sent", header: "요청일", render: (item) => item.legalStatus === "PENDING" || item.legalStatus === "IN_REVIEW" || item.legalStatus === "OPINION_SENT" ? item.sentAt.slice(0, 10) : "—" },
-        { key: "view", header: "결과", render: (item) => <Link className="button button--secondary" to={withRouteContext(item.detailPath, searchParams.toString())}>결과 보기</Link> },
-      ] : [
+      {state.status === "ready" ? <DataTable rows={rows} getRowKey={(item) => item.submissionId} emptyState={<div className="report-empty"><strong>검토할 보고서가 없습니다.</strong><p>적합 보고서가 생성되면 이곳에 자동 접수됩니다.</p></div>} columns={[
         { key: "title", header: "보고서", render: (item) => item.title },
         { key: "decision", header: "AI 심의 결과", render: (item) => item.decision ? <Badge tone={item.decision === "SUITABLE" ? "success" : "danger"}>{decisionText[item.decision]}</Badge> : "—" },
         { key: "status", header: "처리 상태", render: (item) => <Badge tone={item.status === "OPINION_SENT" ? "success" : item.status === "IN_REVIEW" ? "info" : "neutral"}>{statusText[item.status as InboxStatus]}</Badge> },
@@ -204,6 +260,6 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
       ]} /> : <div className="table-empty">조회 후 표시됩니다.</div>}
       {state.status === "ready" && filtered.length > 0 ? <div className="list-pagination"><Button variant="secondary" disabled={currentPage === 1} onClick={() => goPage(currentPage - 1)}>이전</Button><span>{currentPage} / {pageCount}</span><Button variant="secondary" disabled={currentPage >= pageCount} onClick={() => goPage(currentPage + 1)}>다음</Button></div> : null}
     </Card>
-    <p className="field__hint">{mode === "legal" ? "검토 대기 → 검토 중 → 검토 의견 전송" : "AI 심의 결과: 적합 또는 부적합 · 적합 시 법무 검토 대기로 자동 접수"}</p>
+    <p className="field__hint">검토 대기 → 검토 중 → 검토 의견 전송</p>
   </div>;
 }
