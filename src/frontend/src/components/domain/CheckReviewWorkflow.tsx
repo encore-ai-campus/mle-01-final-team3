@@ -64,6 +64,8 @@ export function CheckReviewWorkflow({ result, provider }: CheckReviewWorkflowPro
     setRecheckState({ status: "loading" });
     const next = await provider.requestAdCheck(input, result.id);
     if (next.status === "ready") {
+      setRecheckState(null);
+      setRecommendationOpen(false);
       showToast("info", "재심의를 요청했습니다.");
       navigate(withRouteContext(`/checks/${next.data.checkId}`, search), { state: { reviewNoticePending: true } });
     } else {

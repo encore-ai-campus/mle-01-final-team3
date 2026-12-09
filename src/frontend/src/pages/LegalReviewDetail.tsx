@@ -87,6 +87,7 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
       <div className={detail.decision === "SUITABLE" ? "legal-ai-verdict legal-ai-verdict--suitable" : "legal-ai-verdict legal-ai-verdict--unsuitable"}><span>AI 판정</span><strong>{detail.decision === "SUITABLE" ? "적합" : "부적합"}</strong></div>
     </Card>
     <Card><h2>검토한 광고 문구</h2><p className="report-copy">{detail.text}</p></Card>
+    {detail.previousReport ? <Card className="legal-previous-copy"><h2>이전 문구 (v{detail.previousReport.version})</h2><p className="report-copy">{detail.previousReport.reviewedText}</p></Card> : null}
     <Card><h2>AI 검토 요약</h2><p>{detail.report.summary || "요약이 없습니다."}</p>{detail.report.improvementNote ? <p className="field__hint">개선 안내: {detail.report.improvementNote}</p> : null}</Card>
     <ReviewAttachments detail={mapped} reviewFlow={provider.reviewFlow} />
     <ReviewEvidencePanel detail={mapped} title="검토 포인트" />
