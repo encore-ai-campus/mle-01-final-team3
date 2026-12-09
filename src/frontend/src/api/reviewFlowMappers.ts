@@ -117,7 +117,7 @@ export function mapLegalSubmissionDetailToDomain(detail: LegalSubmissionDetail):
     runStatus: "SUCCEEDED",
     latestRunId: detail.reportRunId,
     report: detail.report,
-    previousReport: null,
+    previousReport: detail.previousReport ?? null,
     suggestion: null,
     legal: {
       submissionId: detail.submissionId,

@@ -85,6 +85,22 @@ describe("LegalSubmissionsPage", () => {
     expect(await screen.findByRole("button", { name: "법무참고.pdf" })).toBeInTheDocument();
     expect(screen.getByText("작성일").nextElementSibling).toHaveTextContent("2026-11-30");
     expect(screen.getByText("접수일").nextElementSibling).toHaveTextContent("2026-11-30");
+    expect(screen.queryByRole("heading", { name: /이전 문구/ })).not.toBeInTheDocument();
+  });
+
+  it("shows the previous version copy in legal detail for a recheck report", async () => {
+    const reviewFlow = { getLegalSubmission: vi.fn().mockResolvedValue({
+      submissionId: "sub_002", reviewId: "revw_002", title: "홍삼 광고", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "수정한 문구",
+      attachments: [], sender: null, sentAt: "2026-12-01T10:12:03+09:00", reportRunId: "run_002", stage: "RA_RECHECK", decision: "SUITABLE",
+      report: { runId: "run_002", stage: "RA_RECHECK", version: 2, reviewedText: "수정한 문구", decision: "SUITABLE", summary: "적합", improvementNote: null, findings: [] },
+      previousReport: { version: 1, decision: "UNSUITABLE", reviewedText: "처음 문구" },
+      legalStatus: "IN_REVIEW", reviewer: null, startedAt: null, decidedAt: null, reason: null, allowedActions: [],
+    }) } as unknown as ReviewFlowApi;
+
+    render(<MemoryRouter initialEntries={["/legal-submissions/sub_002"]}><Routes><Route path="/legal-submissions/:submissionId" element={<LegalSubmissionsPage provider={new ApiProvider({ reviewFlow })} />} /></Routes></MemoryRouter>);
+
+    expect(await screen.findByRole("heading", { name: "이전 문구 (v1)" })).toBeInTheDocument();
+    expect(screen.getByText("처음 문구")).toBeInTheDocument();
   });
 
   it("filters legal inbox rows and paginates API results", async () => {

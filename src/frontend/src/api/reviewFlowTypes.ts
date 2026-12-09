@@ -186,6 +186,8 @@ export interface LegalSubmissionDetail {
   stage: "AI_SCREENING" | "RA_RECHECK";
   decision: ReportDecision;
   report: ReviewReport;
+  /** 직전 버전의 {version, decision, reviewedText}. 1차 보고서면 null */
+  previousReport: PreviousReport | null;
   legalStatus: Exclude<LegalStatus, "NOT_SENT">;
   reviewer: ReviewAuthor | null;
   startedAt: string | null;
@@ -415,6 +417,7 @@ export function parseLegalSubmissionDetail(payload: unknown): LegalSubmissionDet
     stage: readEnum(record.stage, ["AI_SCREENING", "RA_RECHECK"], "stage", payload),
     decision: readEnum(record.decision, ["SUITABLE", "UNSUITABLE"], "decision", payload),
     report: parseReport(record.report, payload),
+    previousReport: record.previousReport === null || record.previousReport === undefined ? null : parsePreviousReport(record.previousReport, payload),
     legalStatus: readEnum(record.legalStatus, ["PENDING", "IN_REVIEW", "OPINION_SENT"], "legalStatus", payload),
     reviewer: record.reviewer === null ? null : parseAuthor(record.reviewer, payload),
     startedAt: readNullableString(record.startedAt, "startedAt", payload),
