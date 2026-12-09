@@ -51,13 +51,15 @@ VITE_API_BASE_URL=https://api.example.com
 
 ## Vercel 배포 설정
 
+실제 API를 연결한 팀 시연 배포의 준비·실행·검증·장애 대응은 [Vercel·공개 백엔드 운영 매뉴얼](../../docs/Vercel_공개백엔드_배포_운영_매뉴얼.md)을 참고하세요.
+
 - Root Directory: `src/frontend`
 - Framework Preset: `Vite`
 - Build Command: `npm run build`
 - Output Directory: `dist`
 - Install Command: `npm install`
 
-React Router 직접 진입을 지원하려면 저장소의 `vercel.json` rewrite 설정을 함께 사용합니다. 백엔드 API가 준비되기 전에는 Vercel 환경 변수 `VITE_USE_FIXTURES=true`로 시연 모드를 유지합니다.
+`vercel.json`은 `/api/*` 요청을 공개 백엔드로 전달하고 그 외 경로를 React 앱으로 연결합니다. 실제 API 배포에서는 Vercel Production에 `VITE_USE_FIXTURES=false`, `VITE_API_BASE_URL=/api/v1`을 설정하고 재배포합니다.
 
 ## 검증 명령
 

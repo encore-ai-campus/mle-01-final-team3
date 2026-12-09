@@ -110,7 +110,7 @@ p {
 }
 
 .shell__content { grid-column: 2; grid-row: 2; min-width: 0; font-size: 0.9375rem; }
-.shell__header { position: relative; z-index: 20; grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; gap: var(--space-5); min-height: 4rem; padding: 0 clamp(var(--space-4), 4vw, var(--space-8)); border-bottom: 1px solid var(--color-border); background: white; }
+.shell__header { position: sticky; top: 0; z-index: 20; grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; gap: var(--space-5); min-height: 4rem; padding: 0 clamp(var(--space-4), 4vw, var(--space-8)); border-bottom: 1px solid var(--color-border); background: white; }
 .shell__brand { display: inline-flex; align-items: center; gap: 0.625rem; color: #1e2947; font-size: 1.3rem; white-space: nowrap; }
 .shell__brand-mark { display: grid; width: 2rem; height: 2rem; place-items: center; border-radius: 0.5rem; background: #1e2947; color: white; font-size: 1rem; }
 .shell__breadcrumb { color: var(--color-muted); font-size: 0.875rem; }
