@@ -48,7 +48,7 @@ function BackendReportSheet({ detail, reviewFlow, workflowRole, footer }: { deta
       <div className={suitable ? "ai-report-verdict ai-report-verdict--suitable" : "ai-report-verdict ai-report-verdict--unsuitable"}><span>판정 결과</span><strong>{suitable ? "적합" : "부적합"}</strong></div>
     </header>
     <section className="ai-report-sheet__section"><h3>검토한 광고 문구</h3><p className="ai-report-copybox report-copy">{report.reviewedText}</p></section>
-    <section className="ai-report-sheet__section"><h3>검토 요약</h3><p>{report.summary || "요약이 없습니다."}</p></section>
+    <section className="ai-report-sheet__section ai-report-sheet__section--summary"><h3>검토 요약</h3><p>{report.summary || "요약이 없습니다."}</p></section>
     <section className="ai-report-sheet__section"><h3>판단 근거 및 개선 의견</h3>
       {report.improvementNote ? <p>{report.improvementNote}</p> : null}
       {findings.length > 0 ? <div className="review-evidence__list">{findings.map((finding) => <article className="review-evidence__item" key={finding.id}><div className="finding-card__header"><Badge tone={finding.severity === "violation-suspected" ? "danger" : finding.severity === "ambiguous" ? "warning" : "success"}>{finding.severity === "violation-suspected" ? "위반 의심" : finding.severity === "ambiguous" ? "애매" : "안전"}</Badge><strong>{finding.phrase}</strong></div><p>{finding.reason}</p><EvidenceCard finding={finding} /></article>)}</div>
