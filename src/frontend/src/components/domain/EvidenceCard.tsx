@@ -3,7 +3,7 @@ import type { CheckFinding } from "../../types/domain";
 export function EvidenceCard({ finding }: { finding: CheckFinding }) {
   return (
     <div className="evidence-card">
-      {finding.violationCode ? <p>위반 유형: {finding.violationCode}</p> : null}
+      {finding.violationCode ? <p className="evidence-card__violation">위반 유형: {finding.violationCode}</p> : null}
       <div>
         <h3>근거</h3>
         {finding.evidence.length > 0 ? (
