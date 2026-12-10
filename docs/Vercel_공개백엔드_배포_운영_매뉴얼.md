@@ -14,7 +14,7 @@
 
 브라우저의 API 기본 주소는 **`/api/v1`**이다. `src/frontend/vercel.json`은 `/api/:path*`를 터널의 **같은 경로** `/api/:path*`로 전달한 다음, 나머지 경로를 React 앱의 `/index.html`로 보낸다. 브라우저에서 API 요청도 Vercel 도메인으로 보내므로 로그인 세션 쿠키가 같은 사이트에서 사용된다. 백엔드는 요청의 `Origin`이 허용 목록에 있는지 별도로 검사한다.
 
-현재 `vercel.json`에 들어간 Quick Tunnel 주소는 `https://marina-infinite-batch-keep.trycloudflare.com`이다. **현재도 이 주소가 살아 있는지는 운영 시 확인해야 한다.** Quick Tunnel을 다시 만들면 주소가 바뀔 수 있으며, 주소가 바뀌면 `vercel.json` 수정·병합·Vercel 재배포가 필요하다. Quick Tunnel은 개발·시험용이고 가동 보장이 없다. 장기 운영에는 고정 호스트 이름을 쓰는 정식 Cloudflare Tunnel 또는 별도 HTTPS 백엔드 배포를 사용한다. [Cloudflare Quick Tunnel 안내](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
+현재 `vercel.json`에 들어간 Quick Tunnel 주소는 `https://households-ons-appliances-sample.trycloudflare.com`이다. **현재도 이 주소가 살아 있는지는 운영 시 확인해야 한다.** Quick Tunnel을 다시 만들면 주소가 바뀔 수 있으며, 주소가 바뀌면 `vercel.json` 수정·병합·Vercel 재배포가 필요하다. Quick Tunnel은 개발·시험용이고 가동 보장이 없다. 장기 운영에는 고정 호스트 이름을 쓰는 정식 Cloudflare Tunnel 또는 별도 HTTPS 백엔드 배포를 사용한다. [Cloudflare Quick Tunnel 안내](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
 
 ## 2. 호스트 PC 준비
 
