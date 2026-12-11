@@ -162,13 +162,14 @@ p { color: var(--color-muted); }
 .ai-report-sheet > * + * { border-top: 1px solid var(--color-border-soft); }
 .ai-report-sheet > .ai-report-sheet__header + * { border-top-color: var(--color-border); }
 .ai-report-sheet__header { gap: 20px; padding: 28px 32px; }
-.ai-report-sheet__header h2 { margin: 10px 0 6px; font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+.ai-report-sheet__header h2 { margin: 20px 0 16px; line-height: 1.3; font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
 .ai-report-chips { gap: 6px; }
 .ai-report-chip { padding: 4px 10px; border-radius: 6px; background: var(--color-fill); color: var(--color-muted); font-size: 12px; font-weight: 700; }
 .ai-report-chip--muted { background: var(--color-fill); color: var(--color-muted); }
 .ai-report-chip--published { background: #E6F4EA; color: #1E6B3F; }
 .ai-report-chip--version { padding: 2px 8px; background: var(--color-fill); color: var(--color-text); font-size: 13px; }
 .ai-report-chip--arrived { padding: 2px 8px; background: #FDF1DE; color: #8A4B06; font-size: 13px; }
+.ai-report-chip--status { padding: 2px 8px; background: var(--color-fill); color: var(--color-text); font-size: 13px; }
 .ai-report-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 8px; color: var(--color-muted); font-size: 13px; white-space: nowrap; }
 .ai-report-verdict { gap: 2px; min-width: 168px; padding: 14px 22px; border-radius: 14px; }
 .ai-report-verdict span { font-size: 12px; font-weight: 500; opacity: 0.85; }
@@ -317,3 +318,16 @@ button.nitem:hover { background: #F5F7FA; }
 .field__label-row { display: flex; align-items: baseline; }
 .field__label-row label { margin-bottom: 0; }
 .account-form-card .account-form { max-width: none; }
+.inbox-footnote { margin: -8px 0 0 4px; font-size: 13px; color: var(--color-muted); }
+.dialog .marketing-dialog-summary + .field { margin-top: 10px; }
+.dialog #legal-opinion { height: 120px; }
+.inbox-range { display: inline-flex; align-items: center; gap: 6px; color: var(--color-muted); }
+.inbox-range input { height: 44px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: 10px; background: #FFFFFF; color: var(--color-text); font: inherit; font-size: 14px; }
+/* 정보 줄: 한 줄 유지, 이름은 회색·값은 진하게, 칸 사이는 얇은 세로선 */
+.ai-report-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 0; margin: 0; line-height: 1.5; font-size: 13px; }
+.ai-report-facts > div { display: inline-flex; align-items: baseline; gap: 6px; padding: 0 12px; }
+.ai-report-facts > div:first-child { padding-left: 0; }
+.ai-report-facts > div + div { border-left: 1px solid var(--color-border); }
+.ai-report-facts dt { margin: 0; color: var(--color-muted); font-weight: 400; }
+.ai-report-facts dd { margin: 0; color: var(--color-text); font-weight: 600; white-space: nowrap; }
+.ai-report-chips--after { margin-top: 18px; }

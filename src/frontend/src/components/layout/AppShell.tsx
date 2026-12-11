@@ -38,7 +38,7 @@ export function AppShell({ children, currentPath, currentSearch = "", user, onNa
       if (result.status === "ready") window.dispatchEvent(new Event("notifications-changed"));
     });
   };
-  const locationLabel = currentPath === "/" ? "대시보드" : currentPath.startsWith("/legal-submissions/") || currentPath.startsWith("/reviews/") ? "보고서 확인" : currentPath.startsWith("/legal-submissions") || currentPath.startsWith("/reviews") ? "검토함" : currentPath.startsWith("/checks") ? "검토하기" : currentPath.startsWith("/employees") ? "사용자·권한 관리" : currentPath.startsWith("/account") ? "마이페이지" : "업무";
+  const locationLabel = currentPath === "/" ? "대시보드" : currentPath.startsWith("/legal-submissions/") ? "검토 보고서" : currentPath.startsWith("/reviews/") ? "보고서 확인" : currentPath.startsWith("/legal-submissions") || currentPath.startsWith("/reviews") ? "검토함" : currentPath.startsWith("/checks") ? "검토하기" : currentPath.startsWith("/employees") ? "사용자·권한 관리" : currentPath.startsWith("/account") ? "마이페이지" : "업무";
 
   useEffect(() => {
     const flow = provider?.reviewFlow;

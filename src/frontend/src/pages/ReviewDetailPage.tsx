@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import type { DataProvider } from "../types/api";
 import type { AllowedAction } from "../api/reviewFlowTypes";
@@ -19,61 +19,10 @@ import { ReviewWorkflowActions } from "../components/domain/ReviewWorkflowAction
 import { Dialog } from "../components/ui/Dialog";
 import { useReviewToast } from "../components/ui/reviewToastContext";
 import { reportStagesForStatus } from "../components/domain/reviewStageNavigationData";
-import { Badge } from "../components/ui/Badge";
-import { EvidenceCard } from "../components/domain/EvidenceCard";
 import { Icon } from "../components/ui/Icon";
+import { BackendReportSheet } from "../components/domain/BackendReportSheet";
+import { decisionLabel } from "../components/domain/reportFormat";
 
-const categoryLabel: Record<string, string> = {
-  GENERAL_FOOD: "일반식품",
-  HEALTH_FUNCTIONAL_FOOD: "건강기능식품",
-  CHILDREN_PREFERRED_FOOD: "어린이기호식품",
-};
-
-const legalStatusLabel = { PENDING: "검토 대기", IN_REVIEW: "검토 중", OPINION_SENT: "의견 도착" } as const;
-const decisionLabel = (decision?: string | null) => decision === "SUITABLE" ? "적합" : decision === "UNSUITABLE" ? "부적합" : "";
-/** 2026-12-11T… → 2026.12.11 (시안 날짜 형식) */
-const dotDate = (value?: string | null) => value ? value.slice(0, 10).replace(/-/g, ".") : "";
-
-/** 실제 API 보고서를 카드 한 장(머리글 → 문구 → 요약 → 근거 → 이전 문구·법무 의견 → 하단 버튼)으로 보여준다. */
-function BackendReportSheet({ detail, reviewFlow, workflowRole, footer }: { detail: ReviewDetail; reviewFlow?: DataProvider["reviewFlow"]; workflowRole: ReviewWorkflowRole; footer: ReactNode }) {
-  const report = detail.backendReport;
-  if (!report) return null;
-  const previous = detail.previousBackendReport;
-  const findings = detail.findings ?? [];
-  const suitable = report.decision === "SUITABLE";
-  const legalStatus = detail.legal?.legalStatus;
-  // 법무팀이 검토 의견을 보낸 뒤(검토 완료)에만 "법무팀 검토 의견" 구역을 보여 준다
-  const opinionSent = legalStatus === "OPINION_SENT";
-  return <article className="card ai-report-sheet" aria-label="AI 심의 보고서">
-    <header className="ai-report-sheet__header">
-      <div>
-        <div className="ai-report-chips"><span className="ai-report-chip">{report.version}차 심의{report.stage === "RA_RECHECK" ? " · 추천 문구" : ""}</span>{detail.closeType === "CANCELED" ? <span className="ai-report-chip ai-report-chip--muted">취소됨 · {dotDate(detail.processedAt)}</span> : detail.closeType === "PUBLISHED" ? <span className="ai-report-chip ai-report-chip--published">게시 완료 · {dotDate(detail.processedAt)}</span> : null}</div>
-        <h2>{detail.title}</h2>
-        <p className="ai-report-meta">
-          <span>{categoryLabel[detail.category] ?? detail.category}</span><span aria-hidden="true">·</span><span>작성자 {detail.author}</span><span aria-hidden="true">·</span><span>작성일 {dotDate(detail.submittedAt)}</span>
-          {detail.recognitionNo ? <><span aria-hidden="true">·</span><span>인정번호 {detail.recognitionNo}</span></> : null}
-          <span aria-hidden="true">·</span><span>자동 저장 완료</span>
-          {report.version > 1 ? <><span aria-hidden="true">·</span><span className="ai-report-chip ai-report-chip--version">v{report.version}</span></> : null}
-          {detail.legal?.legalStatus === "OPINION_SENT" ? <><span aria-hidden="true">·</span><span className="ai-report-chip ai-report-chip--arrived">검토 의견 도착 · {dotDate(detail.legal.decidedAt)}</span></> : null}
-        </p>
-      </div>
-      <div className={suitable ? "ai-report-verdict ai-report-verdict--suitable" : "ai-report-verdict ai-report-verdict--unsuitable"}><span>판정 결과</span><strong>{suitable ? "적합" : "부적합"}</strong></div>
-    </header>
-    <section className="ai-report-sheet__section"><h3>검토한 광고 문구</h3><p className="ai-report-copybox report-copy">{report.reviewedText}</p></section>
-    <section className="ai-report-sheet__section ai-report-sheet__section--summary"><h3>검토 요약</h3><p>{report.summary || "요약이 없습니다."}</p></section>
-    <section className="ai-report-sheet__section"><h3>판단 근거 및 개선 의견</h3>
-      {report.improvementNote ? <p>{report.improvementNote}</p> : null}
-      {findings.length > 0 ? <div className="review-evidence__list">{findings.map((finding) => <article className="review-evidence__item" key={finding.id}><div className="finding-card__header"><Badge tone={finding.severity === "violation-suspected" ? "danger" : finding.severity === "ambiguous" ? "warning" : "success"}>{finding.severity === "violation-suspected" ? "위반 의심" : finding.severity === "ambiguous" ? "애매" : "안전"}</Badge><strong>{finding.phrase}</strong></div><p>{finding.reason}</p><EvidenceCard finding={finding} /></article>)}</div>
-        : !report.improvementNote ? <p className="ai-report-muted">연결된 AI 근거가 없습니다. 원문과 담당자 검토 기준을 확인해 주세요.</p> : null}
-    </section>
-    {detail.attachments.length > 0 ? <section className="ai-report-sheet__section ai-report-sheet__attachments"><ReviewAttachments detail={detail} reviewFlow={reviewFlow} /></section> : null}
-    {previous || opinionSent ? <section className="ai-report-sheet__section" aria-label="이전 문구와 법무 의견">
-      {previous ? <><h3>이전 문구 (v{previous.version} · {previous.version}차 {decisionLabel(previous.decision)})</h3><p className="ai-report-copybox ai-report-copybox--previous report-copy">{previous.reviewedText}</p></> : null}
-      {opinionSent ? <div className="ai-report-legal"><h3 className="ai-report-legal__label"><span>법무팀 검토 의견</span><span className="ai-report-status ai-report-status--arrived">{legalStatusLabel.OPINION_SENT}</span></h3>{detail.legalOpinion && workflowRole !== "legal" ? <p className="ai-report-copybox ai-report-copybox--opinion report-copy">{detail.legalOpinion}</p> : null}</div> : null}
-    </section> : null}
-    {footer ? <div className="ai-report-sheet__footer">{footer}</div> : null}
-  </article>;
-}
 
 export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provider: DataProvider; workflowRole?: ReviewWorkflowRole }) {
   const { reviewId = "" } = useParams();
