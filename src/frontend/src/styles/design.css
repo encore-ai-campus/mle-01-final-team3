@@ -362,3 +362,41 @@ button.nitem:hover { background: #F5F7FA; }
 .admin-dialog-form .note.admin-handover-note { display: flex; gap: 10px; align-items: flex-start; background: #EEF3FB; color: #1F3A66; line-height: 1.6; }
 .admin-dialog-form .note.admin-handover-note b { color: #1F3A66; }
 .admin-dialog-form .note.admin-handover-note svg { margin-top: 4px; }
+
+/* 실시간 추론 경로 */
+.run-wait-page .run-wait { max-width: none; }
+.trace { margin-top: 24px; color: var(--color-text); }
+.trace h3 { margin: 0 0 18px; font-size: 18px; }
+.trace-graph, .trace-process { margin-top: 22px; padding: 24px; border: 1px solid var(--color-border); border-radius: 12px; background: #fff; }
+.trace-heading { display: flex; justify-content: space-between; gap: 12px; }
+.trace-heading span, .trace-legend { font-size: 12px; color: var(--color-muted); }
+.trace-legend { display: flex; flex-wrap: wrap; gap: 18px; }
+.trace-process { background: #f8fafd; }
+.trace-process > ol { margin: 0; padding: 0; list-style: none; }
+.trace-process > ol > li { display: flex; gap: 14px; padding: 12px 0; }
+.trace-process ul { margin: 7px 0 0; padding-left: 20px; color: var(--color-muted); line-height: 1.9; }
+.trace-process p { margin: 4px 0; }
+.trace-status { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: #8795ac; border: 1px solid #8795ac; }
+.trace-status--done { color: #fff; border-color: var(--color-primary); background: var(--color-primary); }
+.trace-legal { margin-top: 12px; }
+.trace-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.trace-summary > div { display: grid; gap: 8px; padding: 20px; border-radius: 12px; background: #f4f7fb; }
+.trace-summary b { color: var(--color-muted); }
+.trace-summary strong { font-size: 18px; }
+.trace-tabs { display: flex; gap: 22px; margin: 22px 0 16px; border-bottom: 1px solid var(--color-border); }
+.trace-tabs button { padding: 12px 4px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--color-muted); cursor: pointer; }
+.trace-tabs button[aria-selected="true"] { border-bottom-color: var(--color-primary); color: var(--color-primary); font-weight: 700; }
+.trace [role="tabpanel"] { min-height: 100px; }
+.trace [role="tabpanel"] li { margin: 10px 0; }
+.trace-finished { display: grid; gap: 12px; justify-items: start; }
+@media (max-width: 700px) { .trace-summary { grid-template-columns: 1fr; } .trace-tabs { gap: 10px; overflow-x: auto; } }
+
+.trace-flow { height: 390px; width: 100%; border: 1px solid var(--color-border); border-radius: 10px; overflow: hidden; background: #fcfdff; }
+.trace-flow .react-flow__node { width: 180px; padding: 12px 14px; border-radius: 10px; border: 1px solid #9aabc5; background: #fff; color: var(--color-primary); font-weight: 700; text-align: center; box-shadow: none; }
+.trace-flow .react-flow__node.trace-flow-node--ad { background: #e8edf6; border-color: var(--color-primary); }
+.trace-flow .react-flow__node.trace-flow-node--selected { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.trace-flow .react-flow__node.trace-flow-node--dropped { border-style: dashed; color: var(--color-muted); background: #f4f7fb; }
+.trace-flow .react-flow__node.trace-flow-node--looking { box-shadow: 0 0 0 3px #a9bddb; }
+.trace-flow .react-flow__edge-path { stroke: #8495b2; stroke-width: 2; }
+.trace-flow .react-flow__edge-text { fill: var(--color-primary); font-size: 12px; }
+.trace-flow .react-flow__controls { box-shadow: none; border: 1px solid var(--color-border); }

@@ -12,6 +12,7 @@ import { PdfAction } from "../components/domain/PdfAction";
 import { useReviewToast } from "../components/ui/reviewToastContext";
 import { BackendReportSheet } from "../components/domain/BackendReportSheet";
 import { Icon } from "../components/ui/Icon";
+import { InferenceTrace } from "../components/domain/InferenceTrace";
 
 
 export function LegalReviewDetail({ provider, submissionId }: { provider: DataProvider; submissionId: string }) {
@@ -88,7 +89,7 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
   </div>;
   return <div className="page-stack ai-report-page legal-report-page">
     {header(provider.reviewFlow ? <PdfAction pdfUrl={null} download={() => provider.reviewFlow!.downloadReport(detail.reviewId, detail.submissionId)} filename={`legal-report-${detail.reviewId}.pdf`} /> : null)}
-    <BackendReportSheet legalView detail={mapped} reviewFlow={provider.reviewFlow} workflowRole="legal" footer={footer} />
+    <BackendReportSheet legalView detail={mapped} reviewFlow={provider.reviewFlow} workflowRole="legal" trace={provider.reviewFlow ? <InferenceTrace reviewFlow={provider.reviewFlow} runId={detail.reportRunId} mode="legal" /> : null} footer={footer} />
     <Dialog open={confirmOpen} title="검토 의견 작성" description="의견은 마케팅 담당자에게 바로 전달됩니다. 최종 판단은 마케팅 담당자가 합니다." onClose={() => { if (!pending) setConfirmOpen(false); }}>
       <div className="marketing-dialog-summary"><b>{detail.title}</b><span>{versionText}</span></div>
       <div className="field"><div className="field__label-row"><label htmlFor="legal-opinion">검토 의견</label><span className="field__hint">필수</span></div><textarea id="legal-opinion" value={opinion} onChange={(event) => setOpinion(event.target.value)} placeholder="마케팅 담당자에게 전달할 검토 의견을 적어 주세요." rows={5} required /></div>

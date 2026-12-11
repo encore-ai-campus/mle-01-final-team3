@@ -1,0 +1,67 @@
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { InferenceTrace } from "./InferenceTrace";
+import type { ReviewFlowApi } from "../../api/reviewFlowApi";
+import type { RunEvent } from "../../api/runEvents";
+
+const at = "2026-12-11T10:00:00+09:00";
+const node = { chunkId: "law:8", label: "제8조" };
+const events: RunEvent[] = [
+  { seq: 1, step: "ACCEPTED", status: "DONE", occurredAt: at },
+  { seq: 2, step: "QUERY_EXPANDED", status: "DONE", occurredAt: at, data: { queries: [{ rule: "original", text: "광고 문구" }] } },
+  { seq: 3, step: "CANDIDATES_FOUND", status: "DONE", occurredAt: at, data: { target: "LAW", candidates: [{ chunkId: "law:8" }] } },
+  { seq: 4, step: "LEGAL_TRACE", kind: "HOP", status: "DONE", occurredAt: at, data: { from: node, to: { chunkId: "decree:3", label: "시행령 제3조" }, relation: "DEFINED_BY" } },
+  { seq: 5, step: "LEGAL_TRACE", kind: "DROPPED", status: "DONE", occurredAt: at, data: { node, reason: "LOW_RELEVANCE" } },
+  { seq: 6, step: "LEGAL_TRACE", kind: "SELECTED", status: "DONE", occurredAt: at, data: { node, reason: "BEST_MATCH" } },
+];
+function api(items: RunEvent[]) {
+  return { getRunEvents: vi.fn().mockResolvedValue({ runId: "run_1", runStatus: "SUCCEEDED", items, lastSeq: items.at(-1)?.seq ?? 0 }) } as unknown as ReviewFlowApi;
+}
+describe("InferenceTrace", () => {
+  it("shows intermediate search and graph results from actual events", async () => {
+    render(<InferenceTrace reviewFlow={api(events)} runId="run_1" mode="marketing" />);
+    expect(await screen.findByText("검색어 1개: 광고 문구")).toBeInTheDocument();
+    expect(screen.getAllByText("제8조 → 시행령 제3조").length).toBeGreaterThan(0);
+    expect(screen.getByText(/제8조 제외/)).toBeInTheDocument();
+    expect(screen.getByText(/제8조 선택/)).toBeInTheDocument();
+  });
+  it("appends each new step on the next poll", async () => {
+    vi.useFakeTimers();
+    const getRunEvents = vi.fn()
+      .mockResolvedValueOnce({ runId: "run_1", runStatus: "RUNNING", items: [events[0]], lastSeq: 1 })
+      .mockResolvedValueOnce({ runId: "run_1", runStatus: "SUCCEEDED", items: [events[1]], lastSeq: 2 });
+    try {
+      render(<InferenceTrace reviewFlow={{ getRunEvents } as unknown as ReviewFlowApi} runId="run_1" mode="marketing" />);
+      await act(async () => { await Promise.resolve(); });
+      expect(screen.getAllByText("대기 중").length).toBeGreaterThan(0);
+      await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+      expect(screen.getByText("검색어 1개: 광고 문구")).toBeInTheDocument();
+      expect(getRunEvents).toHaveBeenNthCalledWith(2, "run_1", 1);
+    } finally { vi.useRealTimers(); }
+  });
+  it.each([401, 403, 404])("stops polling on HTTP %i", async (statusCode) => {
+    vi.useFakeTimers();
+    const getRunEvents = vi.fn().mockRejectedValue({ kind: "http", statusCode, message: "조회할 수 없습니다." });
+    try {
+      render(<InferenceTrace reviewFlow={{ getRunEvents } as unknown as ReviewFlowApi} runId="run_1" mode="marketing" />);
+      await act(async () => { await Promise.resolve(); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(20000); });
+      expect(getRunEvents).toHaveBeenCalledTimes(1);
+    } finally { vi.useRealTimers(); }
+  });
+  it("hides internal search method names from marketing", async () => {
+    const candidate = { ...events[2], data: { target: "LAW", method: "vector_cypher+bm25_rrf", candidates: [{ chunkId: "law:8", label: "제8조" }] } };
+    render(<InferenceTrace reviewFlow={api([candidate])} runId="run_1" mode="marketing" />);
+    await screen.findByText(/법령 후보 1건/);
+    expect(screen.queryByText(/vector_cypher/)).not.toBeInTheDocument();
+  });
+  it("keeps the final candidate state in legal tabs", async () => {
+    render(<InferenceTrace reviewFlow={api(events)} runId="run_1" mode="legal" />);
+    const selected = await screen.findByRole("tab", { name: "선택한 근거 1" });
+    expect(within(screen.getByRole("tabpanel")).getByText("제8조 · 광고 문구와 가장 잘 맞음")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "제외한 후보 0" }));
+    expect(within(screen.getByRole("tabpanel")).getByText("기록된 항목이 없습니다.")).toBeInTheDocument();
+    expect(selected).toHaveAttribute("aria-selected", "false");
+  });
+});
