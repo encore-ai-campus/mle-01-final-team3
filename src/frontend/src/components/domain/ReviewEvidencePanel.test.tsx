@@ -4,22 +4,6 @@ import { ReviewEvidencePanel } from "./ReviewEvidencePanel";
 import type { CheckFinding, ReviewDetail } from "../../types/domain";
 
 describe("ReviewEvidencePanel", () => {
-  it("renders observed paths with chunk identities and hides them on old reports", () => {
-    const finding = { id: "s1", severity: "safe", phrase: "광고", reason: "근거", allowedCopy: null,
-      alternatives: [], evidence: [], evidencePaths: [{ originChunkId: "a", targetChunkId: "b", steps: [
-        { kind: "SEARCH", id: "bm25", label: "BM25" },
-        { kind: "CHUNK", id: "a", label: "별표 1" },
-        { kind: "RELATION", id: "DEFINED_BY", label: "← 정의 조항" },
-        { kind: "VIOLATION_TYPE", id: "3", label: "위반 유형 3" },
-        { kind: "RELATION", id: "DEFINED_BY", label: "정의 조항 →" },
-        { kind: "CHUNK", id: "b", label: "법 제8조" },
-      ] }] } satisfies CheckFinding;
-    const view = render(<ReviewEvidencePanel detail={{ findings: [finding] } as unknown as ReviewDetail} />);
-    expect(screen.getByRole("list", { name: "근거 탐색 경로" })).toHaveTextContent("위반 유형 3");
-    expect(screen.getByTitle("a")).toHaveTextContent("별표 1");
-    view.rerender(<ReviewEvidencePanel detail={{ findings: [{ ...finding, evidencePaths: [] }] } as unknown as ReviewDetail} />);
-    expect(screen.queryByRole("list", { name: "근거 탐색 경로" })).not.toBeInTheDocument();
-  });
   it("shows violation code, law details, and reference cases while omitting null fields", () => {
     const finding = {
       id: "s1",

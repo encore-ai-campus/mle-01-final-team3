@@ -39,7 +39,6 @@ def main() -> int:
     parser.add_argument("--env-file", type=Path, default=ROOT / ".env")
     parser.add_argument("--search", choices=("live", "fixed"), default="live")
     parser.add_argument("--index-version")
-    parser.add_argument("--retriever", choices=("fused", "neo4j_fused"))
     parser.add_argument("--snapshot", type=Path)
     parser.add_argument("--poll-seconds", type=float, default=2)
     parser.add_argument("--once", action="store_true", help="대기 작업 한 건만 처리하고 종료")
@@ -54,8 +53,6 @@ def main() -> int:
                    "--env-file", str(args.env_file), "--search", args.search]
         if args.index_version:
             command.extend(("--index-version", args.index_version))
-        if args.retriever:
-            command.extend(("--retriever", args.retriever))
         if args.snapshot:
             command.extend(("--snapshot", str(args.snapshot)))
         return subprocess.run(command, cwd=ROOT, check=False).returncode

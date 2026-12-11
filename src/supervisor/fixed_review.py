@@ -14,9 +14,6 @@ from pydantic.alias_generators import to_camel
 from .experiment_options import apply_prompt_variant
 from .model_http import chat_payload, is_openai_api
 from .review_jobs import ReviewJob, Text
-from src.retrieval.evidence_paths import EvidencePath
-from src.retrieval.evidence_hierarchy import EvidenceHierarchy
-from src.retrieval.candidate_audit import OptionalCandidateAudit, dump_audit
 
 
 class SourceLocation(BaseModel):
@@ -53,8 +50,6 @@ class FixedEvidence(BaseModel):
     conditions: list[Text] = Field(default_factory=list)
     fact_text: Text | None = None
     supporting_sources: list[SupportingFactSource] = Field(default_factory=list)
-    evidence_paths: list[EvidencePath] = Field(default_factory=list)
-    hierarchy: EvidenceHierarchy | None = None
 
 
 class FixedRequest(BaseModel):
@@ -75,7 +70,6 @@ class FixedSearchResult(BaseModel):
     status: Literal["FOUND", "NO_MATCH", "PARTIAL", "FAILED"]
     target_statuses: dict[str, Literal["FOUND", "NO_MATCH", "FAILED"]]
     results: list[FixedEvidence]
-    candidate_audit: OptionalCandidateAudit = None
 
 
 class Prediction(BaseModel):
@@ -296,7 +290,6 @@ def _report(job: ReviewJob, prediction: Prediction, evidence: list[FixedEvidence
             "lawText": item.quote, "noticeNo": item.notice_no, "effectiveDate": item.effective_from,
             "documentId": item.document_id, "chunkId": item.chunk_id, "evidenceId": item.result_id,
             "sourcePage": item.source.page, "sourceSpan": item.source.span, "documentVersion": item.document_version,
-            **({"hierarchy": item.hierarchy.model_dump()} if item.hierarchy else {}),
         } for item in cited_laws],
         "referenceCases": [{
             "title": item.document_title, "summary": item.quote, "caseRef": item.chunk_id,
@@ -304,11 +297,6 @@ def _report(job: ReviewJob, prediction: Prediction, evidence: list[FixedEvidence
         } for item in cited_cases],
         "alternativeText": None,
     }
-    # Only observed paths ending at evidence actually cited in this finding.
-    paths = [p.model_dump() for item in cited_laws for p in item.evidence_paths
-             if p.targetChunkId == item.chunk_id]
-    if paths:
-        finding["evidencePaths"] = paths
     return {"decision": prediction.decision, "summary": prediction.rationale, "improvementNote": None, "findings": [finding]}
 
 
@@ -358,9 +346,6 @@ def evaluate_search(job: ReviewJob, search: FixedSearchResult, judge: Judge) -> 
 
     try:
         report = _report(job, judge(job, search.model_copy(update={"results": evidence})), evidence)
-        audit = dump_audit(search.candidate_audit)
-        if audit is not None:
-            report["findings"][0]["candidateAudit"] = audit
     except ModelUnavailable:
         return fail("MODEL_FAILED", "판정 모델 주소·이름이 설정되지 않음 (AGENT_MODEL_BASE_URL, AGENT_MODEL_NAME)")
     except (httpx.HTTPError, httpx.InvalidURL) as exc:

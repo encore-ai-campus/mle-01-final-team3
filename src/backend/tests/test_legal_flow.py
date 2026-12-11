@@ -304,7 +304,7 @@ def test_report_preserves_source_location_and_document_version(mkt, agent_http):
     }
     completion = complete(agent_http, run_id, rid, report=report(findings=[finding(sources=[source])]))
     assert completion.status_code == 200
-    assert detail(mkt, rid)["report"]["findings"][0]["sources"] == [{**source, "hierarchy": None}]
+    assert detail(mkt, rid)["report"]["findings"][0]["sources"] == [source]
 
     response = mkt.get(f"{API}/reviews/{rid}/report.pdf")
     assert response.status_code == 200

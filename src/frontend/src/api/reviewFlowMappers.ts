@@ -200,8 +200,6 @@ export function mapReviewFindingToDomain(finding: BackendReviewReport["findings"
       ...metadata,
     })),
     referenceCases: finding.referenceCases,
-    evidencePaths: finding.evidencePaths ?? [],
-    candidateAudit: finding.candidateAudit ?? null,
   };
 }
 

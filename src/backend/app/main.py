@@ -10,8 +10,6 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.admin_users.router import router as admin_users_router
 from app.agent.completion import router as agent_completion_router
-from app.agent.run_events import internal_router as agent_events_router
-from app.agent.run_events import router as run_events_router
 from app.auth.router import router as auth_router
 from app.core.config import settings
 from app.core.errors import register_error_handlers
@@ -52,7 +50,6 @@ app.add_middleware(
 app.include_router(auth_router, prefix=API_PREFIX, tags=["인증"])
 app.include_router(admin_users_router, prefix=API_PREFIX, tags=["관리자"])
 app.include_router(reviews_router, prefix=API_PREFIX, tags=["검토 흐름"])
-app.include_router(run_events_router, prefix=API_PREFIX, tags=["검토 흐름"])
 app.include_router(attachments_router, prefix=API_PREFIX, tags=["검토 흐름"])
 app.include_router(review_actions_router, prefix=API_PREFIX, tags=["검토 흐름"])
 app.include_router(lists_router, prefix=API_PREFIX, tags=["검토함 목록"])
@@ -61,5 +58,4 @@ app.include_router(notifications_router, prefix=API_PREFIX, tags=["알림"])
 app.include_router(pdf_router, prefix=API_PREFIX, tags=["PDF"])
 app.include_router(dashboard_router, prefix=API_PREFIX, tags=["대시보드"])
 app.include_router(agent_completion_router, prefix=INTERNAL_PREFIX, tags=["Agent 연동 (내부)"])
-app.include_router(agent_events_router, prefix=INTERNAL_PREFIX, tags=["Agent 연동 (내부)"])
 app.include_router(attachment_download_router, prefix=INTERNAL_PREFIX, tags=["Agent 연동 (내부)"])
