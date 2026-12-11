@@ -167,6 +167,7 @@ def test_invalid_job_returns_422_without_echoing_signed_attachment_url(agent_db,
 @pytest.mark.parametrize("stage", ["RA_SUGGEST", "RA_RECHECK"])
 def test_service_factory_accepts_follow_up_payload_without_losing_report_fields(agent_db, monkeypatch, job, stage):
     monkeypatch.setenv("AGENT_DATABASE_URL", agent_db)
+    monkeypatch.delenv("DATABASE_URL", raising=False)  # AGENT_TEST_DATABASE_URL이 다른 서버여도 된다
     monkeypatch.setenv("AGENT_TOKEN", "current-token")
     payload = {
         **job,
