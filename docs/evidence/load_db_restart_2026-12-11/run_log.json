@@ -1,0 +1,70 @@
+{
+  "baseline": "docs/evidence/load_recovery_2026-12-11/clean_full.json",
+  "runs": [
+    {
+      "step": "A_short_outage",
+      "exit_code": 2,
+      "wall_seconds": 62.3,
+      "records": 14964,
+      "invalid_records": 0,
+      "write_failed_rows": 3000,
+      "db_unmatched_rows": 1990,
+      "seconds": 55.1,
+      "phase": "node",
+      "db_stopped_at": {
+        "seconds": 10.5,
+        "nodes": 5184,
+        "rels": 258
+      },
+      "restarted_after_seconds": 10
+    },
+    {
+      "step": "A2_rerun",
+      "exit_code": 0,
+      "wall_seconds": 34.9,
+      "records": 14964,
+      "invalid_records": 0,
+      "write_failed_rows": 0,
+      "db_unmatched_rows": 0,
+      "seconds": 28.9
+    },
+    {
+      "step": "B_long_outage",
+      "exit_code": 1,
+      "wall_seconds": 290.8,
+      "error_tail": "neo4j.exceptions.DatabaseUnavailable: {neo4j_code: Neo.TransientError.General.DatabaseUnavailable} {message: The database is not currently available to serve your request, refer to the database logs for more details. Retrying your request at a later time may succeed.} {gql_status: 08N09} {gql_status",
+      "phase": "rel",
+      "db_stopped_at": {
+        "seconds": 32.2,
+        "nodes": 36375,
+        "rels": 3258
+      },
+      "restarted_after_seconds": "after loader exit"
+    },
+    {
+      "step": "B2_rerun",
+      "exit_code": 0,
+      "wall_seconds": 37.5,
+      "records": 14964,
+      "invalid_records": 0,
+      "write_failed_rows": 0,
+      "db_unmatched_rows": 0,
+      "seconds": 31.4
+    },
+    {
+      "step": "B3_repeat",
+      "exit_code": 0,
+      "wall_seconds": 31.8,
+      "records": 14964,
+      "invalid_records": 0,
+      "write_failed_rows": 0,
+      "db_unmatched_rows": 0,
+      "seconds": 25.9
+    }
+  ],
+  "problems": {
+    "A_baseline_vs_rerun": [],
+    "B_baseline_vs_rerun": [],
+    "B_rerun_vs_repeat": []
+  }
+}
