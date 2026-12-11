@@ -51,7 +51,7 @@ from src.retrieval.legal_recall_v16 import (
 )
 from src.retrieval.legal_recall_v17 import (
     NARROW_RULES as V17_NARROW_RULES, STRATEGY_VERSION as V17_STRATEGY_VERSION, narrow_head_ids_v17,
-    herbal_match_v17, narrow_query_heads_v17, queries_v17, r012_eligible_v17,
+    RESTAURANT_RULE, attach_exception_rows, herbal_match_v17, narrow_query_heads_v17, queries_v17, r012_eligible_v17,
 )
 from src.retrieval.legal_reference_v11 import select_cited_item
 from src.retrieval.legal_standard_v12 import (
@@ -497,6 +497,10 @@ class EvidenceSearchService:
             selected = self._attach_hff_term(bundle, parsed, options, selected)
         if target == "LEGAL_PROVISION" and v16:
             selected = self._attach_herbal_name(bundle, parsed, selected)
+        if target == "LEGAL_PROVISION" and v17:
+            # 식당 예외(별표 1 비고)는 위반 코드가 없어 예약되지 않으므로 질의 상위 예외 행을 덧붙인다.
+            selected = attach_exception_rows(selected, subset_rankings.get(RESTAURANT_RULE[0], []),
+                                             lambda hit: usable_codes_for_hit(hit, self._annex1_codes))
         if target == "LEGAL_PROVISION" and self.legal_strategy in _GUARDED:
             # 덧붙이기 단계(조항 인용·항목 제목 등)가 다시 들여온 행도 거른다.
             selected = [hit for hit in selected if not self._product_conflict(hit, parsed)]

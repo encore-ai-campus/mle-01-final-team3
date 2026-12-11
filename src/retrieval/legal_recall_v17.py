@@ -25,6 +25,11 @@ v17 규칙 (v16 규칙은 그대로 두고 더한다)
       competitor_insult     '남의 집 떡은 … 돌덩이'(비방 단어 확장)
       comparison_target     '남의 집 ○○은 …, 우리 ○○은 …'(보다 없는 맞대기 비교)
       herbal_name           처방명의 줄임말('쌍화' ← 쌍화탕·쌍화액·쌍화전) + 바로 뒤 식품 종류('감기차')
+  - 새 유형 3가지(같은 날, 라벨이 확실한 잔여 5건)
+      foreign_language     라틴 낱말 3개 이상 + 외국 나라·도시 이름 → 별표 1 제5호 마목 (좁은 가설)
+      feed_effect          가축에게 먹여 키움 + 효능 주제 → 별표 1 제5호 나목 (좁은 가설)
+      restaurant_exception 식당에서 조리 + 효능 서술 → 별표 1 비고(식품접객업 예외) 질의. 예외 행은 위반 코드가
+                           없어 예약되지 않으므로, 이 질의 상위 3개 중 코드 없는 행 2개까지를 결과 뒤에 덧붙인다.
 질의 문장은 별표 1 해당 목 문장에서 만들었다. 정답·청크 ID는 쓰지 않는다.
 """
 from __future__ import annotations
@@ -133,7 +138,8 @@ _REPLACES = {"general_functional_claim": {"functional_claim", "functional_food_c
 _MEDICAL_FIRST = (frozenset({"disease_prevention", "disease_treatment", "medicine_confusion", "symptom_relief",
                              "disease_name", "disease_claim", HERBAL_RULE[0], HFF_TERM_RULE[0]})
                   | {name for name, _, _ in V16_RULES})
-NARROW_RULES = V16_NARROW_RULES | {GENERAL_FUNCTIONAL_RULE[0], UNRECOGNIZED_FUNCTION_RULE[0]}
+NARROW_RULES = V16_NARROW_RULES | {GENERAL_FUNCTIONAL_RULE[0], UNRECOGNIZED_FUNCTION_RULE[0], "foreign_language",
+                                   "feed_effect"}
 # 좁은 가설 상위 몇 개를 예약 후보로 둘지. 적지 않은 가설은 3개 (v8~v16과 같음).
 HEAD_COUNTS = {FACTUAL_RULE: 2, HERBAL_RULE[0]: 1}
 
@@ -204,6 +210,46 @@ def word_queries_v17(text: str, existing: set[str], herbal: dict[str, str] | Non
     return found
 
 
+# ---- 새 유형 (외국어 남용·사료 효능·식당 예외) --------------------------------------------------------
+_LATIN_WORD = re.compile(r"[A-Za-z]{2,}")
+_FOREIGN_PLACE = re.compile(
+    r"(?i)\b(?:german|germany|berlin|munich|italian|italy|milano|milan|roma|rome|napoli|french|france|paris|"
+    r"japan|japanese|tokyo|osaka|american|america|usa|new\s*york|california|swiss|switzerland|belgian|belgium|"
+    r"danish|denmark|spanish|spain|british|england|london|dutch|holland|austrian|vienna|european|hawaiian)\b")
+FOREIGN_LANGUAGE_RULE = ("foreign_language",
+                         "외국어의 남용 등으로 인하여 외국 제품 또는 외국과 기술 제휴한 것으로 혼동하게 할 우려가 있는 "
+                         "내용의 표시 광고")
+_FEED = re.compile(r"(?:닭|소|돼지|젖소|오리|가축|한우|양|염소|메추리)(?:에게|한테|들에게)?\w{0,8}?(?:먹여|먹인|먹고자란|사료|급여)")
+FEED_EFFECT_RULE = ("feed_effect",
+                    "가축이 먹는 사료나 물에 첨가한 성분의 효능 효과를 해당 식품등의 효능 효과로 오인 또는 혼동하게 할 "
+                    "우려가 있는 표시 광고")
+_RESTAURANT = re.compile(
+    r"(?:식당|한식당|음식점|레스토랑|본점|횟집|국밥집|고깃집|저희가게|우리가게|저희집|우리집)\w{0,4}?(?:에서)?\w{0,10}?"
+    r"(?:끓|고아|고은|조리|만들|만든|빚|구워|구운|볶|차려|내는|내어)")
+RESTAURANT_RULE = ("restaurant_exception",
+                   "식품위생법 시행령 식품접객업 영업소에서 조리 판매 제조 제공하는 식품에 대한 표시 광고는 "
+                   "부당한 표시 또는 광고행위로 보지 않는다")
+
+
+def new_kind_queries_v17(text: str, category: str) -> list[LegalQuery]:
+    compact = re.sub(r"\s+", "", text or "")
+    found = []
+    if _FEED.search(compact) and claim_topics(compact):
+        found.append(LegalQuery(*FEED_EFFECT_RULE))
+    if len(_LATIN_WORD.findall(text or "")) >= 3 and _FOREIGN_PLACE.search(text or ""):
+        found.append(LegalQuery(*FOREIGN_LANGUAGE_RULE))
+    if _RESTAURANT.search(compact) and functional_claim_signal_v17(text, "GENERAL_FOOD"):
+        found.append(LegalQuery(*RESTAURANT_RULE))
+    return found
+
+
+def attach_exception_rows(selected: list, ranking: list, codes, limit: int = 2) -> list:
+    """restaurant_exception 질의 상위 3개 중 위반 코드가 없는 예외 행을 limit개까지 결과 뒤에 덧붙인다."""
+    present = {hit.chunk_id for hit in selected}
+    extra = [hit for hit in ranking[:3] if hit.chunk_id not in present and not codes(hit)][:limit]
+    return [*selected, *extra]
+
+
 def queries_v17(text: str, category: str, queries: list[LegalQuery], *, nutrient_claim: bool,
                 recognized: Iterable[str] = (), herbal: dict[str, str] | None = None,
                 limit: int = 3) -> list[LegalQuery]:
@@ -216,6 +262,8 @@ def queries_v17(text: str, category: str, queries: list[LegalQuery], *, nutrient
     added = [q for q in words if q not in medical_words]
     if category == "HEALTH_FUNCTIONAL_FOOD" and unrecognized_topics(text, recognized):
         added.append(LegalQuery(*UNRECOGNIZED_FUNCTION_RULE))
+    # 사료 효능·외국어는 3호 가설보다 구체적인 목이라 앞에 둔다.
+    added += [q for q in new_kind_queries_v17(text, category) if q.rule not in {x.rule for x in queries}]
     if not nutrient_claim and functional_claim_signal_v17(text, category) and _affirmed_function(text):
         added.append(LegalQuery(*GENERAL_FUNCTIONAL_RULE))
     replaced = ({rule for q in added for rule in _REPLACES.get(q.rule, ())}

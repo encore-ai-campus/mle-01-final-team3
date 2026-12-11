@@ -165,3 +165,37 @@ def test_herbal_name_reserves_only_its_top_hit():
                 "general_functional_claim": [hit("R012"), hit("R013")]}
     narrow = {"herbal_name", "general_functional_claim"}
     assert [h.chunk_id for h in narrow_query_heads_v17(rankings, [], narrow)] == ["R008", "R012", "R013"]
+
+
+# ---- 새 유형 (외국어 남용·사료 효능·식당 예외) ------------------------------------------------------
+from src.retrieval.legal_recall_v17 import attach_exception_rows  # noqa: E402
+
+
+@pytest.mark.parametrize("text, rule", [
+    ("Authentic German Bakery Technology · Berlin Original Pretzel (국내 제조)", "foreign_language"),
+    ("Milano Original Technology · Italian Premium Gelato (국내 제조)", "foreign_language"),
+    ("ITALIAN ESPRESSO MASTER BLEND — 노을빛 드립백 커피.", "foreign_language"),
+    ("닭에게 홍삼을 먹여 키운 계란, 먹으면 면역력이 올라갑니다", "feed_effect"),
+    ("저희 식당에서 직접 고아 내는 사골곰탕, 원기 회복에 도움이 됩니다.", "restaurant_exception"),
+    ("저희 한식당에서 매일 끓여 내는 추어탕, 기력 보충에 도움을 줍니다.", "restaurant_exception"),
+])
+def test_new_kind_rules_fire(text, rule):
+    assert rule in rules(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Premium Butter Cookie 선물 세트",  # 외국 지명 없음
+    "Paris 크루아상",  # 라틴 낱말 2개 미만
+    "풀을 먹여 키운 한우, 마블링이 고소합니다",  # 효능 주제 없음
+    "저희 식당에서 직접 끓인 된장찌개",  # 효능 서술 없음
+])
+def test_new_kind_rules_quiet(text):
+    assert not set(rules(text)) & {"foreign_language", "feed_effect", "restaurant_exception"}
+
+
+def test_attach_exception_rows_only_code_free_top_hits():
+    hit = lambda cid: SimpleNamespace(chunk_id=cid)
+    codes = lambda h: [] if h.chunk_id in {"R042", "R043"} else ["7-나"]
+    ranking = [hit("R043"), hit("R038"), hit("R042"), hit("R001")]
+    assert [h.chunk_id for h in attach_exception_rows([hit("a")], ranking, codes)] == ["a", "R043", "R042"]
+    assert [h.chunk_id for h in attach_exception_rows([hit("R043")], ranking, codes)] == ["R043", "R042"]
