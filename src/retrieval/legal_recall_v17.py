@@ -21,7 +21,8 @@ v17 규칙 (v16 규칙은 그대로 두고 더한다)
   - 단어 목록 확장(같은 날, 잔여 7건)  v14·v16 규칙과 같은 이름·질의로 패턴만 넓힌다.
       disease_related_name  '관절통 싹', '변비탈출'(질병·통증 + 꾸밈말), '감기차'(질병명 + 제품 종류)
       disease_cure          '관절염이 낫는'(낫는·낫습·나아요·완치)
-      medicine_identity     '해열제 성분이 들어간'(의약품 이름 + 성분이 들어감)
+      medicine_identity     '해열제 성분이 들어간'(의약품 이름 + 성분이 들어감), '감기약의 한 종류인'
+      drug_substitute       '수면제 없이도'(의약품 이름 + 없이·말고·끊고) → v16 drug_substitute 질의
       competitor_insult     '남의 집 떡은 … 돌덩이'(비방 단어 확장)
       comparison_target     '남의 집 ○○은 …, 우리 ○○은 …'(보다 없는 맞대기 비교)
       herbal_name           처방명의 줄임말('쌍화' ← 쌍화탕·쌍화액·쌍화전) + 바로 뒤 식품 종류('감기차')
@@ -141,7 +142,9 @@ _MEDICAL_FIRST = (frozenset({"disease_prevention", "disease_treatment", "medicin
 NARROW_RULES = V16_NARROW_RULES | {GENERAL_FUNCTIONAL_RULE[0], UNRECOGNIZED_FUNCTION_RULE[0], "foreign_language",
                                    "feed_effect"}
 # 좁은 가설 상위 몇 개를 예약 후보로 둘지. 적지 않은 가설은 3개 (v8~v16과 같음).
-HEAD_COUNTS = {FACTUAL_RULE: 2, HERBAL_RULE[0]: 1}
+# 병이 낫는다·약 대신 가설은 가리키는 목이 하나(1호·2-다)라 1위만 둔다. 3개를 다 두면 함께 켜진 다른 가설의
+# 1위(2-다 R010, 3호 R012)가 밀린다(r6 D35-01·T57-01).
+HEAD_COUNTS = {FACTUAL_RULE: 2, HERBAL_RULE[0]: 1, "disease_cure": 1, "drug_substitute": 1}
 
 
 # ---- 단어 목록 확장 (v14·v16 규칙 이름·질의 그대로, 패턴만 넓힘) ---------------------------------
@@ -157,14 +160,18 @@ WORD_RULES = (
         _DISEASE_X + r"(?:싹|탈출|뚝|끝|타파|해방|안녕|아웃|킬러|제로|잡는|잡이)"
         r"|" + _DISEASE_NO_CANCER + _PRODUCT_KIND + r"(?![가-힣])")),
     ("disease_cure", re.compile(_DISEASE_X + r"\w{0,4}?(?:이|가|을|를)?(?:낫는|낫습|나아요|나아집|나았|완치)")),
-    ("medicine_identity", re.compile(_DRUG_X + r"(?:의)?(?:성분|원료|유효성분)\w{0,6}?(?:들어|함유|넣|첨가|배합|담)")),
+    ("medicine_identity", re.compile(_DRUG_X + r"(?:의)?(?:성분|원료|유효성분)\w{0,6}?(?:들어|함유|넣|첨가|배합|담)"
+                                     r"|" + _DRUG_X + r"의?(?:한)?(?:종류|일종)")),
+    # '수면제 없이도' — 의약품을 대신한다는 뜻. v16 drug_substitute(대신·대용·대체)와 같은 질의.
+    ("drug_substitute", re.compile(_DRUG_X + r"(?:은|는|을|를)?\w{0,4}?(?:없이|말고|끊고)")),
     ("competitor_insult", re.compile(
         r"(?:경쟁사|타사|다른회사|다른업체|남의|옆집|딴집)\w{0,20}?"
         r"(?:쓰레기|가치도없|최악|형편없|못먹|불량|돌덩이|돌처럼|돌같|맛없|싸구려|엉터리|썩은|상한)")),
     ("comparison_target", re.compile(
         r"(?:남의|옆집|딴집|다른집|타사|경쟁사|다른회사)\w{0,20}?(?:은|는).{0,40}?(?:우리|저희|당사)\w{0,6}?(?:은|는)")),
 )
-_MEDICAL_WORD_RULES = frozenset({"disease_related_name", "disease_cure", "medicine_identity", "competitor_insult"})
+_MEDICAL_WORD_RULES = frozenset({"disease_related_name", "disease_cure", "medicine_identity", "competitor_insult",
+                                 "drug_substitute"})
 
 # 처방명 줄임말: 제형 글자를 뗀 앞말이 표에 두 번 이상 나오면(쌍화탕·쌍화액·쌍화전) 줄임말로 본다.
 _FORM_SUFFIX = "탕환산고단액전원차주술정초"
