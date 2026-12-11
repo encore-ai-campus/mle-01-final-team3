@@ -38,7 +38,8 @@ WHERE size(types) = 1
 UNWIND types AS v
 MATCH (v)-[:DEFINED_BY]->(p:LegalProvision)
 WHERE p.source_chunk_id IS NOT NULL AND p.source_chunk_id <> origin
-RETURN DISTINCT origin, v.code AS code, p.source_chunk_id AS chunk_id
+RETURN DISTINCT origin, v.code AS code, p.source_chunk_id AS chunk_id,
+                v.name AS name, v.rule_version AS rule_version
 ORDER BY origin, chunk_id
 """
 
@@ -59,6 +60,8 @@ class GraphLink:
     origin_chunk_id: str
     chunk_id: str
     code: str
+    name: str | None = None
+    rule_version: str | None = None
 
 
 class GraphExpander(Protocol):
@@ -116,7 +119,7 @@ class Neo4jGraphExpander:
                     "graph": self.name, "uri": self._uri, "database": self.database,
                     "error": f"{type(exc).__name__}: {exc}", "pause_seconds": self.cooldown})
                 return []
-        return [GraphLink(r["origin"], r["chunk_id"], r["code"]) for r in records]
+        return [GraphLink(r["origin"], r["chunk_id"], r["code"], r.get("name"), r.get("rule_version")) for r in records]
 
     def close(self) -> None:
         with self._lock:

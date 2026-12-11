@@ -30,7 +30,9 @@ from src.retrieval.evidence_contract import (
     TargetStatus,
 )
 from src.retrieval.fusion import FusedRetriever, rrf_fuse
-from src.retrieval.graph_expansion import GraphExpander, graph_expander_from_env
+from src.retrieval.graph_expansion import GraphExpander, GraphLink, graph_expander_from_env
+from src.retrieval.evidence_paths import EvidencePath, PathStep, seed_path, pair_path
+from src.retrieval.evidence_hierarchy import build_hierarchy
 from src.retrieval.legal_query_expansion import STRATEGY_VERSION, legal_queries
 from src.retrieval.legal_candidate_guard import codes_conflict_with_product, r012_eligible
 from src.retrieval.legal_recall_v8 import (
@@ -228,6 +230,7 @@ class _Bundle:
     item_headings: dict[str, str] = field(default_factory=dict)  # guarded_v9 기준규격 항목 제목
     nutrients: dict[str, str] = field(default_factory=dict)  # guarded_v12 공전 영양성분 이름 → 요건 청크
     herbal: dict[str, str] = field(default_factory=dict)  # guarded_v16 한약 처방명 → 고시 별표 1 표 행 청크
+    ownership_chunks: dict[str, dict] = field(default_factory=dict)
 
 
 class EvidenceSearchService:
@@ -241,8 +244,8 @@ class EvidenceSearchService:
     def __init__(self, *, index_root: Path = INDEX_ROOT, chunk_path: Path = CS.TEXT_PATH,
                  source_root: Path = ROOT, retriever: str = "fused", graph: GraphExpander | None = None,
                  use_examples: bool = True, legal_strategy: str = "v7.1"):
-        if retriever not in ("dense", "fused"):
-            raise ValueError("retriever must be dense or fused")
+        if retriever not in ("dense", "fused", "neo4j_fused"):
+            raise ValueError("retriever must be dense, fused or neo4j_fused")
         if legal_strategy not in LEGAL_STRATEGIES:
             raise ValueError(f"legal_strategy must be one of {LEGAL_STRATEGIES}")
         self.index_root = Path(index_root).resolve()
@@ -296,7 +299,7 @@ class EvidenceSearchService:
                 raise SearchFailure("INDEX_NOT_FOUND", "No complete full index; initialize with an explicit smoke version for PoC")
             version = max(candidates)[1]
         if version.startswith(_FUSED_PREFIX):
-            if self.retriever_name != "fused":
+            if self.retriever_name not in ("fused", "neo4j_fused"):
                 raise SearchFailure("INDEX_INVALID", "Fused index version requires the fused server configuration")
             version = version[len(_FUSED_PREFIX):]
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", version) or ".." in version:
@@ -322,7 +325,7 @@ class EvidenceSearchService:
                         raise SearchFailure("INDEX_NOT_FOUND", str(exc)) from exc
                 else:
                     manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
-                if self.retriever_name == "fused" and manifest.get("index_text_format") != INDEX_TEXT_FORMAT:
+                if self.retriever_name in ("fused", "neo4j_fused") and manifest.get("index_text_format") != INDEX_TEXT_FORMAT:
                     raise SearchFailure("INDEX_INVALID", "Dense index text format is outdated; rebuild the dense index")
                 model_key = json.dumps(manifest["model"], sort_keys=True)
                 encoder, encoder_lock = self._encoders.get(model_key, (None, threading.RLock()))
@@ -334,8 +337,13 @@ class EvidenceSearchService:
                     registry_path = directory / "document_registry.csv"
                 with registry_path.open(encoding="utf-8-sig", newline="") as fh:
                     registry = {row["document_id"]: row for row in csv.DictReader(fh)}
-                retriever = FusedRetriever.from_dense(dense) if self.retriever_name == "fused" else dense
-                actual_version = _FUSED_PREFIX + version if self.retriever_name == "fused" else version
+                semantic = dense
+                if self.retriever_name == "neo4j_fused":
+                    from src.retrieval.neo4j_cypher_retriever import from_env
+                    semantic = from_env(dense)
+                    semantic.expand_graph = self.graph is not None
+                retriever = FusedRetriever.from_dense(semantic) if self.retriever_name in ("fused", "neo4j_fused") else dense
+                actual_version = _FUSED_PREFIX + version if self.retriever_name in ("fused", "neo4j_fused") else version
                 judgment_ids = frozenset(c["chunk_id"] for c in dense.chunks
                                          if is_judgment_search_candidate(c["chunk_id"]))
                 # Guide examples refer to the canonical full corpus, not test corpora or smoke subsets.
@@ -351,7 +359,8 @@ class EvidenceSearchService:
                                  judgment_ids, example_vectors, example_meta,
                                  item_headings(dense.chunks) if self.legal_strategy in _V9_SELECTION else {},
                                  nutrient_requirements(dense.chunks) if self.legal_strategy in _V12_NUTRIENTS else {},
-                                 herbal_names(dense.chunks) if self.legal_strategy == "guarded_v16" else {})
+                                 herbal_names(dense.chunks) if self.legal_strategy == "guarded_v16" else {},
+                                 {c["chunk_id"]: c for c in CS.iter_chunks(source=self.chunk_path)})
             except SearchFailure:
                 raise
             except Exception as exc:
@@ -399,7 +408,13 @@ class EvidenceSearchService:
                 source={"url": None, "path": path, "page": chunk.get("source_page"), "span": span},
                 effectiveFrom=hit.effective_from, effectiveTo=hit.effective_to,
                 temporalStatus=hit.temporal_status, applicability="UNVERIFIED", conditions=scope_conditions(path),
-                score={"retrieval": float(hit.score), "rerank": None})
+                score={"retrieval": float(hit.score), "rerank": None},
+                evidencePaths=([EvidencePath.model_validate(p) for p in hit.observed_paths] or
+                               [seed_path(hit, registry.get("title") or hit.document_title, citation,
+                                          "LEGAL_PROVISION" if target == "LEGAL_PROVISION" else "CHUNK")])
+                              if self.retriever_name == "neo4j_fused" else [],
+                hierarchy=build_hierarchy(hit.chunk_id, bundle.ownership_chunks or bundle.chunks,
+                                          bundle.registry, self.source_root) if target == "LEGAL_PROVISION" else None)
         except (ValueError, OSError, KeyError, TypeError) as exc:
             raise SearchFailure("SOURCE_VERIFICATION_FAILED", f"Cannot verify chunk {hit.chunk_id}: {exc}") from exc
 
@@ -527,6 +542,21 @@ class EvidenceSearchService:
         for chunk_id in order:
             made = self._structural_hit(bundle, parsed, chunk_id, len(selected) + 1)
             if made is not None:
+                if self.retriever_name == "neo4j_fused":
+                    link = next(link for link in links if link.chunk_id == chunk_id)
+                    origin_hit = next(h for h in selected if h.chunk_id == link.origin_chunk_id)
+                    try:
+                        origin = self._evidence(origin_hit, "LEGAL_PROVISION", bundle)
+                        target = self._evidence(made, "LEGAL_PROVISION", bundle)
+                    except SearchFailure:
+                        continue
+                    path = EvidencePath(originChunkId=origin.evidencePaths[0].originChunkId, targetChunkId=target.chunkId,
+                        steps=[*origin.evidencePaths[0].steps,
+                            PathStep(kind="RELATION", id="REFERENCES", label="인용 조항 →",
+                                     fromId=origin.chunkId, toId=target.chunkId, direction="OUTGOING"),
+                            PathStep(kind="CHUNK", id=target.chunkId, nodeType="LEGAL_PROVISION",
+                                     label=f"{target.documentTitle} {target.citation or ''}".strip())])
+                    made = replace(made, observed_paths=(path.model_dump(),))
                 logger.info("graph reference attached", extra={"request_id": parsed.requestId,
                             "chunk_id": chunk_id, "rule_selected": chosen is not None,
                             "candidates": sorted(targets)})
@@ -550,6 +580,8 @@ class EvidenceSearchService:
                 continue
             made = self._structural_hit(bundle, parsed, hit.chunk_id, len(selected) + 1)
             if made is not None:
+                made = replace(made, retrieval_methods=hit.retrieval_methods, graph_pairs=hit.graph_pairs,
+                               graph_pair_details=hit.graph_pair_details)
                 return selected + [made]
         return selected
 
@@ -609,11 +641,18 @@ class EvidenceSearchService:
         """
         if self.graph is None or not hits:
             return []
+        links = []
+        for h in hits:
+            details = {(d[0],d[1]):d[2:] for d in h.graph_pair_details}
+            links.extend(GraphLink(h.chunk_id, cid, code, *details.get((cid,code), (None,None)))
+                         for cid, code in h.graph_pairs)
         try:
-            links = self.graph.paired_provisions([hit.chunk_id for hit in hits])
+            # BM25-only seeds still need enrichment. Official vector seeds already carry their links.
+            pending = [h.chunk_id for h in hits if "neo4j-vector-cypher" not in h.retrieval_methods]
+            if self.graph is not None and pending:
+                links.extend(self.graph.paired_provisions(pending))
         except Exception:  # noqa: BLE001 - graph trouble must not fail evidence search
             logger.exception("graph expansion failed", extra={"request_id": parsed.requestId})
-            return []
         origin_hits = {hit.chunk_id: hit for hit in hits}
         origins = {item.chunkId: item for item in mapped}
         order = {hit.chunk_id: i for i, hit in enumerate(hits)}
@@ -641,8 +680,10 @@ class EvidenceSearchService:
             origin = origins[link.origin_chunk_id]
             seen.add(link.chunk_id)
             out.append(evidence.model_copy(update={"supportingSources": [SupportingSource(
-                documentId=origin.documentId, chunkId=origin.chunkId, source=origin.source)]}))
-        logger.info("graph expansion", extra={"request_id": parsed.requestId, "graph": self.graph.name,
+                documentId=origin.documentId, chunkId=origin.chunkId, source=origin.source)],
+                "evidencePaths": [pair_path(origin, evidence, link.code, link.name, link.rule_version)]
+                                 if self.retriever_name == "neo4j_fused" else []}))
+        logger.info("graph expansion", extra={"request_id": parsed.requestId, "graph": self.graph.name if self.graph else "VectorCypherRetriever",
                     "links": [vars(link) for link in links], "added": [item.chunkId for item in out]})
         return out
 

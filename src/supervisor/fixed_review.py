@@ -14,6 +14,8 @@ from pydantic.alias_generators import to_camel
 from .experiment_options import apply_prompt_variant
 from .model_http import chat_payload, is_openai_api
 from .review_jobs import ReviewJob, Text
+from src.retrieval.evidence_paths import EvidencePath
+from src.retrieval.evidence_hierarchy import EvidenceHierarchy
 
 
 class SourceLocation(BaseModel):
@@ -50,6 +52,8 @@ class FixedEvidence(BaseModel):
     conditions: list[Text] = Field(default_factory=list)
     fact_text: Text | None = None
     supporting_sources: list[SupportingFactSource] = Field(default_factory=list)
+    evidence_paths: list[EvidencePath] = Field(default_factory=list)
+    hierarchy: EvidenceHierarchy | None = None
 
 
 class FixedRequest(BaseModel):
@@ -290,6 +294,7 @@ def _report(job: ReviewJob, prediction: Prediction, evidence: list[FixedEvidence
             "lawText": item.quote, "noticeNo": item.notice_no, "effectiveDate": item.effective_from,
             "documentId": item.document_id, "chunkId": item.chunk_id, "evidenceId": item.result_id,
             "sourcePage": item.source.page, "sourceSpan": item.source.span, "documentVersion": item.document_version,
+            **({"hierarchy": item.hierarchy.model_dump()} if item.hierarchy else {}),
         } for item in cited_laws],
         "referenceCases": [{
             "title": item.document_title, "summary": item.quote, "caseRef": item.chunk_id,
@@ -297,6 +302,11 @@ def _report(job: ReviewJob, prediction: Prediction, evidence: list[FixedEvidence
         } for item in cited_cases],
         "alternativeText": None,
     }
+    # Only observed paths ending at evidence actually cited in this finding.
+    paths = [p.model_dump() for item in cited_laws for p in item.evidence_paths
+             if p.targetChunkId == item.chunk_id]
+    if paths:
+        finding["evidencePaths"] = paths
     return {"decision": prediction.decision, "summary": prediction.rationale, "improvementNote": None, "findings": [finding]}
 
 

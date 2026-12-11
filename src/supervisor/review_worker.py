@@ -92,6 +92,8 @@ def main() -> int:
                         help="fixed: --snapshot 고정 근거 파일로 판정, live: 검색기 search_evidence()로 근거를 찾아 판정")
     parser.add_argument("--snapshot", type=Path, default=DEFAULT_SNAPSHOT)
     parser.add_argument("--index-version", help="live에서 쓸 색인 버전. 없으면 검색기가 완성된 전체 색인 중 최신을 고른다")
+    parser.add_argument("--retriever", choices=("fused", "neo4j_fused"), default=None,
+                        help="neo4j_fused: 공식 VectorCypherRetriever + 기존 BM25")
     parser.add_argument("--env-file", type=Path, default=ROOT / ".env")
     parser.add_argument("--legal-strategy", choices=("guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "v7.1"), default="guarded_v8",
                         help="live 법령 근거 검색 전략. guarded_v8: 광고 문구 가설 질의 확대+R012 조건 검사(기본), guarded_v9: v8 + 건강기능식품 공전 선택 조정(검토 중), guarded_v10: v9 + 별표 1 4·7호 가설 질의(검토 중), guarded_v11: v10 + 그래프 조항 인용 확장(검토 중), guarded_v12: v11 + 공전 영양성분 예외·시험법 후순위(검토 중), guarded_v13: v12 + 영양성분 광고 4호 수치 가설 끔·예외 가설 켬(검토 중), v7.1: 이전 전략으로 되돌릴 때, v7.1: 이전 전략으로 되돌릴 때")
@@ -129,7 +131,8 @@ def main() -> int:
         except ImportError as exc:
             parser.error(f"검색기 의존성이 없습니다({exc.name}). 루트 환경에서 `uv run python -m src.supervisor.review_worker`로 실행하세요.")
         try:
-            service = initialize_search(args.index_version, graph_expansion=True, legal_strategy=args.legal_strategy)
+            service = initialize_search(args.index_version, graph_expansion=True, legal_strategy=args.legal_strategy,
+                                        retriever=args.retriever or os.environ.get("SEARCH_RETRIEVER", "fused"))
         except Exception as exc:  # noqa: BLE001 - SearchFailure, 모델 미설치(OSError) 등
             code = getattr(getattr(exc, "error", None), "code", type(exc).__name__)
             print(f"검색기를 준비하지 못했습니다 ({code}): {exc}. 작업은 처리하지 않았습니다.")

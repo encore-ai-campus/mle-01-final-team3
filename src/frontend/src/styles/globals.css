@@ -609,6 +609,18 @@ p {
 .evidence-path { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: 0; margin: 0; list-style: none; counter-reset: evidence-step; }
 .evidence-path li { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-muted); }
 .evidence-path li:not(:last-child)::after { content: "→"; color: var(--color-primary); }
+.retrieval-paths { margin-block: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: 8px; }
+.retrieval-paths .evidence-path { margin-block: var(--space-2); }
+.retrieval-path-id { display: block; font-size: 0.75rem; overflow-wrap: anywhere; }
+.evidence-hierarchy { margin-block: var(--space-3); padding: var(--space-3); border-left: 3px solid var(--color-primary); }
+.evidence-hierarchy ol { padding-left: var(--space-4); }
+.evidence-hierarchy li { margin-block: var(--space-2); }
+.hierarchy-position { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-1); }
+.hierarchy-position div { display: inline-flex; gap: 4px; }
+.hierarchy-position dd { margin: 0; }
+.retrieval-paths .evidence-path li { display: block; }
+.retrieval-paths .evidence-path li::after { content: none; }
+.retrieval-edge-details code, .evidence-hierarchy code { overflow-wrap: anywhere; }
 /* 마케팅 검토함: 검색·필터 한 줄 + 알약 표시 표 */
 .inbox-card { padding: var(--space-5, 1.25rem) var(--space-5, 1.25rem) var(--space-4); }
 .inbox-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); }

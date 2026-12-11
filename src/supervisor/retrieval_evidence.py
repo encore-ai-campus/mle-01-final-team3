@@ -23,6 +23,8 @@ from pydantic.alias_generators import to_camel
 from .fixed_review import FixedSearchResult, Judge, _attachments_unsupported, _fail, evaluate_search
 from .review_jobs import ReviewJob, Text
 from .violation_codes import allowed_codes, load_annex1_codes
+from src.retrieval.evidence_paths import EvidencePath
+from src.retrieval.evidence_hierarchy import EvidenceHierarchy
 
 logger = logging.getLogger(__name__)
 KST = timezone(timedelta(hours=9))
@@ -61,6 +63,8 @@ class RetrievalResult(_Model):
     applicability: Literal["CANDIDATE", "UNVERIFIED", "CONFIRMED"] | None = None
     fact_text: Text | None = None
     supporting_sources: list[dict] = Field(default_factory=list)
+    evidence_paths: list[EvidencePath] = Field(default_factory=list)
+    hierarchy: EvidenceHierarchy | None = None
 
 
 class TargetStatus(_Model):
@@ -104,6 +108,8 @@ def search_from_retrieval(response: dict, job: ReviewJob, annex1_codes: dict[str
             "conditions": item.conditions,
             "factText": item.fact_text,
             "supportingSources": item.supporting_sources,
+            "evidencePaths": [p.model_dump() for p in item.evidence_paths],
+            "hierarchy": item.hierarchy.model_dump() if item.hierarchy else None,
         })
     return FixedSearchResult.model_validate({
         "schemaVersion": "1.0",

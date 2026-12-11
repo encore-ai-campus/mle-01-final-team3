@@ -34,6 +34,30 @@ export interface ReviewSource {
   sourcePage?: number | null;
   sourceSpan?: string | null;
   documentVersion?: string | null;
+  hierarchy?: EvidenceHierarchy | null;
+}
+
+export interface EvidenceHierarchy {
+  documentId: string;
+  targetChunkId: string;
+  complete: boolean;
+  issues: string[];
+  nodes: {
+    id: string;
+    nodeType: "DOCUMENT" | "ARTICLE" | "PARAGRAPH" | "ITEM" | "SUBITEM" | "APPENDIX" | "CHUNK";
+    label: string;
+    documentId: string;
+    parentId: string | null;
+    article: number | string | null;
+    paragraph: number | string | null;
+    item: number | string | null;
+    subitem: number | string | null;
+    sourcePage: number | null;
+    sourceSpan: string | null;
+    documentVersion: string | null;
+  }[];
+  edges: { type: "PARENT" | "BELONGS_TO_DOCUMENT"; fromId: string; toId: string;
+    direction: "OUTGOING"; basis: "CHUNK_METADATA" }[];
 }
 
 export interface ReferenceCase {
@@ -42,6 +66,14 @@ export interface ReferenceCase {
   caseRef: string | null;
   caseDate: string | null;
   url: string | null;
+}
+
+export interface EvidencePath {
+  originChunkId: string;
+  targetChunkId: string;
+  steps: { kind: "SEARCH" | "CHUNK" | "RELATION" | "VIOLATION_TYPE"; id: string; label: string;
+    fromId?: string | null; toId?: string | null; direction?: "OUTGOING" | "INCOMING" | null;
+    nodeType?: "LEGAL_PROVISION" | "VIOLATION_TYPE" | "CHUNK" | null; code?: string | null; ruleVersion?: string | null }[];
 }
 
 export interface ReviewFinding {
@@ -53,6 +85,7 @@ export interface ReviewFinding {
   sources: ReviewSource[];
   referenceCases: ReferenceCase[];
   alternativeText: string | null;
+  evidencePaths?: EvidencePath[];
 }
 
 export interface ReviewReport {
@@ -557,6 +590,24 @@ function parseFinding(value: unknown, parent: unknown): ReviewFinding {
     sources: readArray(record.sources, "sources", parent).map((source) => parseSource(source, parent)),
     referenceCases: readArray(record.referenceCases, "referenceCases", parent).map((item) => parseReferenceCase(item, parent)),
     alternativeText: readNullableString(record.alternativeText, "alternativeText", parent),
+    evidencePaths: readArray(record.evidencePaths ?? [], "evidencePaths", parent).map((value) => {
+      const path = requireRecord(value, "evidencePaths[]");
+      return {
+        originChunkId: readString(path.originChunkId, "originChunkId", parent),
+        targetChunkId: readString(path.targetChunkId, "targetChunkId", parent),
+        steps: readArray(path.steps, "steps", parent).map((value) => {
+          const step = requireRecord(value, "steps[]");
+          return { kind: readEnum(step.kind, ["SEARCH", "CHUNK", "RELATION", "VIOLATION_TYPE"], "kind", parent),
+            id: readString(step.id, "id", parent), label: readString(step.label, "label", parent),
+            fromId: readNullableString(step.fromId ?? null, "fromId", parent),
+            toId: readNullableString(step.toId ?? null, "toId", parent),
+            direction: step.direction == null ? null : readEnum(step.direction, ["OUTGOING","INCOMING"], "direction", parent),
+            nodeType: step.nodeType == null ? null : readEnum(step.nodeType, ["LEGAL_PROVISION","VIOLATION_TYPE","CHUNK"], "nodeType", parent),
+            code: readNullableString(step.code ?? null, "code", parent),
+            ruleVersion: readNullableString(step.ruleVersion ?? null, "ruleVersion", parent) };
+        }),
+      };
+    }),
   };
 }
 
@@ -575,6 +626,42 @@ function parseSource(value: unknown, parent: unknown): ReviewSource {
     sourcePage: readNullableNumber(record.sourcePage ?? null, "sources[].sourcePage", parent),
     sourceSpan: readNullableString(record.sourceSpan ?? null, "sources[].sourceSpan", parent),
     documentVersion: readNullableString(record.documentVersion ?? null, "sources[].documentVersion", parent),
+    hierarchy: record.hierarchy == null ? null : parseEvidenceHierarchy(record.hierarchy, parent),
+  };
+}
+
+function parseEvidenceHierarchy(value: unknown, parent: unknown): EvidenceHierarchy {
+  const record = requireRecord(value, "hierarchy");
+  const complete = record.complete;
+  if (typeof complete !== "boolean") throw createApiError("invalid-payload", "hierarchy.complete 응답 형식이 올바르지 않습니다.", parent);
+  const position = (value: unknown, key: string): number | string | null => {
+    if (value == null) return null;
+    return typeof value === "number" ? readPositiveInteger(value, key, parent) : readString(value, key, parent);
+  };
+  return {
+    documentId: readString(record.documentId, "hierarchy.documentId", parent),
+    targetChunkId: readString(record.targetChunkId, "hierarchy.targetChunkId", parent),
+    complete,
+    issues: readArray(record.issues, "hierarchy.issues", parent).map((v) => readString(v, "hierarchy.issue", parent)),
+    nodes: readArray(record.nodes, "hierarchy.nodes", parent).map((value) => {
+      const n = requireRecord(value, "hierarchy.node");
+      return { id: readString(n.id, "node.id", parent),
+        nodeType: readEnum(n.nodeType, ["DOCUMENT","ARTICLE","PARAGRAPH","ITEM","SUBITEM","APPENDIX","CHUNK"], "nodeType", parent),
+        label: readString(n.label, "node.label", parent), documentId: readString(n.documentId, "node.documentId", parent),
+        parentId: readNullableString(n.parentId ?? null, "parentId", parent),
+        article: position(n.article, "article"), paragraph: position(n.paragraph, "paragraph"),
+        item: position(n.item, "item"), subitem: position(n.subitem, "subitem"),
+        sourcePage: readNullableNumber(n.sourcePage ?? null, "node.sourcePage", parent),
+        sourceSpan: readNullableString(n.sourceSpan ?? null, "node.sourceSpan", parent),
+        documentVersion: readNullableString(n.documentVersion ?? null, "node.documentVersion", parent) };
+    }),
+    edges: readArray(record.edges, "hierarchy.edges", parent).map((value) => {
+      const e = requireRecord(value, "hierarchy.edge");
+      return { type: readEnum(e.type, ["PARENT","BELONGS_TO_DOCUMENT"], "edge.type", parent),
+        fromId: readString(e.fromId, "edge.fromId", parent), toId: readString(e.toId, "edge.toId", parent),
+        direction: readEnum(e.direction, ["OUTGOING"], "edge.direction", parent),
+        basis: readEnum(e.basis, ["CHUNK_METADATA"], "edge.basis", parent) };
+    }),
   };
 }
 
