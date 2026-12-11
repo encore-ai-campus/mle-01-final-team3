@@ -1,4 +1,4 @@
-import type { AllowedAction, LegalInfo, PreviousReport, ReviewReport as BackendReviewReport, Suggestion } from "../api/reviewFlowTypes";
+import type { AllowedAction, CandidateAudit, EvidenceHierarchy, EvidencePath, LegalInfo, PreviousReport, ReviewReport as BackendReviewReport, Suggestion } from "../api/reviewFlowTypes";
 
 export type UserRole = "admin" | "reviewer" | "viewer";
 export type Department = "legal" | "marketing" | "quality" | "unknown";
@@ -207,6 +207,7 @@ export interface CheckAttachment {
 }
 
 export interface EvidenceReference {
+  hierarchy?: EvidenceHierarchy | null;
   label: string;
   source: string;
   href: string | null;
@@ -222,6 +223,8 @@ export interface EvidenceReference {
 }
 
 export interface CheckFinding {
+  candidateAudit?: CandidateAudit | null;
+  evidencePaths?: EvidencePath[];
   id: string;
   severity: CheckFindingSeverity;
   phrase: string;

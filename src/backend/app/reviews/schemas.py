@@ -9,11 +9,21 @@ null을 허용하는 필드에 빈 문자열·공백을 보내면 INVALID (없�
 """
 
 import re
+import json
+import logging
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, Field, ValidationInfo, field_validator
+from pydantic import AfterValidator, Field, ValidationInfo, field_validator, field_serializer, model_validator
 
 from app.core.schemas import CamelModel, Text
+
+
+def _audit_failure(operation,exc):
+    try:
+        logging.getLogger(__name__).warning("candidate audit failed operation=%s error_type=%s",operation,type(exc).__name__)
+    except Exception:
+        pass
+
 
 ProductCategory = Literal["HEALTH_FUNCTIONAL_FOOD", "GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD"]
 Channel = Literal["DETAIL_PAGE", "SNS", "BANNER"]  # 게시 채널: 상세페이지·SNS·배너
@@ -72,6 +82,67 @@ class ReviewCreate(CamelModel):
 # ---------- Agent 완료 통지 ----------
 
 
+class HierarchyNode(CamelModel):
+    id: Text
+    node_type: Literal["DOCUMENT", "ARTICLE", "PARAGRAPH", "ITEM", "SUBITEM", "APPENDIX", "CHUNK"]
+    label: Text
+    document_id: Text
+    parent_id: OptText = None
+    article: int | str | None = None
+    paragraph: int | str | None = None
+    item: int | str | None = None
+    subitem: int | str | None = None
+    source_page: Annotated[int, Field(ge=1)] | None = None
+    source_span: OptText = None
+    document_version: OptText = None
+
+
+class HierarchyEdge(CamelModel):
+    type: Literal["PARENT", "BELONGS_TO_DOCUMENT"]
+    from_id: Text
+    to_id: Text
+    direction: Literal["OUTGOING"]
+    basis: Literal["CHUNK_METADATA"]
+
+
+class EvidenceHierarchy(CamelModel):
+    document_id: Text
+    target_chunk_id: Text
+    nodes: Annotated[list[HierarchyNode], Field(min_length=2, max_length=33)]
+    edges: list[HierarchyEdge]
+    complete: bool
+    issues: list[Text] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _ownership(self):
+        nodes = {n.id:n for n in self.nodes}
+        if (len(nodes) != len(self.nodes) or self.document_id not in nodes or self.target_chunk_id not in nodes
+                or nodes[self.document_id].node_type != "DOCUMENT"
+                or nodes[self.document_id].parent_id is not None
+                or any(n.document_id != self.document_id for n in self.nodes)):
+            raise ValueError("invalid hierarchy nodes")
+        for edge in self.edges:
+            if (edge.from_id not in nodes or edge.to_id not in nodes or edge.from_id == edge.to_id
+                    or nodes[edge.from_id].parent_id != edge.to_id
+                    or (edge.type == "BELONGS_TO_DOCUMENT") != (edge.to_id == self.document_id)):
+                raise ValueError("invalid hierarchy edge")
+        if self.complete:
+            observed = {(e.from_id,e.to_id) for e in self.edges}
+            if self.issues:
+                raise ValueError("complete hierarchy cannot contain issues")
+            for node in self.nodes:
+                current, seen = node.id, set()
+                while current != self.document_id:
+                    if current in seen or current not in nodes:
+                        raise ValueError("cyclic or incomplete hierarchy")
+                    seen.add(current)
+                    parent = nodes[current].parent_id
+                    if (current,parent) not in observed:
+                        raise ValueError("missing hierarchy edge")
+                    current = parent
+        return self
+
+
 class Source(CamelModel):
     """출처(근거 조항)."""
 
@@ -87,6 +158,14 @@ class Source(CamelModel):
     source_page: Annotated[int, Field(ge=1, strict=True)] | None = None
     source_span: OptText = None
     document_version: OptText = None
+    hierarchy: EvidenceHierarchy | None = None
+
+    @model_validator(mode="after")
+    def _hierarchy_source(self):
+        if self.hierarchy and (self.hierarchy.document_id != self.document_id
+                               or self.hierarchy.target_chunk_id != self.chunk_id):
+            raise ValueError("hierarchy must describe its source")
+        return self
 
 
 class ReferenceCase(CamelModel):
@@ -97,6 +176,76 @@ class ReferenceCase(CamelModel):
     case_ref: OptText = None
     case_date: OptText = None
     url: OptText = None
+
+
+class EvidencePathStep(CamelModel):
+    kind: Literal["SEARCH", "CHUNK", "RELATION", "VIOLATION_TYPE"]
+    id: Text
+    label: Text
+    from_id: OptText = None
+    to_id: OptText = None
+    direction: Literal["OUTGOING", "INCOMING"] | None = None
+    node_type: Literal["LEGAL_PROVISION", "VIOLATION_TYPE", "CHUNK"] | None = None
+    code: OptText = None
+    rule_version: OptText = None
+
+
+class EvidencePath(CamelModel):
+    origin_chunk_id: Text
+    target_chunk_id: Text
+    steps: Annotated[list[EvidencePathStep], Field(min_length=2, max_length=12)]
+
+    @model_validator(mode="after")
+    def _edge_endpoints(self):
+        for i, step in enumerate(self.steps):
+            if not any((step.from_id, step.to_id, step.direction)):
+                continue  # old reports have no explicit edge metadata
+            if (step.kind != "RELATION" or not all((step.from_id,step.to_id,step.direction))
+                    or i == 0 or i == len(self.steps)-1):
+                raise ValueError("invalid traversal edge")
+            before, after = self.steps[i-1], self.steps[i+1]
+            expected = (before.id,after.id) if step.direction == "OUTGOING" else (after.id,before.id)
+            if (before.kind not in ("CHUNK","VIOLATION_TYPE") or after.kind not in ("CHUNK","VIOLATION_TYPE")
+                    or (step.from_id,step.to_id) != expected):
+                raise ValueError("traversal edge endpoints do not match adjacent nodes")
+        return self
+
+
+class RejectedCandidate(CamelModel):
+    chunk_id: Text
+    target: Literal["LEGAL_PROVISION", "REFERENCE_CASE"]
+    stage: Literal["LEGAL_GUARD", "NARROWING", "FINAL_SELECTION", "GRAPH_EXPANSION", "SOURCE_VERIFICATION"]
+    reason_code: Literal["R012_CONDITION_NOT_MET", "PRODUCT_CONFLICT", "JUDGMENT_NARROWING",
+        "SELECTION_NOT_RETAINED", "DUPLICATE", "CHUNK_NOT_FOUND", "ORIGIN_NOT_SELECTED",
+        "OUT_OF_SCOPE", "CHUNK_TYPE_FILTERED", "DATE_POLICY_EXCLUDED", "SOURCE_UNVERIFIABLE", "GRAPH_CANDIDATE_ERROR"]
+    source: Literal["original", "judgment", "graph"]
+    request_id: OptText = None
+    rank: Annotated[int, Field(ge=1, strict=True)] | None = None
+    score: Annotated[float, Field(allow_inf_nan=False)] | None = None
+    score_type: Literal["RETRIEVAL", "RRF", "INHERITED", "NOT_SCORED"]
+    origin_chunk_id: OptText = None
+    returned: bool = False
+
+    @model_validator(mode="after")
+    def _score_kind(self):
+        if (self.score is None) != (self.score_type == "NOT_SCORED"):
+            raise ValueError("candidate score type does not match score")
+        return self
+
+
+class CandidateAudit(CamelModel):
+    rejected_candidates: Annotated[list[RejectedCandidate], Field(max_length=500)] = Field(default_factory=list)
+    total_rejected: Annotated[int, Field(ge=0)] = 0
+    truncated: bool = False
+    reason_counts: dict[str, Annotated[int, Field(ge=0)]] = Field(default_factory=dict)
+    coverage: Literal["RETRIEVED_AND_GRAPH_CANDIDATES"] = "RETRIEVED_AND_GRAPH_CANDIDATES"
+
+    @model_validator(mode="after")
+    def _counts(self):
+        if (self.total_rejected < len(self.rejected_candidates) or sum(self.reason_counts.values()) != self.total_rejected
+                or (not self.truncated and self.total_rejected != len(self.rejected_candidates))):
+            raise ValueError("candidate audit counts do not match")
+        return self
 
 
 class Finding(CamelModel):
@@ -110,6 +259,45 @@ class Finding(CamelModel):
     sources: list[Source]  # 없으면 []. 부적합 문장은 1개 이상
     reference_cases: list[ReferenceCase]  # 없으면 []
     alternative_text: OptText = None  # 대안 문구 예시
+    evidence_paths: list[EvidencePath] = Field(default_factory=list)
+    candidate_audit: CandidateAudit | None = None
+
+    @field_validator("candidate_audit",mode="plain")
+    @classmethod
+    def _optional_audit(cls,value):
+        if value is None:
+            return None
+        try:
+            raw = value.model_dump(by_alias=True,mode="json") if isinstance(value,CandidateAudit) else value
+            audit = CandidateAudit.model_validate(raw)
+            json.dumps(audit.model_dump(by_alias=True,mode="json"),allow_nan=False)
+            return audit
+        except Exception as exc:
+            _audit_failure("validation",exc)
+            return None
+
+    @field_serializer("candidate_audit")
+    def _serialize_optional_audit(self,value):
+        try:
+            audit = self._optional_audit(value)
+            if audit is None:
+                return None
+            payload = audit.model_dump(by_alias=True,mode="json")
+            json.dumps(payload,allow_nan=False)
+            return payload
+        except Exception as exc:
+            _audit_failure("serialization",exc)
+            return None
+
+    @model_validator(mode="after")
+    def _cited_paths(self):
+        cited = {s.chunk_id for s in self.sources if s.chunk_id}
+        for path in self.evidence_paths:
+            chunks = [s.id for s in path.steps if s.kind == "CHUNK"]
+            if (path.target_chunk_id not in cited or not chunks
+                    or chunks[0] != path.origin_chunk_id or chunks[-1] != path.target_chunk_id):
+                raise ValueError("evidence path must connect its origin to a cited source")
+        return self
 
 
 class ReportBody(CamelModel):

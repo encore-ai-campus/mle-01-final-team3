@@ -23,6 +23,10 @@ from pydantic.alias_generators import to_camel
 from .fixed_review import FixedSearchResult, Judge, _attachments_unsupported, _fail, evaluate_search
 from .review_jobs import ReviewJob, Text
 from .violation_codes import allowed_codes, load_annex1_codes
+from src.retrieval.evidence_paths import EvidencePath
+from src.retrieval.evidence_hierarchy import EvidenceHierarchy
+from src.retrieval.candidate_audit import OptionalCandidateAudit, dump_audit
+from src.retrieval.search_snapshot import response_json
 
 logger = logging.getLogger(__name__)
 KST = timezone(timedelta(hours=9))
@@ -61,6 +65,8 @@ class RetrievalResult(_Model):
     applicability: Literal["CANDIDATE", "UNVERIFIED", "CONFIRMED"] | None = None
     fact_text: Text | None = None
     supporting_sources: list[dict] = Field(default_factory=list)
+    evidence_paths: list[EvidencePath] = Field(default_factory=list)
+    hierarchy: EvidenceHierarchy | None = None
 
 
 class TargetStatus(_Model):
@@ -74,6 +80,7 @@ class RetrievalResponse(_Model):
     as_of_date: date
     target_statuses: dict[EvidenceType, TargetStatus]
     results: list[RetrievalResult]
+    candidate_audit: OptionalCandidateAudit = None
 
 
 def search_from_retrieval(response: dict, job: ReviewJob, annex1_codes: dict[str, list[str]] | None = None) -> FixedSearchResult:
@@ -104,6 +111,8 @@ def search_from_retrieval(response: dict, job: ReviewJob, annex1_codes: dict[str
             "conditions": item.conditions,
             "factText": item.fact_text,
             "supportingSources": item.supporting_sources,
+            "evidencePaths": [p.model_dump() for p in item.evidence_paths],
+            "hierarchy": item.hierarchy.model_dump() if item.hierarchy else None,
         })
     return FixedSearchResult.model_validate({
         "schemaVersion": "1.0",
@@ -113,6 +122,7 @@ def search_from_retrieval(response: dict, job: ReviewJob, annex1_codes: dict[str
         "status": retrieved.status,
         "targetStatuses": {target: value.status for target, value in retrieved.target_statuses.items()},
         "results": results,
+        "candidateAudit": dump_audit(retrieved.candidate_audit),
     })
 
 
@@ -137,19 +147,61 @@ def retrieval_request(job: ReviewJob, as_of: date) -> dict:
     }
 
 
+def _progress_judge(judge: Judge, progress, seen: dict) -> Judge:
+    """판정 모델 호출 앞뒤로 JUDGING 기록을 남긴다. 모델 출력은 seen["prediction"]에 둔다."""
+    def wrapped(job, search):
+        seen["started"] = True
+        try:
+            progress.emit("JUDGING", "STARTED")
+        except Exception as exc:  # noqa: BLE001 - 진행 기록은 판정에 영향을 주지 않는다
+            logger.warning("progress JUDGING skipped error_type=%s", type(exc).__name__)
+        seen["prediction"] = prediction = judge(job, search)
+        return prediction
+    return wrapped
+
+
+def _emit_judged(progress, completion: dict, prediction, started: bool) -> None:
+    """JUDGED: 성공이면 decision·violationCode·citedIds(chunkId), 실패면 오류 코드."""
+    try:
+        if completion.get("runStatus") == "SUCCEEDED" and prediction is not None:
+            cited = [*dict.fromkeys([*prediction.evidence_ids, *prediction.case_ids])]
+            progress.emit("JUDGED", "DONE", data={
+                "decision": prediction.decision, "violationCode": prediction.violation_code,
+                "citedIds": [result_id.split(":", 1)[-1] for result_id in cited]})
+        else:
+            code = (completion.get("error") or {}).get("code")
+            progress.emit("JUDGED", "FAILED" if started else "SKIPPED",
+                          data={"errorCode": code} if code else None)
+    except Exception as exc:  # noqa: BLE001 - 진행 기록은 심의 결과에 영향을 주지 않는다
+        logger.warning("progress JUDGED skipped error_type=%s", type(exc).__name__)
+
+
 def evaluate_with_search(job: ReviewJob, search: Search, judge: Judge, as_of: date | None = None,
-                         supplement: Callable[[ReviewJob, dict, dict], dict] | None = None) -> dict:
+                         supplement: Callable[[ReviewJob, dict, dict], dict] | None = None,
+                         on_progress=None) -> dict:
     """검색기로 근거를 찾아 판정하고 완료 통지 본문을 만든다. as_of를 주지 않으면 오늘(한국 시간).
 
     supplement(실험 옵션, 기본 None)를 주면 최초 검색 응답을 받은 뒤 근거 부족 규칙을 판단해 보완 검색 결과를 병합한 응답으로
     바꾼다 (src/supervisor/experiment_options.R3bSupplement). 주지 않으면 이전과 같은 동작이다.
+
+    on_progress(진행 기록 받는 곳, 보통 ProgressSink)를 주면 검색기에 넘기고 판정 기록(JUDGING·JUDGED)도 남긴다.
     """
+    if on_progress is None:
+        return _evaluate_with_search(job, search, judge, as_of, supplement)
+    seen: dict = {}
+    completion = _evaluate_with_search(job, search, _progress_judge(judge, on_progress, seen), as_of, supplement,
+                                       on_progress)
+    _emit_judged(on_progress, completion, seen.get("prediction"), seen.get("started", False))
+    return completion
+
+
+def _evaluate_with_search(job, search, judge, as_of, supplement, on_progress=None) -> dict:
     if failed := _attachments_unsupported(job):
         return failed
     request = retrieval_request(job, as_of or datetime.now(KST).date())
     try:
-        response = search(request)
-        payload = response.model_dump(mode="json") if hasattr(response, "model_dump") else response
+        response = search(request, on_progress=on_progress) if on_progress is not None else search(request)
+        payload = response_json(response)
         if supplement is not None:
             payload = supplement(job, request, payload)
         evidence = search_from_retrieval(payload, job)
