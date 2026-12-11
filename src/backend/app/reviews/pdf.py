@@ -19,12 +19,15 @@ from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
 from app.core.deps import Lawyer, Marketer, get_db
 from app.core.errors import ApiError
 from app.core.times import to_kst
-from app.models import LegalSubmission, Report, Review, User
+from app.models import LegalSubmission, Report, Review, ReviewRunEvent, User
+from app.agent.run_events import event_view
+from app.reviews.report_trace import trace_sections
 from app.reviews.state import current_report, get_review_or_404, latest_legal
 
 router = APIRouter()
@@ -63,7 +66,8 @@ def _info_table(rows: list[tuple[str, str]]) -> Table:
     return table
 
 
-def build_pdf(review: Review, report: Report, author: User | None, legal: LegalSubmission | None) -> bytes:
+def build_pdf(review: Review, report: Report, author: User | None, legal: LegalSubmission | None,
+              trace_events: list[dict] | None = None) -> bytes:
     """보고서 1개를 PDF로. legal은 이 보고서로 한 법무 요청(없으면 None)."""
     story = [
         _p(f"{review.title} 검토 보고서", H1),
@@ -119,6 +123,18 @@ def build_pdf(review: Review, report: Report, author: User | None, legal: LegalS
             ]),  # fmt: skip
         ]
 
+    if trace_events is not None:
+        story += [_p("AI 추론 과정", H2), _p(
+            "저장된 검색·선택 기록입니다. 수집되지 않은 과정은 포함하지 않으며, "
+            "제외한 후보는 기록된 후보 중 마지막 상태가 제외인 항목입니다.", SMALL)]
+        if not trace_events:
+            story.append(_p("이 보고서에 저장된 진행 기록이 없습니다."))
+        else:
+            for heading, lines in trace_sections(trace_events):
+                story.append(_p(heading, H2))
+                for line in lines or ["저장된 항목이 없습니다."]:
+                    story += [_p(line), Spacer(1, 2 * mm)]
+
     buf = BytesIO()
     doc = SimpleDocTemplate(
         buf, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=18 * mm, bottomMargin=18 * mm,
@@ -167,5 +183,8 @@ def submission_pdf(submissionId: str, user: Lawyer, db: DbSession = Depends(get_
     review = db.get(Review, sub.review_id)
     report = db.get(Report, sub.report_run_id)
     author = db.get(User, sub.sender_id) if sub.sender_id else None
-    content = build_pdf(review, report, author, sub)
+    events = db.scalars(select(ReviewRunEvent).where(
+        ReviewRunEvent.run_id == report.run_id
+    ).order_by(ReviewRunEvent.seq)).all()
+    content = build_pdf(review, report, author, sub, [event_view(event) for event in events])
     return pdf_response(content, f"{review.title} 검토 보고서 v{report.version}.pdf")
