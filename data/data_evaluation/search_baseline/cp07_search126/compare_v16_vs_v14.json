@@ -1,0 +1,126 @@
+{
+  "artifact": "initial_search_version_comparison",
+  "note": "정답은 채점에만 사용. AI_VERIFIED 정답은 proxy.",
+  "base": {
+    "path": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\claude\\s\\899687867662\\scratchpad\\v16\\s120_guarded_v14\\initial_search.jsonl",
+    "sha256": "a6ba1e07b5a650eb2c9c90dd4bad72e7ac24cf252101edcaddbfadadffd8ff01"
+  },
+  "candidate": {
+    "path": "data\\data_evaluation\\search_baseline\\cp07_search126\\initial_search_guarded_v16\\initial_search.jsonl",
+    "sha256": "7ea13cb25b4dbc768958fce6174f18da9bedc7bff316858d8608f78a903d569f"
+  },
+  "answer": [
+    {
+      "path": "data\\data_evaluation\\cp07_final\\tasks\\CP07_team_search_AI_VERIFIED\\answer_key\\search.jsonl",
+      "sha256": "618eb0687e13c980bc5d9f527bb304d810d1e16c5804687db1e4e471334d262b"
+    }
+  ],
+  "bySplit": {
+    "synthetic_validation": {
+      "base": {
+        "rows": 32,
+        "rowsAllRequiredFound": "28/32",
+        "requiredEvidence": "35/39",
+        "byKind": {
+          "건강기능식품 공전": "6/6",
+          "시행령 별표1": "26/30",
+          "시행령 조문": "3/3"
+        },
+        "meanLegalResults": 7.406
+      },
+      "candidate": {
+        "rows": 32,
+        "rowsAllRequiredFound": "29/32",
+        "requiredEvidence": "36/39",
+        "byKind": {
+          "건강기능식품 공전": "6/6",
+          "시행령 별표1": "27/30",
+          "시행령 조문": "3/3"
+        },
+        "meanLegalResults": 7.375
+      },
+      "gained": [
+        [
+          "SYN-CP06-G27-02",
+          "law:426e03491e10c123:B001:R005"
+        ]
+      ],
+      "lost": [],
+      "legalResultCountDelta": {
+        "-1": 1,
+        "0": 31
+      },
+      "exceptionRowKept": "3/3"
+    },
+    "train": {
+      "base": {
+        "rows": 88,
+        "rowsAllRequiredFound": "87/88",
+        "requiredEvidence": "103/108",
+        "byKind": {
+          "건강기능식품 공전": "16/16",
+          "기타(e0921998)": "0/3",
+          "시행령 별표1": "84/86",
+          "시행령 조문": "3/3"
+        },
+        "meanLegalResults": 7.466
+      },
+      "candidate": {
+        "rows": 88,
+        "rowsAllRequiredFound": "87/88",
+        "requiredEvidence": "103/108",
+        "byKind": {
+          "건강기능식품 공전": "16/16",
+          "기타(e0921998)": "0/3",
+          "시행령 별표1": "84/86",
+          "시행령 조문": "3/3"
+        },
+        "meanLegalResults": 7.466
+      },
+      "gained": [],
+      "lost": [],
+      "legalResultCountDelta": {
+        "0": 88
+      },
+      "exceptionRowKept": "7/7"
+    },
+    "ALL": {
+      "base": {
+        "rows": 120,
+        "rowsAllRequiredFound": "115/120",
+        "requiredEvidence": "138/147",
+        "byKind": {
+          "건강기능식품 공전": "22/22",
+          "기타(e0921998)": "0/3",
+          "시행령 별표1": "110/116",
+          "시행령 조문": "6/6"
+        },
+        "meanLegalResults": 7.45
+      },
+      "candidate": {
+        "rows": 120,
+        "rowsAllRequiredFound": "116/120",
+        "requiredEvidence": "139/147",
+        "byKind": {
+          "건강기능식품 공전": "22/22",
+          "기타(e0921998)": "0/3",
+          "시행령 별표1": "111/116",
+          "시행령 조문": "6/6"
+        },
+        "meanLegalResults": 7.442
+      },
+      "gained": [
+        [
+          "SYN-CP06-G27-02",
+          "law:426e03491e10c123:B001:R005"
+        ]
+      ],
+      "lost": [],
+      "legalResultCountDelta": {
+        "-1": 1,
+        "0": 119
+      },
+      "exceptionRowKept": "10/10"
+    }
+  }
+}
