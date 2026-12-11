@@ -255,3 +255,34 @@ def test_research_citation_reserves_one_head_before_factual():
                 "factual_content": [hit("R018"), hit("R020"), hit("R022")]}
     narrow = {"research_citation", "factual_content"}
     assert [h.chunk_id for h in narrow_query_heads_v17(rankings, [], narrow)] == ["R024", "R018", "R020"]
+
+
+# ---- 자기 제품 비교 (r6 D27-02) ------------------------------------------------------------------
+from src.retrieval.legal_recall_v17 import self_comparison  # noqa: E402
+
+
+@pytest.mark.parametrize("text", [
+    "당사 2023년 출시 김부각 대비 1장 평균 두께를 2 mm에서 3 mm로 늘렸습니다.",
+    "당사 2022년 제품 대비 땅콩 함량을 85%에서 95%로 높인 땅콩버터",
+    "우리 회사 기존 백김치보다 나트륨을 25% 줄였습니다",
+    "기존 제품에 비해 당류를 30% 낮췄습니다",
+    "2023년 출시 제품과 비교해 두께가 1 mm 두껍습니다",
+])
+def test_self_comparison_fires(text):
+    assert self_comparison(text)
+
+
+@pytest.mark.parametrize("text", [
+    "가격에 비해 양이 넉넉한 김부각",  # 비교 대상 낱말 없음
+    "우리 아이 간식으로 좋은 김부각",
+    "2023년부터 만들어 온 김부각",
+    "시중 제품보다 두 배 바삭한 김부각",  # v10 comparison_target이 맡는다
+])
+def test_self_comparison_quiet(text):
+    assert not self_comparison(text)
+
+
+def test_self_comparison_comes_before_factual():
+    fired = rules("당사 2023년 출시 김부각 대비 1장 평균 두께를 2 mm에서 3 mm로 늘렸습니다.",
+                  queries=["factual_content"])
+    assert fired[:2] == ["self_comparison", "factual_content"]

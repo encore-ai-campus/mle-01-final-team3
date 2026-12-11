@@ -29,6 +29,9 @@ v17 규칙 (v16 규칙은 그대로 두고 더한다)
   - research_citation(r6, T27-01·D32-02)  논문·문헌 인용('이하람(2017. 4. 15.), 「…」, ○○학회지', '…의 논문 「…」')
       → 별표 1 제5호 가목(공인되지 않은 연구 인용, 단서: 연구자·문헌명·발표 연월일 명시는 제외). 좁은 가설, 1위만.
       인용 속 숫자(연도·권호·온도)에 숫자 가설(4호)이 끌려 5-가가 결과에 들지 못하던 것을 막는다.
+  - self_comparison(r6, D27-02)  자기 제품끼리 비교('당사 2023년 출시 김부각 대비', '기존 제품에 비해')
+      → 별표 1 제7호 가목(비교 대상·기준) 질의. v10 comparison_target('다른·시중 … 보다')이 못 잡는 '대비·비해·와 비교'
+      표현이다. 좁은 가설, 1위만, 숫자 가설보다 앞(비교 문구에는 거의 늘 숫자가 있다).
   - 새 유형 3가지(같은 날, 라벨이 확실한 잔여 5건)
       foreign_language     라틴 낱말 3개 이상 + 외국 나라·도시 이름 → 별표 1 제5호 마목 (좁은 가설)
       feed_effect          가축에게 먹여 키움 + 효능 주제 → 별표 1 제5호 나목 (좁은 가설)
@@ -143,12 +146,14 @@ _MEDICAL_FIRST = (frozenset({"disease_prevention", "disease_treatment", "medicin
                              "disease_name", "disease_claim", HERBAL_RULE[0], HFF_TERM_RULE[0]})
                   | {name for name, _, _ in V16_RULES})
 NARROW_RULES = V16_NARROW_RULES | {GENERAL_FUNCTIONAL_RULE[0], UNRECOGNIZED_FUNCTION_RULE[0], "research_citation",
+                                   "self_comparison",
                                    "foreign_language",
                                    "feed_effect"}
 # 좁은 가설 상위 몇 개를 예약 후보로 둘지. 적지 않은 가설은 3개 (v8~v16과 같음).
 # 병이 낫는다·약 대신 가설은 가리키는 목이 하나(1호·2-다)라 1위만 둔다. 3개를 다 두면 함께 켜진 다른 가설의
 # 1위(2-다 R010, 3호 R012)가 밀린다(r6 D35-01·T57-01).
-HEAD_COUNTS = {FACTUAL_RULE: 2, HERBAL_RULE[0]: 1, "disease_cure": 1, "drug_substitute": 1, "research_citation": 1}
+HEAD_COUNTS = {FACTUAL_RULE: 2, HERBAL_RULE[0]: 1, "disease_cure": 1, "drug_substitute": 1, "research_citation": 1,
+               "self_comparison": 1}
 
 
 # ---- 단어 목록 확장 (v14·v16 규칙 이름·질의 그대로, 패턴만 넓힘) ---------------------------------
@@ -223,6 +228,18 @@ RESEARCH_CITATION_RULE = ("research_citation",
                           "발표 연월일을 명시하는 표시 광고는 제외한다")
 
 
+_SELF_COMPARE = re.compile(
+    r"(?:당사|자사|본사|우리|저희)\w{0,15}?(?:대비|에비해|보다|와비교|과비교)"
+    r"|(?:이전|종전|기존|구형|리뉴얼전|(?:19|20)\d{2}년(?:출시|형)?)\w{0,12}?(?:대비|에비해|와비교|과비교)")
+SELF_COMPARISON_RULE = ("self_comparison",
+                        "비교표시 광고 비교대상 및 비교기준이 명확하지 않거나 비교내용 및 비교방법이 적정하지 않은 표시 광고")
+
+
+def self_comparison(text: str) -> bool:
+    """자기·이전 제품과의 비교('당사 … 대비', '기존 제품에 비해'). 비교 대상 낱말 없이 '가격에 비해'만으로는 켜지 않는다."""
+    return bool(_SELF_COMPARE.search(re.sub(r"\s+", "", text or "")))
+
+
 def cites_research(text: str) -> bool:
     """논문·문헌 인용: 「제목」+출처 낱말, 또는 '이름(연도'+출처 낱말."""
     text = text or ""
@@ -234,6 +251,8 @@ def new_kind_queries_v17(text: str, category: str) -> list[LegalQuery]:
     found = []
     if cites_research(text):
         found.append(LegalQuery(*RESEARCH_CITATION_RULE))
+    if self_comparison(text):
+        found.append(LegalQuery(*SELF_COMPARISON_RULE))
     if _FEED.search(compact) and claim_topics(compact):
         found.append(LegalQuery(*FEED_EFFECT_RULE))
     if len(_LATIN_WORD.findall(text or "")) >= 3 and _FOREIGN_PLACE.search(text or ""):
