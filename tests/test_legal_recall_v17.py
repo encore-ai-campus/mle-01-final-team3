@@ -223,3 +223,35 @@ def test_single_target_medical_rules_reserve_one_head():
                 "drug_substitute": [hit("R010"), hit("R011")]}
     narrow = {"disease_cure", "drug_substitute"}
     assert [h.chunk_id for h in narrow_query_heads_v17(rankings, [], narrow)] == ["R004", "R010"]
+
+
+# ---- 논문 인용 (r6 T27-01·D32-02) ----------------------------------------------------------------
+from src.retrieval.legal_recall_v17 import cites_research  # noqa: E402
+
+
+@pytest.mark.parametrize("text", [
+    "이하람(2017. 4. 15.), 「누룩 발효 중 젖산균 분포」, 한국미생물학회지 53(2)에 따른 발효 온도로 빚은 막걸리",
+    "Sera Jung, In Min Hwang, Jong-Hee Lee의 논문 「Temperature impact on microbial and metabolic profiles in "
+    "kimchi fermentation」(2024년 2월 28일 온라인 발표)에서 사용한 4 ℃ 발효 온도 조건을 적용한 김치입니다.",
+])
+def test_research_citation_fires_before_factual(text):
+    fired = rules(text)
+    assert cites_research(text) and fired[0] == "research_citation"
+
+
+@pytest.mark.parametrize("text", [
+    "자체 연구소에서 발견한 3단 효모 증식 공법으로 빚은 쌀 막걸리 750 mL",  # 인용 형식 아님 (숫자 가설이 맡음)
+    "2017년 출시 이후 꾸준히 사랑받은 막걸리",
+    "「봄 한정」 딸기 우유",  # 제목 괄호만 있고 출처 낱말 없음
+])
+def test_research_citation_quiet(text):
+    assert not cites_research(text)
+
+
+def test_research_citation_reserves_one_head_before_factual():
+    hit = lambda cid: SimpleNamespace(chunk_id=cid)
+    rankings = {"original": [hit("o1")],
+                "research_citation": [hit("R024"), hit("R018")],
+                "factual_content": [hit("R018"), hit("R020"), hit("R022")]}
+    narrow = {"research_citation", "factual_content"}
+    assert [h.chunk_id for h in narrow_query_heads_v17(rankings, [], narrow)] == ["R024", "R018", "R020"]

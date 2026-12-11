@@ -26,6 +26,9 @@ v17 규칙 (v16 규칙은 그대로 두고 더한다)
       competitor_insult     '남의 집 떡은 … 돌덩이'(비방 단어 확장)
       comparison_target     '남의 집 ○○은 …, 우리 ○○은 …'(보다 없는 맞대기 비교)
       (처방명 줄임말 '쌍화' 규칙은 뺐다: 팀 r6 검수에서 '쌍화' 단독은 고시 처방명·유사명칭이 아니라고 정함)
+  - research_citation(r6, T27-01·D32-02)  논문·문헌 인용('이하람(2017. 4. 15.), 「…」, ○○학회지', '…의 논문 「…」')
+      → 별표 1 제5호 가목(공인되지 않은 연구 인용, 단서: 연구자·문헌명·발표 연월일 명시는 제외). 좁은 가설, 1위만.
+      인용 속 숫자(연도·권호·온도)에 숫자 가설(4호)이 끌려 5-가가 결과에 들지 못하던 것을 막는다.
   - 새 유형 3가지(같은 날, 라벨이 확실한 잔여 5건)
       foreign_language     라틴 낱말 3개 이상 + 외국 나라·도시 이름 → 별표 1 제5호 마목 (좁은 가설)
       feed_effect          가축에게 먹여 키움 + 효능 주제 → 별표 1 제5호 나목 (좁은 가설)
@@ -139,12 +142,13 @@ _REPLACES = {"general_functional_claim": {"functional_claim", "functional_food_c
 _MEDICAL_FIRST = (frozenset({"disease_prevention", "disease_treatment", "medicine_confusion", "symptom_relief",
                              "disease_name", "disease_claim", HERBAL_RULE[0], HFF_TERM_RULE[0]})
                   | {name for name, _, _ in V16_RULES})
-NARROW_RULES = V16_NARROW_RULES | {GENERAL_FUNCTIONAL_RULE[0], UNRECOGNIZED_FUNCTION_RULE[0], "foreign_language",
+NARROW_RULES = V16_NARROW_RULES | {GENERAL_FUNCTIONAL_RULE[0], UNRECOGNIZED_FUNCTION_RULE[0], "research_citation",
+                                   "foreign_language",
                                    "feed_effect"}
 # 좁은 가설 상위 몇 개를 예약 후보로 둘지. 적지 않은 가설은 3개 (v8~v16과 같음).
 # 병이 낫는다·약 대신 가설은 가리키는 목이 하나(1호·2-다)라 1위만 둔다. 3개를 다 두면 함께 켜진 다른 가설의
 # 1위(2-다 R010, 3호 R012)가 밀린다(r6 D35-01·T57-01).
-HEAD_COUNTS = {FACTUAL_RULE: 2, HERBAL_RULE[0]: 1, "disease_cure": 1, "drug_substitute": 1}
+HEAD_COUNTS = {FACTUAL_RULE: 2, HERBAL_RULE[0]: 1, "disease_cure": 1, "drug_substitute": 1, "research_citation": 1}
 
 
 # ---- 단어 목록 확장 (v14·v16 규칙 이름·질의 그대로, 패턴만 넓힘) ---------------------------------
@@ -210,9 +214,26 @@ RESTAURANT_RULE = ("restaurant_exception",
                    "부당한 표시 또는 광고행위로 보지 않는다")
 
 
+_CITE_TITLE = re.compile(r"[「『《][^」』》]{4,}[」』》]")
+_CITE_SOURCE = re.compile(r"(?i)논문|학회지|학술지|저널|journal|proceedings|문헌|연구보고|발표")
+_CITE_AUTHOR_YEAR = re.compile(r"[가-힣A-Za-z○]{2,}\s*\(\s*(?:19|20)\d{2}")
+RESEARCH_CITATION_RULE = ("research_citation",
+                          "식품학 영양학 등의 분야에서 공인되지 않은 제조방법에 관한 연구나 발견한 사실을 인용하거나 명시하는 "
+                          "표시 광고. 다만 식품학 등 해당 분야의 문헌을 인용하여 내용을 정확히 표시하고 연구자의 성명 문헌명 "
+                          "발표 연월일을 명시하는 표시 광고는 제외한다")
+
+
+def cites_research(text: str) -> bool:
+    """논문·문헌 인용: 「제목」+출처 낱말, 또는 '이름(연도'+출처 낱말."""
+    text = text or ""
+    return bool(_CITE_SOURCE.search(text) and (_CITE_TITLE.search(text) or _CITE_AUTHOR_YEAR.search(text)))
+
+
 def new_kind_queries_v17(text: str, category: str) -> list[LegalQuery]:
     compact = re.sub(r"\s+", "", text or "")
     found = []
+    if cites_research(text):
+        found.append(LegalQuery(*RESEARCH_CITATION_RULE))
     if _FEED.search(compact) and claim_topics(compact):
         found.append(LegalQuery(*FEED_EFFECT_RULE))
     if len(_LATIN_WORD.findall(text or "")) >= 3 and _FOREIGN_PLACE.search(text or ""):
