@@ -28,6 +28,7 @@ def worker(monkeypatch, tmp_path):
 
     monkeypatch.setenv("AGENT_TOKEN", "agent-test")
     monkeypatch.setenv("AGENT_DATABASE_URL", "postgresql://unused/agent")
+    monkeypatch.delenv("DATABASE_URL", raising=False)  # 셸의 백엔드 DB 주소와 서버 일치 검사를 하지 않는다
     monkeypatch.setattr(review_worker, "ReviewJobStore", lambda url: FakeStore(state["pending"], state["stage"]))
 
     def initialize_search(index_version, graph_expansion, legal_strategy):

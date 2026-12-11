@@ -2,7 +2,7 @@
 
 팀이 함께 쓰는 PostgreSQL 17 + pgvector DB를 GCP VM 한 대에 Docker로 띄우고, 팀원은 SSH 터널로 접속하는 방법입니다. 팀원 PC에는 Docker나 pgvector를 설치하지 않습니다.
 
-> **상태:** 계획 단계입니다. 검색은 아직 NumPy 전수 검색([벡터_검색_설계_v0.2.md](벡터_검색_설계_v0.2.md) D3)을 쓰며, pgvector 백엔드는 구현되지 않았습니다. 공유 DB에 벡터 표(9-1절)를 만들어 두었고(2026-12-07, 형식은 검색 담당과 확정), 적재와 검색 코드는 검색 담당이 진행합니다.
+> **상태:** 구현 완료(2026-12-07). 공유 DB에 색인을 적재했고, `.env`의 `DENSE_VECTOR_BACKEND=pgvector`로 켭니다. 기본값은 NumPy입니다. 결과·속도 비교는 [pgvector_연결_검증결과_2026-12-07.md](pgvector_연결_검증결과_2026-12-07.md)에 있습니다.
 
 순서는 수업 자료 day78 **부록 01(GCP VM 준비)**과 같습니다. 이 문서는 프로젝트에서 달라지는 부분만 자세히 적고, 같은 부분은 부록의 절 번호를 적습니다.
 
@@ -206,6 +206,7 @@ VS Code Remote-SSH로 `adguard-db`에 접속해 있는 동안에는 **Ports** �
 - **마이그레이션:** 정한 담당자만 `alembic upgrade`를 실행하거나, 실행 전에 팀에 공유합니다.
 - **테스트 DB:** `DATABASE_URL`을 공유 DB로 바꾸면 테스트도 공유 DB의 `adguard_test`·`adguard_agent_test`를 씁니다. 테스트는 시작할 때 표를 지우므로 두 명이 동시에 돌리면 서로의 테스트가 깨집니다(실제 DB `adguard`·`adguard_agent`는 건드리지 않습니다). 내 PC의 PostgreSQL로 돌리려면 `TEST_DATABASE_URL`(백엔드 테스트)과 `AGENT_TEST_DATABASE_URL`(Agent 큐 테스트)을 환경 변수로 줍니다. 두 값은 `.env`에서는 읽지 않습니다.
 - **Agent 작업 큐:** 공유 DB의 `adguard_agent`를 쓰면 작업 큐(`review_jobs`)도 팀이 함께 씁니다. 워커는 지정한 runId만 처리하므로 남의 작업을 가져가지 않지만, 남의 runId로 실행하면 완료 통지가 내 백엔드(`AGENT_BACKEND_BASE_URL`)로 가서 원래 백엔드는 실행 시간 초과가 됩니다.
+- **백엔드 DB와 Agent DB는 세트로:** runId는 백엔드 DB가 `run_001`부터 뽑으므로, 로컬 백엔드 DB와 공유 Agent DB를 섞으면 다른 사람의 번호와 겹쳐 접수가 거절됩니다(12/7 `run_003`). 그래서 Agent 접수 서버·워커는 `DATABASE_URL`과 `AGENT_DATABASE_URL`이 다른 서버를 가리키면 시작하지 않습니다.
 - **벡터 표 구조 변경:** alembic 밖이라 기록이 남지 않습니다. 바꿀 때는 9-1절 SQL을 함께 고치고 팀에 알립니다.
 - **백업:** 색인 재적재 같은 큰 작업 전에 VM에서 백업합니다.
   ```bash

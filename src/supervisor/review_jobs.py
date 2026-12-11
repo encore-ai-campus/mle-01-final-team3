@@ -8,6 +8,7 @@ import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Annotated, Any, Literal, cast
+from urllib.parse import urlsplit
 
 import psycopg2
 from psycopg2.extensions import cursor as Cursor
@@ -26,7 +27,35 @@ def job_database_url() -> str:
     url = os.environ.get("AGENT_DATABASE_URL", "")
     if not url:
         raise RuntimeError("AGENT_DATABASE_URL이 필요합니다. 백엔드 DB와 다른 Agent 전용 DB를 지정하세요.")
+    check_same_db_server(os.environ.get("DATABASE_URL", ""), url)
     return url
+
+
+def _db_server(url: str) -> tuple[str, int]:
+    """DB 주소에서 서버(호스트, 포트)만 꺼낸다. 호스트가 없으면 이 PC로 본다."""
+    parts = urlsplit(url)
+    host = (parts.hostname or "localhost").lower()
+    if host in ("127.0.0.1", "::1"):
+        host = "localhost"
+    return host, parts.port or 5432
+
+
+def check_same_db_server(backend_url: str, agent_url: str) -> None:
+    """백엔드 DB와 Agent DB가 다른 서버에 있으면 시작하지 않는다.
+
+    runId는 백엔드 DB가 run_001부터 순번으로 뽑고, Agent DB는 그 runId를 겹치지 않는 번호로 믿고 쓴다.
+    로컬 백엔드 DB와 공유 Agent DB를 섞어 쓰면 다른 사람의 같은 번호와 겹쳐 접수가 거절된다 (12/7 run_003).
+    DATABASE_URL이 없는 환경(Agent만 따로 띄운 경우)에서는 검사하지 않는다.
+    """
+    if not backend_url:
+        return
+    backend, agent = _db_server(backend_url), _db_server(agent_url)
+    if backend != agent:
+        raise RuntimeError(
+            "백엔드 DB와 Agent DB가 다른 서버를 가리킵니다 "
+            f"(DATABASE_URL={backend[0]}:{backend[1]}, AGENT_DATABASE_URL={agent[0]}:{agent[1]}). "
+            "둘 다 공유 DB 또는 둘 다 내 PC DB로 맞추세요. 섞어 쓰면 runId가 다른 사람의 것과 겹쳐 접수가 거절됩니다."
+        )
 
 
 class AttachmentReference(BaseModel):
