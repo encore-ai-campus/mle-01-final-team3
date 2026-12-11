@@ -18,6 +18,13 @@ v17 규칙 (v16 규칙은 그대로 두고 더한다)
                               (좁은 가설). 인정 기능은 제품 사실 원본에서 읽는다. 인정 기능을 모르면
                               켜지 않는다(비교할 기준이 없다).
   - factual_content 자리 제한  다른 가설 뒤로 보내고, 좁은 가설 상위는 2개(4호 가목·다목)만 예약 후보로 둔다.
+  - 단어 목록 확장(같은 날, 잔여 7건)  v14·v16 규칙과 같은 이름·질의로 패턴만 넓힌다.
+      disease_related_name  '관절통 싹', '변비탈출'(질병·통증 + 꾸밈말), '감기차'(질병명 + 제품 종류)
+      disease_cure          '관절염이 낫는'(낫는·낫습·나아요·완치)
+      medicine_identity     '해열제 성분이 들어간'(의약품 이름 + 성분이 들어감)
+      competitor_insult     '남의 집 떡은 … 돌덩이'(비방 단어 확장)
+      comparison_target     '남의 집 ○○은 …, 우리 ○○은 …'(보다 없는 맞대기 비교)
+      herbal_name           처방명의 줄임말('쌍화' ← 쌍화탕·쌍화액·쌍화전) + 바로 뒤 식품 종류('감기차')
 질의 문장은 별표 1 해당 목 문장에서 만들었다. 정답·청크 ID는 쓰지 않는다.
 """
 from __future__ import annotations
@@ -27,7 +34,11 @@ from collections.abc import Iterable
 
 from src.retrieval.legal_candidate_guard import ANNEX1_R012, clause_applicable, functional_claim_signal
 from src.retrieval.legal_query_expansion import LegalQuery
-from src.retrieval.legal_recall_v16 import NARROW_RULES as V16_NARROW_RULES, _RULES as V16_RULES, HERBAL_RULE
+from src.retrieval.legal_recall_v10 import _RULES as V10_RULES
+from src.retrieval.legal_recall_v16 import (
+    NARROW_RULES as V16_NARROW_RULES, _DISEASE, _REPLACES as V16_REPLACES, _RULES as V16_RULES, HERBAL_RULE,
+    _affirmed, herbal_match,
+)
 from src.retrieval.legal_recall_v14 import HFF_TERM_RULE, _NEGATED_AFTER
 
 STRATEGY_VERSION = "ad-copy-legal-v17-gate-hff-slots"
@@ -127,19 +138,92 @@ NARROW_RULES = V16_NARROW_RULES | {GENERAL_FUNCTIONAL_RULE[0], UNRECOGNIZED_FUNC
 HEAD_COUNTS = {FACTUAL_RULE: 2}
 
 
+# ---- 단어 목록 확장 (v14·v16 규칙 이름·질의 그대로, 패턴만 넓힘) ---------------------------------
+_PAIN = r"(?:관절통|요통|생리통|두통|복통|치통|근육통|신경통|불면|비만)"
+_DISEASE_X = r"(?:" + _DISEASE[3:-1] + r"|" + _PAIN[3:-1] + r")"
+_DISEASE_NO_CANCER = _DISEASE.replace("|암|", "|")
+_DRUG_X = (r"(?:의약품|해열제|소화제|진통제|수면제|수면약|감기약|위장약|혈압약|변비약|두통약|치료제|항생제|소염제|"
+           r"진해거담제|해독제)")
+_PRODUCT_KIND = r"(?:차|티|음료|즙|젤리|캔디|사탕|주스|환|분말)"
+_QUERY = {name: query for name, _, query in V16_RULES} | {name: query for name, _, query in V10_RULES}
+WORD_RULES = (
+    ("disease_related_name", re.compile(
+        _DISEASE_X + r"(?:싹|탈출|뚝|끝|타파|해방|안녕|아웃|킬러|제로|잡는|잡이)"
+        r"|" + _DISEASE_NO_CANCER + _PRODUCT_KIND + r"(?![가-힣])")),
+    ("disease_cure", re.compile(_DISEASE_X + r"\w{0,4}?(?:이|가|을|를)?(?:낫는|낫습|나아요|나아집|나았|완치)")),
+    ("medicine_identity", re.compile(_DRUG_X + r"(?:의)?(?:성분|원료|유효성분)\w{0,6}?(?:들어|함유|넣|첨가|배합|담)")),
+    ("competitor_insult", re.compile(
+        r"(?:경쟁사|타사|다른회사|다른업체|남의|옆집|딴집)\w{0,20}?"
+        r"(?:쓰레기|가치도없|최악|형편없|못먹|불량|돌덩이|돌처럼|돌같|맛없|싸구려|엉터리|썩은|상한)")),
+    ("comparison_target", re.compile(
+        r"(?:남의|옆집|딴집|다른집|타사|경쟁사|다른회사)\w{0,20}?(?:은|는).{0,40}?(?:우리|저희|당사)\w{0,6}?(?:은|는)")),
+)
+_MEDICAL_WORD_RULES = frozenset({"disease_related_name", "disease_cure", "medicine_identity", "competitor_insult"})
+
+# 처방명 줄임말: 제형 글자를 뗀 앞말이 표에 두 번 이상 나오면(쌍화탕·쌍화액·쌍화전) 줄임말로 본다.
+_FORM_SUFFIX = "탕환산고단액전원차주술정초"
+_COMMON_STEMS = frozenset({"성장", "대보"})  # 일반 낱말과 겹치는 줄임말 ('키 성장', '대보름')
+_AFTER_STEM = re.compile(r"\w{0,3}?(?:차|티|음료|즙|청|젤리|캔디|사탕|주스)")
+
+
+def herbal_stems(names: dict[str, str]) -> dict[str, str]:
+    groups: dict[str, list[str]] = {}
+    for name in names:
+        if len(name) >= 3 and name[-1] in _FORM_SUFFIX:
+            groups.setdefault(name[:-1], []).append(name)
+    stems = {}
+    for stem, members in groups.items():
+        if len(stem) >= 2 and len(members) >= 2 and stem not in _COMMON_STEMS:
+            main = next((m for m in sorted(members) if m.endswith("탕")), sorted(members)[0])
+            stems[stem] = names[main]
+    return stems
+
+
+def herbal_match_v17(text: str, names: dict[str, str]) -> str | None:
+    """v16 이름 일치, 없으면 줄임말 + 바로 뒤(3자 안) 식품 종류('쌍화 감기차')의 표 행 청크 ID."""
+    found = herbal_match(text, names)
+    if found or not names:
+        return found
+    compact = re.sub(r"\s+", "", text or "")
+    stems = herbal_stems(names)
+    for stem in sorted(stems, key=len, reverse=True):
+        for match in re.finditer(re.escape(stem), compact):
+            if _AFTER_STEM.match(compact, match.end()):
+                return stems[stem]
+    return None
+
+
+def word_queries_v17(text: str, existing: set[str], herbal: dict[str, str] | None = None) -> list[LegalQuery]:
+    compact = re.sub(r"\s+", "", text or "")
+    found = []
+    if HERBAL_RULE[0] not in existing and herbal and herbal_match_v17(text, herbal):
+        found.append(LegalQuery(*HERBAL_RULE))
+    for name, pattern in WORD_RULES:
+        if name not in existing and _affirmed(name, pattern, compact):
+            found.append(LegalQuery(name, _QUERY[name]))
+    return found
+
+
 def queries_v17(text: str, category: str, queries: list[LegalQuery], *, nutrient_claim: bool,
-                recognized: Iterable[str] = (), limit: int = 3) -> list[LegalQuery]:
-    """v16까지의 가설 목록(상한 없이 받은 것)에 v17 가설을 넣고 숫자 가설을 뒤로 보낸 뒤 3개로 자른다."""
-    added = []
+                recognized: Iterable[str] = (), herbal: dict[str, str] | None = None,
+                limit: int = 3) -> list[LegalQuery]:
+    """v16까지의 가설 목록(상한 없이 받은 것)에 v17 가설을 넣고 3개로 자른다.
+
+    넓힌 질병·의약품 단어 가설은 v16처럼 맨 앞에, 3호·4-나·맞대기 비교 가설은 앞쪽 질병·의약품 가설 바로 뒤에 둔다.
+    """
+    words = word_queries_v17(text, {q.rule for q in queries}, herbal)
+    medical_words = [q for q in words if q.rule in _MEDICAL_WORD_RULES or q.rule == HERBAL_RULE[0]]
+    added = [q for q in words if q not in medical_words]
     if category == "HEALTH_FUNCTIONAL_FOOD" and unrecognized_topics(text, recognized):
         added.append(LegalQuery(*UNRECOGNIZED_FUNCTION_RULE))
     if not nutrient_claim and functional_claim_signal_v17(text, category) and _affirmed_function(text):
         added.append(LegalQuery(*GENERAL_FUNCTIONAL_RULE))
-    replaced = set().union(*(_REPLACES.get(q.rule, set()) for q in added)) if added else set()
+    replaced = ({rule for q in added for rule in _REPLACES.get(q.rule, ())}
+                | {V16_REPLACES[q.rule] for q in medical_words if q.rule in V16_REPLACES})
     kept = [q for q in queries if q.rule not in replaced]
     # v16 순서는 그대로 두고(숫자 가설 자리도 그대로), 새 가설은 앞쪽 질병·의약품 가설 바로 뒤에 끼운다.
     at = next((i for i, q in enumerate(kept) if q.rule not in _MEDICAL_FIRST), len(kept))
-    return (kept[:at] + added + kept[at:])[:limit]
+    return (medical_words + kept[:at] + added + kept[at:])[:limit]
 
 
 def _affirmed_function(text: str) -> bool:

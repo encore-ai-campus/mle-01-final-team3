@@ -51,7 +51,7 @@ from src.retrieval.legal_recall_v16 import (
 )
 from src.retrieval.legal_recall_v17 import (
     NARROW_RULES as V17_NARROW_RULES, STRATEGY_VERSION as V17_STRATEGY_VERSION, narrow_head_ids_v17,
-    narrow_query_heads_v17, queries_v17, r012_eligible_v17,
+    herbal_match_v17, narrow_query_heads_v17, queries_v17, r012_eligible_v17,
 )
 from src.retrieval.legal_reference_v11 import select_cited_item
 from src.retrieval.legal_standard_v12 import (
@@ -436,7 +436,7 @@ class EvidenceSearchService:
         if v17 and legal:
             expansions = queries_v17(parsed.claim.text, parsed.product.productCategory, expansions,
                                      nutrient_claim=nutrient_target is not None,
-                                     recognized=self._recognized_functions(parsed))
+                                     recognized=self._recognized_functions(parsed), herbal=bundle.herbal)
         elif v14 and target == "LEGAL_PROVISION":
             expansions = medical_queries_v14(parsed.claim.text, parsed.product.productCategory, expansions)
         subset_rankings = {}
@@ -594,7 +594,8 @@ class EvidenceSearchService:
 
         고르는 기준은 유사도가 아니라 이름 일치다. legal_recall_v16 모듈 설명 참고.
         """
-        chunk_id = herbal_match(parsed.claim.text, bundle.herbal)
+        match = herbal_match_v17 if self.legal_strategy == "guarded_v17" else herbal_match
+        chunk_id = match(parsed.claim.text, bundle.herbal)
         if chunk_id is None or chunk_id in {hit.chunk_id for hit in selected}:
             return selected
         made = self._structural_hit(bundle, parsed, chunk_id, len(selected) + 1)

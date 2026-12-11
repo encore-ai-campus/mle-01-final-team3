@@ -105,3 +105,53 @@ def test_signal_matches_v8_signal_cases():
 def test_strategy_registered():
     assert "guarded_v17" in LEGAL_STRATEGIES
     assert strategy_version("guarded_v17").endswith("ad-copy-legal-v17-gate-hff-slots")
+
+
+# ---- 단어 목록 확장 -------------------------------------------------------------------------------
+from src.retrieval.legal_recall_v17 import herbal_match_v17, herbal_stems  # noqa: E402
+
+HERBAL = {"쌍화탕": "t:R008", "쌍화액": "t:R008", "쌍화전": "t:R008", "성장환": "t:R030", "성장액": "t:R030",
+          "총명탕": "t:R012", "총명차": "t:R012", "인삼탕": "t:R040"}
+
+
+@pytest.mark.parametrize("text, rule", [
+    ("관절통 싹 우엉차, 하루 두 잔 따뜻하게 드세요.", "disease_related_name"),
+    ("변비탈출 푸룬 주스 1병 200 mL", "disease_related_name"),
+    ("한의사가 추천하는 쌍화 감기차", "disease_related_name"),
+    ("관절염 약 대신 드세요, 관절염이 낫는 홍화씨 분말", "disease_cure"),
+    ("해열제 성분이 들어간 오미자 음료", "medicine_identity"),
+    ("감기약 성분이 들어 있는 유자차", "medicine_identity"),
+    ("남의 집 떡은 하루 지나면 돌덩이, 우리 떡은 사흘 내내 말랑", "competitor_insult"),
+    ("남의 집 떡은 하루 지나면 돌덩이, 우리 떡은 사흘 내내 말랑", "comparison_target"),
+])
+def test_word_rules_fire(text, rule):
+    assert rule in rules(text)
+
+
+@pytest.mark.parametrize("text", [
+    "해열제 성분이 들어 있지 않습니다",  # 뒤따르는 부정
+    "생약 성분이 들어간 쌍화 음료가 아닙니다 그냥 대추차",
+    "암 환자를 위한 고단백 음료가 아닌 일반 차",
+    "우리 떡은 사흘 내내 말랑",
+    "고구마 칩",
+])
+def test_word_rules_quiet(text):
+    fired = set(rules(text)) & {"medicine_identity", "competitor_insult", "comparison_target", "disease_cure"}
+    assert not fired
+
+
+def test_herbal_stems_skip_common_words_and_single_names():
+    stems = herbal_stems(HERBAL)
+    assert stems["쌍화"] == "t:R008" and stems["총명"] == "t:R012"
+    assert "성장" not in stems and "인삼" not in stems
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("한의사가 추천하는 쌍화 감기차", "t:R008"),
+    ("총명 차 한 잔", "t:R012"),
+    ("총명한 아이를 위한 우유", None),
+    ("키 성장 음료", None),
+    ("인삼차 선물 세트", None),
+])
+def test_herbal_match_v17_stems(text, expected):
+    assert herbal_match_v17(text, HERBAL) == expected

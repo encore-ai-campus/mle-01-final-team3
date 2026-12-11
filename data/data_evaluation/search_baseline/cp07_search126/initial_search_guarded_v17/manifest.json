@@ -1,7 +1,7 @@
 {
   "artifact": "cot_react_initial_search",
   "smokeTest": false,
-  "createdAt": "2026-12-11T01:03:43+00:00",
+  "createdAt": "2026-12-11T01:35:38+00:00",
   "input": {
     "path": "data\\data_evaluation\\search_baseline\\cp07_search126\\inputs\\search_input.jsonl",
     "sha256": "fe66ceb324f23ade0d58c9ce3e36c94779e8225e074c21262223317567a848e7",
@@ -156,7 +156,7 @@
     },
     "productFactTopK": 5,
     "datePolicy": "IN_FORCE",
-    "initSeconds": 36.7
+    "initSeconds": 32.0
   },
   "provenance": {
     "git_commit": "e744832030c3666b4e6946921633ed03a49321ad",
@@ -170,7 +170,7 @@
     }
   },
   "output": {
-    "initial_search.jsonl": "6d8676381fb542e0dc8292871c681b1586c9daecf938ab35fd2c940d34c2842f"
+    "initial_search.jsonl": "6506c8529a68758b3ac5e624272250c0a113d7a1972f32240a0ca450e4c38581"
   },
   "reuse": "A/B/C/D는 src.retrieval.search_snapshot.ReplaySearch(read_jsonl(initial_search.jsonl))를 evaluate_with_search(job, search, judge, as_of=표본 asOfDate)의 search로 넘겨 같은 응답을 쓴다"
 }
