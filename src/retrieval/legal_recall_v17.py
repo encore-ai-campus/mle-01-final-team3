@@ -17,7 +17,7 @@ v17 규칙 (v16 규칙은 그대로 두고 더한다)
   - unrecognized_function     건강기능식품 + 인정번호의 인정 기능에 없는 효능 주제 → 별표 1 제4호 나목
                               (좁은 가설). 인정 기능은 제품 사실 원본에서 읽는다. 인정 기능을 모르면
                               켜지 않는다(비교할 기준이 없다).
-  - factual_content 자리 제한  다른 가설 뒤로 보내고, 좁은 가설 상위는 2개(4호 가목·다목)만 예약 후보로 둔다.
+  - factual_content 자리 제한  좁은 가설 상위 2개(4호 가목·다목)만 예약 후보로 둔다. herbal_name은 1개(2-가)만.
   - 단어 목록 확장(같은 날, 잔여 7건)  v14·v16 규칙과 같은 이름·질의로 패턴만 넓힌다.
       disease_related_name  '관절통 싹', '변비탈출'(질병·통증 + 꾸밈말), '감기차'(질병명 + 제품 종류)
       disease_cure          '관절염이 낫는'(낫는·낫습·나아요·완치)
@@ -135,7 +135,7 @@ _MEDICAL_FIRST = (frozenset({"disease_prevention", "disease_treatment", "medicin
                   | {name for name, _, _ in V16_RULES})
 NARROW_RULES = V16_NARROW_RULES | {GENERAL_FUNCTIONAL_RULE[0], UNRECOGNIZED_FUNCTION_RULE[0]}
 # 좁은 가설 상위 몇 개를 예약 후보로 둘지. 적지 않은 가설은 3개 (v8~v16과 같음).
-HEAD_COUNTS = {FACTUAL_RULE: 2}
+HEAD_COUNTS = {FACTUAL_RULE: 2, HERBAL_RULE[0]: 1}
 
 
 # ---- 단어 목록 확장 (v14·v16 규칙 이름·질의 그대로, 패턴만 넓힘) ---------------------------------

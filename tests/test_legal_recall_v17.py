@@ -155,3 +155,13 @@ def test_herbal_stems_skip_common_words_and_single_names():
 ])
 def test_herbal_match_v17_stems(text, expected):
     assert herbal_match_v17(text, HERBAL) == expected
+
+
+def test_herbal_name_reserves_only_its_top_hit():
+    """T56: 처방명 가설 2·3위(5-라 R027, 2-라 R011)가 예약석을 차지해 3호 가설 1위(R012)가 밀렸다."""
+    hit = lambda cid: SimpleNamespace(chunk_id=cid)
+    rankings = {"original": [hit("o1")],
+                "herbal_name": [hit("R008"), hit("R027"), hit("R011")],
+                "general_functional_claim": [hit("R012"), hit("R013")]}
+    narrow = {"herbal_name", "general_functional_claim"}
+    assert [h.chunk_id for h in narrow_query_heads_v17(rankings, [], narrow)] == ["R008", "R012", "R013"]
