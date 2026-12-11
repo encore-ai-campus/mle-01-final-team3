@@ -25,8 +25,8 @@ describe("ReviewDetailPage", () => {
     const sheet = screen.getByRole("article", { name: "AI 심의 보고서" });
     const prior = screen.getByRole("region", { name: "이전 문구와 법무 의견" });
     expect(sheet).toHaveTextContent("v3");
-    expect(sheet).toHaveTextContent("재심의 · 추천 문구");
-    expect(screen.getByRole("heading", { name: "이전 문구 (v2)" })).toBeInTheDocument();
+    expect(sheet).toHaveTextContent("3차 심의 · 추천 문구");
+    expect(screen.getByRole("heading", { name: "이전 문구 (v2 · 2차 부적합)" })).toBeInTheDocument();
     expect(prior).toHaveTextContent("2차 문구");
     expect(prior).not.toHaveTextContent("3차 문구");
     expect(screen.getByText("3차 문구").compareDocumentPosition(prior) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -38,7 +38,7 @@ describe("ReviewDetailPage", () => {
     renderMarketing({ getReview: vi.fn().mockResolvedValue({ ...unsuitableDetail, report: current, previousReport: previous }) } as unknown as ReviewFlowApi);
     const prior = await screen.findByRole("region", { name: "이전 문구와 법무 의견" });
     expect(screen.getByRole("article", { name: "AI 심의 보고서" })).toHaveTextContent("2차 문구");
-    expect(screen.getByRole("heading", { name: "이전 문구 (v1)" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "이전 문구 (v1 · 1차 부적합)" })).toBeInTheDocument();
     expect(prior).toHaveTextContent("1차 문구");
     expect(prior).not.toHaveTextContent("2차 문구");
   });
@@ -47,6 +47,14 @@ describe("ReviewDetailPage", () => {
     renderMarketing({ getReview: vi.fn().mockResolvedValue(unsuitableDetail) } as unknown as ReviewFlowApi);
     expect((await screen.findAllByText("근거 부족")).length).toBeGreaterThan(0);
     expect(screen.queryByRole("region", { name: "이전 문구와 법무 의견" })).not.toBeInTheDocument();
+  });
+
+  it("hides the legal opinion block until legal sends an opinion", async () => {
+    const legal = { submissionId: "legal_1", legalStatus: "PENDING", reviewer: null, sentAt: "2026-12-09T09:00:00+09:00", decidedAt: null, reason: null };
+    renderMarketing({ getReview: vi.fn().mockResolvedValue({ ...unsuitableDetail, legal }) } as unknown as ReviewFlowApi);
+    expect((await screen.findAllByText("근거 부족")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("법무팀 검토 의견")).not.toBeInTheDocument();
+    expect(screen.queryByText("검토 대기")).not.toBeInTheDocument();
   });
 
   it("shows a sent legal opinion on the marketing report", async () => {
@@ -85,7 +93,7 @@ describe("ReviewDetailPage", () => {
   it("shows a canceled report with its footer note and no action buttons", async () => {
     renderMarketing({ getReview: vi.fn().mockResolvedValue({ ...unsuitableDetail, closeType: "CANCELED", closedAt: "2026-12-08T10:01:00+09:00", allowedActions: [] }) } as unknown as ReviewFlowApi);
     expect(await screen.findByText(/취소한 심의입니다/)).toBeInTheDocument();
-    expect(screen.getByText(/취소됨 · 2026-12-08/)).toBeInTheDocument();
+    expect(screen.getByText(/취소됨 · 2026.12.08/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "심의 취소" })).not.toBeInTheDocument();
   });
 

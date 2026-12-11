@@ -1,21 +1,27 @@
+/* 화면 디자인 시안(MLE_3팀_전체화면)의 색·글꼴 값 */
 :root {
-  font-family: Inter, Pretendard, "Noto Sans KR", system-ui, sans-serif;
-  color: #14284b;
-  background: #f4f7fb;
+  font-family: "Noto Sans KR", sans-serif;
+  color: #1A2233;
+  background: #F5F7FA;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 
-  --color-bg: #f4f7fb;
-  --color-surface: #ffffff;
-  --color-border: #dce4ef;
-  --color-text: #14284b;
-  --color-muted: #687890;
-  --color-primary: #172d54;
-  --color-primary-strong: #0e2142;
-  --color-focus: #8aa9d7;
-  --color-success: #2f8b5b;
-  --color-warning: #c98b20;
-  --color-danger: #c9362b;
+  --color-bg: #F5F7FA;
+  --color-surface: #FFFFFF;
+  --color-side: #EEF1F6;
+  --color-border: #DCE1EA;
+  --color-border-soft: #EDF0F5;
+  --color-fill: #EDF0F5;
+  --color-text: #1A2233;
+  --color-muted: #5A6478;
+  --color-subtle: #7C8699;
+  --color-primary: #1E2B4A;
+  --color-primary-strong: #16213A;
+  --color-focus: #8AA9D7;
+  --color-success: #1E6B3F;
+  --color-warning: #8A4B06;
+  --color-danger: #B42318;
+  --color-error-text: #A8241A;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -23,8 +29,8 @@
   --space-5: 1.25rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
-  --radius-sm: 0.375rem;
-  --radius-md: 0.75rem;
-  --radius-lg: 1rem;
-  --shadow-card: 0 0.25rem 1rem rgb(15 23 42 / 0.06);
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 16px;
+  --shadow-card: none;
 }

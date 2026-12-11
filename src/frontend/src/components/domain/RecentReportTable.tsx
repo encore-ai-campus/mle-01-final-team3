@@ -26,6 +26,14 @@ function LegalProgress({ row }: { row: DashboardRecentReport }) {
   return <span className="dashboard-muted">–</span>;
 }
 
+/** 법무 처리 상태: 검토 대기 · 검토 중 · 검토 의견 전송 (시안 LGD) */
+function LegalStatusPill({ status }: { status: DashboardRecentReport["status"] }) {
+  if (status === "legal-in-progress") return <span className="dashboard-pill dashboard-pill--dot dashboard-pill--info">검토 중</span>;
+  if (status === "legal-pending") return <span className="dashboard-pill dashboard-pill--dot dashboard-pill--muted">검토 대기</span>;
+  if (String(status).startsWith("legal-")) return <span className="dashboard-pill dashboard-pill--dot dashboard-pill--success">검토 의견 전송</span>;
+  return <ReviewStatusBadge status={status} />;
+}
+
 export function RecentReportTable({ reports }: { reports: DashboardRecentReport[] }) {
   const { search } = useLocation();
   const legal = reports[0]?.detailPath.startsWith("/legal-submissions") ?? false;
@@ -43,10 +51,10 @@ export function RecentReportTable({ reports }: { reports: DashboardRecentReport[
     : [
       { key: "title", header: "보고서명", render: (row: DashboardRecentReport) => <Link className="dashboard-title-link" to={withRouteContext(row.detailPath, search)}>{row.title}</Link> },
       { key: "judgment", header: "AI 판정", render: (row: DashboardRecentReport) => <JudgmentPill judgment={row.judgment} /> },
-      { key: "status", header: "처리 상태", render: (row: DashboardRecentReport) => <ReviewStatusBadge status={row.status} /> },
+      { key: "status", header: "처리 상태", render: (row: DashboardRecentReport) => <LegalStatusPill status={row.status} /> },
       { key: "author", header: "담당자", render: (row: DashboardRecentReport) => row.author === "미지정" ? "—" : row.author },
-      { key: "submitted", header: "접수일", render: (row: DashboardRecentReport) => row.submittedAt?.slice(0, 10) ?? "—" },
+      { key: "submitted", header: "접수일", render: (row: DashboardRecentReport) => <span className="inbox-date">{row.submittedAt ? row.submittedAt.slice(0, 10).replaceAll("-", ".") : "—"}</span> },
       action,
     ];
-  return <Card className="dashboard-recent"><div className="section-heading"><h2>최근 검토 결과</h2><Link className="dashboard-more" to={withRouteContext(legal ? "/legal-submissions" : "/reviews", search)}>전체 보기</Link></div>{reports.length === 0 ? <div className="report-empty"><strong>접수된 보고서가 없습니다.</strong><p>마케팅팀이 보고서를 전송하면 이곳에 표시됩니다.</p></div> : <DataTable rows={reports.slice(0, 10)} getRowKey={(row) => row.id} emptyState="" columns={columns} />}</Card>;
+  return <Card className="dashboard-recent"><div className="section-heading"><h2>{legal ? "최근 접수 보고서" : "최근 검토 결과"}</h2><Link className="dashboard-more" to={withRouteContext(legal ? "/legal-submissions" : "/reviews", search)}>전체 보기</Link></div>{reports.length === 0 ? <div className="report-empty"><strong>접수된 보고서가 없습니다.</strong><p>마케팅팀이 보고서를 전송하면 이곳에 표시됩니다.</p></div> : <DataTable rows={reports.slice(0, 10)} getRowKey={(row) => row.id} emptyState="" columns={columns} />}</Card>;
 }

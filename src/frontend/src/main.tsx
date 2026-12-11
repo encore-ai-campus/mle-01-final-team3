@@ -4,6 +4,7 @@ import App from "./App";
 import { ReviewToastProvider } from "./components/ui/ReviewToast";
 import "./styles/tokens.css";
 import "./styles/globals.css";
+import "./styles/design.css";
 
 const root = document.getElementById("root");
 
