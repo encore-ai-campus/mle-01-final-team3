@@ -92,15 +92,17 @@ def test_graph_pair_emits_hop_and_dropped_with_reason_codes(adapter):
     picked = {e["data"]["node"]["chunkId"]: e["data"]["reason"] for e in events if e.get("kind") == "SELECTED"}
     assert picked == {"z:1": "BEST_MATCH", "next:1": "GRAPH_LINKED"}
     assert [r.chunkId for r in result.results] == ["z:1", "next:1"]
+    # next:1은 검색 단계에서 먼저 보였다가 topK 1이라 빠지고(DROPPED NOT_RETAINED), 그래프로 다시 붙는다(HOP).
+    assert reasons["next:1"] == "NOT_RETAINED"
     # 그래프 조회 순서: 출발 조항 LOOKING → 연결 후보 EXAMINING → HOP 또는 DROPPED
     trace = [(e["kind"], e["data"].get("node", e["data"].get("to", {})).get("chunkId")) for e in events
              if e["step"] == "LEGAL_TRACE" and e["kind"] in ("LOOKING", "EXAMINING", "HOP", "DROPPED")]
-    assert trace[0] == ("LOOKING", "z:1")
+    graph = trace[trace.index(("LOOKING", "z:1")):]
     assert [kind for kind, _ in trace].count("LOOKING") == 1  # 출발 조항당 한 번
+    assert ("HOP", "next:1") in graph
     for target in ("next:1", "old:1", "book:1", "missing:1"):
-        examined = trace.index(("EXAMINING", target))
-        decided = next(i for i, (kind, cid) in enumerate(trace) if cid == target and kind in ("HOP", "DROPPED"))
-        assert examined < decided
+        examined = graph.index(("EXAMINING", target))
+        assert any(cid == target and kind in ("HOP", "DROPPED") for kind, cid in graph[examined + 1:])
 
 
 def test_reference_attachment_emits_references_hop(adapter):
@@ -112,8 +114,9 @@ def test_reference_attachment_emits_references_hop(adapter):
     parsed = SearchRequest.model_validate(req)
     bundle = service._bundle(out.name)
     options = dict(k=5, scope="law", as_of_date=parsed.asOfDate, date_policy=parsed.datePolicy)
-    selected = bundle.retriever.search("광고", **(options | {"k": 1}))
-    assert [h.chunk_id for h in selected] == ["z:1"]
+    # 검색 순위와 상관없이 z:1을 출발 조항으로 고정한다 (FUTURE_PRECHECK에서는 next:1이 1위일 수 있다)
+    selected = [h for h in bundle.retriever.search("광고", **options) if h.chunk_id == "z:1"]
+    assert len(selected) == 1
     service.graph = SimpleNamespace(referenced_provisions=lambda ids: [GraphLink("z:1", "next:1", "ref")])
     events = []
     attached = service._attach_reference(bundle, parsed, "광고", options, selected,
