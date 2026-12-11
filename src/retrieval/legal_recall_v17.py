@@ -32,6 +32,9 @@ v17 규칙 (v16 규칙은 그대로 두고 더한다)
   - self_comparison(r6, D27-02)  자기 제품끼리 비교('당사 2023년 출시 김부각 대비', '기존 제품에 비해')
       → 별표 1 제7호 가목(비교 대상·기준) 질의. v10 comparison_target('다른·시중 … 보다')이 못 잡는 '대비·비해·와 비교'
       표현이다. 좁은 가설, 1위만, 숫자 가설보다 앞(비교 문구에는 거의 늘 숫자가 있다).
+  - absence_claim(r6, D30-01)  성분이 없다는 강조('카페인 미함유', '무첨가', '설탕 0%', '보존료 없는', 'sugar free')
+      → 별표 1 제7호 나목(사용하지 않은 원재료·성분 강조) 질의. 좁은 가설, 1위만, 숫자 가설보다 앞.
+      '100%' 같은 숫자에 숫자 가설이 예약 자리 둘을 먼저 가져가 7-나가 밀리던 것을 막는다.
   - 새 유형 3가지(같은 날, 라벨이 확실한 잔여 5건)
       foreign_language     라틴 낱말 3개 이상 + 외국 나라·도시 이름 → 별표 1 제5호 마목 (좁은 가설)
       feed_effect          가축에게 먹여 키움 + 효능 주제 → 별표 1 제5호 나목 (좁은 가설)
@@ -146,14 +149,14 @@ _MEDICAL_FIRST = (frozenset({"disease_prevention", "disease_treatment", "medicin
                              "disease_name", "disease_claim", HERBAL_RULE[0], HFF_TERM_RULE[0]})
                   | {name for name, _, _ in V16_RULES})
 NARROW_RULES = V16_NARROW_RULES | {GENERAL_FUNCTIONAL_RULE[0], UNRECOGNIZED_FUNCTION_RULE[0], "research_citation",
-                                   "self_comparison",
+                                   "self_comparison", "absence_claim",
                                    "foreign_language",
                                    "feed_effect"}
 # 좁은 가설 상위 몇 개를 예약 후보로 둘지. 적지 않은 가설은 3개 (v8~v16과 같음).
 # 병이 낫는다·약 대신 가설은 가리키는 목이 하나(1호·2-다)라 1위만 둔다. 3개를 다 두면 함께 켜진 다른 가설의
 # 1위(2-다 R010, 3호 R012)가 밀린다(r6 D35-01·T57-01).
 HEAD_COUNTS = {FACTUAL_RULE: 2, HERBAL_RULE[0]: 1, "disease_cure": 1, "drug_substitute": 1, "research_citation": 1,
-               "self_comparison": 1}
+               "self_comparison": 1, "absence_claim": 1}
 
 
 # ---- 단어 목록 확장 (v14·v16 규칙 이름·질의 그대로, 패턴만 넓힘) ---------------------------------
@@ -235,6 +238,24 @@ SELF_COMPARISON_RULE = ("self_comparison",
                         "비교표시 광고 비교대상 및 비교기준이 명확하지 않거나 비교내용 및 비교방법이 적정하지 않은 표시 광고")
 
 
+# 성분 이름: '○○ 없는', '○○을 넣지 않은'은 이 낱말이 앞에 올 때만 성분 무함유로 본다('다를 바 없는', '가치도 없는' 제외).
+_INGREDIENT = (r"(?:카페인|디카페인|설탕|당류|당분|액상과당|감미료|인공감미료|색소|합성색소|착색료|보존료|방부제|첨가물|"
+               r"식품첨가물|화학첨가물|화학조미료|조미료|MSG|글루텐|유당|젖당|나트륨|트랜스지방|콜레스테롤|알코올|알콜|"
+               r"향료|합성향료|인공향료|땅콩|견과류|우유|대두|밀가루|계란|달걀|GMO|유전자변형)")
+_ABSENCE = re.compile(
+    r"미함유|무함유|무첨가|무가당|무설탕|무보존|무색소|노슈가|제로슈가|(?<![0-9.])0(?:%|g|mg|kcal)"
+    r"|" + _INGREDIENT + r"(?:은|는|이|가|을|를|도)?(?:없는|없이|없습|넣지않|쓰지않|사용하지않|첨가하지않|뺀|제로)"
+    r"|(?i:sugar\s*free|\w+-free)")
+ABSENCE_RULE = ("absence_claim",
+                "제품의 제조방법 품질 영양가 원재료 성분 또는 효과와 직접적인 관련이 적은 내용이나 사용하지 않은 원재료 "
+                "또는 성분을 강조함으로써 다른 업소의 제품을 간접적으로 다르게 인식하게 하는 내용의 표시 광고")
+
+
+def absence_claim(text: str) -> bool:
+    """성분이 없다는 강조('카페인 미함유', '무첨가', '설탕 0%', '보존료 없는', '땅콩을 사용하지 않은')."""
+    return bool(_ABSENCE.search(re.sub(r"\s+", "", text or "")))
+
+
 def self_comparison(text: str) -> bool:
     """자기·이전 제품과의 비교('당사 … 대비', '기존 제품에 비해'). 비교 대상 낱말 없이 '가격에 비해'만으로는 켜지 않는다."""
     return bool(_SELF_COMPARE.search(re.sub(r"\s+", "", text or "")))
@@ -253,6 +274,8 @@ def new_kind_queries_v17(text: str, category: str) -> list[LegalQuery]:
         found.append(LegalQuery(*RESEARCH_CITATION_RULE))
     if self_comparison(text):
         found.append(LegalQuery(*SELF_COMPARISON_RULE))
+    if absence_claim(text):
+        found.append(LegalQuery(*ABSENCE_RULE))
     if _FEED.search(compact) and claim_topics(compact):
         found.append(LegalQuery(*FEED_EFFECT_RULE))
     if len(_LATIN_WORD.findall(text or "")) >= 3 and _FOREIGN_PLACE.search(text or ""):

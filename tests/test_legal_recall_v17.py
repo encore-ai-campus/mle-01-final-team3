@@ -286,3 +286,37 @@ def test_self_comparison_comes_before_factual():
     fired = rules("당사 2023년 출시 김부각 대비 1장 평균 두께를 2 mm에서 3 mm로 늘렸습니다.",
                   queries=["factual_content"])
     assert fired[:2] == ["self_comparison", "factual_content"]
+
+
+# ---- 성분 무함유 강조 (r6 D30-01) ----------------------------------------------------------------
+from src.retrieval.legal_recall_v17 import absence_claim  # noqa: E402
+
+
+@pytest.mark.parametrize("text", [
+    "볶은 메밀 100% 메밀차, 천연적으로 카페인 미함유",
+    "무첨가 딸기잼",
+    "설탕 0% 탄산수",
+    "보존료 없는 두부",
+    "색소를 넣지 않은 젤리",
+    "땅콩을 사용하지 않은 쿠키입니다.",
+    "Sugar free 캔디",
+])
+def test_absence_claim_fires(text):
+    assert absence_claim(text)
+
+
+@pytest.mark.parametrize("text", [
+    "부담 없는 간식",
+    "모유와 다를 바 없는 영양",  # 성분 이름이 앞에 없음
+    "다른 회사 된장은 먹을 가치도 없는 싸구려",
+    "싸구려 양념을 쓰지 않습니다",
+    "100% 국산 콩",
+    "10 kcal 미만",
+])
+def test_absence_claim_quiet(text):
+    assert not absence_claim(text)
+
+
+def test_absence_claim_comes_before_factual():
+    fired = rules("볶은 메밀 100% 메밀차, 천연적으로 카페인 미함유", queries=["factual_content"])
+    assert fired[:2] == ["absence_claim", "factual_content"]
