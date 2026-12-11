@@ -1,7 +1,7 @@
 {
   "artifact": "cot_react_initial_search",
   "smokeTest": false,
-  "createdAt": "2026-12-11T05:32:21+00:00",
+  "createdAt": "2026-12-11T07:55:00+00:00",
   "input": {
     "path": "data\\data_evaluation\\search_baseline\\cp07_search126\\inputs\\search_input.jsonl",
     "sha256": "fe66ceb324f23ade0d58c9ce3e36c94779e8225e074c21262223317567a848e7",
@@ -156,11 +156,11 @@
     },
     "productFactTopK": 5,
     "datePolicy": "IN_FORCE",
-    "initSeconds": 35.0
+    "initSeconds": 47.2
   },
   "provenance": {
-    "git_commit": "39da9bf9a2b14c7d91c070e30de24c93768a84d8",
-    "git_dirty": true,
+    "git_commit": "aefb106fe0767843821e97fb56d49da5e377557b",
+    "git_dirty": false,
     "index_version": "dense-kure-v1-8b418a58-178dd5f712d2-ctx-v2-annex-heading-noparent-meta-d3ba3904c924-cfg-903c9969b549",
     "tokenizer_version": "kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v2-annex-heading:noparent",
     "expansion_strategy": "ad-copy-legal-v7.1",
@@ -170,7 +170,7 @@
     }
   },
   "output": {
-    "initial_search.jsonl": "5704ef4fad30f4f7f6c19ef8512d70318978f0904ed8e02d880a68c86837e60a"
+    "initial_search.jsonl": "278644ad44a072ecb323fc964792aa7678c3bcf61b3356eb94d125e6b724337e"
   },
   "reuse": "A/B/C/D는 src.retrieval.search_snapshot.ReplaySearch(read_jsonl(initial_search.jsonl))를 evaluate_with_search(job, search, judge, as_of=표본 asOfDate)의 search로 넘겨 같은 응답을 쓴다"
 }
