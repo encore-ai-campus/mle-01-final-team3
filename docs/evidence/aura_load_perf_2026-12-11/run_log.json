@@ -1,0 +1,78 @@
+{
+  "runs": [
+    {
+      "batch_size": 250,
+      "exit_code": 0,
+      "wall_seconds": 67.8,
+      "load_seconds": 61.1,
+      "records": 15017,
+      "rows_per_second": 245.8,
+      "invalid_records": 0,
+      "write_failed_rows": 0,
+      "db_unmatched_rows": 0,
+      "reject_policy": {
+        "accepted_rejects": 1656,
+        "unexpected_rejects": 0,
+        "resolved_rejects": 0
+      }
+    },
+    {
+      "batch_size": 500,
+      "exit_code": 0,
+      "wall_seconds": 57.7,
+      "load_seconds": 47.9,
+      "records": 15017,
+      "rows_per_second": 313.5,
+      "invalid_records": 0,
+      "write_failed_rows": 0,
+      "db_unmatched_rows": 0,
+      "reject_policy": {
+        "accepted_rejects": 1656,
+        "unexpected_rejects": 0,
+        "resolved_rejects": 0
+      }
+    },
+    {
+      "batch_size": 1000,
+      "exit_code": 0,
+      "wall_seconds": 40.3,
+      "load_seconds": 34.7,
+      "records": 15017,
+      "rows_per_second": 432.8,
+      "invalid_records": 0,
+      "write_failed_rows": 0,
+      "db_unmatched_rows": 0,
+      "reject_policy": {
+        "accepted_rejects": 1656,
+        "unexpected_rejects": 0,
+        "resolved_rejects": 0
+      }
+    },
+    {
+      "batch_size": 2000,
+      "exit_code": 0,
+      "wall_seconds": 34.7,
+      "load_seconds": 28.5,
+      "records": 15017,
+      "rows_per_second": 526.9,
+      "invalid_records": 0,
+      "write_failed_rows": 0,
+      "db_unmatched_rows": 0,
+      "reject_policy": {
+        "accepted_rejects": 1656,
+        "unexpected_rejects": 0,
+        "resolved_rejects": 0
+      }
+    }
+  ],
+  "problems": {
+    "before_vs_after_b250": [],
+    "before_vs_after_b500": [],
+    "before_vs_after_b1000": [],
+    "before_vs_after_b2000": []
+  },
+  "known_before_run": [
+    "after.provision_without_chunk: 0이어야 함; 실제 2",
+    "before.provision_without_chunk: 0이어야 함; 실제 2"
+  ]
+}
