@@ -26,11 +26,12 @@ describe("trace graph", () => {
       event(2, "LEGAL_TRACE", { from: { chunkId: "law:8", label: "제8조" }, to: { chunkId: "decree:3", label: "시행령 제3조" }, relation: "DEFINED_BY" }, "HOP"),
       event(3, "LEGAL_TRACE", { node: { chunkId: "decree:3", label: "시행령 제3조" }, reason: "GRAPH_LINKED" }, "SELECTED"),
     ], "광고 문구");
-    expect(graph.nodes.map((node) => node.id)).toEqual(["ad-copy", "law:8", "decree:3"]);
-    expect(graph.nodes[0].position.x).toBeLessThan(graph.nodes[1].position.x);
-    expect(graph.nodes[1].position.x).toBeLessThan(graph.nodes[2].position.x);
+    const x = (id: string) => graph.nodes.find((node) => node.id === id)!.position.x;
+    expect(graph.nodes.map((node) => node.id).sort()).toEqual(["ad-copy", "decree:3", "law:8"]);
+    expect(x("ad-copy")).toBeLessThan(x("law:8"));
+    expect(x("law:8")).toBeLessThan(x("decree:3"));
     expect(graph.edges).toEqual(expect.arrayContaining([expect.objectContaining({ source: "law:8", target: "decree:3", label: "연결 조항" })]));
-    expect(graph.nodes[2].className).toContain("selected");
+    expect(graph.nodes.find((node) => node.id === "decree:3")?.data.state).toBe("selected");
   });
   it("deduplicates chunkId and uses the last status", () => {
     const graph = buildTraceGraph([
@@ -39,7 +40,7 @@ describe("trace graph", () => {
       event(3, "LEGAL_TRACE", { node: { chunkId: "law:8", label: "제8조" }, reason: "BEST_MATCH" }, "SELECTED"),
     ], "문구");
     expect(graph.nodes.filter((node) => node.id === "law:8")).toHaveLength(1);
-    expect(graph.nodes.find((node) => node.id === "law:8")?.className).toContain("selected");
+    expect(graph.nodes.find((node) => node.id === "law:8")?.data.state).toBe("selected");
   });
   it("does not invent HOP edges", () => {
     const graph = buildTraceGraph([event(1, "CANDIDATES_FOUND", { candidates: [{ chunkId: "case:1", label: "사례" }] })], "문구");
@@ -64,8 +65,8 @@ describe("trace graph", () => {
       event(3, "LEGAL_TRACE", { node: { chunkId: "case:1", label: "사례 1" } }, "EXAMINING"),
       event(4, "LEGAL_TRACE", { node: { chunkId: "law:8" }, reason: "LOW_RELEVANCE" }, "DROPPED"),
     ], "문구");
-    expect(graph.nodes.find((node) => node.id === "law:8")?.className).toContain("dropped");
-    expect(graph.nodes.find((node) => node.id === "case:1")?.className).toContain("looking");
+    expect(graph.nodes.find((node) => node.id === "law:8")?.data.state).toBe("dropped");
+    expect(graph.nodes.find((node) => node.id === "case:1")?.data.state).toBe("visited");
   });
   it("extends only a final report evidence through its recorded hierarchy", () => {
     const graph = buildTraceGraph([
@@ -74,13 +75,27 @@ describe("trace graph", () => {
     ], "광고 문구", [hierarchy]);
     expect(graph.nodes.map((node) => node.data.label)).toEqual(expect.arrayContaining(["제8조 제1항 제2호", "제8조 제1항", "제8조", "식품표시광고법"]));
     expect(graph.nodes.some((node) => node.data.label === "다른 조항")).toBe(false);
-    expect(graph.edges.filter((edge) => edge.id.startsWith("hierarchy:"))).toHaveLength(3);
-    expect(graph.edges).toEqual(expect.arrayContaining([expect.objectContaining({ source: "law:8-1-2", target: "hierarchy:food-law:law:8-1", label: "상위 조항" })]));
-    expect(graph.nodes.find((node) => node.id === "hierarchy:food-law:food-law")?.position.x).toBeGreaterThan(graph.nodes.find((node) => node.id === "law:8-1-2")!.position.x);
+    const hierarchyEdges = graph.edges.filter((edge) => edge.className === "trace-flow-edge--hierarchy");
+    expect(hierarchyEdges).toHaveLength(3);
+    expect(graph.edges).toEqual(expect.arrayContaining([expect.objectContaining({ source: "hierarchy:food-law:law:8-1", target: "law:8-1-2" })]));
+    expect(graph.nodes.find((node) => node.id === "hierarchy:food-law:food-law")?.position.x).toBeLessThan(graph.nodes.find((node) => node.id === "law:8-1-2")!.position.x);
+  });
+  it("adds a violation node linked from the selected evidence", () => {
+    const graph = buildTraceGraph([
+      event(1, "LEGAL_TRACE", { node: { chunkId: "law:8", label: "제8조" }, reason: "BEST_MATCH" }, "SELECTED"),
+      event(2, "JUDGED", { decision: "UNSUITABLE", violationCode: "4" }),
+    ], "문구");
+    expect(graph.nodes.find((node) => node.id === "violation")?.data).toMatchObject({ state: "violation", sub: "거짓·과장" });
+    expect(graph.edges).toEqual(expect.arrayContaining([expect.objectContaining({ source: "law:8", target: "violation" })]));
+  });
+  it("marks the last looked-at node active only while running", () => {
+    const events = [event(1, "LEGAL_TRACE", { node: { chunkId: "law:8", label: "제8조" } }, "LOOKING")];
+    expect(buildTraceGraph(events, "문구", [], true).nodes.find((node) => node.id === "law:8")?.data.state).toBe("active");
+    expect(buildTraceGraph(events, "문구", [], false).nodes.find((node) => node.id === "law:8")?.data.state).toBe("visited");
   });
   it("does not duplicate a hierarchy cited by more than one finding", () => {
-    const graph = buildTraceGraph([], "문구", [hierarchy, hierarchy]);
+    const graph = buildTraceGraph([event(1, "LEGAL_TRACE", { node: { chunkId: "law:8-1-2", label: "제2호" }, reason: "BEST_MATCH" }, "SELECTED")], "문구", [hierarchy, hierarchy]);
     expect(graph.nodes.filter((node) => node.id === "hierarchy:food-law:law:8")).toHaveLength(1);
-    expect(graph.edges.filter((edge) => edge.id.startsWith("hierarchy:"))).toHaveLength(3);
+    expect(graph.edges.filter((edge) => edge.className === "trace-flow-edge--hierarchy")).toHaveLength(3);
   });
 });

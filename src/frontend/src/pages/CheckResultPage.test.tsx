@@ -156,6 +156,7 @@ describe("completed live review", () => {
   it("keeps the trace page and offers an explicit report button", async () => {
     const provider = new FixtureCheckProvider();
     Object.defineProperty(provider, "opensReviewReport", { value: true });
+    Object.defineProperty(provider, "reviewFlow", { value: { getRunEvents: vi.fn().mockResolvedValue({ runId: "run-1", runStatus: "SUCCEEDED", items: [], lastSeq: 0 }) } });
     const current = await provider.getResult("review-1");
     if (current.status !== "ready") throw new Error("Fixture result missing");
     vi.spyOn(provider, "getResult").mockResolvedValue({ status: "ready", data: {

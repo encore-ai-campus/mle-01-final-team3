@@ -21,10 +21,14 @@ function api(items: RunEvent[]) {
 describe("InferenceTrace", () => {
   it("shows intermediate search and graph results from actual events", async () => {
     render(<InferenceTrace reviewFlow={api(events)} runId="run_1" mode="marketing" />);
-    expect(await screen.findByText("검색어 1개: 광고 문구")).toBeInTheDocument();
-    expect(screen.getAllByText("제8조 → 시행령 제3조").length).toBeGreaterThan(0);
-    expect(screen.getByText(/제8조 제외/)).toBeInTheDocument();
-    expect(screen.getByText(/제8조 선택/)).toBeInTheDocument();
+    expect(await screen.findByText("확장 검색어 0개")).toBeInTheDocument();
+    expect(screen.getByText("법령 1건")).toBeInTheDocument();
+    expect(screen.getByText("제8조에서 연결 조항 시행령 제3조로 이동")).toBeInTheDocument();
+    expect(screen.getByText("제8조는 제외 · 광고 문구와 관련이 적음")).toBeInTheDocument();
+    expect(screen.getByText("제8조를 근거로 선택")).toBeInTheDocument();
+    expect(screen.getByText("완료", { selector: ".trace-state__done" })).toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole("button", { name: "자세히 보기" })[0]);
+    expect(screen.getByText("광고 문구", { selector: ".trace-panel b" })).toBeInTheDocument();
   });
   it("appends each new step on the next poll", async () => {
     vi.useFakeTimers();
@@ -34,9 +38,10 @@ describe("InferenceTrace", () => {
     try {
       render(<InferenceTrace reviewFlow={{ getRunEvents } as unknown as ReviewFlowApi} runId="run_1" mode="marketing" />);
       await act(async () => { await Promise.resolve(); });
-      expect(screen.getAllByText("대기 중").length).toBeGreaterThan(0);
+      expect(screen.getByText("접수 완료")).toBeInTheDocument();
+      expect(screen.getAllByText("대기").length).toBeGreaterThan(0);
       await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
-      expect(screen.getByText("검색어 1개: 광고 문구")).toBeInTheDocument();
+      expect(screen.getByText("확장 검색어 0개")).toBeInTheDocument();
       expect(getRunEvents).toHaveBeenNthCalledWith(2, "run_1", 1);
     } finally { vi.useRealTimers(); }
   });
@@ -53,7 +58,7 @@ describe("InferenceTrace", () => {
   it("hides internal search method names from marketing", async () => {
     const candidate = { ...events[2], data: { target: "LAW", method: "vector_cypher+bm25_rrf", candidates: [{ chunkId: "law:8", label: "제8조" }] } };
     render(<InferenceTrace reviewFlow={api([candidate])} runId="run_1" mode="marketing" />);
-    await screen.findByText(/법령 후보 1건/);
+    await screen.findByText("법령 1건");
     expect(screen.queryByText(/vector_cypher/)).not.toBeInTheDocument();
   });
   it("keeps the final candidate state in legal tabs", async () => {
