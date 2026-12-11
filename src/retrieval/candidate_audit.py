@@ -71,9 +71,11 @@ OptionalCandidateAudit = Annotated[CandidateAudit | None, PlainValidator(validat
 
 
 class CandidateAuditCollector:
-    def __init__(self, request_id=None, limit=500):
+    def __init__(self, request_id=None, limit=500, listener=None):
         self.request_id, self.limit = request_id, limit
         self._events = {}
+        # listener(RejectedCandidate): 새 탈락 기록이 생길 때마다 불린다 (실시간 진행 기록). 오류는 기록만 건너뛴다.
+        self.listener = listener
 
     @optional_audit
     def record(self, *args, **kwargs):
@@ -99,9 +101,13 @@ class CandidateAuditCollector:
         score_type = ("NOT_SCORED" if score is None else "INHERITED" if hit is None
                       else "RRF" if getattr(hit, "components", None) else "RETRIEVAL")
         key = (chunk_id,target,stage,reason,source,origin)
-        self._events.setdefault(key, RejectedCandidate(chunkId=chunk_id,target=target,stage=stage,
+        if key in self._events:
+            return
+        event = self._events[key] = RejectedCandidate(chunkId=chunk_id,target=target,stage=stage,
             reasonCode=reason,source=source,requestId=self.request_id,rank=rank,score=score,
-            scoreType=score_type,originChunkId=origin))
+            scoreType=score_type,originChunkId=origin)
+        if self.listener is not None:
+            self.listener(event)
 
     @optional_audit
     def removed(self, *args, **kwargs):

@@ -35,6 +35,7 @@ from src.retrieval.evidence_paths import EvidencePath, PathStep, seed_path, pair
 from src.retrieval.evidence_hierarchy import build_hierarchy
 from src.retrieval.candidate_audit import CandidateAuditCollector
 from src.retrieval.audit_safety import audit_failure, optional_audit
+from src.retrieval.progress import CANDIDATE_KINDS, ProgressReporter
 from src.retrieval.legal_query_expansion import STRATEGY_VERSION, legal_queries
 from src.retrieval.legal_candidate_guard import codes_conflict_with_product, r012_eligible
 from src.retrieval.legal_recall_v8 import (
@@ -420,7 +421,7 @@ class EvidenceSearchService:
         except (ValueError, OSError, KeyError, TypeError) as exc:
             raise SearchFailure("SOURCE_VERIFICATION_FAILED", f"Cannot verify chunk {hit.chunk_id}: {exc}") from exc
 
-    def _search_target(self, bundle, parsed, target, query, audit=None):
+    def _search_target(self, bundle, parsed, target, query, audit=None, progress=None):
         """원 질의는 전체 범위, 확장 질의는 법령 판정 행 집합 안에서만 검색한다."""
         k = parsed.topK[target]
         depth = max(k, RERANK_DEPTH)
@@ -443,6 +444,8 @@ class EvidenceSearchService:
         elif v14 and target == "LEGAL_PROVISION":
             expansions = medical_queries_v14(parsed.claim.text, parsed.product.productCategory, expansions)
         subset_rankings = {}
+        if progress is not None and target == "LEGAL_PROVISION":
+            progress.queries(query, expansions)
         with bundle.encoder_lock:
             hits = bundle.retriever.search(query, **options)
             subset_started = time.perf_counter()
@@ -460,6 +463,8 @@ class EvidenceSearchService:
                 judgment = (rrf_fuse(subset_rankings, k=len(bundle.judgment_ids))
                             if len(subset_rankings) > 1 else subset_rankings["original"])
             subset_ms = round((time.perf_counter() - subset_started) * 1000, 1) if target == "LEGAL_PROVISION" else None
+        if progress is not None:
+            progress.found(target, self._progress_method(), hits, judgment, subset_rankings)
         if target == "LEGAL_PROVISION":
             # Stable sort: within each existing applicability/judgment tier,
             # prefer a recorded clause to a page-only notice. Never invent one.
@@ -501,7 +506,8 @@ class EvidenceSearchService:
             selected = attach_item_heading(selected, bundle.item_headings,
                                            lambda cid, rank: self._structural_hit(bundle, parsed, cid, rank))
         if target == "LEGAL_PROVISION" and self.legal_strategy in _V11_REFERENCES:
-            selected = self._attach_reference(bundle, parsed, query, options, selected,audit=audit)
+            selected = self._attach_reference(bundle, parsed, query, options, selected,audit=audit,
+                                              progress=progress)
         if target == "LEGAL_PROVISION" and self.legal_strategy in _V12_NUTRIENTS:
             selected = self._attach_nutrient_standard(bundle, parsed, selected)
         if target == "LEGAL_PROVISION" and v14:
@@ -532,7 +538,7 @@ class EvidenceSearchService:
         return codes_conflict_with_product(usable_codes_for_hit(hit, self._annex1_codes),
                                            parsed.product.productCategory)
 
-    def _attach_reference(self, bundle, parsed, query, options, selected, audit=None):
+    def _attach_reference(self, bundle, parsed, query, options, selected, audit=None, progress=None):
         """guarded_v11: 선택 결과가 그래프 REFERENCES로 가리키는 조항 중 1개를 덧붙인다.
 
         예: 별표 1 제4호 다목("제2조 각 호의 사항을 …") → 시행령 제2조 제1호~제5호 중 광고 문구에 맞는 호
@@ -599,6 +605,10 @@ class EvidenceSearchService:
                 logger.info("graph reference attached", extra={"request_id": parsed.requestId,
                             "chunk_id": chunk_id, "rule_selected": chosen is not None,
                             "candidates": sorted(targets)})
+                if progress is not None:
+                    origin_id = next((link.origin_chunk_id for link in links if link.chunk_id == chunk_id), None)
+                    if origin_id is not None:
+                        progress.hop(origin_id, "REFERENCES", chunk_id)
                 finish_audit(chunk_id)
                 return [*selected, made]
             if audit is not None:
@@ -693,7 +703,7 @@ class EvidenceSearchService:
             return None
         return hit
 
-    def _graph_pairs(self, bundle, parsed, hits, mapped, audit=None) -> list[Evidence]:
+    def _graph_pairs(self, bundle, parsed, hits, mapped, audit=None, progress=None) -> list[Evidence]:
         """Append provisions linked to retrieved ones by one violation type in the graph.
 
         Graph results never replace or reorder vector results. Each pair keeps the
@@ -752,6 +762,8 @@ class EvidenceSearchService:
                 continue
             origin = origins[link.origin_chunk_id]
             seen.add(link.chunk_id)
+            if progress is not None:
+                progress.hop(link.origin_chunk_id, "DEFINED_BY", link.chunk_id)
             out.append(evidence.model_copy(update={"supportingSources": [SupportingSource(
                 documentId=origin.documentId, chunkId=origin.chunkId, source=origin.source)],
                 "evidencePaths": [pair_path(origin, evidence, link.code, link.name, link.rule_version)]
@@ -821,8 +833,28 @@ class EvidenceSearchService:
             asOfDate=parsed.asOfDate, datePolicy=parsed.datePolicy, indexVersion=bundle.version,
             status=status.status, targetStatuses={"LEGAL_PROVISION": status}, results=results, failure=None)
 
-    def search_evidence(self, request: SearchRequest | dict) -> SearchResult:
-        """Validate, search each target, and return a typed contract response."""
+    def _progress_method(self) -> str:
+        return {"neo4j_fused": "vector_cypher+bm25_rrf", "fused": "dense+bm25_rrf"}.get(self.retriever_name,
+                                                                                          self.retriever_name)
+
+    @staticmethod
+    def _describer(bundle):
+        """chunkId → 화면 표시용 짧은 이름. 원문은 넣지 않는다."""
+        def describe(chunk_id):
+            chunk = bundle.chunks.get(chunk_id) or {}
+            title = (bundle.registry.get(chunk.get("document_id"), {}).get("title")
+                     or chunk.get("document_title") or None)
+            span = chunk.get("source_span") or None
+            return {"chunkId": chunk_id, "label": _legal_citation(span) or span or title, "title": title}
+        return describe
+
+    def search_evidence(self, request: SearchRequest | dict, on_progress=None) -> SearchResult:
+        """Validate, search each target, and return a typed contract response.
+
+        on_progress(event)를 주면 실시간 경로 추적 진행 기록을 내보낸다 (src/retrieval/progress.py).
+        기록 쪽 오류는 검색 결과에 영향을 주지 않는다.
+        """
+        progress = ProgressReporter(on_progress)
         raw = request.model_dump() if isinstance(request, SearchRequest) else request
         try:
             parsed = SearchRequest.model_validate(raw)
@@ -839,8 +871,9 @@ class EvidenceSearchService:
                 bundle = self._bundle(parsed.indexVersion)
             except SearchFailure as exc:
                 return _failed(raw, exc.error)
+            progress.describe = self._describer(bundle)
         statuses, results, failures = {}, [], []
-        audit = CandidateAuditCollector(parsed.requestId)
+        audit = CandidateAuditCollector(parsed.requestId, listener=progress.dropped if progress.enabled else None)
         query = parsed.claim.text + ("\n" + parsed.claim.context if parsed.claim.context else "")
         for target in parsed.searchTargets:
             try:
@@ -862,7 +895,7 @@ class EvidenceSearchService:
                     continue
                 if target not in _SCOPES:
                     raise SearchFailure("UNSUPPORTED_TARGET", f"This provider does not support {target}")
-                hits = self._search_target(bundle, parsed, target, query,audit=audit)
+                hits = self._search_target(bundle, parsed, target, query,audit=audit,progress=progress)
                 mapped = []
                 for hit in hits:
                     try:
@@ -871,7 +904,9 @@ class EvidenceSearchService:
                         audit.record(hit.chunk_id,target,"SOURCE_VERIFICATION","SOURCE_UNVERIFIABLE",hit=hit)
                         raise
                 if target == "LEGAL_PROVISION":
-                    mapped.extend(self._graph_pairs(bundle, parsed, hits, mapped,audit=audit))
+                    mapped.extend(self._graph_pairs(bundle, parsed, hits, mapped,audit=audit,progress=progress))
+                for item in mapped:
+                    progress.selected(item)
                 statuses[target] = TargetStatus(status="FOUND" if mapped else "NO_MATCH", count=len(mapped), failure=None)
                 results.extend(mapped)
                 continue
@@ -884,6 +919,8 @@ class EvidenceSearchService:
                 error = SearchError(code="SEARCH_ERROR", message=str(exc) or type(exc).__name__, retryable=True)
             statuses[target] = TargetStatus(status="FAILED", count=0, failure=error)
             failures.append(TargetFailure(target=target, **error.model_dump()))
+            progress.emit("CANDIDATES_FOUND", "FAILED",
+                          data={"target": CANDIDATE_KINDS.get(target, target), "code": error.code})
         if len(failures) == len(statuses):
             status = "FAILED"
         elif failures:
@@ -896,6 +933,7 @@ class EvidenceSearchService:
             status=status, targetStatuses=statuses, results=results,
             failure=Failure(code="TARGET_FAILURE", failures=failures) if failures else None,
             candidateAudit=audit.finish({(item.evidenceType,item.chunkId) for item in results}))
+        progress.finished(results)
         logger.info("evidence search completed", extra={"run_id": parsed.runId, "request_id": parsed.requestId,
                     "status": status, "index_version": response.indexVersion,
                     "target_statuses": {key: value.model_dump() for key, value in statuses.items()}})
@@ -979,11 +1017,14 @@ def initialize_search(index_version: str | None = None, *, index_root: Path = IN
         return service
 
 
-def search_evidence(request: SearchRequest | dict) -> SearchResult:
-    """Search one sentence using the prewarmed service or lazy fused default."""
+def search_evidence(request: SearchRequest | dict, on_progress=None) -> SearchResult:
+    """Search one sentence using the prewarmed service or lazy fused default.
+
+    on_progress(event): 실시간 경로 추적 진행 기록을 받을 콜백 (선택).
+    """
     global _active_service
     with _runtime_lock:
         if _active_service is None:
             _active_service = _service()
         service = _active_service
-    return service.search_evidence(request)
+    return service.search_evidence(request, on_progress=on_progress)

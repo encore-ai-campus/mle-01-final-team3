@@ -45,7 +45,7 @@ def worker(monkeypatch, tmp_path):
     fake.initialize_search, fake.search_evidence = initialize_search, search_evidence
     monkeypatch.setitem(sys.modules, "src.retrieval.search_evidence", fake)
 
-    def run_one(store, run_id, snapshot, judge, notify, search=None, suggest=None):
+    def run_one(store, run_id, snapshot, judge, notify, search=None, suggest=None, progress=None):
         calls["run_one"].append({"run_id": run_id, "search": search})
         calls.setdefault("suggest", []).append(suggest)
         return True
