@@ -7,5 +7,5 @@ interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
 
 export function TextField({ label, error, id, ...props }: TextFieldProps) {
   const inputId = id ?? `field-${label}`;
-  return <label className="field"><span>{label}</span><input id={inputId} aria-invalid={Boolean(error)} aria-describedby={error ? `${inputId}-error` : undefined} {...props} />{error ? <small id={`${inputId}-error`} className="field__error">{error}</small> : null}</label>;
+  return <div className="field"><label htmlFor={inputId}>{label}</label><input id={inputId} aria-invalid={Boolean(error)} aria-describedby={error ? `${inputId}-error` : undefined} {...props} />{error ? <small id={`${inputId}-error`} className="field__error" role="alert">{error}</small> : null}</div>;
 }

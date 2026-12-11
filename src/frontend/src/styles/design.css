@@ -1,0 +1,130 @@
+/*
+ * 화면 디자인 시안(MLE_3팀_전체화면) 값으로 공통 화면 요소를 맞춘다.
+ * globals.css 뒤에 불러와서 같은 클래스의 크기·색·간격을 시안 값으로 덮어쓴다.
+ */
+
+body { font-family: "Noto Sans KR", sans-serif; color: var(--color-text); background: var(--color-bg); }
+h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.4px; color: var(--color-text); }
+p { color: var(--color-muted); }
+
+/* ── 앱 틀: 상단바 64px, 사이드바 248px ── */
+.shell { grid-template-columns: 248px minmax(0, 1fr); grid-template-rows: 64px minmax(0, 1fr); color: var(--color-text); background: var(--color-bg); font-family: "Noto Sans KR", sans-serif; }
+.shell__content { font-size: 14px; }
+.shell__header { gap: 20px; min-height: 64px; height: 64px; padding: 0 28px; border-bottom: 1px solid var(--color-border); background: #FFFFFF; }
+.shell__brand { display: flex; align-items: center; gap: 10px; color: var(--color-text); font-size: 18px; font-weight: 700; letter-spacing: -0.2px; text-decoration: none; }
+.shell__brand:hover { color: var(--color-text); }
+.shell__brand-mark { display: flex; width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 8px; background: var(--color-primary); color: #FFFFFF; font-size: 0; }
+.shell__breadcrumb { font-size: 13px; color: var(--color-muted); }
+.shell__breadcrumb b { color: var(--color-text); font-weight: 500; }
+.shell__header-actions { gap: 8px; margin-left: auto; }
+.shell__home,
+.work-badge { position: relative; display: flex; width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; align-items: center; justify-content: center; border: 1px solid var(--color-border); border-radius: 50%; background: #FFFFFF; color: var(--color-text); cursor: pointer; font-size: 0; }
+.shell__home:hover,
+.work-badge:hover { background: #F5F7FA; }
+.work-badge__icon { width: 20px; height: 20px; }
+/* 새 알림: 숫자 대신 시안의 파란 점 (숫자는 화면 읽기용으로 남김) */
+.work-badge__count { position: absolute; top: 9px; right: 10px; display: block; min-width: 0; width: 9px; height: 9px; margin: 0; padding: 0; overflow: hidden; border: 2px solid #FFFFFF; border-radius: 50%; background: #2563EB; color: transparent; font-size: 0; }
+.shell__notification-popover { top: 58px; right: 80px; width: min(400px, calc(100vw - 40px)); }
+
+/* ── 사이드바 ── */
+.sidebar { top: 64px; height: calc(100vh - 64px); padding: 24px 14px 16px; border-right: 1px solid var(--color-border); background: var(--color-side); }
+.sidebar__nav { gap: 2px; }
+.sidebar__nav::before { padding: 0 12px 10px; color: var(--color-subtle); font-size: 11px; font-weight: 700; letter-spacing: 0.6px; }
+.sidebar__link { gap: 10px; height: 44px; padding: 0 12px; border-radius: 10px; color: var(--color-muted); font-size: 14px; font-weight: 500; }
+.sidebar__link:hover { background: #E8ECF3; color: var(--color-text); }
+.sidebar__link--active,
+.sidebar__link--active:hover { background: #E5E8EF; color: var(--color-primary); font-weight: 700; }
+.sidebar__link--nested { height: 38px; font-size: 13px; }
+.sidebar__badge { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: #2563EB; }
+.sidebar__group { gap: 2px; }
+
+.sidebar__account { position: sticky; bottom: 16px; }
+.sidebar__user { gap: 10px; min-height: 56px; padding: 10px 12px; border: 1px solid var(--color-primary); border-radius: 12px; background: var(--color-primary); color: #FFFFFF; }
+.sidebar__user .avatar { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #FFFFFF; color: var(--color-primary); font-size: 13px; font-weight: 700; }
+.sidebar__user span:nth-child(2) { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 0; }
+.sidebar__user strong { overflow: hidden; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+.sidebar__user small { overflow: hidden; color: #C9D3E6; font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+.sidebar__user-chevron { flex: none; }
+.sidebar__user--active { box-shadow: none; }
+
+.sidebar__account-menu { right: auto; bottom: calc(100% + 12px); left: 0; width: 220px; gap: 4px; padding: 8px; border: 1px solid var(--color-border); border-radius: 12px; background: #FFFFFF; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14); }
+.sidebar__account-menu-head { margin-bottom: 2px; padding: 10px 12px 12px; border-bottom: 1px solid var(--color-border-soft); }
+.sidebar__account-menu-head b { display: block; color: var(--color-text); font-size: 14px; }
+.sidebar__account-menu-head span { color: var(--color-muted); font-size: 12px; }
+.sidebar__account-menu-item { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border-radius: 8px; background: #FFFFFF; color: var(--color-text); font-size: 14px; font-weight: 500; }
+.sidebar__account-menu-item:hover,
+.sidebar__account-menu-item:focus-visible { background: var(--color-fill); color: var(--color-text); }
+.sidebar__account-menu-item--danger { background: var(--color-fill); color: var(--color-text); }
+
+/* ── 본문 ── */
+.shell__main { padding: 36px 44px 56px; }
+.page-back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 14px; color: var(--color-muted); font-size: 13px; text-decoration: none; }
+.page-back:hover { color: var(--color-text); }
+.page-header { align-items: flex-end; flex-wrap: wrap; gap: 16px; margin-bottom: 28px; }
+.page-header h1 { margin: 0; }
+.page-header__description { margin: 6px 0 0; color: var(--color-muted); font-size: 14px; line-height: 1.5; }
+.page-header__actions { gap: 8px; }
+
+/* ── 버튼: 44px / 작은 버튼 36px ── */
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; height: 44px; padding: 0 18px; border: 1px solid var(--color-border); border-radius: 10px; background: #FFFFFF; color: var(--color-text); font: inherit; font-size: 14px; font-weight: 500; line-height: 1; white-space: nowrap; box-shadow: none; }
+.button--primary { border-color: var(--color-primary); background: var(--color-primary); color: #FFFFFF; }
+.button--primary:hover { border-color: var(--color-primary-strong); background: var(--color-primary-strong); color: #FFFFFF; }
+.button--secondary { border-color: var(--color-border); background: #FFFFFF; color: var(--color-text); }
+.button--secondary:hover { border-color: #C5CDDA; background: #F5F7FA; color: var(--color-text); }
+.button--danger { border-color: var(--color-danger); background: var(--color-danger); color: #FFFFFF; }
+.button--danger:hover { border-color: #9A1E14; background: #9A1E14; color: #FFFFFF; }
+.button--ghost { border-color: transparent; background: transparent; color: var(--color-muted); }
+.button--ghost:hover { background: var(--color-fill); color: var(--color-text); }
+.button--compact { min-height: 36px; height: 36px; padding: 0 14px; font-size: 13px; }
+.button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* ── 카드·표·배지 ── */
+.card { padding: 24px; border: 1px solid var(--color-border); border-radius: 14px; background: #FFFFFF; box-shadow: none; }
+.data-table { font-size: 14px; }
+.data-table th { padding: 12px; border-bottom: 1px solid #CFD6E2; color: var(--color-muted); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.data-table td { padding: 14px 12px; border-bottom: 1px solid #E1E6EE; white-space: nowrap; }
+.data-table tr:last-child td { border-bottom: 0; }
+.badge { gap: 6px; padding: 4px 10px; font-size: 12px; font-weight: 700; }
+
+/* ── 입력칸: 48px, 둥근 10px ── */
+.field { gap: 8px; color: var(--color-text); font-size: 14px; font-weight: 700; }
+.field input,
+.field select,
+.field textarea { min-height: 48px; padding: 0 14px; border: 1px solid var(--color-border); border-radius: 10px; background: #FFFFFF; color: var(--color-text); font: inherit; font-size: 15px; font-weight: 400; }
+.field input::placeholder,
+.field textarea::placeholder { color: #8A93A6; font-weight: 400; }
+.field textarea { height: 200px; padding: 14px 16px; line-height: 1.6; }
+.field select { padding-right: 44px; -webkit-appearance: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235A6478' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; }
+.field input[aria-invalid="true"] { border-color: #C0392B; }
+.field input:disabled,
+.field select:disabled,
+.field textarea:disabled { background: var(--color-fill); color: var(--color-muted); }
+.field__error { color: var(--color-error-text); font-size: 13px; font-weight: 400; }
+.field__hint { color: var(--color-muted); font-size: 12px; font-weight: 400; }
+
+/* ── 알림 토스트: 오른쪽 아래 남색 ── */
+.toast-region { right: 28px; bottom: 28px; }
+.toast { gap: 10px; padding: 14px 18px; border-radius: 12px; background: var(--color-primary); color: #FFFFFF; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); font-size: 14px; font-weight: 400; }
+.toast__icon { flex: 0 0 22px; width: 22px; height: 22px; background: #3DBE85; font-size: 12px; }
+.toast--error .toast__icon { background: #F0726E; }
+.toast--info .toast__icon { background: #6F98EE; }
+
+/* ── 로그인 ── */
+.login-page { padding: 40px 20px; background: var(--color-bg); font-family: "Noto Sans KR", sans-serif; color: var(--color-text); }
+.login-card { width: 440px; max-width: 100%; padding: 40px 36px; border: 1px solid var(--color-border); border-radius: 14px; background: #FFFFFF; box-shadow: none; }
+.login-card__brand { display: flex; width: 44px; height: 44px; align-items: center; justify-content: center; margin: 0 auto 14px; border-radius: 12px; background: var(--color-primary); color: #FFFFFF; }
+.login-card h1 { margin: 0; color: var(--color-text); font-size: 24px; }
+.login-card__admin-label { margin: 0 0 10px; padding: 3px 10px; border-radius: 999px; background: #E8EEFB; color: #234A9E; font-size: 12px; font-weight: 500; }
+.login-card__description { margin: 6px 0 28px; color: var(--color-muted); font-size: 14px; }
+.login-card__admin-label + h1 { margin-bottom: 28px; }
+.login-form { gap: 22px; }
+.login-form__actions { margin-top: 0; }
+.login-form__actions .button { width: 100%; height: 48px; font-size: 15px; }
+.login-card__switch { margin-top: 28px; color: var(--color-muted); font-size: 13px; }
+.login-card__switch:hover { color: var(--color-text); }
+.login-card__notice { color: var(--color-muted); font-size: 12px; }
+
+@media (max-width: 760px) {
+  .shell__main { padding: 24px 18px; }
+  .shell__header { padding: 0 16px; }
+}

@@ -7,6 +7,7 @@ import { AuthProvider } from "./auth/AuthContext";
 import { useAuth } from "./auth/useAuth";
 import { isArtifactScenarioId } from "./fixtures/artifactScenarios";
 import { AppShell } from "./components/layout/AppShell";
+import { useReviewToast } from "./components/ui/reviewToastContext";
 import { AccountPage } from "./pages/AccountPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
@@ -30,6 +31,7 @@ function AppRoutes() {
   const navigate = useNavigate();
   const { isAuthenticated, isLoading: authLoading, department: workDepartment, user, logout } = useAuth();
   const [searchParams] = useSearchParams();
+  const { showToast } = useReviewToast();
   const scenarioValue = searchParams.get("scenario");
   const scenario = isArtifactScenarioId(scenarioValue) ? scenarioValue : "LG-1";
   const useFixtures = import.meta.env.VITE_USE_FIXTURES !== "false" || searchParams.get("demo") === "true";
@@ -54,7 +56,7 @@ function AppRoutes() {
   const accessDenied = <AccessDeniedPage apiMode={!useFixtures} />;
   return <AppShell currentPath={location.pathname} currentSearch={location.search}
     user={{ name: user?.name ?? (isAdmin ? "관리자" : "로그인 사용자"), department, role: shellRole, email: user?.email }}
-    onNavigate={(path) => navigate(path)} onLogout={() => { void logout(); }}
+    onNavigate={(path) => navigate(path)} onLogout={() => { void logout().then(() => showToast("success", "로그아웃되었습니다.")); }}
     provider={provider} workDepartment={workDepartment ?? undefined} apiMode={!useFixtures}>
     <Routes>
       <Route path="/" element={!useFixtures && isAdmin ? <Navigate to="/employees" replace /> : <DashboardPage provider={provider} />} />
