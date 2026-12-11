@@ -69,7 +69,24 @@ def test_compare_reports_changed_counts_and_zero_checks():
 def test_compare_rejects_two_identical_bad_snapshots():
     bad = {**collect_snapshot(FakeSession()), "paired_provisions": 25}
     assert any("26" in problem and "25" in problem
-               for problem in compare_snapshots(bad, bad))
+               for problem in compare_snapshots(bad, bad, expected_pairs=26))
+
+
+def test_compare_accepts_changed_seed_pair_count_when_unchanged_by_load():
+    snapshot = {**collect_snapshot(FakeSession()), "paired_provisions": 32}
+    assert compare_snapshots(snapshot, snapshot) == []
+
+
+def test_compare_reports_pair_count_change_between_snapshots():
+    before = collect_snapshot(FakeSession())
+    after = {**before, "paired_provisions": 32}
+    assert any("paired_provisions" in p and "26" in p and "32" in p
+               for p in compare_snapshots(before, after))
+
+
+def test_compare_rejects_zero_pairs_without_expected_value():
+    bad = {**collect_snapshot(FakeSession()), "paired_provisions": 0}
+    assert any("1쌍 이상" in p for p in compare_snapshots(bad, bad))
 
 
 def test_compare_allows_total_defined_by_above_paired_provision_count():
