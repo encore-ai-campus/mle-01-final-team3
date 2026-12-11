@@ -11,7 +11,8 @@ FUSION_DEPTH = 100
 def rrf_fuse(rankings: dict[str, list[SearchHit]], k=10, rrf_k=RRF_K) -> list[SearchHit]:
     validate_k(k)
     validate_k(rrf_k)
-    scores, originals, components = {}, {}, {}
+    scores, originals, components, pairs, methods = {}, {}, {}, {}, {}
+    details = {}
     for name, hits in rankings.items():
         seen = set()
         for rank, hit in enumerate(hits, start=1):
@@ -21,9 +22,14 @@ def rrf_fuse(rankings: dict[str, list[SearchHit]], k=10, rrf_k=RRF_K) -> list[Se
             seen.add(cid)
             scores[cid] = scores.get(cid, 0.0) + 1 / (rrf_k + rank)
             originals.setdefault(cid, hit)
+            pairs.setdefault(cid, set()).update(hit.graph_pairs)
+            details.setdefault(cid, set()).update(hit.graph_pair_details)
+            methods.setdefault(cid, set()).update(hit.retrieval_methods or (name,))
             components.setdefault(cid, {})[name] = {"rank": rank, "score": hit.score}
     order = sorted(scores, key=lambda cid: (-scores[cid], cid))[:k]
-    return [replace(originals[cid], rank=rank, score=scores[cid], components=components[cid])
+    return [replace(originals[cid], rank=rank, score=scores[cid], components=components[cid],
+                    graph_pairs=tuple(sorted(pairs[cid])), retrieval_methods=tuple(sorted(methods[cid])),
+                    graph_pair_details=tuple(sorted(details[cid], key=lambda d: (d[0],d[1],d[2] or '',d[3] or ''))))
             for rank, cid in enumerate(order, start=1)]
 
 

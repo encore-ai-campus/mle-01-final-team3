@@ -1,8 +1,13 @@
 import type { CheckFinding } from "../../types/domain";
+import { EvidencePaths } from "./EvidencePaths";
+import { EvidenceHierarchyPanel } from "./EvidenceHierarchyPanel";
+import { RejectedCandidates } from "./RejectedCandidates";
 
 export function EvidenceCard({ finding }: { finding: CheckFinding }) {
   return (
     <div className="evidence-card">
+      <EvidencePaths paths={finding.evidencePaths} />
+      <RejectedCandidates audit={finding.candidateAudit} />
       {finding.violationCode ? <p className="evidence-card__violation">위반 유형: {finding.violationCode}</p> : null}
       <div>
         <h3>근거</h3>
@@ -18,6 +23,7 @@ export function EvidenceCard({ finding }: { finding: CheckFinding }) {
                 {item.sourcePage != null ? <span>페이지: {item.sourcePage}</span> : null}
                 {item.sourceSpan ? <span>원문 위치: {item.sourceSpan}</span> : null}
                 {item.documentVersion ? <span>문서 버전: {item.documentVersion}</span> : null}
+                <EvidenceHierarchyPanel hierarchy={item.hierarchy} />
               </li>
             ))}
           </ul>
