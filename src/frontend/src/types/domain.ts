@@ -1,4 +1,4 @@
-import type { AllowedAction, EvidenceHierarchy, EvidencePath, LegalInfo, PreviousReport, ReviewReport as BackendReviewReport, Suggestion } from "../api/reviewFlowTypes";
+import type { AllowedAction, CandidateAudit, EvidenceHierarchy, EvidencePath, LegalInfo, PreviousReport, ReviewReport as BackendReviewReport, Suggestion } from "../api/reviewFlowTypes";
 
 export type UserRole = "admin" | "reviewer" | "viewer";
 export type Department = "legal" | "marketing" | "quality" | "unknown";
@@ -223,6 +223,7 @@ export interface EvidenceReference {
 }
 
 export interface CheckFinding {
+  candidateAudit?: CandidateAudit | null;
   evidencePaths?: EvidencePath[];
   id: string;
   severity: CheckFindingSeverity;

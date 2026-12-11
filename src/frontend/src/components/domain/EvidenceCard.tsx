@@ -1,11 +1,13 @@
 import type { CheckFinding } from "../../types/domain";
 import { EvidencePaths } from "./EvidencePaths";
 import { EvidenceHierarchyPanel } from "./EvidenceHierarchyPanel";
+import { RejectedCandidates } from "./RejectedCandidates";
 
 export function EvidenceCard({ finding }: { finding: CheckFinding }) {
   return (
     <div className="evidence-card">
       <EvidencePaths paths={finding.evidencePaths} />
+      <RejectedCandidates audit={finding.candidateAudit} />
       {finding.violationCode ? <p className="evidence-card__violation">위반 유형: {finding.violationCode}</p> : null}
       <div>
         <h3>근거</h3>

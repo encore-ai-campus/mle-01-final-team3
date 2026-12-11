@@ -69,3 +69,21 @@ def test_backend_rejects_paths_not_ending_at_cited_source():
         Finding.model_validate({"sentenceId":"s1", "text":"광고", "decision":"SUITABLE", "rationale":"근거",
             "sources":[], "referenceCases":[], "evidencePaths":[{"originChunkId":"a", "targetChunkId":"b",
             "steps":[{"kind":"SEARCH", "id":"bm25", "label":"BM25"}, {"kind":"CHUNK", "id":"b", "label":"조항"}]}]})
+
+
+def test_candidate_audit_reaches_report_without_entering_model_prompt():
+    from src.retrieval.candidate_audit import CandidateAuditCollector
+    from src.supervisor.fixed_review import evaluate_search, model_messages
+    snapshot = json.loads(Path("data/agent_contract/natural_honey_fixed_evidence.json").read_text(encoding="utf-8"))
+    search = FixedSearchResult.model_validate(snapshot)
+    before = model_messages(snapshot["request"]["text"],snapshot["request"]["productCategory"],search)
+    audit = CandidateAuditCollector("request-a")
+    audit.record("not-returned","LEGAL_PROVISION","FINAL_SELECTION","SELECTION_NOT_RETAINED")
+    search.candidate_audit = audit.finish(set())
+    assert model_messages(snapshot["request"]["text"],snapshot["request"]["productCategory"],search) == before
+    job = ReviewJob.model_validate({"schemaVersion":"1.0","reviewId":"r","runId":"run","stage":"AI_SCREENING",
+                                   "channel":"DETAIL_PAGE",**snapshot["request"]})
+    law = next(e for e in search.results if e.evidence_type == "LEGAL_PROVISION" and e.citation)
+    output = evaluate_search(job,search,lambda *args:Prediction(sentenceId="s1",decision="SUITABLE",violationCode=None,
+        rationale="근거 확인",evidenceIds=[law.result_id],caseIds=[]))
+    assert output["report"]["findings"][0]["candidateAudit"]["rejectedCandidates"][0]["chunkId"] == "not-returned"

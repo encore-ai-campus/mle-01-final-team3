@@ -175,6 +175,19 @@ def merge_supplementary(initial_response: Any, retry_response: Any) -> dict:
     failed = statuses.count("FAILED")
     merged["status"] = ("FAILED" if statuses and failed == len(statuses) else "PARTIAL" if failed
                         else "FOUND" if merged["results"] else "NO_MATCH")
+    audits = [r["candidateAudit"] for r in (initial,retry) if r.get("candidateAudit") is not None]
+    if audits:
+        events, counts = [], {}
+        for audit in audits:
+            events.extend(copy.deepcopy(audit["rejectedCandidates"]))
+            for reason,count in audit["reasonCounts"].items():
+                counts[reason] = counts.get(reason,0) + count
+        for event in events:
+            event["returned"] = (event["target"],event["chunkId"]) in seen
+        merged["candidateAudit"] = {
+            "rejectedCandidates":events[:500], "totalRejected":sum(a["totalRejected"] for a in audits),
+            "truncated":any(a["truncated"] for a in audits) or len(events)>500,
+            "reasonCounts":counts, "coverage":"RETRIEVED_AND_GRAPH_CANDIDATES"}
     return merged
 
 

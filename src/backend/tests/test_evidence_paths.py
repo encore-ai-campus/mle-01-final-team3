@@ -52,3 +52,21 @@ def test_completion_rejects_fake_complete_hierarchy(mkt, agent_http):
     response = complete(agent_http,run_id,review_id,report=report(findings=[finding(sources=[
         {**LAW,"chunkId":"law:8","documentId":"doc","hierarchy":data}])]))
     assert response.status_code == 422
+
+
+def test_rejected_candidate_audit_survives_save_and_detail(mkt,agent_http):
+    review_id, run_id = new_review(mkt)
+    audit = {"rejectedCandidates":[{"chunkId":"excluded:1","target":"LEGAL_PROVISION","stage":"LEGAL_GUARD",
+        "reasonCode":"PRODUCT_CONFLICT","source":"original","requestId":"req-1","rank":4,"score":0.02,
+        "scoreType":"RRF","originChunkId":None,"returned":False}],"totalRejected":1,"truncated":False,
+        "reasonCounts":{"PRODUCT_CONFLICT":1},"coverage":"RETRIEVED_AND_GRAPH_CANDIDATES"}
+    result = complete(agent_http,run_id,review_id,report=report(findings=[finding(candidateAudit=audit)]))
+    assert result.status_code == 200,result.text
+    assert detail(mkt,review_id)["report"]["findings"][0]["candidateAudit"] == audit
+
+
+def test_rejected_candidate_audit_invalid_counts_rejected(mkt,agent_http):
+    review_id, run_id = new_review(mkt)
+    audit = {"rejectedCandidates":[],"totalRejected":2,"truncated":False,"reasonCounts":{}}
+    result = complete(agent_http,run_id,review_id,report=report(findings=[finding(candidateAudit=audit)]))
+    assert result.status_code == 422

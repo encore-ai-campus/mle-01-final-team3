@@ -76,6 +76,28 @@ export interface EvidencePath {
     nodeType?: "LEGAL_PROVISION" | "VIOLATION_TYPE" | "CHUNK" | null; code?: string | null; ruleVersion?: string | null }[];
 }
 
+export interface CandidateAudit {
+  rejectedCandidates: {
+    chunkId: string;
+    target: "LEGAL_PROVISION" | "REFERENCE_CASE";
+    stage: "LEGAL_GUARD" | "NARROWING" | "FINAL_SELECTION" | "GRAPH_EXPANSION" | "SOURCE_VERIFICATION";
+    reasonCode: "R012_CONDITION_NOT_MET" | "PRODUCT_CONFLICT" | "JUDGMENT_NARROWING" | "SELECTION_NOT_RETAINED"
+      | "DUPLICATE" | "CHUNK_NOT_FOUND" | "ORIGIN_NOT_SELECTED" | "OUT_OF_SCOPE" | "CHUNK_TYPE_FILTERED"
+      | "DATE_POLICY_EXCLUDED" | "SOURCE_UNVERIFIABLE" | "GRAPH_CANDIDATE_ERROR";
+    source: "original" | "judgment" | "graph";
+    requestId: string | null;
+    rank: number | null;
+    score: number | null;
+    scoreType: "RETRIEVAL" | "RRF" | "INHERITED" | "NOT_SCORED";
+    originChunkId: string | null;
+    returned: boolean;
+  }[];
+  totalRejected: number;
+  truncated: boolean;
+  reasonCounts: Record<string, number>;
+  coverage: "RETRIEVED_AND_GRAPH_CANDIDATES";
+}
+
 export interface ReviewFinding {
   sentenceId: string;
   text: string;
@@ -86,6 +108,7 @@ export interface ReviewFinding {
   referenceCases: ReferenceCase[];
   alternativeText: string | null;
   evidencePaths?: EvidencePath[];
+  candidateAudit?: CandidateAudit | null;
 }
 
 export interface ReviewReport {
@@ -590,6 +613,7 @@ function parseFinding(value: unknown, parent: unknown): ReviewFinding {
     sources: readArray(record.sources, "sources", parent).map((source) => parseSource(source, parent)),
     referenceCases: readArray(record.referenceCases, "referenceCases", parent).map((item) => parseReferenceCase(item, parent)),
     alternativeText: readNullableString(record.alternativeText, "alternativeText", parent),
+    candidateAudit: record.candidateAudit == null ? null : parseCandidateAudit(record.candidateAudit,parent),
     evidencePaths: readArray(record.evidencePaths ?? [], "evidencePaths", parent).map((value) => {
       const path = requireRecord(value, "evidencePaths[]");
       return {
@@ -606,6 +630,40 @@ function parseFinding(value: unknown, parent: unknown): ReviewFinding {
             code: readNullableString(step.code ?? null, "code", parent),
             ruleVersion: readNullableString(step.ruleVersion ?? null, "ruleVersion", parent) };
         }),
+      };
+    }),
+  };
+}
+
+function parseCandidateAudit(value: unknown, parent: unknown): CandidateAudit {
+  const audit = requireRecord(value,"candidateAudit");
+  const boolean = (value: unknown,field: string): boolean => {
+    if (typeof value !== "boolean") throw createApiError("invalid-payload",`${field} 응답 형식이 올바르지 않습니다.`,parent);
+    return value;
+  };
+  const counts = requireRecord(audit.reasonCounts,"candidateAudit.reasonCounts");
+  return {
+    totalRejected: readNumber(audit.totalRejected,"totalRejected",parent),
+    truncated: boolean(audit.truncated,"truncated"),
+    coverage: readEnum(audit.coverage,["RETRIEVED_AND_GRAPH_CANDIDATES"],"coverage",parent),
+    reasonCounts: Object.fromEntries(Object.entries(counts).map(([key,value]) => [key,readNumber(value,key,parent)])),
+    rejectedCandidates: readArray(audit.rejectedCandidates,"rejectedCandidates",parent).map((value): CandidateAudit["rejectedCandidates"][number] => {
+      const c = requireRecord(value,"rejectedCandidate");
+      const score = c.score;
+      if (score !== null && (typeof score !== "number" || !Number.isFinite(score)))
+        throw createApiError("invalid-payload","후보 점수가 올바르지 않습니다.",parent);
+      return {
+        chunkId: readString(c.chunkId,"chunkId",parent),
+        target: readEnum(c.target,["LEGAL_PROVISION","REFERENCE_CASE"],"target",parent),
+        stage: readEnum(c.stage,["LEGAL_GUARD","NARROWING","FINAL_SELECTION","GRAPH_EXPANSION","SOURCE_VERIFICATION"],"stage",parent),
+        reasonCode: readEnum(c.reasonCode,["R012_CONDITION_NOT_MET","PRODUCT_CONFLICT","JUDGMENT_NARROWING","SELECTION_NOT_RETAINED",
+          "DUPLICATE","CHUNK_NOT_FOUND","ORIGIN_NOT_SELECTED","OUT_OF_SCOPE","CHUNK_TYPE_FILTERED","DATE_POLICY_EXCLUDED","SOURCE_UNVERIFIABLE","GRAPH_CANDIDATE_ERROR"],"reasonCode",parent),
+        source: readEnum(c.source,["original","judgment","graph"],"source",parent),
+        requestId: readNullableString(c.requestId ?? null,"requestId",parent),
+        rank: readNullableNumber(c.rank ?? null,"rank",parent), score,
+        scoreType: readEnum(c.scoreType,["RETRIEVAL","RRF","INHERITED","NOT_SCORED"],"scoreType",parent),
+        originChunkId: readNullableString(c.originChunkId ?? null,"originChunkId",parent),
+        returned: boolean(c.returned,"returned"),
       };
     }),
   };

@@ -201,6 +201,43 @@ class EvidencePath(CamelModel):
         return self
 
 
+class RejectedCandidate(CamelModel):
+    chunk_id: Text
+    target: Literal["LEGAL_PROVISION", "REFERENCE_CASE"]
+    stage: Literal["LEGAL_GUARD", "NARROWING", "FINAL_SELECTION", "GRAPH_EXPANSION", "SOURCE_VERIFICATION"]
+    reason_code: Literal["R012_CONDITION_NOT_MET", "PRODUCT_CONFLICT", "JUDGMENT_NARROWING",
+        "SELECTION_NOT_RETAINED", "DUPLICATE", "CHUNK_NOT_FOUND", "ORIGIN_NOT_SELECTED",
+        "OUT_OF_SCOPE", "CHUNK_TYPE_FILTERED", "DATE_POLICY_EXCLUDED", "SOURCE_UNVERIFIABLE", "GRAPH_CANDIDATE_ERROR"]
+    source: Literal["original", "judgment", "graph"]
+    request_id: OptText = None
+    rank: Annotated[int, Field(ge=1, strict=True)] | None = None
+    score: Annotated[float, Field(allow_inf_nan=False)] | None = None
+    score_type: Literal["RETRIEVAL", "RRF", "INHERITED", "NOT_SCORED"]
+    origin_chunk_id: OptText = None
+    returned: bool = False
+
+    @model_validator(mode="after")
+    def _score_kind(self):
+        if (self.score is None) != (self.score_type == "NOT_SCORED"):
+            raise ValueError("candidate score type does not match score")
+        return self
+
+
+class CandidateAudit(CamelModel):
+    rejected_candidates: Annotated[list[RejectedCandidate], Field(max_length=500)] = Field(default_factory=list)
+    total_rejected: Annotated[int, Field(ge=0)] = 0
+    truncated: bool = False
+    reason_counts: dict[str, Annotated[int, Field(ge=0)]] = Field(default_factory=dict)
+    coverage: Literal["RETRIEVED_AND_GRAPH_CANDIDATES"] = "RETRIEVED_AND_GRAPH_CANDIDATES"
+
+    @model_validator(mode="after")
+    def _counts(self):
+        if (self.total_rejected < len(self.rejected_candidates) or sum(self.reason_counts.values()) != self.total_rejected
+                or (not self.truncated and self.total_rejected != len(self.rejected_candidates))):
+            raise ValueError("candidate audit counts do not match")
+        return self
+
+
 class Finding(CamelModel):
     """문장별 결과."""
 
@@ -213,6 +250,7 @@ class Finding(CamelModel):
     reference_cases: list[ReferenceCase]  # 없으면 []
     alternative_text: OptText = None  # 대안 문구 예시
     evidence_paths: list[EvidencePath] = Field(default_factory=list)
+    candidate_audit: CandidateAudit | None = None
 
     @model_validator(mode="after")
     def _cited_paths(self):

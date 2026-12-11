@@ -621,6 +621,12 @@ p {
 .retrieval-paths .evidence-path li { display: block; }
 .retrieval-paths .evidence-path li::after { content: none; }
 .retrieval-edge-details code, .evidence-hierarchy code { overflow-wrap: anywhere; }
+.rejected-candidates { margin-block: var(--space-3); }
+.rejected-candidates__table { overflow-x: auto; }
+.rejected-candidates table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.rejected-candidates th, .rejected-candidates td { padding: var(--space-2); border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
+.rejected-candidates small { display: block; color: var(--color-muted); overflow-wrap: anywhere; }
+.rejected-candidates code { overflow-wrap: anywhere; }
 /* 마케팅 검토함: 검색·필터 한 줄 + 알약 표시 표 */
 .inbox-card { padding: var(--space-5, 1.25rem) var(--space-5, 1.25rem) var(--space-4); }
 .inbox-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); }

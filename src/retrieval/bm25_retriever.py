@@ -230,6 +230,7 @@ class SearchHit:
     retrieval_methods: tuple[str, ...] = ()
     observed_paths: tuple[dict, ...] = ()
     graph_pair_details: tuple[tuple[str, str, str | None, str | None], ...] = ()
+    score_kind: str = "RETRIEVAL"
 
     def to_dict(self, *, with_text: bool = False) -> dict:
         d = {
