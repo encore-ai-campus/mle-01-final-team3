@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from src.retrieval.evidence_paths import EvidencePath
 from src.retrieval.evidence_hierarchy import EvidenceHierarchy
-from src.retrieval.candidate_audit import CandidateAudit
+from src.retrieval.candidate_audit import OptionalCandidateAudit
 
 from typing import Annotated, Any, Literal
 
@@ -150,4 +150,4 @@ class SearchResult(ContractModel):
     targetStatuses: dict[str, TargetStatus]
     results: list[Evidence]
     failure: Failure | None
-    candidateAudit: CandidateAudit | None = None
+    candidateAudit: OptionalCandidateAudit = None

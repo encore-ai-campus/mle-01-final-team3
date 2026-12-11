@@ -2,9 +2,11 @@
 from collections import Counter
 import math
 import logging
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+import json
+from pydantic import BaseModel, Field, PlainSerializer, PlainValidator, model_validator
+from src.retrieval.audit_safety import optional_audit
 
 AuditStage = Literal["LEGAL_GUARD", "NARROWING", "FINAL_SELECTION", "GRAPH_EXPANSION", "SOURCE_VERIFICATION"]
 RejectionReason = Literal["R012_CONDITION_NOT_MET", "PRODUCT_CONFLICT", "JUDGMENT_NARROWING",
@@ -33,13 +35,51 @@ class CandidateAudit(BaseModel):
     reasonCounts: dict[str, int] = Field(default_factory=dict)
     coverage: Literal["RETRIEVED_AND_GRAPH_CANDIDATES"] = "RETRIEVED_AND_GRAPH_CANDIDATES"
 
+    @model_validator(mode="after")
+    def _counts(self):
+        if (self.totalRejected < len(self.rejectedCandidates) or sum(self.reasonCounts.values()) != self.totalRejected
+                or (not self.truncated and self.totalRejected != len(self.rejectedCandidates))):
+            raise ValueError("candidate audit counts do not match")
+        for candidate in self.rejectedCandidates:
+            if (candidate.score is None) != (candidate.scoreType == "NOT_SCORED"):
+                raise ValueError("candidate score type does not match score")
+        return self
+
+
+@optional_audit
+def validate_audit(value):
+    if value is None:
+        return None
+    # Revalidate even instances: mutation/model_copy must not bypass the boundary.
+    raw = value.model_dump(mode="json") if isinstance(value,CandidateAudit) else value
+    result = CandidateAudit.model_validate(raw)
+    json.dumps(result.model_dump(mode="json"),allow_nan=False)
+    return result
+
+
+@optional_audit
+def dump_audit(value):
+    validated = validate_audit(value)
+    if validated is None:
+        return None
+    payload = validated.model_dump(mode="json")
+    json.dumps(payload,allow_nan=False)
+    return payload
+
+
+OptionalCandidateAudit = Annotated[CandidateAudit | None, PlainValidator(validate_audit), PlainSerializer(dump_audit)]
+
 
 class CandidateAuditCollector:
     def __init__(self, request_id=None, limit=500):
         self.request_id, self.limit = request_id, limit
         self._events = {}
 
-    def record(self, chunk_id, target, stage, reason, *, hit=None, source="original", origin=None,
+    @optional_audit
+    def record(self, *args, **kwargs):
+        return self._record(*args, **kwargs)
+
+    def _record(self, chunk_id, target, stage, reason, *, hit=None, source="original", origin=None,
                inherited_score=None):
         if not isinstance(chunk_id,str) or not chunk_id.strip():
             logging.getLogger(__name__).warning("candidate audit skipped: missing chunk ID",extra={"reason_code":reason})
@@ -63,13 +103,21 @@ class CandidateAuditCollector:
             reasonCode=reason,source=source,requestId=self.request_id,rank=rank,score=score,
             scoreType=score_type,originChunkId=origin))
 
-    def removed(self, before, after, target, stage, reason, source="original"):
+    @optional_audit
+    def removed(self, *args, **kwargs):
+        return self._removed(*args, **kwargs)
+
+    def _removed(self, before, after, target, stage, reason, source="original"):
         kept = {h.chunk_id for h in after}
         for hit in before:
             if hit.chunk_id not in kept:
                 self.record(hit.chunk_id,target,stage,reason,hit=hit,source=source)
 
+    @optional_audit
     def finish(self, returned):
+        return self._finish(returned)
+
+    def _finish(self, returned):
         events = [event.model_copy(update={"returned":(event.target,event.chunkId) in returned})
                   for event in self._events.values()]
         return CandidateAudit(rejectedCandidates=events[:self.limit],totalRejected=len(events),

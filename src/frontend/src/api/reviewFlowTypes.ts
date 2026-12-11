@@ -613,7 +613,7 @@ function parseFinding(value: unknown, parent: unknown): ReviewFinding {
     sources: readArray(record.sources, "sources", parent).map((source) => parseSource(source, parent)),
     referenceCases: readArray(record.referenceCases, "referenceCases", parent).map((item) => parseReferenceCase(item, parent)),
     alternativeText: readNullableString(record.alternativeText, "alternativeText", parent),
-    candidateAudit: record.candidateAudit == null ? null : parseCandidateAudit(record.candidateAudit,parent),
+    candidateAudit: parseOptionalCandidateAudit(record.candidateAudit,parent),
     evidencePaths: readArray(record.evidencePaths ?? [], "evidencePaths", parent).map((value) => {
       const path = requireRecord(value, "evidencePaths[]");
       return {
@@ -633,6 +633,16 @@ function parseFinding(value: unknown, parent: unknown): ReviewFinding {
       };
     }),
   };
+}
+
+export function parseOptionalCandidateAudit(value: unknown, parent: unknown): CandidateAudit | null {
+  if (value == null) return null;
+  try {
+    return parseCandidateAudit(value,parent);
+  } catch {
+    console.warn("candidate audit failed: invalid optional diagnostics; review result preserved");
+    return null;
+  }
 }
 
 function parseCandidateAudit(value: unknown, parent: unknown): CandidateAudit {

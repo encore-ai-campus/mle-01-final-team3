@@ -65,8 +65,21 @@ def test_rejected_candidate_audit_survives_save_and_detail(mkt,agent_http):
     assert detail(mkt,review_id)["report"]["findings"][0]["candidateAudit"] == audit
 
 
-def test_rejected_candidate_audit_invalid_counts_rejected(mkt,agent_http):
+def test_rejected_candidate_audit_invalid_counts_discarded(mkt,agent_http,caplog):
     review_id, run_id = new_review(mkt)
     audit = {"rejectedCandidates":[],"totalRejected":2,"truncated":False,"reasonCounts":{}}
     result = complete(agent_http,run_id,review_id,report=report(findings=[finding(candidateAudit=audit)]))
-    assert result.status_code == 422
+    assert result.status_code == 200,result.text
+    assert detail(mkt,review_id)["report"]["findings"][0]["candidateAudit"] is None
+    assert "candidate audit failed" in caplog.text
+
+
+def test_audit_serialization_failure_does_not_break_finding(monkeypatch,caplog):
+    from app.reviews.schemas import CandidateAudit, Finding
+    data = Finding.model_validate(finding(candidateAudit={"rejectedCandidates":[],"totalRejected":0,"reasonCounts":{}}))
+    def broken(*args,**kwargs):
+        raise RuntimeError("injected serialization error")
+    monkeypatch.setattr(CandidateAudit,"model_dump",broken)
+    wire = data.model_dump(mode="json",by_alias=True)
+    assert wire["candidateAudit"] is None and wire["sentenceId"] == data.sentence_id
+    assert "candidate audit failed" in caplog.text

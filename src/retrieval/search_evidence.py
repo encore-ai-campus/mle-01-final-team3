@@ -34,6 +34,7 @@ from src.retrieval.graph_expansion import GraphExpander, GraphLink, graph_expand
 from src.retrieval.evidence_paths import EvidencePath, PathStep, seed_path, pair_path
 from src.retrieval.evidence_hierarchy import build_hierarchy
 from src.retrieval.candidate_audit import CandidateAuditCollector
+from src.retrieval.audit_safety import audit_failure, optional_audit
 from src.retrieval.legal_query_expansion import STRATEGY_VERSION, legal_queries
 from src.retrieval.legal_candidate_guard import codes_conflict_with_product, r012_eligible
 from src.retrieval.legal_recall_v8 import (
@@ -548,6 +549,7 @@ class EvidenceSearchService:
             return selected
         present = {hit.chunk_id for hit in selected}
         rejected_reasons, observed_hits = {}, {}
+        @optional_audit
         def finish_audit(accepted=None):
             if audit is None:
                 return
@@ -617,7 +619,8 @@ class EvidenceSearchService:
             if not candidate_indices([chunk],r.statuses,_SCOPES["LEGAL_PROVISION"],temporal_metadata=r.temporal_metadata,
                                      as_of_date=parsed.asOfDate,date_policy=parsed.datePolicy,filters=parsed.filters):
                 return "DATE_POLICY_EXCLUDED"
-        except Exception:  # diagnostics must not turn an optional proposal into a failed search
+        except Exception as exc:  # diagnostics must not turn an optional proposal into a failed search
+            audit_failure("graph_policy_reason",exc)
             return "GRAPH_CANDIDATE_ERROR"
         return None
 

@@ -19,6 +19,7 @@ from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from src.retrieval.audit_safety import audit_failure, optional_audit
 
 SNAPSHOT_SCHEMA = "search-snapshot-v1"
 SMOKE_NOTICE = "스모크 테스트이며 공식 성능 점수가 아님"
@@ -36,8 +37,40 @@ def sha256_json(value: Any) -> str:
 
 
 def response_json(response: Any) -> dict:
-    """search_evidence()의 SearchResult 또는 이미 JSON인 dict → §11 JSON dict (값을 바꾸지 않는다)."""
-    return response.model_dump(mode="json") if hasattr(response, "model_dump") else copy.deepcopy(dict(response))
+    """Preserve primary data; discard only optional diagnostics that cannot serialize."""
+    if hasattr(response, "model_dump"):
+        try:
+            return response.model_dump(mode="json")
+        except Exception as exc:
+            # Essential serialization errors still propagate if this retry fails.
+            payload = response.model_dump(mode="json",exclude={"candidateAudit"})
+            audit_failure("response_json",exc)
+            return {**payload,"candidateAudit":None}
+    raw = dict(response)
+    payload = copy.deepcopy({key:value for key,value in raw.items() if key != "candidateAudit"})
+    if "candidateAudit" in raw:
+        payload["candidateAudit"] = _copy_audit(raw["candidateAudit"])
+    return payload
+
+
+@optional_audit
+def _copy_audit(value):
+    json.dumps(value,allow_nan=False)
+    return copy.deepcopy(value)
+
+
+@optional_audit
+def _merge_audits(audits, returned):
+    events, counts = [], {}
+    for audit in audits:
+        events.extend(copy.deepcopy(audit["rejectedCandidates"]))
+        for reason,count in audit["reasonCounts"].items():
+            counts[reason] = counts.get(reason,0) + count
+    for event in events:
+        event["returned"] = (event["target"],event["chunkId"]) in returned
+    return {"rejectedCandidates":events[:500], "totalRejected":sum(a["totalRejected"] for a in audits),
+        "truncated":any(a["truncated"] for a in audits) or len(events)>500,
+        "reasonCounts":counts,"coverage":"RETRIEVED_AND_GRAPH_CANDIDATES"}
 
 
 def snapshot_record(sample_id: str, request: Mapping, response: Any, *, record_type: str = "initial_search",
@@ -177,17 +210,7 @@ def merge_supplementary(initial_response: Any, retry_response: Any) -> dict:
                         else "FOUND" if merged["results"] else "NO_MATCH")
     audits = [r["candidateAudit"] for r in (initial,retry) if r.get("candidateAudit") is not None]
     if audits:
-        events, counts = [], {}
-        for audit in audits:
-            events.extend(copy.deepcopy(audit["rejectedCandidates"]))
-            for reason,count in audit["reasonCounts"].items():
-                counts[reason] = counts.get(reason,0) + count
-        for event in events:
-            event["returned"] = (event["target"],event["chunkId"]) in seen
-        merged["candidateAudit"] = {
-            "rejectedCandidates":events[:500], "totalRejected":sum(a["totalRejected"] for a in audits),
-            "truncated":any(a["truncated"] for a in audits) or len(events)>500,
-            "reasonCounts":counts, "coverage":"RETRIEVED_AND_GRAPH_CANDIDATES"}
+        merged["candidateAudit"] = _merge_audits(audits,seen)
     return merged
 
 

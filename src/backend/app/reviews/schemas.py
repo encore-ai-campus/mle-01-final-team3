@@ -9,11 +9,21 @@ null을 허용하는 필드에 빈 문자열·공백을 보내면 INVALID (없�
 """
 
 import re
+import json
+import logging
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, Field, ValidationInfo, field_validator, model_validator
+from pydantic import AfterValidator, Field, ValidationInfo, field_validator, field_serializer, model_validator
 
 from app.core.schemas import CamelModel, Text
+
+
+def _audit_failure(operation,exc):
+    try:
+        logging.getLogger(__name__).warning("candidate audit failed operation=%s error_type=%s",operation,type(exc).__name__)
+    except Exception:
+        pass
+
 
 ProductCategory = Literal["HEALTH_FUNCTIONAL_FOOD", "GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD"]
 Channel = Literal["DETAIL_PAGE", "SNS", "BANNER"]  # 게시 채널: 상세페이지·SNS·배너
@@ -251,6 +261,33 @@ class Finding(CamelModel):
     alternative_text: OptText = None  # 대안 문구 예시
     evidence_paths: list[EvidencePath] = Field(default_factory=list)
     candidate_audit: CandidateAudit | None = None
+
+    @field_validator("candidate_audit",mode="plain")
+    @classmethod
+    def _optional_audit(cls,value):
+        if value is None:
+            return None
+        try:
+            raw = value.model_dump(by_alias=True,mode="json") if isinstance(value,CandidateAudit) else value
+            audit = CandidateAudit.model_validate(raw)
+            json.dumps(audit.model_dump(by_alias=True,mode="json"),allow_nan=False)
+            return audit
+        except Exception as exc:
+            _audit_failure("validation",exc)
+            return None
+
+    @field_serializer("candidate_audit")
+    def _serialize_optional_audit(self,value):
+        try:
+            audit = self._optional_audit(value)
+            if audit is None:
+                return None
+            payload = audit.model_dump(by_alias=True,mode="json")
+            json.dumps(payload,allow_nan=False)
+            return payload
+        except Exception as exc:
+            _audit_failure("serialization",exc)
+            return None
 
     @model_validator(mode="after")
     def _cited_paths(self):

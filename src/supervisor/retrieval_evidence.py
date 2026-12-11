@@ -25,7 +25,8 @@ from .review_jobs import ReviewJob, Text
 from .violation_codes import allowed_codes, load_annex1_codes
 from src.retrieval.evidence_paths import EvidencePath
 from src.retrieval.evidence_hierarchy import EvidenceHierarchy
-from src.retrieval.candidate_audit import CandidateAudit
+from src.retrieval.candidate_audit import OptionalCandidateAudit, dump_audit
+from src.retrieval.search_snapshot import response_json
 
 logger = logging.getLogger(__name__)
 KST = timezone(timedelta(hours=9))
@@ -79,7 +80,7 @@ class RetrievalResponse(_Model):
     as_of_date: date
     target_statuses: dict[EvidenceType, TargetStatus]
     results: list[RetrievalResult]
-    candidate_audit: CandidateAudit | None = None
+    candidate_audit: OptionalCandidateAudit = None
 
 
 def search_from_retrieval(response: dict, job: ReviewJob, annex1_codes: dict[str, list[str]] | None = None) -> FixedSearchResult:
@@ -121,7 +122,7 @@ def search_from_retrieval(response: dict, job: ReviewJob, annex1_codes: dict[str
         "status": retrieved.status,
         "targetStatuses": {target: value.status for target, value in retrieved.target_statuses.items()},
         "results": results,
-        "candidateAudit": retrieved.candidate_audit.model_dump() if retrieved.candidate_audit else None,
+        "candidateAudit": dump_audit(retrieved.candidate_audit),
     })
 
 
@@ -158,7 +159,7 @@ def evaluate_with_search(job: ReviewJob, search: Search, judge: Judge, as_of: da
     request = retrieval_request(job, as_of or datetime.now(KST).date())
     try:
         response = search(request)
-        payload = response.model_dump(mode="json") if hasattr(response, "model_dump") else response
+        payload = response_json(response)
         if supplement is not None:
             payload = supplement(job, request, payload)
         evidence = search_from_retrieval(payload, job)

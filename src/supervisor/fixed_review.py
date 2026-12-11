@@ -16,7 +16,7 @@ from .model_http import chat_payload, is_openai_api
 from .review_jobs import ReviewJob, Text
 from src.retrieval.evidence_paths import EvidencePath
 from src.retrieval.evidence_hierarchy import EvidenceHierarchy
-from src.retrieval.candidate_audit import CandidateAudit
+from src.retrieval.candidate_audit import OptionalCandidateAudit, dump_audit
 
 
 class SourceLocation(BaseModel):
@@ -75,7 +75,7 @@ class FixedSearchResult(BaseModel):
     status: Literal["FOUND", "NO_MATCH", "PARTIAL", "FAILED"]
     target_statuses: dict[str, Literal["FOUND", "NO_MATCH", "FAILED"]]
     results: list[FixedEvidence]
-    candidate_audit: CandidateAudit | None = None
+    candidate_audit: OptionalCandidateAudit = None
 
 
 class Prediction(BaseModel):
@@ -358,8 +358,9 @@ def evaluate_search(job: ReviewJob, search: FixedSearchResult, judge: Judge) -> 
 
     try:
         report = _report(job, judge(job, search.model_copy(update={"results": evidence})), evidence)
-        if search.candidate_audit is not None:
-            report["findings"][0]["candidateAudit"] = search.candidate_audit.model_dump()
+        audit = dump_audit(search.candidate_audit)
+        if audit is not None:
+            report["findings"][0]["candidateAudit"] = audit
     except ModelUnavailable:
         return fail("MODEL_FAILED", "판정 모델 주소·이름이 설정되지 않음 (AGENT_MODEL_BASE_URL, AGENT_MODEL_NAME)")
     except (httpx.HTTPError, httpx.InvalidURL) as exc:
