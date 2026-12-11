@@ -486,6 +486,8 @@ class EvidenceSearchService:
             if self.legal_strategy in _GUARDED:
                 gate = r012_eligible_v17 if v17 else r012_eligible
                 def eligible(hit, source="original"):
+                    if progress is not None:
+                        progress.examining(hit.chunk_id)
                     if not gate(hit, parsed.claim.text, parsed.product.productCategory):
                         if audit is not None:
                             audit.record(hit.chunk_id,target,"LEGAL_GUARD","R012_CONDITION_NOT_MET",hit=hit,source=source)
@@ -592,6 +594,10 @@ class EvidenceSearchService:
             logger.exception("graph reference expansion failed", extra={"request_id": parsed.requestId})
             return selected
         present = {hit.chunk_id for hit in selected}
+        if progress is not None:
+            for link in links:
+                progress.looking(link.origin_chunk_id)
+                progress.examining(link.chunk_id, graph=True)
         rejected_reasons, observed_hits = {}, {}
         @optional_audit
         def finish_audit(accepted=None):
@@ -772,6 +778,9 @@ class EvidenceSearchService:
         r = bundle.retriever
         for link in sorted(links, key=lambda link: (order.get(link.origin_chunk_id, len(order)), link.chunk_id)):
             chunk = bundle.chunks.get(link.chunk_id)
+            if progress is not None:
+                progress.looking(link.origin_chunk_id)
+                progress.examining(link.chunk_id, graph=True)
             def rejected(reason):
                 if audit is not None:
                     audit.record(link.chunk_id,"LEGAL_PROVISION","GRAPH_EXPANSION",reason,source="graph",

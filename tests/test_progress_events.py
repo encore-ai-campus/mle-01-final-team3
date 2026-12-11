@@ -92,6 +92,85 @@ def test_graph_pair_emits_hop_and_dropped_with_reason_codes(adapter):
     picked = {e["data"]["node"]["chunkId"]: e["data"]["reason"] for e in events if e.get("kind") == "SELECTED"}
     assert picked == {"z:1": "BEST_MATCH", "next:1": "GRAPH_LINKED"}
     assert [r.chunkId for r in result.results] == ["z:1", "next:1"]
+    # 그래프 조회 순서: 출발 조항 LOOKING → 연결 후보 EXAMINING → HOP 또는 DROPPED
+    trace = [(e["kind"], e["data"].get("node", e["data"].get("to", {})).get("chunkId")) for e in events
+             if e["step"] == "LEGAL_TRACE" and e["kind"] in ("LOOKING", "EXAMINING", "HOP", "DROPPED")]
+    assert trace[0] == ("LOOKING", "z:1")
+    assert [kind for kind, _ in trace].count("LOOKING") == 1  # 출발 조항당 한 번
+    for target in ("next:1", "old:1", "book:1", "missing:1"):
+        examined = trace.index(("EXAMINING", target))
+        decided = next(i for i, (kind, cid) in enumerate(trace) if cid == target and kind in ("HOP", "DROPPED"))
+        assert examined < decided
+
+
+def test_reference_attachment_emits_references_hop(adapter):
+    from src.retrieval.evidence_contract import SearchRequest
+    from src.retrieval.graph_expansion import GraphLink
+    service, out, _, _ = adapter
+    req = request(out.name, ["LEGAL_PROVISION"])
+    req["datePolicy"] = "FUTURE_PRECHECK"
+    parsed = SearchRequest.model_validate(req)
+    bundle = service._bundle(out.name)
+    options = dict(k=5, scope="law", as_of_date=parsed.asOfDate, date_policy=parsed.datePolicy)
+    selected = bundle.retriever.search("광고", **(options | {"k": 1}))
+    assert [h.chunk_id for h in selected] == ["z:1"]
+    service.graph = SimpleNamespace(referenced_provisions=lambda ids: [GraphLink("z:1", "next:1", "ref")])
+    events = []
+    attached = service._attach_reference(bundle, parsed, "광고", options, selected,
+                                         progress=ProgressReporter(events.append))
+    assert [h.chunk_id for h in attached] == ["z:1", "next:1"]
+    for event in events:
+        check_contract(event)
+    assert [(e["kind"], e["data"].get("node", {}).get("chunkId")) for e in events][:2] == [
+        ("LOOKING", "z:1"), ("EXAMINING", "next:1")]
+    hop = events[-1]["data"]
+    assert (hop["from"]["chunkId"], hop["relation"], hop["to"]["chunkId"]) == ("z:1", "REFERENCES", "next:1")
+
+
+def test_guarded_search_examines_shown_candidates_once_before_deciding(monkeypatch):
+    """적용 조건 검사(guarded)를 하는 전략: 검사한 후보마다 EXAMINING 다음에 DROPPED가 온다."""
+    from src.retrieval import search_evidence as module
+    from src.retrieval.search_evidence import EvidenceSearchService
+    from test_search_expansion_scope import hit
+
+    r012 = "426e03491e10c123:B001:R012"
+    monkeypatch.setattr(module, "hypothesis_queries", lambda *_: [])
+
+    class Retriever:
+        def search(self, _query, **_options):
+            return [hit(r012), hit("other")]
+
+    bundle = SimpleNamespace(retriever=Retriever(), encoder_lock=threading.RLock(),
+                             judgment_ids=frozenset({r012, "other"}))
+    parsed = SimpleNamespace(topK={"LEGAL_PROVISION": 2}, asOfDate="2026-12-03", datePolicy="IN_FORCE",
+                             filters={}, requestId="test", claim=SimpleNamespace(text="바삭한 과자"),
+                             product=SimpleNamespace(productCategory="GENERAL_FOOD"))
+    events = []
+    progress = ProgressReporter(events.append)
+    audit = CandidateAuditCollector("test", listener=progress.dropped)
+    ids = [h.chunk_id for h in EvidenceSearchService(legal_strategy="guarded_v8")._search_target(
+        bundle, parsed, "LEGAL_PROVISION", parsed.claim.text, audit=audit, progress=progress)]
+    assert r012 not in ids
+    for event in events:
+        check_contract(event)
+    trace = [(e["kind"], e["data"]["node"]["chunkId"]) for e in events if e.get("kind") in ("EXAMINING", "DROPPED")]
+    examined = [cid for kind, cid in trace if kind == "EXAMINING"]
+    assert sorted(examined) == sorted({r012, "other"})  # 후보당 한 번
+    assert trace.index(("EXAMINING", r012)) < trace.index(("DROPPED", r012))
+    dropped = next(e["data"] for e in events if e.get("kind") == "DROPPED" and e["data"]["node"]["chunkId"] == r012)
+    assert dropped["reason"] == "CONDITION_NOT_MET"
+
+
+def test_looking_and_examining_share_a_budget():
+    from src.retrieval.progress import MAX_MINOR_EVENTS
+    events = []
+    progress = ProgressReporter(events.append)
+    for i in range(MAX_MINOR_EVENTS + 20):
+        progress.looking(f"o{i}")
+        progress.examining(f"c{i}", graph=True)
+    assert len(events) == MAX_MINOR_EVENTS
+    progress.examining("not-shown")
+    assert len(events) == MAX_MINOR_EVENTS
 
 
 def test_broken_progress_callback_never_changes_search(adapter):

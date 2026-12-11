@@ -60,6 +60,7 @@ MAX_CANDIDATES = 30
 MAX_DATA_BYTES = 16 * 1024
 MAX_DETAIL = 100
 MAX_QUERY_TEXT = 200
+MAX_MINOR_EVENTS = 100  # 검색 한 번의 LOOKING·EXAMINING 합계. 300건 한도 안에서 판정 기록 자리를 남긴다
 
 OnProgress = Callable[[dict], None]
 
@@ -132,6 +133,9 @@ class ProgressReporter:
         self.shown: set[str] = set()      # CANDIDATES_FOUND로 화면에 보인 후보
         self.linked: set[str] = set()     # 그래프로 건너가 붙은 조항 (HOP)
         self._dropped: set[str] = set()   # 이미 DROPPED를 보낸 후보 (후보당 한 번)
+        self._looked: set[str] = set()    # 이미 LOOKING을 보낸 출발 조항
+        self._examined: set[str] = set()  # 이미 EXAMINING을 보낸 후보
+        self._minor = 0
 
     @property
     def enabled(self) -> bool:
@@ -213,6 +217,29 @@ class ProgressReporter:
         if detail is None and rejected.reasonCode == "PRODUCT_CONFLICT":
             detail = "건강기능식품 건인데 '건강기능식품이 아닌 것' 조항만 가리킴"
         self.trace("DROPPED", rejected.chunkId, AUDIT_REASONS.get(rejected.reasonCode, "NOT_RETAINED"), detail)
+
+    def _minor_budget(self) -> bool:
+        if self._minor >= MAX_MINOR_EVENTS:
+            return False
+        self._minor += 1
+        return True
+
+    @_quiet
+    def looking(self, chunk_id: str):
+        """이 조항에서 그래프로 연결된 조항을 찾는 중 (짝 조항·인용 조항 조회). 출발 조항당 한 번."""
+        if not self.enabled or chunk_id in self._looked or not self._minor_budget():
+            return
+        self._looked.add(chunk_id)
+        self.trace("LOOKING", chunk_id)
+
+    @_quiet
+    def examining(self, chunk_id: str, graph: bool = False):
+        """후보를 적용 조건·제품 분류·시행일 같은 규칙으로 검사하는 중. 화면에 보인 후보와 그래프 후보만, 후보당 한 번."""
+        if (not self.enabled or chunk_id in self._examined or (chunk_id not in self.shown and not graph)
+                or not self._minor_budget()):
+            return
+        self._examined.add(chunk_id)
+        self.trace("EXAMINING", chunk_id)
 
     @_quiet
     def trace(self, kind: str, chunk_id: str, reason: str | None = None, detail: str | None = None):
