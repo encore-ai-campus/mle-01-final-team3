@@ -601,8 +601,8 @@ function parseFinding(value: unknown, parent: unknown): ReviewFinding {
             id: readString(step.id, "id", parent), label: readString(step.label, "label", parent),
             fromId: readNullableString(step.fromId ?? null, "fromId", parent),
             toId: readNullableString(step.toId ?? null, "toId", parent),
-            direction: step.direction == null ? null : readEnum(step.direction, ["OUTGOING","INCOMING"], "direction", parent),
-            nodeType: step.nodeType == null ? null : readEnum(step.nodeType, ["LEGAL_PROVISION","VIOLATION_TYPE","CHUNK"], "nodeType", parent),
+            direction: readNullableEnum(step.direction ?? null, ["OUTGOING","INCOMING"] as const, "direction", parent),
+            nodeType: readNullableEnum(step.nodeType ?? null, ["LEGAL_PROVISION","VIOLATION_TYPE","CHUNK"] as const, "nodeType", parent),
             code: readNullableString(step.code ?? null, "code", parent),
             ruleVersion: readNullableString(step.ruleVersion ?? null, "ruleVersion", parent) };
         }),
