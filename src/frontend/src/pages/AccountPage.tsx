@@ -7,6 +7,7 @@ import { Card } from "../components/ui/Card";
 import { Icon } from "../components/ui/Icon";
 import { StateView } from "../components/ui/StateView";
 import { TextField } from "../components/ui/TextField";
+import { useReviewToast } from "../components/ui/reviewToastContext";
 
 const initialForm: PasswordUpdateInput = { currentPassword: "", newPassword: "", confirmation: "" };
 
@@ -22,10 +23,11 @@ export function AccountPage({ provider }: { provider: DataProvider }) {
   const [state, setState] = useState<DataState<Account>>({ status: "loading" });
   const [form, setForm] = useState(initialForm);
   const [mutation, setMutation] = useState<DataState<PasswordUpdateResult> | null>(null);
+  const { showToast } = useReviewToast();
   const load = useCallback(() => { setState({ status: "loading" }); void provider.getAccount().then(setState); }, [provider]);
   useEffect(() => { load(); }, [load]);
   const update = (key: keyof PasswordUpdateInput, value: string) => setForm((current) => ({ ...current, [key]: value }));
-  const save = (event: React.FormEvent<HTMLFormElement>) => { event.preventDefault(); setMutation({ status: "loading" }); void provider.updatePassword(form).then((result) => { setMutation(result); if (result.status === "ready") setForm(initialForm); }); };
+  const save = (event: React.FormEvent<HTMLFormElement>) => { event.preventDefault(); setMutation({ status: "loading" }); void provider.updatePassword(form).then((result) => { setMutation(result); if (result.status === "ready") { setForm(initialForm); showToast("success", result.data.message); } }); };
   return <div className="page-stack account-page">
     <PageHeader title="마이페이지" description="내 계정 정보를 확인하고 비밀번호를 바꿉니다." />
     {state.status !== "ready" ? <StateView state={state} onRetry={load} /> : <>
@@ -41,7 +43,6 @@ export function AccountPage({ provider }: { provider: DataProvider }) {
           <TextField label="새 비밀번호" hint="8자 이상, 영문·숫자 포함" type="password" autoComplete="new-password" value={form.newPassword} onChange={(event) => update("newPassword", event.target.value)} />
           <TextField label="새 비밀번호 확인" type="password" autoComplete="new-password" value={form.confirmation} onChange={(event) => update("confirmation", event.target.value)} />
           {mutation?.status === "error" ? <div className="banner--bad" role="alert">{mutation.error.message}</div> : null}
-          {mutation?.status === "ready" ? <div className="banner--info" role="status">{mutation.data.message}</div> : null}
           <div className="note"><Icon name="info" size={16} />첫 비밀번호는 관리자가 발급합니다. 바꾼 비밀번호는 바로 저장되고, 다음 로그인부터 적용됩니다.</div>
           <div className="actions"><Button type="submit" disabled={mutation?.status === "loading"}>저장</Button></div>
         </form>

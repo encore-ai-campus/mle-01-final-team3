@@ -331,3 +331,34 @@ button.nitem:hover { background: #F5F7FA; }
 .ai-report-facts dt { margin: 0; color: var(--color-muted); font-weight: 400; }
 .ai-report-facts dd { margin: 0; color: var(--color-text); font-weight: 600; white-space: nowrap; }
 .ai-report-chips--after { margin-top: 18px; }
+
+/* ===== 관리자 (A01~A06) ===== */
+.admin-role-tag { display: inline-block; padding: 3px 10px; border-radius: 6px; background: var(--color-fill); color: var(--color-text); font-size: 12px; font-weight: 700; }
+.admin-status { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; }
+.admin-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; }
+.admin-status--on::before { background: #2E9B57; }
+.admin-status--off::before { background: #A0A7B5; }
+.admin-name-link { color: var(--color-text); font-weight: 700; text-decoration: none; border-bottom: 1px solid var(--color-border); }
+.admin-name-link:hover { border-bottom-color: var(--color-text); }
+.admin-dialog-form { display: grid; gap: 18px; margin-top: 4px; }
+.admin-dialog-form .note b { color: var(--color-text); }
+.admin-choice { margin: 0; padding: 0; border: 0; }
+.admin-choice legend { margin-bottom: 8px; padding: 0; font-size: 14px; font-weight: 700; color: var(--color-text); }
+.admin-choice > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-choice label { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border: 1px solid var(--color-border); border-radius: 10px; background: #FFFFFF; font-size: 14px; font-weight: 500; cursor: pointer; }
+.admin-choice label.is-checked { border-color: var(--color-primary); }
+.admin-choice input { width: 16px; height: 16px; margin: 0; accent-color: var(--color-primary); }
+.button.button--danger.admin-delete-link { padding: 0 4px; border: 0; background: transparent; color: #A8241A; }
+.button.button--danger.admin-delete-link:hover { text-decoration: underline; }
+.admin-activity-page .ucard { max-width: none; }
+.admin-activity-page .ustats dd .admin-status { font-size: 14px; }
+.admin-activity-management, .admin-activity-page > .admin-account-delete { max-width: none; }
+.admin-dialog-form .note { display: block; }
+.admin-activity-page .data-table th:last-child, .admin-activity-page .data-table td:last-child { text-align: left; }
+
+/* 업무 인계 팝업 (시안 A·C) */
+.admin-handover-summary { align-items: center; }
+.admin-handover-summary strong { color: var(--color-primary, #1E2B4A); white-space: nowrap; }
+.admin-dialog-form .note.admin-handover-note { display: flex; gap: 10px; align-items: flex-start; background: #EEF3FB; color: #1F3A66; line-height: 1.6; }
+.admin-dialog-form .note.admin-handover-note b { color: #1F3A66; }
+.admin-dialog-form .note.admin-handover-note svg { margin-top: 4px; }
