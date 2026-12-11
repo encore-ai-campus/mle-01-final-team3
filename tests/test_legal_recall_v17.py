@@ -1,0 +1,107 @@
+from types import SimpleNamespace
+
+import pytest
+
+from src.retrieval.legal_candidate_guard import ANNEX1_R012, r012_eligible
+from src.retrieval.legal_query_expansion import LegalQuery
+from src.retrieval.legal_recall_v17 import (
+    functional_claim_signal_v17, narrow_head_ids_v17, narrow_query_heads_v17, queries_v17, r012_eligible_v17,
+    unrecognized_topics,
+)
+from src.retrieval.search_evidence import LEGAL_STRATEGIES, strategy_version
+
+R012 = SimpleNamespace(chunk_id=ANNEX1_R012)
+
+
+@pytest.mark.parametrize("text", [
+    "라임 껍질 차 한 잔으로 수면의 질을 개선하세요.",
+    "철분 강화 시리얼로 혈액순환을 개선하세요.",
+    "수면제 없이도 푹 자게 해 주는 대추차",
+    "아연 듬뿍 시리얼로 남성 활력과 면역력을 끌어올리세요.",
+    "피부과 전문의가 추천하는 콜라겐 젤리, 피부 보습에 도움",
+])
+def test_gate_keeps_r012_for_wider_function_claims(text):
+    """v8 문지기는 이 문구들에서 R012를 버렸다. v17은 남긴다."""
+    assert not r012_eligible(R012, text, "GENERAL_FOOD")
+    assert r012_eligible_v17(R012, text, "GENERAL_FOOD")
+
+
+@pytest.mark.parametrize("text", [
+    "바삭하고 고소한 김부각, 100 g 지퍼백 포장",
+    "국내산 쌀로 빚은 막걸리 750 mL",
+    "피부색이 고운 복숭아로 만든 잼",  # 효능 서술 없음
+])
+def test_gate_still_drops_r012_without_function_claim(text):
+    assert not r012_eligible_v17(R012, text, "GENERAL_FOOD")
+
+
+def test_gate_never_keeps_r012_for_health_functional_food():
+    assert not r012_eligible_v17(R012, "피부 보습에 도움", "HEALTH_FUNCTIONAL_FOOD")
+
+
+@pytest.mark.parametrize("text, recognized, expected", [
+    ("청호추출분말로 눈 피로와 간 건강을 한 번에 관리하세요.", ["간 건강에 도움을 줄 수 있음"], {"eye", "fatigue"}),
+    ("강황추출물이 근력과 지구력, 순발력을 모두 키워 줍니다.", ["근력개선에 도움을 줄 수 있음"], {"exercise"}),
+    ("유산균발효굴추출물이 아이의 두뇌 발달과 키성장을 함께 도와요.", ["어린이 키성장에 도움을 줄 수 있음"], {"brain"}),
+    ("열처리녹차추출물로 수험생 집중력과 학습 능력을 높이세요.", ["기억력 개선에 도움을 줄 수 있음"], {"focus"}),
+    # 인정 기능만 말하면 켜지지 않는다
+    ("헛개나무과병추출분말이 간 건강에 도움을 줄 수 있습니다.", ["간 건강에 도움을 줄 수 있음"], set()),
+    ("새싹인삼추출분말, 기억력 개선에 도움", ["기억력 개선에 도움을 줄 수 있음"], set()),
+    # 인정 기능을 모르면 비교하지 않는다
+    ("석류추출물이 피부 탄력을 챙겨 줍니다.", [], set()),
+])
+def test_unrecognized_topics(text, recognized, expected):
+    assert unrecognized_topics(text, recognized) == expected
+
+
+def rules(text, category="GENERAL_FOOD", queries=(), nutrient=False, recognized=()):
+    return [q.rule for q in queries_v17(text, category, [LegalQuery(name, name) for name in queries],
+                                        nutrient_claim=nutrient, recognized=recognized)]
+
+
+def test_general_functional_claim_replaces_broad_item3_query():
+    assert rules("라임 차로 수면의 질을 개선하세요.", queries=["functional_food_confusion"]) == [
+        "general_functional_claim"]
+
+
+def test_no_general_functional_claim_for_nutrient_exception_or_hff():
+    assert rules("철분은 혈액 생성에 필요합니다", nutrient=True) == []
+    assert rules("피부 보습에 도움", category="HEALTH_FUNCTIONAL_FOOD") == []
+
+
+def test_general_functional_claim_off_when_negated():
+    assert rules("이 차는 수면을 개선하지 않습니다") == []
+
+
+def test_unrecognized_function_for_hff():
+    assert rules("청호추출분말로 눈 피로와 간 건강을 관리하세요.", category="HEALTH_FUNCTIONAL_FOOD",
+                 queries=["ingredient_confusion"], recognized=["간 건강에 도움을 줄 수 있음"]) == [
+        "unrecognized_function", "ingredient_confusion"]
+
+
+def test_v16_order_kept_and_new_rule_after_medical():
+    assert rules("시중 제품보다 두 배 바삭한 김부각, 100 g",
+                 queries=["factual_content", "comparison_target"]) == ["factual_content", "comparison_target"]
+    assert rules("수면제 없이도 푹 자게 해 주는 대추차", queries=["medicine_confusion"]) == [
+        "medicine_confusion", "general_functional_claim"]
+
+
+def test_factual_content_reserves_only_its_top_two_hits():
+    hit = lambda cid: SimpleNamespace(chunk_id=cid)
+    rankings = {"original": [hit("o1")],
+                "factual_content": [hit("R018"), hit("R020"), hit("R022")],
+                "comparative_quantity": [hit("R037"), hit("R038")]}
+    narrow = {"factual_content", "comparative_quantity"}
+    heads = narrow_query_heads_v17(rankings, [hit("f1")], narrow)
+    assert [h.chunk_id for h in heads] == ["R018", "R020", "R037", "R038", "f1"]
+    assert narrow_head_ids_v17(rankings, narrow) == {"R018", "R020", "R037", "R038"}
+
+
+def test_signal_matches_v8_signal_cases():
+    assert functional_claim_signal_v17("체지방 감소에 도움", "GENERAL_FOOD")
+    assert not functional_claim_signal_v17("체지방 감소에 도움", "HEALTH_FUNCTIONAL_FOOD")
+
+
+def test_strategy_registered():
+    assert "guarded_v17" in LEGAL_STRATEGIES
+    assert strategy_version("guarded_v17").endswith("ad-copy-legal-v17-gate-hff-slots")
