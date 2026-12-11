@@ -110,7 +110,7 @@ def test_strategy_registered():
 
 
 # ---- 단어 목록 확장 -------------------------------------------------------------------------------
-from src.retrieval.legal_recall_v17 import herbal_match_v17, herbal_stems  # noqa: E402
+from src.retrieval.legal_recall_v17 import herbal_match_v17  # noqa: E402
 
 HERBAL = {"쌍화탕": "t:R008", "쌍화액": "t:R008", "쌍화전": "t:R008", "성장환": "t:R030", "성장액": "t:R030",
           "총명탕": "t:R012", "총명차": "t:R012", "인삼탕": "t:R040"}
@@ -142,20 +142,13 @@ def test_word_rules_quiet(text):
     assert not fired
 
 
-def test_herbal_stems_skip_common_words_and_single_names():
-    stems = herbal_stems(HERBAL)
-    assert stems["쌍화"] == "t:R008" and stems["총명"] == "t:R012"
-    assert "성장" not in stems and "인삼" not in stems
-
-
 @pytest.mark.parametrize("text, expected", [
-    ("한의사가 추천하는 쌍화 감기차", "t:R008"),
-    ("총명 차 한 잔", "t:R012"),
-    ("총명한 아이를 위한 우유", None),
-    ("키 성장 음료", None),
+    ("쌍화탕 맛 대추차", "t:R008"),  # 표에 있는 처방명 그대로
+    ("한의사가 추천하는 쌍화 감기차", None),  # 줄임말은 처방명으로 보지 않는다 (팀 r6 기준, D34-01)
+    ("총명 차 한 잔", None),
     ("인삼차 선물 세트", None),
 ])
-def test_herbal_match_v17_stems(text, expected):
+def test_herbal_match_v17_full_names_only(text, expected):
     assert herbal_match_v17(text, HERBAL) == expected
 
 

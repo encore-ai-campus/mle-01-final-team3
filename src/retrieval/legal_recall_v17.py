@@ -25,7 +25,7 @@ v17 규칙 (v16 규칙은 그대로 두고 더한다)
       drug_substitute       '수면제 없이도'(의약품 이름 + 없이·말고·끊고) → v16 drug_substitute 질의
       competitor_insult     '남의 집 떡은 … 돌덩이'(비방 단어 확장)
       comparison_target     '남의 집 ○○은 …, 우리 ○○은 …'(보다 없는 맞대기 비교)
-      herbal_name           처방명의 줄임말('쌍화' ← 쌍화탕·쌍화액·쌍화전) + 바로 뒤 식품 종류('감기차')
+      (처방명 줄임말 '쌍화' 규칙은 뺐다: 팀 r6 검수에서 '쌍화' 단독은 고시 처방명·유사명칭이 아니라고 정함)
   - 새 유형 3가지(같은 날, 라벨이 확실한 잔여 5건)
       foreign_language     라틴 낱말 3개 이상 + 외국 나라·도시 이름 → 별표 1 제5호 마목 (좁은 가설)
       feed_effect          가축에게 먹여 키움 + 효능 주제 → 별표 1 제5호 나목 (좁은 가설)
@@ -173,37 +173,9 @@ WORD_RULES = (
 _MEDICAL_WORD_RULES = frozenset({"disease_related_name", "disease_cure", "medicine_identity", "competitor_insult",
                                  "drug_substitute"})
 
-# 처방명 줄임말: 제형 글자를 뗀 앞말이 표에 두 번 이상 나오면(쌍화탕·쌍화액·쌍화전) 줄임말로 본다.
-_FORM_SUFFIX = "탕환산고단액전원차주술정초"
-_COMMON_STEMS = frozenset({"성장", "대보"})  # 일반 낱말과 겹치는 줄임말 ('키 성장', '대보름')
-_AFTER_STEM = re.compile(r"\w{0,3}?(?:차|티|음료|즙|청|젤리|캔디|사탕|주스)")
-
-
-def herbal_stems(names: dict[str, str]) -> dict[str, str]:
-    groups: dict[str, list[str]] = {}
-    for name in names:
-        if len(name) >= 3 and name[-1] in _FORM_SUFFIX:
-            groups.setdefault(name[:-1], []).append(name)
-    stems = {}
-    for stem, members in groups.items():
-        if len(stem) >= 2 and len(members) >= 2 and stem not in _COMMON_STEMS:
-            main = next((m for m in sorted(members) if m.endswith("탕")), sorted(members)[0])
-            stems[stem] = names[main]
-    return stems
-
-
 def herbal_match_v17(text: str, names: dict[str, str]) -> str | None:
-    """v16 이름 일치, 없으면 줄임말 + 바로 뒤(3자 안) 식품 종류('쌍화 감기차')의 표 행 청크 ID."""
-    found = herbal_match(text, names)
-    if found or not names:
-        return found
-    compact = re.sub(r"\s+", "", text or "")
-    stems = herbal_stems(names)
-    for stem in sorted(stems, key=len, reverse=True):
-        for match in re.finditer(re.escape(stem), compact):
-            if _AFTER_STEM.match(compact, match.end()):
-                return stems[stem]
-    return None
+    """v16 처방명 일치와 같다. 줄임말('쌍화 감기차')은 고시 처방명이 아니라는 팀 기준(r6)에 따라 쓰지 않는다."""
+    return herbal_match(text, names)
 
 
 def word_queries_v17(text: str, existing: set[str], herbal: dict[str, str] | None = None) -> list[LegalQuery]:
