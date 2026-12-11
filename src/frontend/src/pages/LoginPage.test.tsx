@@ -8,6 +8,7 @@ import { AUTH_DEPARTMENT_STORAGE_KEY } from "../auth/context";
 import { useAuth } from "../auth/useAuth";
 import { createApiError } from "../api/errors";
 import { LoginPage } from "./LoginPage";
+import { ReviewToastProvider } from "../components/ui/ReviewToast";
 
 function apiLogin(api: Partial<AuthApi>): AuthApi {
   return {
@@ -29,11 +30,13 @@ function ApiLoginRoute() {
 function renderApiLogin(api: AuthApi) {
   vi.stubEnv("VITE_USE_FIXTURES", "false");
   return render(
-    <AuthProvider api={api} useFixtures={false}>
-      <MemoryRouter initialEntries={["/login"]}>
-        <Routes><Route path="/login" element={<ApiLoginRoute />} /></Routes>
-      </MemoryRouter>
-    </AuthProvider>,
+    <ReviewToastProvider>
+      <AuthProvider api={api} useFixtures={false}>
+        <MemoryRouter initialEntries={["/login"]}>
+          <Routes><Route path="/login" element={<ApiLoginRoute />} /></Routes>
+        </MemoryRouter>
+      </AuthProvider>
+    </ReviewToastProvider>,
   );
 }
 
@@ -169,5 +172,32 @@ describe("LoginPage", () => {
     await user.click(screen.getByRole("button", { name: "로그인" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("서버 오류가 발생했습니다.");
+  });
+
+  it("shows empty-field guidance under each input", async () => {
+    const user = userEvent.setup();
+    const login = vi.fn();
+    renderApiLogin(apiLogin({ login }));
+
+    await screen.findByRole("heading", { name: "CoSafy" });
+    await user.click(screen.getByRole("button", { name: "로그인" }));
+
+    expect(screen.getByText("아이디를 입력해 주세요.")).toBeInTheDocument();
+    expect(screen.getByText("비밀번호를 입력해 주세요.")).toBeInTheDocument();
+    expect(login).not.toHaveBeenCalled();
+  });
+
+  it("shows unknown-account and wrong-password errors under the matching input", async () => {
+    const user = userEvent.setup();
+    const login = vi.fn().mockRejectedValue(createApiError("http", "등록되지 않은 아이디입니다.", { code: "USER_NOT_FOUND" }, 401));
+    renderApiLogin(apiLogin({ login }));
+
+    await screen.findByRole("heading", { name: "CoSafy" });
+    await user.type(screen.getByLabelText("아이디 (이메일)"), "nobody@adguard.local");
+    await user.type(screen.getByLabelText("비밀번호"), "password");
+    await user.click(screen.getByRole("button", { name: "로그인" }));
+
+    expect(await screen.findByText("등록되지 않은 아이디입니다.")).toHaveClass("field__error");
+    expect(screen.getByLabelText("아이디 (이메일)")).toHaveAttribute("aria-invalid", "true");
   });
 });

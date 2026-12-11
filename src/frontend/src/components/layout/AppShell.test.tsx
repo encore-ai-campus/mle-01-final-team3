@@ -88,7 +88,7 @@ describe("AppShell", () => {
     await user.click(screen.getByRole("button", { name: "담당자 계정 메뉴" }));
 
     expect(screen.getByRole("menu", { name: "계정 메뉴" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "내 정보" })).toHaveAttribute("href", "/account?demo=true");
+    expect(screen.getByRole("menuitem", { name: "마이페이지" })).toHaveAttribute("href", "/account?demo=true");
     expect(screen.getByRole("menuitem", { name: "개인정보보호방침" })).toHaveAttribute("href", "/privacy-policy?demo=true");
 
     await user.click(screen.getByRole("menuitem", { name: "로그아웃" }));
@@ -111,7 +111,7 @@ describe("AppShell", () => {
 
     const accountButton = screen.getByRole("button", { name: "담당자 계정 메뉴" });
     await user.click(accountButton);
-    const accountItem = screen.getByRole("menuitem", { name: "내 정보" });
+    const accountItem = screen.getByRole("menuitem", { name: "마이페이지" });
     const privacyItem = screen.getByRole("menuitem", { name: "개인정보보호방침" });
     const logoutItem = screen.getByRole("menuitem", { name: "로그아웃" });
 

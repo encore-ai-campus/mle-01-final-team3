@@ -367,9 +367,9 @@ async function loadRecentNotifications(reviewFlow: ReviewFlowApi): Promise<Notif
 function mapBackendNotifications(payload: NotificationListResponse): NotificationFeed {
   const titles: Record<string, string> = {
     SUBMISSION_RECEIVED: "검토 요청 접수",
-    LEGAL_OPINION_SENT: "법무 의견 도착",
-    RA_SUGGESTED: "AI 추천 문구 도착",
-    RA_COMPLETED: "재심의 완료",
+    LEGAL_OPINION_SENT: "검토 의견",
+    RA_SUGGESTED: "추천 문구",
+    RA_COMPLETED: "심의 완료",
     LEGAL_REASSIGN_NEEDED: "법무 담당자 재지정 필요",
     RUN_RETRIED: "검토 재시도",
     REVIEW_CLOSED: "검토 종료",

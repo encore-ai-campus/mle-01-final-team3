@@ -17,7 +17,7 @@ describe("LegalSubmissionsPage", () => {
     }] }) } as unknown as DataProvider;
     render(<MemoryRouter><LegalSubmissionsPage provider={provider} /></MemoryRouter>);
     expect(await screen.findByRole("heading", { name: "검토함" })).toBeInTheDocument();
-    expect(await screen.findByRole("columnheader", { name: "AI 심의 결과" })).toBeInTheDocument();
+    expect(await screen.findByRole("columnheader", { name: "AI 판정" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "결과 보기" })).toHaveAttribute("href", "/reviews/fixture-review-1");
   });
   it("keeps the submission list area when the API request fails", async () => {
@@ -66,8 +66,9 @@ describe("LegalSubmissionsPage", () => {
     expect(screen.getByText("홍길동 보고서")).toBeInTheDocument();
     expect(screen.queryByText("다른 보고서")).not.toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "담당자" })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("의견 전송일")).not.toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "페이지당 표시수" }).previousElementSibling).toHaveAttribute("aria-label", "처리 상태");
+    expect(screen.getByRole("combobox", { name: "의견 전송일" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "페이지당 표시수" }).previousElementSibling).toHaveAttribute("aria-label", "의견 전송일");
+    expect(screen.getByRole("combobox", { name: "의견 전송일" }).previousElementSibling).toHaveAttribute("aria-label", "처리 상태");
   });
 
   it("shows a downloadable review attachment in legal detail", async () => {
@@ -83,8 +84,9 @@ describe("LegalSubmissionsPage", () => {
     render(<MemoryRouter initialEntries={["/legal-submissions/sub_001"]}><Routes><Route path="/legal-submissions/:submissionId" element={<LegalSubmissionsPage provider={new ApiProvider({ reviewFlow })} />} /></Routes></MemoryRouter>);
 
     expect(await screen.findByRole("button", { name: "법무참고.pdf" })).toBeInTheDocument();
-    expect(screen.getByText("작성일").nextElementSibling).toHaveTextContent("2026-11-30");
-    expect(screen.getByText("접수일").nextElementSibling).toHaveTextContent("2026-11-30");
+    expect(screen.getByText("작성일").nextElementSibling).toHaveTextContent("2026.11.30");
+    expect(screen.getByText("접수일").nextElementSibling).toHaveTextContent("2026.11.30");
+    expect(screen.getByText("검토 대기")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /이전 문구/ })).not.toBeInTheDocument();
   });
 
@@ -99,7 +101,7 @@ describe("LegalSubmissionsPage", () => {
 
     render(<MemoryRouter initialEntries={["/legal-submissions/sub_002"]}><Routes><Route path="/legal-submissions/:submissionId" element={<LegalSubmissionsPage provider={new ApiProvider({ reviewFlow })} />} /></Routes></MemoryRouter>);
 
-    expect(await screen.findByRole("heading", { name: "이전 문구 (v1)" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "이전 문구 (v1 · 1차 부적합)" })).toBeInTheDocument();
     expect(screen.getByText("처음 문구")).toBeInTheDocument();
   });
 
@@ -139,7 +141,8 @@ describe("LegalSubmissionsPage", () => {
     expect(screen.queryByRole("button", { name: "적합" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "부적합" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "검토한 광고 문구" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "검토 포인트" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "판단 근거 및 개선 의견" })).toBeInTheDocument();
+    expect(screen.getByText("검토 요청 · 1차 적합")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "검토 의견 작성" }));
     expect(screen.getByRole("dialog", { name: "검토 의견 작성" })).toBeInTheDocument();
     await user.type(screen.getByRole("textbox", { name: "검토 의견" }), "법무 의견");
@@ -147,5 +150,8 @@ describe("LegalSubmissionsPage", () => {
     await waitFor(() => expect(sendLegalOpinion).toHaveBeenCalledWith("sub_001", "법무 의견"));
     expect(await screen.findByRole("status")).toHaveTextContent("법무 검토 의견을 전송했습니다.");
     expect(screen.getByText("법무 검토 의견을 전송했습니다.").closest(".toast")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "보낸 의견" })).toBeInTheDocument();
+    expect(screen.getByText("검토 의견 전송 ·", { exact: false })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "검토 의견 작성" })).not.toBeInTheDocument();
   });
 });

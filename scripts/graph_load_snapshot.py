@@ -76,6 +76,10 @@ QUERIES = {
 
 FIELDS = (*QUERIES, "required_key_missing_by_label")
 
+# GraphRAG 짝 조항 수. 위반 유형 기준표(시드, scripts/load_violation_type_seed_to_neo4j.py)로 정해진다.
+# 2026-12-11 확정: 시드 31개 코드 기준 32쌍. 기준표를 바꾸면 이 값도 함께 고친다.
+EXPECTED_PAIRS = 32
+
 
 def collect_snapshot(session) -> dict:
     """DB의 실제 노드·관계 및 무결성 지표를 한 번씩 조회한다."""
@@ -104,8 +108,12 @@ def collect_snapshot(session) -> dict:
     }
 
 
-def compare_snapshots(before: dict, after: dict) -> list[str]:
-    """변동 및 각 스냅샷의 기대값 위반을 사람이 읽을 수 있게 반환한다."""
+def compare_snapshots(before: dict, after: dict, expected_pairs: int | None = EXPECTED_PAIRS) -> list[str]:
+    """변동 및 각 스냅샷의 기대값 위반을 사람이 읽을 수 있게 반환한다.
+
+    짝 조항 수는 각 스냅샷에서 expected_pairs(기본 EXPECTED_PAIRS)와 정확히 같아야 한다.
+    expected_pairs=None이면 고정값 없이 1쌍 이상인지만 본다(전후 동일 여부는 FIELDS 비교가 확인).
+    """
     problems = []
     if before.get("database") != after.get("database"):
         problems.append(f"database: {before.get('database')!r} -> {after.get('database')!r}")
@@ -133,8 +141,11 @@ def compare_snapshots(before: dict, after: dict) -> list[str]:
             if snapshot.get(field):
                 problems.append(f"{name}.{field}: 0이어야 함; 실제 {snapshot[field]}")
         pairs = snapshot.get("paired_provisions")
-        if pairs != 26:
-            problems.append(f"{name}.paired_provisions: 기대 26, 실제 {pairs!r}")
+        if expected_pairs is not None:
+            if pairs != expected_pairs:
+                problems.append(f"{name}.paired_provisions: 기대 {expected_pairs}, 실제 {pairs!r}")
+        elif not isinstance(pairs, int) or pairs < 1:
+            problems.append(f"{name}.paired_provisions: 1쌍 이상이어야 함; 실제 {pairs!r}")
     return problems
 
 
@@ -148,6 +159,8 @@ def main() -> int:
     comp = sub.add_parser("compare", help="두 JSON 스냅샷 비교")
     comp.add_argument("--before", type=Path, required=True)
     comp.add_argument("--after", type=Path, required=True)
+    comp.add_argument("--expected-pairs", type=int, default=EXPECTED_PAIRS,
+                      help=f"짝 조항 기대값(기본 {EXPECTED_PAIRS}). 0이면 고정하지 않고 1쌍 이상만 확인")
     args = parser.parse_args()
 
     if args.action == "snapshot":
@@ -166,7 +179,7 @@ def main() -> int:
 
     before = json.loads(args.before.read_text(encoding="utf-8"))
     after = json.loads(args.after.read_text(encoding="utf-8"))
-    problems = compare_snapshots(before, after)
+    problems = compare_snapshots(before, after, args.expected_pairs or None)
     if problems:
         print("반복 적재 검증 실패:")
         for problem in problems:

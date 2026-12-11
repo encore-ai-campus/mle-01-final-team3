@@ -46,7 +46,7 @@
    uv run python -m scripts.graph_load_snapshot snapshot --database kgeval --output output/kgeval_after.json
    ```
 
-   기존 DB에서는 `ViolationType(code, rule_version)` 일반 인덱스와 로더의 유일성 제약이 충돌할 수 있어 마이그레이션이 필요합니다. dry-run에서 예상된 `skipped` 사유를 확인하고 적재 후 노드·관계 수, 중복 키, 출처 불일치를 전후 스냅샷으로 대조하세요. `graph_load_snapshot compare`는 짝 조항 **26쌍**을 고정 기대값으로 검사하므로, 시드 버전이 다른 DB에서는 전후 수량이 같아도 실패할 수 있습니다. [2026-12-09 로컬 재적재 증빙](docs/evidence/readme_load_2026-12-09/README.md)은 이 차이와 실제 결과를 분리해 기록했습니다.
+   기존 DB에서는 `ViolationType(code, rule_version)` 일반 인덱스와 로더의 유일성 제약이 충돌할 수 있어 마이그레이션이 필요합니다. dry-run에서 예상된 `skipped` 사유를 확인하고 적재 후 노드·관계 수, 중복 키, 출처 불일치를 전후 스냅샷으로 대조하세요. `graph_load_snapshot compare`는 짝 조항 **32쌍**(2026-12-11 확정한 위반 유형 기준표 기준)을 고정 기대값으로 검사합니다. 기준표를 넣기 전이거나 이전 기준표(26쌍)를 쓰는 DB는 실패로 표시되므로, 위반 유형 시드를 먼저 적재하세요. 이전 스냅샷을 비교할 때는 `--expected-pairs 26`을 붙입니다.
 
 4. **백엔드와 Agent 접수 서버 실행.** PostgreSQL에 백엔드용 `adguard`와 Agent 전용 `adguard_agent` DB를 만들고, 서로 다른 접속 주소를 `.env`에 설정합니다. 아래 서버 명령은 각각 별도 터미널에서 계속 실행합니다. Agent 접수 서버는 작업을 DB에 저장하며, 테이블은 처음 실행할 때 생성됩니다.
 

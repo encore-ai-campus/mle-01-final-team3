@@ -1,0 +1,35 @@
+{
+  "target": "aura",
+  "records": 2,
+  "unique_nodes": {
+    "Chunk": 2,
+    "Document": 1
+  },
+  "relationship_rows": {
+    "Document-HAS_CHUNK->Chunk": 2
+  },
+  "skipped": {},
+  "invalid_records": 0,
+  "invalid_by_reason": {},
+  "write_failed_rows": 0,
+  "db_unmatched_rows": 0,
+  "seconds": 0.4,
+  "graph_nodes_from_loader": {
+    "Document": 49,
+    "Chunk": 15435,
+    "LegalDocument": 42,
+    "LegalProvision": 7611,
+    "EnforcementAction": 5119,
+    "Company": 5103,
+    "Ingredient": 1040,
+    "FunctionalClaim": 1101,
+    "AdvertisementClaim": 585,
+    "Product": 405,
+    "Case": 100,
+    "Evidence": 701,
+    "AllowedPhrase": 16,
+    "Advertisement": 28,
+    "ProductIngredient": 3173,
+    "ViolationType": 4
+  }
+}

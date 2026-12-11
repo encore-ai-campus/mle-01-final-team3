@@ -38,6 +38,10 @@ export function toApiError(error: unknown): ApiError {
   if (error instanceof Error) {
     return createApiError("unknown", error.message, error);
   }
+  // API 클라이언트가 던진 ApiError(일반 객체)는 서버 메시지를 그대로 살린다.
+  if (isRecord(error) && typeof error.kind === "string" && typeof error.message === "string") {
+    return error as unknown as ApiError;
+  }
 
   return createApiError("unknown", "알 수 없는 API 오류가 발생했습니다.", error);
 }

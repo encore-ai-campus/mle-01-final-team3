@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import type { UserRole } from "../../types/domain";
 import type { WorkDepartment } from "../../utils/workBadge";
 import { withRouteContext } from "../../utils/routeContext";
+import { Icon, type IconName } from "../ui/Icon";
 
 export interface ShellUser {
   name: string;
@@ -26,19 +27,19 @@ interface SidebarProps {
 interface NavigationItem {
   path: string;
   label: string;
-  icon: string;
+  icon: IconName;
 }
 
 const navItems: NavigationItem[] = [
-  { path: "/", label: "대시보드", icon: "⌂" },
-  { path: "/checks/new", label: "검토하기", icon: "✎" },
-  { path: "/reviews", label: "검토함", icon: "▤" },
-  { path: "/legal-submissions", label: "검토함", icon: "⚖" },
+  { path: "/", label: "대시보드", icon: "dashboard" },
+  { path: "/checks/new", label: "검토하기", icon: "pencil" },
+  { path: "/reviews", label: "검토함", icon: "inbox" },
+  { path: "/legal-submissions", label: "검토함", icon: "inbox" },
 ];
 
 const employeeItems: NavigationItem[] = [
-  { path: "/employees", label: "직원 목록", icon: "▤" },
-  { path: "/employees/new", label: "직원 등록", icon: "＋" },
+  { path: "/employees", label: "직원 목록", icon: "users" },
+  { path: "/employees/new", label: "직원 등록", icon: "pencil" },
 ];
 
 function SidebarLink({ item, active, currentSearch, onNavigate, onClose, className = "", badge = false }: { item: NavigationItem; active: boolean; currentSearch: string; onNavigate: (path: string) => void; onClose: () => void; className?: string; badge?: boolean }) {
@@ -54,7 +55,7 @@ function SidebarLink({ item, active, currentSearch, onNavigate, onClose, classNa
         onClose();
       }}
     >
-      <span aria-hidden="true">{item.icon}</span>
+      <Icon name={item.icon} />
       <span>{item.label}</span>
       {badge ? <span className="sidebar__badge" aria-label="새 검토함 알림" /> : null}
     </a>
@@ -107,7 +108,7 @@ export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, on
               : item.path !== "/legal-submissions" || user.role === "admin" || user.department === "법무팀").map((item) => <SidebarLink key={item.path} item={item} currentSearch={currentSearch} active={isCurrent(item.path)} onNavigate={onNavigate} onClose={onClose} badge={inboxBadge && (user.department === "법무팀" ? item.path === "/legal-submissions" : item.path === "/reviews")} />)}
         {user.role === "admin" ? <>
           <div className="sidebar__group" role="group" aria-label="직원 관리">
-            <SidebarLink item={{ path: "/employees", label: "사용자·권한 관리", icon: "♙" }} currentSearch={currentSearch} active={isCurrent("/employees")} onNavigate={onNavigate} onClose={onClose} />
+            <SidebarLink item={{ path: "/employees", label: "사용자·권한 관리", icon: "users" }} currentSearch={currentSearch} active={isCurrent("/employees")} onNavigate={onNavigate} onClose={onClose} />
             {!apiMode ? <div className="sidebar__submenu" aria-label="직원 관리 하위 메뉴">
               {employeeItems.map((item) => <SidebarLink key={item.path} item={item} currentSearch={currentSearch} active={item.path === "/employees" ? currentPath === "/employees" : isCurrent(item.path)} onNavigate={onNavigate} onClose={onClose} className="sidebar__link--nested" />)}
             </div> : null}
@@ -135,12 +136,14 @@ export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, on
             <strong>{user.name}</strong>
             <small>{user.email ?? user.department}</small>
           </span>
+          <Icon name="chevronUp" size={16} strokeWidth={2} className="sidebar__user-chevron" />
         </button>
         {accountMenuOpen ? (
           <div className="sidebar__account-menu" role="menu" aria-label="계정 메뉴" onKeyDown={handleAccountMenuKeyDown}>
-            <a ref={(element) => { accountMenuItemRefs.current[0] = element; }} className="sidebar__account-menu-item" href={withRouteContext("/account", currentSearch)} role="menuitem" onClick={(event) => { event.preventDefault(); navigateFromAccountMenu("/account"); }}>내 정보</a>
-            <a ref={(element) => { accountMenuItemRefs.current[1] = element; }} className="sidebar__account-menu-item" href={withRouteContext("/privacy-policy", currentSearch)} role="menuitem" onClick={(event) => { event.preventDefault(); navigateFromAccountMenu("/privacy-policy"); }}>개인정보보호방침</a>
-            {onLogout ? <button ref={(element) => { accountMenuItemRefs.current[2] = element; }} type="button" className="sidebar__account-menu-item sidebar__account-menu-item--danger" role="menuitem" onClick={() => { closeAccountMenu(); onLogout(); }}>로그아웃</button> : null}
+            <div className="sidebar__account-menu-head"><b>{user.name}</b><span>{user.email ?? user.department}</span></div>
+            <a ref={(element) => { accountMenuItemRefs.current[0] = element; }} className="sidebar__account-menu-item" href={withRouteContext("/account", currentSearch)} role="menuitem" onClick={(event) => { event.preventDefault(); navigateFromAccountMenu("/account"); }}><Icon name="users" size={16} />마이페이지</a>
+            <a ref={(element) => { accountMenuItemRefs.current[1] = element; }} className="sidebar__account-menu-item" href={withRouteContext("/privacy-policy", currentSearch)} role="menuitem" onClick={(event) => { event.preventDefault(); navigateFromAccountMenu("/privacy-policy"); }}><Icon name="shield" size={16} />개인정보보호방침</a>
+            {onLogout ? <button ref={(element) => { accountMenuItemRefs.current[2] = element; }} type="button" className="sidebar__account-menu-item sidebar__account-menu-item--danger" role="menuitem" onClick={() => { closeAccountMenu(); onLogout(); }}><Icon name="logout" size={16} />로그아웃</button> : null}
           </div>
         ) : null}
       </div>

@@ -21,7 +21,7 @@ export function mapBackendDashboardToDomain(dashboard: BackendDashboard): Dashbo
     : [
       { id: "pending", label: "검토 대기", description: "새로 접수되어 검토를 기다리는 건들", tone: "info", count: dashboard.tasks.pending, path: "/legal-submissions?status=PENDING" },
       { id: "in-review", label: "검토 중", description: "내가 검토 중인 건들", tone: "warning", count: dashboard.tasks.inReview, path: "/legal-submissions?status=IN_REVIEW&reviewer=ME" },
-      { id: "completed-today", label: "오늘 처리 완료", description: "오늘 의견을 보낸 건들", tone: "success", count: dashboard.tasks.completedToday, path: "/legal-submissions?decidedPeriod=TODAY" },
+      { id: "completed-today", label: "오늘 의견 전송", description: "오늘 의견을 보낸 건들", tone: "success", count: dashboard.tasks.completedToday, path: "/legal-submissions?decidedPeriod=TODAY" },
     ];
   return { role: dashboard.role, asOf: dashboard.asOf, metrics, tasks, recentReports: dashboard.recentReports.map(mapDashboardRecentReport) };
 }

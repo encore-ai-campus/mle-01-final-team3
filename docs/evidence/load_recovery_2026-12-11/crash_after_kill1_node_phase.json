@@ -1,0 +1,55 @@
+{
+  "target": "local",
+  "database": "recoverycrash",
+  "nodes_by_label": {
+    "Chunk": 2039,
+    "Document": 2,
+    "Evidence": 60,
+    "LegalDocument": 23,
+    "LegalProvision": 3029,
+    "ViolationType": 31
+  },
+  "relationships_by_type": {
+    "CITES": 60,
+    "DEFINED_BY": 60,
+    "EVIDENCE_FROM": 60,
+    "HAS_CHUNK": 39,
+    "PART_OF": 39
+  },
+  "violation_type_duplicate_keys": [],
+  "duplicate_relationship_pairs": [],
+  "provision_source_mismatches": 0,
+  "legal_document_source_mismatches": 2,
+  "seed_violation_type_overwrites": 0,
+  "defined_by": {
+    "types": 31,
+    "links": 60
+  },
+  "paired_provisions": 32,
+  "untraced_evidence": 0,
+  "required_key_missing_by_label": {
+    "LegalProvision": 0,
+    "LegalDocument": 0,
+    "ViolationType": 0,
+    "Company": 0,
+    "Product": 0,
+    "Ingredient": 0,
+    "ProductIngredient": 0,
+    "FunctionalClaim": 0,
+    "AdvertisementClaim": 0,
+    "AllowedPhrase": 0,
+    "Advertisement": 0,
+    "EnforcementAction": 0,
+    "Case": 0,
+    "Evidence": 0,
+    "Chunk": 0,
+    "Document": 0
+  },
+  "orphan_nodes_by_label": {
+    "Chunk": 2000,
+    "LegalDocument": 21,
+    "LegalProvision": 2990
+  },
+  "chunk_without_document": 2000,
+  "provision_without_chunk": 990
+}
