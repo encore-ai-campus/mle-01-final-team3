@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import type { DataProvider } from "../types/api";
 import type { AllowedAction } from "../api/reviewFlowTypes";
 import { pollReviewRun } from "../api/runPolling";
@@ -21,6 +21,7 @@ import { useReviewToast } from "../components/ui/reviewToastContext";
 import { reportStagesForStatus } from "../components/domain/reviewStageNavigationData";
 import { Badge } from "../components/ui/Badge";
 import { EvidenceCard } from "../components/domain/EvidenceCard";
+import { Icon } from "../components/ui/Icon";
 
 const categoryLabel: Record<string, string> = {
   GENERAL_FOOD: "일반식품",
@@ -29,6 +30,9 @@ const categoryLabel: Record<string, string> = {
 };
 
 const legalStatusLabel = { PENDING: "검토 대기", IN_REVIEW: "검토 중", OPINION_SENT: "의견 도착" } as const;
+const decisionLabel = (decision?: string | null) => decision === "SUITABLE" ? "적합" : decision === "UNSUITABLE" ? "부적합" : "";
+/** 2026-12-11T… → 2026.12.11 (시안 날짜 형식) */
+const dotDate = (value?: string | null) => value ? value.slice(0, 10).replace(/-/g, ".") : "";
 
 /** 실제 API 보고서를 카드 한 장(머리글 → 문구 → 요약 → 근거 → 이전 문구·법무 의견 → 하단 버튼)으로 보여준다. */
 function BackendReportSheet({ detail, reviewFlow, workflowRole, footer }: { detail: ReviewDetail; reviewFlow?: DataProvider["reviewFlow"]; workflowRole: ReviewWorkflowRole; footer: ReactNode }) {
@@ -38,12 +42,20 @@ function BackendReportSheet({ detail, reviewFlow, workflowRole, footer }: { deta
   const findings = detail.findings ?? [];
   const suitable = report.decision === "SUITABLE";
   const legalStatus = detail.legal?.legalStatus;
+  // 법무팀이 검토 의견을 보낸 뒤(검토 완료)에만 "법무팀 검토 의견" 구역을 보여 준다
+  const opinionSent = legalStatus === "OPINION_SENT";
   return <article className="card ai-report-sheet" aria-label="AI 심의 보고서">
     <header className="ai-report-sheet__header">
       <div>
-        <div className="ai-report-chips"><span className="ai-report-chip">{report.stage === "RA_RECHECK" ? "재심의 · 추천 문구" : "최초 심의"}</span>{detail.closeType === "CANCELED" ? <span className="ai-report-chip ai-report-chip--muted">취소됨 · {detail.processedAt?.slice(0, 10) ?? ""}</span> : null}</div>
+        <div className="ai-report-chips"><span className="ai-report-chip">{report.version}차 심의{report.stage === "RA_RECHECK" ? " · 추천 문구" : ""}</span>{detail.closeType === "CANCELED" ? <span className="ai-report-chip ai-report-chip--muted">취소됨 · {dotDate(detail.processedAt)}</span> : detail.closeType === "PUBLISHED" ? <span className="ai-report-chip ai-report-chip--published">게시 완료 · {dotDate(detail.processedAt)}</span> : null}</div>
         <h2>{detail.title}</h2>
-        <p className="ai-report-meta">{categoryLabel[detail.category] ?? detail.category} · 작성자 {detail.author} · 작성일 {detail.submittedAt.slice(0, 10)}{detail.recognitionNo ? ` · 인정번호 ${detail.recognitionNo}` : ""} · 자동 저장 완료 · <span className="ai-report-chip ai-report-chip--version">v{report.version}</span></p>
+        <p className="ai-report-meta">
+          <span>{categoryLabel[detail.category] ?? detail.category}</span><span aria-hidden="true">·</span><span>작성자 {detail.author}</span><span aria-hidden="true">·</span><span>작성일 {dotDate(detail.submittedAt)}</span>
+          {detail.recognitionNo ? <><span aria-hidden="true">·</span><span>인정번호 {detail.recognitionNo}</span></> : null}
+          <span aria-hidden="true">·</span><span>자동 저장 완료</span>
+          {report.version > 1 ? <><span aria-hidden="true">·</span><span className="ai-report-chip ai-report-chip--version">v{report.version}</span></> : null}
+          {detail.legal?.legalStatus === "OPINION_SENT" ? <><span aria-hidden="true">·</span><span className="ai-report-chip ai-report-chip--arrived">검토 의견 도착 · {dotDate(detail.legal.decidedAt)}</span></> : null}
+        </p>
       </div>
       <div className={suitable ? "ai-report-verdict ai-report-verdict--suitable" : "ai-report-verdict ai-report-verdict--unsuitable"}><span>판정 결과</span><strong>{suitable ? "적합" : "부적합"}</strong></div>
     </header>
@@ -55,9 +67,9 @@ function BackendReportSheet({ detail, reviewFlow, workflowRole, footer }: { deta
         : !report.improvementNote ? <p className="ai-report-muted">연결된 AI 근거가 없습니다. 원문과 담당자 검토 기준을 확인해 주세요.</p> : null}
     </section>
     {detail.attachments.length > 0 ? <section className="ai-report-sheet__section ai-report-sheet__attachments"><ReviewAttachments detail={detail} reviewFlow={reviewFlow} /></section> : null}
-    {previous || detail.legal ? <section className="ai-report-sheet__section" aria-label="이전 문구와 법무 의견">
-      {previous ? <><h3>이전 문구 (v{previous.version})</h3><p className="ai-report-copybox report-copy">{previous.reviewedText}</p></> : null}
-      {detail.legal && legalStatus ? <div className="ai-report-legal"><div className="ai-report-legal__label"><span>법무팀 검토 의견</span><span className={legalStatus === "OPINION_SENT" ? "ai-report-status ai-report-status--arrived" : "ai-report-status"}>{legalStatusLabel[legalStatus]}</span></div>{detail.legalOpinion && workflowRole !== "legal" ? <p className="ai-report-copybox report-copy">{detail.legalOpinion}</p> : null}</div> : null}
+    {previous || opinionSent ? <section className="ai-report-sheet__section" aria-label="이전 문구와 법무 의견">
+      {previous ? <><h3>이전 문구 (v{previous.version} · {previous.version}차 {decisionLabel(previous.decision)})</h3><p className="ai-report-copybox ai-report-copybox--previous report-copy">{previous.reviewedText}</p></> : null}
+      {opinionSent ? <div className="ai-report-legal"><h3 className="ai-report-legal__label"><span>법무팀 검토 의견</span><span className="ai-report-status ai-report-status--arrived">{legalStatusLabel.OPINION_SENT}</span></h3>{detail.legalOpinion && workflowRole !== "legal" ? <p className="ai-report-copybox ai-report-copybox--opinion report-copy">{detail.legalOpinion}</p> : null}</div> : null}
     </section> : null}
     {footer ? <div className="ai-report-sheet__footer">{footer}</div> : null}
   </article>;
@@ -191,35 +203,45 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
     const canCancel = detail.allowedActions?.includes("CANCEL") ?? false;
     const canRecommend = detail.allowedActions?.includes("RUN_RA") ?? false;
     const otherAuthor = unsuitable && !canceled && !detail.legal && !detail.suggestion && !canCancel && !canRecommend && detail.runStatus === "SUCCEEDED";
+    const published = detail.closeType === "PUBLISHED";
+    const canPublish = detail.allowedActions?.includes("PUBLISH") ?? false;
+    const opinionArrived = detail.legal?.legalStatus === "OPINION_SENT";
+    // 시안: 부적합이면 [심의 취소]·[AI 추천 요청]을 늘 보여 주고(권한 없으면 잠금), 법무 의견 도착 뒤에는 허용된 버튼만 보여 준다
+    const showCancel = !canceled && !published && !detail.suggestion && (unsuitable || canCancel);
+    const showRecommend = !canceled && !published && !detail.suggestion && (unsuitable || canRecommend);
     return <>
       <div className="marketing-report-footer">
-        {canceled ? <p role="status">취소한 심의입니다. 다시 진행할 수 없고, 검토함에 '취소됨'으로 남습니다.</p>
-          : otherAuthor ? <p role="status">다른 담당자가 작성한 보고서입니다. AI 추천 요청, 심의 취소는 작성자만 할 수 있습니다.</p>
-          : detail.suggestion ? <p role="status">추천 문구를 확인한 뒤 재심의할 수 있습니다.</p>
-          : unsuitable ? <p role="status">{pendingAction === "RUN_RA" ? "추천 문구를 생성하고 있습니다. 잠시만 기다려 주세요." : "[AI 추천 요청]을 누르면 추천 문구를 보여 드립니다. 확인 후 재심의할 수 있습니다."}</p>
-          : <p role="status">적합 보고서가 법무팀 검토함에 자동 접수되었습니다.</p>}
-        <div className="workflow-actions">
-          <Button variant="secondary" onClick={() => navigate(`/reviews${search}`)} disabled={backendPending}>이전</Button>
-          {unsuitable && !canceled && !detail.suggestion ? <>
-            <Button variant="danger" onClick={() => setCancelOpen(true)} disabled={!canCancel || backendPending}>심의 취소</Button>
-            <Button onClick={() => void performBackendAction("RUN_RA")} disabled={!canRecommend || backendPending}>{pendingAction === "RUN_RA" ? "추천 문구 생성 중..." : "AI 추천 요청"}</Button>
-          </> : null}
-          {detail.suggestion && detail.allowedActions?.includes("RECHECK_SUGGESTION") ? <Button onClick={() => setSuggestionOpen(true)} disabled={backendPending}>AI 추천 문구 보기</Button> : null}
-          {detail.allowedActions?.includes("RETRY_RUN") ? <Button onClick={() => void performBackendAction("RETRY_RUN")} disabled={backendPending}>{pendingAction === "RETRY_RUN" ? "다시 검토 중..." : "다시 검토"}</Button> : null}
+        <div className="note"><Icon name="info" size={16} /><span role="status">{canceled ? "취소한 심의입니다. 다시 진행할 수 없고, 검토함에 '취소됨'으로 남습니다."
+          : published ? "게시 완료한 보고서입니다. 검토함에 '게시 완료'로 남습니다."
+          : otherAuthor ? "다른 담당자가 작성한 보고서입니다. AI 추천 요청, 심의 취소는 작성자만 할 수 있습니다."
+          : detail.suggestion ? "추천 문구를 확인한 뒤 재심의할 수 있습니다."
+          : pendingAction === "RUN_RA" ? "추천 문구를 생성하고 있습니다. 잠시만 기다려 주세요."
+          : opinionArrived ? "법무팀 검토 의견을 확인한 뒤 게시할지, 후속 조치를 할지 골라 주세요. AI 추천을 요청하면 추천 문구를 확인한 뒤 재심의할 수 있습니다."
+          : unsuitable ? "[AI 추천 요청]을 누르면 추천 문구를 보여 드립니다. 확인 후 재심의할 수 있습니다."
+          : "적합 보고서가 법무팀 검토함에 자동 접수되었습니다."}</span></div>
+        <div className="actions actions--spread">
+          <Button variant="secondary" onClick={() => navigate(`/reviews${search}`)} disabled={backendPending}><Icon name="chevronLeft" size={14} />이전</Button>
+          <div className="actions__group">
+            {showCancel ? <Button variant="secondary" className="button--cancel" onClick={() => setCancelOpen(true)} disabled={!canCancel || backendPending}>심의 취소</Button> : null}
+            {canPublish ? <Button variant="secondary" className="button--publish" onClick={() => void performBackendAction("PUBLISH")} disabled={backendPending}>{pendingAction === "PUBLISH" ? "게시 처리 중..." : "게시 완료"}</Button> : null}
+            {showRecommend ? <Button onClick={() => void performBackendAction("RUN_RA")} disabled={!canRecommend || backendPending}>{pendingAction === "RUN_RA" ? "추천 문구 생성 중..." : "AI 추천 요청"}</Button> : null}
+            {detail.suggestion && detail.allowedActions?.includes("RECHECK_SUGGESTION") ? <Button onClick={() => setSuggestionOpen(true)} disabled={backendPending}>AI 추천 문구 보기</Button> : null}
+            {detail.allowedActions?.includes("RETRY_RUN") ? <Button onClick={() => void performBackendAction("RETRY_RUN")} disabled={backendPending}>{pendingAction === "RETRY_RUN" ? "다시 검토 중..." : "다시 검토"}</Button> : null}
+          </div>
         </div>
         {otherAuthor ? <small>작성자({detail.author})만 할 수 있습니다.</small> : null}
       </div>
       <Dialog open={cancelOpen} title="심의를 취소하시겠습니까?" description="취소한 심의는 검토함에 '취소됨'으로 남고, 다시 진행할 수 없습니다." onClose={() => { if (!backendPending) setCancelOpen(false); }}>
-        <p className="marketing-dialog-summary">{detail.title} · 부적합</p>
-        <div className="workflow-actions"><Button variant="secondary" onClick={() => setCancelOpen(false)} disabled={backendPending}>닫기</Button><Button variant="danger" onClick={() => void performBackendAction("CANCEL")} disabled={backendPending}>{pendingAction === "CANCEL" ? "심의 취소 중..." : "심의 취소"}</Button></div>
+        <p className="marketing-dialog-summary"><span>{detail.title}</span><b>{decisionLabel(detail.backendReport?.decision)}</b></p>
+        <div className="actions"><Button variant="secondary" onClick={() => setCancelOpen(false)} disabled={backendPending}>닫기</Button><Button variant="danger" onClick={() => void performBackendAction("CANCEL")} disabled={backendPending}>{pendingAction === "CANCEL" ? "심의 취소 중..." : "심의 취소"}</Button></div>
       </Dialog>
       <Dialog open={suggestionOpen && !!detail.suggestion} title="AI 추천 문구" description="부적합 사유를 반영해 만든 문구입니다." onClose={() => { if (!backendPending) setSuggestionOpen(false); }}>
-        <p className="marketing-dialog-summary">{detail.title} · 부적합</p><p className="recommendation-dialog__copy">{detail.suggestion?.text}</p><p>이 문구로 재심의하시겠습니까?</p>
-        <div className="workflow-actions"><Button variant="secondary" onClick={() => setSuggestionOpen(false)} disabled={backendPending}>닫기</Button><Button onClick={() => void performBackendAction("RECHECK_SUGGESTION")} disabled={backendPending || !detail.allowedActions?.includes("RECHECK_SUGGESTION")}>{pendingAction === "RECHECK_SUGGESTION" ? "재심의 중..." : "재심의"}</Button></div>
+        <p className="marketing-dialog-summary"><span>{detail.title}</span><b className="marketing-dialog-summary__bad">{decisionLabel(detail.backendReport?.decision)}</b></p><div className="field recommendation-dialog__field"><span>추천 문구</span><p className="recommendation-dialog__copy">{detail.suggestion?.text}</p></div><p className="recommendation-dialog__ask">이 문구로 재심의하시겠습니까?</p>
+        <div className="actions"><Button variant="secondary" onClick={() => setSuggestionOpen(false)} disabled={backendPending}>닫기</Button><Button onClick={() => void performBackendAction("RECHECK_SUGGESTION")} disabled={backendPending || !detail.allowedActions?.includes("RECHECK_SUGGESTION")}>{pendingAction === "RECHECK_SUGGESTION" ? "재심의 중..." : "재심의"}</Button></div>
       </Dialog>
     </>;
   })() : null;
-  return <div className={provider.reviewFlow ? "page-stack ai-report-page" : "page-stack"}><PageHeader eyebrow="REVIEW DETAIL" title="AI 심의 보고서" description="광고 문구의 판정 결과와 근거를 확인합니다." actions={<><Link className="button button--secondary" to={`/reviews${search}`}>검토함으로 돌아가기</Link>{state.status === "ready" ? <PdfAction pdfUrl={provider.reviewFlow ? null : state.data.pdfUrl} download={provider.reviewFlow && state.data.report ? () => provider.reviewFlow!.downloadReport(reviewId, workflowRole === "legal" ? state.data.legal?.submissionId : undefined) : undefined} filename={`review-report-${reviewId}.pdf`} /> : null}</>} />{state.status !== "ready" ? <StateView state={state} onRetry={load} /> : (() => {
+  return <div className={provider.reviewFlow ? "page-stack ai-report-page" : "page-stack"}><PageHeader title="AI 심의 보고서" description="광고 문구의 판단 결과와 근거를 확인합니다." back={{ label: "검토함으로", href: `/reviews${search}`, onClick: () => navigate(`/reviews${search}`) }} actions={<>{state.status === "ready" ? <PdfAction pdfUrl={provider.reviewFlow ? null : state.data.pdfUrl} download={provider.reviewFlow && state.data.report ? () => provider.reviewFlow!.downloadReport(reviewId, workflowRole === "legal" ? state.data.legal?.submissionId : undefined) : undefined} filename={`review-report-${reviewId}.pdf`} /> : null}</>} />{state.status !== "ready" ? <StateView state={state} onRetry={load} /> : (() => {
     const actions = marketingActions ?? (state.data.canDecide && (provider.reviewFlow || state.data.report) ? <ReviewWorkflowActions reviewId={reviewId} status={state.data.status} judgment={state.data.judgment} role={workflowRole} allowedActions={state.data.allowedActions} onAllowedAction={performBackendAction} onAction={performAction} onClose={() => navigate(`/reviews${search}`)} pending={backendPending || mutation?.status === "loading"} /> : <ReviewDecisionForm detail={state.data} onSubmit={submitDecision} pending={mutation?.status === "loading"} />);
     const editForm = editMode ? <ReviewEditForm detail={state.data} pending={editMutation?.status === "loading"} onSave={saveEdit} onCancel={() => navigate(`/reviews/${reviewId}${detailSearch()}`, { replace: true })} /> : null;
     if (provider.reviewFlow && state.data.backendReport) return <>{editForm}<BackendReportSheet detail={state.data} reviewFlow={provider.reviewFlow} workflowRole={workflowRole} footer={actions} /></>;
