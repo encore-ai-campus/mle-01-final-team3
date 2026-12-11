@@ -1,3 +1,4 @@
+import { Icon } from "../ui/Icon";
 import { useEffect, useRef, useState } from "react";
 import type { DataProvider } from "../../types/api";
 import { withRouteContext } from "../../utils/routeContext";
@@ -65,9 +66,7 @@ export function WorkBadge({ provider, department, currentPath, currentSearch, on
       title={label}
       onClick={() => { if (onOpen) onOpen(); else onNavigate(destination); }}
     >
-      <svg className="work-badge__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
-      </svg>
+      <Icon name="bell" size={20} className="work-badge__icon" />
       {displayCount ? <span className="work-badge__count" aria-hidden="true">{displayCount}</span> : null}
       <span className="sr-only">{label}</span>
     </button>

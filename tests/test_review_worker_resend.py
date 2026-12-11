@@ -23,7 +23,7 @@ class FakeStore:
 @pytest.fixture
 def worker(monkeypatch, tmp_path):
     """DB·검색기·백엔드 없이 main()을 돌린다. 검색기 준비와 run_one 호출을 기록한다."""
-    calls = {"initialize": 0, "run_one": [], "legal_strategy": []}
+    calls = {"initialize": 0, "run_one": [], "legal_strategy": [], "retriever": []}
     state = {"pending": None, "init_error": None, "stage": "AI_SCREENING"}
 
     monkeypatch.setenv("AGENT_TOKEN", "agent-test")
@@ -31,9 +31,10 @@ def worker(monkeypatch, tmp_path):
     monkeypatch.delenv("DATABASE_URL", raising=False)  # 셸의 백엔드 DB 주소와 서버 일치 검사를 하지 않는다
     monkeypatch.setattr(review_worker, "ReviewJobStore", lambda url: FakeStore(state["pending"], state["stage"]))
 
-    def initialize_search(index_version, graph_expansion, legal_strategy):
+    def initialize_search(index_version, graph_expansion, legal_strategy, retriever):
         calls["initialize"] += 1
         calls["legal_strategy"].append(legal_strategy)
+        calls["retriever"].append(retriever)
         if state["init_error"]:
             raise state["init_error"]
 
@@ -44,7 +45,7 @@ def worker(monkeypatch, tmp_path):
     fake.initialize_search, fake.search_evidence = initialize_search, search_evidence
     monkeypatch.setitem(sys.modules, "src.retrieval.search_evidence", fake)
 
-    def run_one(store, run_id, snapshot, judge, notify, search=None, suggest=None):
+    def run_one(store, run_id, snapshot, judge, notify, search=None, suggest=None, progress=None):
         calls["run_one"].append({"run_id": run_id, "search": search})
         calls.setdefault("suggest", []).append(suggest)
         return True
@@ -75,6 +76,12 @@ def test_new_job_prepares_search_by_default(worker):
     assert worker.calls["initialize"] == 1
     assert worker.calls["run_one"][0]["search"] is sys.modules["src.retrieval.search_evidence"].search_evidence
     assert worker.calls["legal_strategy"] == ["guarded_v8"]
+    assert worker.calls["retriever"] == ["fused"]
+
+
+def test_new_job_passes_selected_retriever(worker):
+    assert worker("--retriever", "neo4j_fused") == 0
+    assert worker.calls["retriever"] == ["neo4j_fused"]
 
 
 def test_new_job_uses_updated_env_file_over_inherited_worker_settings(worker, monkeypatch, tmp_path):

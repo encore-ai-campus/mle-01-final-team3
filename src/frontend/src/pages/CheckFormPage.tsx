@@ -50,7 +50,7 @@ export function CheckFormPage({ provider }: { provider: CheckDataProvider }) {
 
   return <div className="page-stack check-create-page">
     <PageHeader title="광고 문구 검토하기" description="검토할 광고 문구와 식품 분류를 입력합니다." />
-    <Card>
+    <Card className="check-form-card">
       <AdCheckForm value={value} errors={errors} pending={Boolean(pending)} onChange={update} onSubmit={start} files={files} onFilesChange={updateFiles} onCancel={() => navigate(`/${search}`)} />
     </Card>
   </div>;

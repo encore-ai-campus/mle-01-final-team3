@@ -1,6 +1,10 @@
 """Schema 1.0 Python boundary models for the final evidence search contract."""
 from __future__ import annotations
 
+from src.retrieval.evidence_paths import EvidencePath
+from src.retrieval.evidence_hierarchy import EvidenceHierarchy
+from src.retrieval.candidate_audit import OptionalCandidateAudit
+
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
@@ -131,6 +135,8 @@ class Evidence(ContractModel):
     score: Score
     factText: str | None = None
     supportingSources: list[SupportingSource] = Field(default_factory=list)
+    evidencePaths: list["EvidencePath"] = Field(default_factory=list)
+    hierarchy: EvidenceHierarchy | None = None
 
 
 class SearchResult(ContractModel):
@@ -144,3 +150,4 @@ class SearchResult(ContractModel):
     targetStatuses: dict[str, TargetStatus]
     results: list[Evidence]
     failure: Failure | None
+    candidateAudit: OptionalCandidateAudit = None

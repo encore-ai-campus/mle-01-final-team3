@@ -116,6 +116,22 @@ class ReviewRun(Base):
     input_text: Mapped[str | None] = mapped_column(Text)  # RA_RECHECK만: [재작성]한 추천 문구. 재시도하면 그대로 복사
 
 
+class ReviewRunEvent(Base):
+    """심의 진행 기록 (실시간 경로 추적). 실행당 seq 1~300, 같은 seq는 한 번만 저장."""
+
+    __tablename__ = "review_run_events"
+    __table_args__ = (PrimaryKeyConstraint("run_id", "seq"),)
+
+    run_id: Mapped[str] = mapped_column(ForeignKey("review_runs.id"))
+    seq: Mapped[int] = mapped_column(Integer)
+    step: Mapped[str] = mapped_column(CODE)  # ACCEPTED, QUERY_EXPANDED, CANDIDATES_FOUND, LEGAL_TRACE, ...
+    kind: Mapped[str | None] = mapped_column(CODE)  # LEGAL_TRACE만: LOOKING, FOUND, HOP, DROPPED, SELECTED, ...
+    status: Mapped[str] = mapped_column(CODE)  # STARTED, DONE, SKIPPED, FAILED
+    occurred_at: Mapped[datetime] = mapped_column(TS)
+    data: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # 단계별 데이터, 16KB 이하
+    received_at: Mapped[datetime | None] = mapped_column(TS)
+
+
 class Report(Base):
     """보고서. 실행 1번 = 보고서 1개. 재심의마다 version이 오름."""
 

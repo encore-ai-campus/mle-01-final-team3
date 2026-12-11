@@ -9,7 +9,7 @@ describe("AccountPage", () => {
   it("loads the account and keeps failed password input visible", async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><AccountPage provider={new FixtureProvider("LG-38")} /></MemoryRouter>);
-    expect(await screen.findByRole("heading", { name: "개인 정보" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "마이페이지" })).toBeInTheDocument();
     await user.type(screen.getByLabelText("새 비밀번호"), "password");
     await user.type(screen.getByLabelText("새 비밀번호 확인"), "different");
     await user.click(screen.getByRole("button", { name: "저장" }));

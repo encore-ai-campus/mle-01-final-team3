@@ -226,6 +226,11 @@ class SearchHit:
     temporal_status: str | None = None
     effective_from: str | None = None
     effective_to: str | None = None
+    graph_pairs: tuple[tuple[str, str], ...] = ()
+    retrieval_methods: tuple[str, ...] = ()
+    observed_paths: tuple[dict, ...] = ()
+    graph_pair_details: tuple[tuple[str, str, str | None, str | None], ...] = ()
+    score_kind: str = "RETRIEVAL"
 
     def to_dict(self, *, with_text: bool = False) -> dict:
         d = {
