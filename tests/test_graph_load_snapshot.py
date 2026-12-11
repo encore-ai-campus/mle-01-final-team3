@@ -1,6 +1,6 @@
 """반복 적재 검증 결과의 비교 규칙."""
 
-from scripts.graph_load_snapshot import compare_snapshots, collect_snapshot
+from scripts.graph_load_snapshot import EXPECTED_PAIRS, compare_snapshots, collect_snapshot
 
 
 class FakeSession:
@@ -22,7 +22,7 @@ class FakeSession:
         if "WITH a, b, type(r)" in query:
             return []
         if "count(DISTINCT [origin" in query:
-            return [{"n": 26}]
+            return [{"n": 32}]
         if "in_backend_codes" in query:
             return [{"n": 0}]
         if "MATCH (d:LegalDocument)" in query:
@@ -47,7 +47,7 @@ def test_collect_snapshot_reads_actual_database_counts():
         "legal_document_source_mismatches": 0,
         "seed_violation_type_overwrites": 0,
         "defined_by": {"types": 26, "links": 26},
-        "paired_provisions": 26,
+        "paired_provisions": 32,
         "untraced_evidence": 0,
         "required_key_missing_by_label": {label: 0 for label in __import__("src.graph_loading.extraction_loader", fromlist=["LABEL_KEYS"]).LABEL_KEYS},
         "orphan_nodes_by_label": {"Document": 1},
@@ -68,25 +68,31 @@ def test_compare_reports_changed_counts_and_zero_checks():
 
 def test_compare_rejects_two_identical_bad_snapshots():
     bad = {**collect_snapshot(FakeSession()), "paired_provisions": 25}
-    assert any("26" in problem and "25" in problem
-               for problem in compare_snapshots(bad, bad, expected_pairs=26))
+    assert any("32" in problem and "25" in problem
+               for problem in compare_snapshots(bad, bad))
 
 
-def test_compare_accepts_changed_seed_pair_count_when_unchanged_by_load():
-    snapshot = {**collect_snapshot(FakeSession()), "paired_provisions": 32}
-    assert compare_snapshots(snapshot, snapshot) == []
+def test_compare_pins_expected_pairs_by_default():
+    assert EXPECTED_PAIRS == 32
+    old = {**collect_snapshot(FakeSession()), "paired_provisions": 26}
+    assert any("기대 32" in p and "26" in p for p in compare_snapshots(old, old))
+
+
+def test_compare_can_skip_exact_pair_check():
+    snapshot = {**collect_snapshot(FakeSession()), "paired_provisions": 40}
+    assert compare_snapshots(snapshot, snapshot, expected_pairs=None) == []
 
 
 def test_compare_reports_pair_count_change_between_snapshots():
     before = collect_snapshot(FakeSession())
-    after = {**before, "paired_provisions": 32}
+    after = {**before, "paired_provisions": 26}
     assert any("paired_provisions" in p and "26" in p and "32" in p
-               for p in compare_snapshots(before, after))
+               for p in compare_snapshots(before, after, expected_pairs=None))
 
 
 def test_compare_rejects_zero_pairs_without_expected_value():
     bad = {**collect_snapshot(FakeSession()), "paired_provisions": 0}
-    assert any("1쌍 이상" in p for p in compare_snapshots(bad, bad))
+    assert any("1쌍 이상" in p for p in compare_snapshots(bad, bad, expected_pairs=None))
 
 
 def test_compare_allows_total_defined_by_above_paired_provision_count():

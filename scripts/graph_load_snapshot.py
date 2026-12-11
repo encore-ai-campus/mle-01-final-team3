@@ -76,6 +76,10 @@ QUERIES = {
 
 FIELDS = (*QUERIES, "required_key_missing_by_label")
 
+# GraphRAG 짝 조항 수. 위반 유형 기준표(시드, scripts/load_violation_type_seed_to_neo4j.py)로 정해진다.
+# 2026-12-11 확정: 시드 31개 코드 기준 32쌍. 기준표를 바꾸면 이 값도 함께 고친다.
+EXPECTED_PAIRS = 32
+
 
 def collect_snapshot(session) -> dict:
     """DB의 실제 노드·관계 및 무결성 지표를 한 번씩 조회한다."""
@@ -104,12 +108,11 @@ def collect_snapshot(session) -> dict:
     }
 
 
-def compare_snapshots(before: dict, after: dict, expected_pairs: int | None = None) -> list[str]:
+def compare_snapshots(before: dict, after: dict, expected_pairs: int | None = EXPECTED_PAIRS) -> list[str]:
     """변동 및 각 스냅샷의 기대값 위반을 사람이 읽을 수 있게 반환한다.
 
-    짝 조항 수는 위반 유형 시드가 바뀌면 달라지므로 고정값을 두지 않는다.
-    전후 동일 여부는 FIELDS 비교가 확인하고, 여기서는 1쌍 이상인지만 본다.
-    expected_pairs를 주면 그 값과 정확히 같아야 한다.
+    짝 조항 수는 각 스냅샷에서 expected_pairs(기본 EXPECTED_PAIRS)와 정확히 같아야 한다.
+    expected_pairs=None이면 고정값 없이 1쌍 이상인지만 본다(전후 동일 여부는 FIELDS 비교가 확인).
     """
     problems = []
     if before.get("database") != after.get("database"):
@@ -156,8 +159,8 @@ def main() -> int:
     comp = sub.add_parser("compare", help="두 JSON 스냅샷 비교")
     comp.add_argument("--before", type=Path, required=True)
     comp.add_argument("--after", type=Path, required=True)
-    comp.add_argument("--expected-pairs", type=int, default=None,
-                      help="짝 조항 수를 이 값으로 고정 검사(생략 시 전후 동일·1쌍 이상만 확인)")
+    comp.add_argument("--expected-pairs", type=int, default=EXPECTED_PAIRS,
+                      help=f"짝 조항 기대값(기본 {EXPECTED_PAIRS}). 0이면 고정하지 않고 1쌍 이상만 확인")
     args = parser.parse_args()
 
     if args.action == "snapshot":
@@ -176,7 +179,7 @@ def main() -> int:
 
     before = json.loads(args.before.read_text(encoding="utf-8"))
     after = json.loads(args.after.read_text(encoding="utf-8"))
-    problems = compare_snapshots(before, after, args.expected_pairs)
+    problems = compare_snapshots(before, after, args.expected_pairs or None)
     if problems:
         print("반복 적재 검증 실패:")
         for problem in problems:
