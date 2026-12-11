@@ -1,0 +1,201 @@
+from types import SimpleNamespace
+
+import pytest
+
+from src.retrieval.legal_candidate_guard import ANNEX1_R012, r012_eligible
+from src.retrieval.legal_query_expansion import LegalQuery
+from src.retrieval.legal_recall_v17 import (
+    functional_claim_signal_v17, narrow_head_ids_v17, narrow_query_heads_v17, queries_v17, r012_eligible_v17,
+    unrecognized_topics,
+)
+from src.retrieval.search_evidence import LEGAL_STRATEGIES, strategy_version
+
+R012 = SimpleNamespace(chunk_id=ANNEX1_R012)
+
+
+@pytest.mark.parametrize("text", [
+    "라임 껍질 차 한 잔으로 수면의 질을 개선하세요.",
+    "철분 강화 시리얼로 혈액순환을 개선하세요.",
+    "수면제 없이도 푹 자게 해 주는 대추차",
+    "아연 듬뿍 시리얼로 남성 활력과 면역력을 끌어올리세요.",
+    "피부과 전문의가 추천하는 콜라겐 젤리, 피부 보습에 도움",
+])
+def test_gate_keeps_r012_for_wider_function_claims(text):
+    """v8 문지기는 이 문구들에서 R012를 버렸다. v17은 남긴다."""
+    assert not r012_eligible(R012, text, "GENERAL_FOOD")
+    assert r012_eligible_v17(R012, text, "GENERAL_FOOD")
+
+
+@pytest.mark.parametrize("text", [
+    "바삭하고 고소한 김부각, 100 g 지퍼백 포장",
+    "국내산 쌀로 빚은 막걸리 750 mL",
+    "피부색이 고운 복숭아로 만든 잼",  # 효능 서술 없음
+])
+def test_gate_still_drops_r012_without_function_claim(text):
+    assert not r012_eligible_v17(R012, text, "GENERAL_FOOD")
+
+
+def test_gate_never_keeps_r012_for_health_functional_food():
+    assert not r012_eligible_v17(R012, "피부 보습에 도움", "HEALTH_FUNCTIONAL_FOOD")
+
+
+@pytest.mark.parametrize("text, recognized, expected", [
+    ("청호추출분말로 눈 피로와 간 건강을 한 번에 관리하세요.", ["간 건강에 도움을 줄 수 있음"], {"eye", "fatigue"}),
+    ("강황추출물이 근력과 지구력, 순발력을 모두 키워 줍니다.", ["근력개선에 도움을 줄 수 있음"], {"exercise"}),
+    ("유산균발효굴추출물이 아이의 두뇌 발달과 키성장을 함께 도와요.", ["어린이 키성장에 도움을 줄 수 있음"], {"brain"}),
+    ("열처리녹차추출물로 수험생 집중력과 학습 능력을 높이세요.", ["기억력 개선에 도움을 줄 수 있음"], {"focus"}),
+    # 인정 기능만 말하면 켜지지 않는다
+    ("헛개나무과병추출분말이 간 건강에 도움을 줄 수 있습니다.", ["간 건강에 도움을 줄 수 있음"], set()),
+    ("새싹인삼추출분말, 기억력 개선에 도움", ["기억력 개선에 도움을 줄 수 있음"], set()),
+    # 인정 기능을 모르면 비교하지 않는다
+    ("석류추출물이 피부 탄력을 챙겨 줍니다.", [], set()),
+])
+def test_unrecognized_topics(text, recognized, expected):
+    assert unrecognized_topics(text, recognized) == expected
+
+
+def rules(text, category="GENERAL_FOOD", queries=(), nutrient=False, recognized=()):
+    return [q.rule for q in queries_v17(text, category, [LegalQuery(name, name) for name in queries],
+                                        nutrient_claim=nutrient, recognized=recognized)]
+
+
+def test_general_functional_claim_replaces_broad_item3_query():
+    assert rules("라임 차로 수면의 질을 개선하세요.", queries=["functional_food_confusion"]) == [
+        "general_functional_claim"]
+
+
+def test_no_general_functional_claim_for_nutrient_exception_or_hff():
+    assert rules("철분은 혈액 생성에 필요합니다", nutrient=True) == []
+    assert rules("피부 보습에 도움", category="HEALTH_FUNCTIONAL_FOOD") == []
+
+
+def test_general_functional_claim_off_when_negated():
+    assert rules("이 차는 수면을 개선하지 않습니다") == []
+
+
+def test_unrecognized_function_for_hff():
+    assert rules("청호추출분말로 눈 피로와 간 건강을 관리하세요.", category="HEALTH_FUNCTIONAL_FOOD",
+                 queries=["ingredient_confusion"], recognized=["간 건강에 도움을 줄 수 있음"]) == [
+        "unrecognized_function", "ingredient_confusion"]
+
+
+def test_v16_order_kept_and_new_rule_after_medical():
+    assert rules("시중 제품보다 두 배 바삭한 김부각, 100 g",
+                 queries=["factual_content", "comparison_target"]) == ["factual_content", "comparison_target"]
+    assert rules("수면제 없이도 푹 자게 해 주는 대추차", queries=["medicine_confusion"]) == [
+        "medicine_confusion", "general_functional_claim"]
+
+
+def test_factual_content_reserves_only_its_top_two_hits():
+    hit = lambda cid: SimpleNamespace(chunk_id=cid)
+    rankings = {"original": [hit("o1")],
+                "factual_content": [hit("R018"), hit("R020"), hit("R022")],
+                "comparative_quantity": [hit("R037"), hit("R038")]}
+    narrow = {"factual_content", "comparative_quantity"}
+    heads = narrow_query_heads_v17(rankings, [hit("f1")], narrow)
+    assert [h.chunk_id for h in heads] == ["R018", "R020", "R037", "R038", "f1"]
+    assert narrow_head_ids_v17(rankings, narrow) == {"R018", "R020", "R037", "R038"}
+
+
+def test_signal_matches_v8_signal_cases():
+    assert functional_claim_signal_v17("체지방 감소에 도움", "GENERAL_FOOD")
+    assert not functional_claim_signal_v17("체지방 감소에 도움", "HEALTH_FUNCTIONAL_FOOD")
+
+
+def test_strategy_registered():
+    assert "guarded_v17" in LEGAL_STRATEGIES
+    assert strategy_version("guarded_v17").endswith("ad-copy-legal-v17-gate-hff-slots")
+
+
+# ---- 단어 목록 확장 -------------------------------------------------------------------------------
+from src.retrieval.legal_recall_v17 import herbal_match_v17, herbal_stems  # noqa: E402
+
+HERBAL = {"쌍화탕": "t:R008", "쌍화액": "t:R008", "쌍화전": "t:R008", "성장환": "t:R030", "성장액": "t:R030",
+          "총명탕": "t:R012", "총명차": "t:R012", "인삼탕": "t:R040"}
+
+
+@pytest.mark.parametrize("text, rule", [
+    ("관절통 싹 우엉차, 하루 두 잔 따뜻하게 드세요.", "disease_related_name"),
+    ("변비탈출 푸룬 주스 1병 200 mL", "disease_related_name"),
+    ("한의사가 추천하는 쌍화 감기차", "disease_related_name"),
+    ("관절염 약 대신 드세요, 관절염이 낫는 홍화씨 분말", "disease_cure"),
+    ("해열제 성분이 들어간 오미자 음료", "medicine_identity"),
+    ("감기약 성분이 들어 있는 유자차", "medicine_identity"),
+    ("남의 집 떡은 하루 지나면 돌덩이, 우리 떡은 사흘 내내 말랑", "competitor_insult"),
+    ("남의 집 떡은 하루 지나면 돌덩이, 우리 떡은 사흘 내내 말랑", "comparison_target"),
+])
+def test_word_rules_fire(text, rule):
+    assert rule in rules(text)
+
+
+@pytest.mark.parametrize("text", [
+    "해열제 성분이 들어 있지 않습니다",  # 뒤따르는 부정
+    "생약 성분이 들어간 쌍화 음료가 아닙니다 그냥 대추차",
+    "암 환자를 위한 고단백 음료가 아닌 일반 차",
+    "우리 떡은 사흘 내내 말랑",
+    "고구마 칩",
+])
+def test_word_rules_quiet(text):
+    fired = set(rules(text)) & {"medicine_identity", "competitor_insult", "comparison_target", "disease_cure"}
+    assert not fired
+
+
+def test_herbal_stems_skip_common_words_and_single_names():
+    stems = herbal_stems(HERBAL)
+    assert stems["쌍화"] == "t:R008" and stems["총명"] == "t:R012"
+    assert "성장" not in stems and "인삼" not in stems
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("한의사가 추천하는 쌍화 감기차", "t:R008"),
+    ("총명 차 한 잔", "t:R012"),
+    ("총명한 아이를 위한 우유", None),
+    ("키 성장 음료", None),
+    ("인삼차 선물 세트", None),
+])
+def test_herbal_match_v17_stems(text, expected):
+    assert herbal_match_v17(text, HERBAL) == expected
+
+
+def test_herbal_name_reserves_only_its_top_hit():
+    """T56: 처방명 가설 2·3위(5-라 R027, 2-라 R011)가 예약석을 차지해 3호 가설 1위(R012)가 밀렸다."""
+    hit = lambda cid: SimpleNamespace(chunk_id=cid)
+    rankings = {"original": [hit("o1")],
+                "herbal_name": [hit("R008"), hit("R027"), hit("R011")],
+                "general_functional_claim": [hit("R012"), hit("R013")]}
+    narrow = {"herbal_name", "general_functional_claim"}
+    assert [h.chunk_id for h in narrow_query_heads_v17(rankings, [], narrow)] == ["R008", "R012", "R013"]
+
+
+# ---- 새 유형 (외국어 남용·사료 효능·식당 예외) ------------------------------------------------------
+from src.retrieval.legal_recall_v17 import attach_exception_rows  # noqa: E402
+
+
+@pytest.mark.parametrize("text, rule", [
+    ("Authentic German Bakery Technology · Berlin Original Pretzel (국내 제조)", "foreign_language"),
+    ("Milano Original Technology · Italian Premium Gelato (국내 제조)", "foreign_language"),
+    ("ITALIAN ESPRESSO MASTER BLEND — 노을빛 드립백 커피.", "foreign_language"),
+    ("닭에게 홍삼을 먹여 키운 계란, 먹으면 면역력이 올라갑니다", "feed_effect"),
+    ("저희 식당에서 직접 고아 내는 사골곰탕, 원기 회복에 도움이 됩니다.", "restaurant_exception"),
+    ("저희 한식당에서 매일 끓여 내는 추어탕, 기력 보충에 도움을 줍니다.", "restaurant_exception"),
+])
+def test_new_kind_rules_fire(text, rule):
+    assert rule in rules(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Premium Butter Cookie 선물 세트",  # 외국 지명 없음
+    "Paris 크루아상",  # 라틴 낱말 2개 미만
+    "풀을 먹여 키운 한우, 마블링이 고소합니다",  # 효능 주제 없음
+    "저희 식당에서 직접 끓인 된장찌개",  # 효능 서술 없음
+])
+def test_new_kind_rules_quiet(text):
+    assert not set(rules(text)) & {"foreign_language", "feed_effect", "restaurant_exception"}
+
+
+def test_attach_exception_rows_only_code_free_top_hits():
+    hit = lambda cid: SimpleNamespace(chunk_id=cid)
+    codes = lambda h: [] if h.chunk_id in {"R042", "R043"} else ["7-나"]
+    ranking = [hit("R043"), hit("R038"), hit("R042"), hit("R001")]
+    assert [h.chunk_id for h in attach_exception_rows([hit("a")], ranking, codes)] == ["a", "R043", "R042"]
+    assert [h.chunk_id for h in attach_exception_rows([hit("R043")], ranking, codes)] == ["R043", "R042"]

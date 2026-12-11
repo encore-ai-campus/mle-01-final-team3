@@ -54,6 +54,10 @@ from src.retrieval.legal_recall_v16 import (
     HERBAL_RULE, NARROW_RULES as V16_NARROW_RULES, STRATEGY_VERSION as V16_STRATEGY_VERSION, herbal_match,
     herbal_names, medical_queries_v16,
 )
+from src.retrieval.legal_recall_v17 import (
+    NARROW_RULES as V17_NARROW_RULES, STRATEGY_VERSION as V17_STRATEGY_VERSION, narrow_head_ids_v17,
+    RESTAURANT_RULE, attach_exception_rows, herbal_match_v17, narrow_query_heads_v17, queries_v17, r012_eligible_v17,
+)
 from src.retrieval.legal_reference_v11 import select_cited_item
 from src.retrieval.legal_standard_v12 import (
     STRATEGY_VERSION as V12_STRATEGY_VERSION, nutrient_claim_target, nutrient_exception_target, nutrient_requirements,
@@ -75,12 +79,13 @@ _SCOPES = {"LEGAL_PROVISION": "law", "REFERENCE_CASE": "reference"}
 _FUSED_PREFIX = f"bm25-{TOKENIZER_VERSION}+"
 JUDGMENT_SLOTS = 3
 LEGAL_STRATEGIES = ("v7.1", "guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14",
-                    "guarded_v16")
-_GUARDED = ("guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16")  # 가설 질의·R012 검사·예외 보존을 쓰는 전략
-_V9_SELECTION = ("guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16")  # 공전 선택 조정을 쓰는 전략
-_V10_QUERIES = ("guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16")  # 4·7호 가설 질의를 쓰는 전략
-_V11_REFERENCES = ("guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16")  # 그래프 조항 인용 확장을 쓰는 전략
-_V12_NUTRIENTS = ("guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16")  # 공전 영양성분 규칙을 쓰는 전략
+                    "guarded_v16", "guarded_v17")
+_GUARDED = ("guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17")  # 가설 질의·R012 검사·예외 보존을 쓰는 전략
+_V9_SELECTION = ("guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17")  # 공전 선택 조정을 쓰는 전략
+_V10_QUERIES = ("guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17")  # 4·7호 가설 질의를 쓰는 전략
+_V11_REFERENCES = ("guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17")  # 그래프 조항 인용 확장을 쓰는 전략
+_V12_NUTRIENTS = ("guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17")  # 공전 영양성분 규칙을 쓰는 전략
+_V16_RULES = ("guarded_v16", "guarded_v17")  # 한약 처방명·질병 증상 가설과 replace_broader를 쓰는 전략
 EXAMPLE_THRESHOLD = 0.6495708227157593  # 안내서 문구 1~8호, 호간 최댓값의 95분위수
 
 
@@ -362,7 +367,7 @@ class EvidenceSearchService:
                                  judgment_ids, example_vectors, example_meta,
                                  item_headings(dense.chunks) if self.legal_strategy in _V9_SELECTION else {},
                                  nutrient_requirements(dense.chunks) if self.legal_strategy in _V12_NUTRIENTS else {},
-                                 herbal_names(dense.chunks) if self.legal_strategy == "guarded_v16" else {},
+                                 herbal_names(dense.chunks) if self.legal_strategy in _V16_RULES else {},
                                  {c["chunk_id"]: c for c in CS.iter_chunks(source=self.chunk_path)})
             except SearchFailure:
                 raise
@@ -428,19 +433,28 @@ class EvidenceSearchService:
         options = dict(k=depth, scope=_SCOPES[target], as_of_date=parsed.asOfDate,
                        date_policy=parsed.datePolicy, filters=parsed.filters)
         v10 = self.legal_strategy in _V10_QUERIES
-        v14 = self.legal_strategy in ("guarded_v14", "guarded_v16")
-        v16 = self.legal_strategy == "guarded_v16"
-        narrow = V16_NARROW_RULES if v16 else V14_NARROW_RULES if v14 else V10_NARROW_RULES if v10 else None
+        v14 = self.legal_strategy in ("guarded_v14", *_V16_RULES)
+        v16 = self.legal_strategy in _V16_RULES
+        v17 = self.legal_strategy == "guarded_v17"
+        legal = target == "LEGAL_PROVISION"
+        narrow = (V17_NARROW_RULES if v17 else V16_NARROW_RULES if v16 else V14_NARROW_RULES if v14
+                  else V10_NARROW_RULES if v10 else None)
+        # v17은 v16까지의 가설을 상한 없이 받아 자기 순서로 3개를 고른다.
+        limit = 10 if v17 else 3
         expansions = ((hypothesis_queries_v10 if v10 else hypothesis_queries if self.legal_strategy in _GUARDED
                        else legal_queries)(
             parsed.claim.text, parsed.product.productCategory) if target == "LEGAL_PROVISION" else [])
         nutrient_target = (nutrient_claim_target(parsed.claim.text, bundle.nutrients)
                            if target == "LEGAL_PROVISION" and self.legal_strategy in _V12_NUTRIENTS else None)
-        if self.legal_strategy in ("guarded_v13", "guarded_v14", "guarded_v16"):
-            expansions = nutrient_queries_v13(expansions, nutrient_target is not None)
-        if v16 and target == "LEGAL_PROVISION":
+        if self.legal_strategy in ("guarded_v13", "guarded_v14", *_V16_RULES):
+            expansions = nutrient_queries_v13(expansions, nutrient_target is not None, limit=limit)
+        if v16 and legal:
             expansions = medical_queries_v16(parsed.claim.text, parsed.product.productCategory, expansions,
-                                             bundle.herbal)
+                                             bundle.herbal, limit=limit)
+        if v17 and legal:
+            expansions = queries_v17(parsed.claim.text, parsed.product.productCategory, expansions,
+                                     nutrient_claim=nutrient_target is not None,
+                                     recognized=self._recognized_functions(parsed), herbal=bundle.herbal)
         elif v14 and target == "LEGAL_PROVISION":
             expansions = medical_queries_v14(parsed.claim.text, parsed.product.productCategory, expansions)
         subset_rankings = {}
@@ -470,7 +484,7 @@ class EvidenceSearchService:
             # prefer a recorded clause to a page-only notice. Never invent one.
             hits = sorted(hits, key=lambda hit: _legal_citation(hit.source_span) is None)
             if self.legal_strategy in _GUARDED:
-                gate = r012_eligible
+                gate = r012_eligible_v17 if v17 else r012_eligible
                 def eligible(hit, source="original"):
                     if not gate(hit, parsed.claim.text, parsed.product.productCategory):
                         if audit is not None:
@@ -482,7 +496,8 @@ class EvidenceSearchService:
                         return False
                     return True
                 hits = [hit for hit in hits if eligible(hit)]
-                heads = narrow_query_heads(subset_rankings, judgment, narrow)
+                heads = (narrow_query_heads_v17(subset_rankings, judgment, narrow) if v17
+                         else narrow_query_heads(subset_rankings, judgment, narrow))
                 if audit is not None:
                     audit.removed(judgment,heads,target,"NARROWING","JUDGMENT_NARROWING","judgment")
                 judgment = [hit for hit in heads if eligible(hit,"judgment")]
@@ -491,12 +506,13 @@ class EvidenceSearchService:
             ordered = prioritize_scoped_v12(hits, parsed.product.productCategory, nutrient_target)
         else:
             ordered = (prioritize_scoped if v9 else prioritize)(hits, parsed.product.productCategory)
-        specific_first = (narrow_head_ids(subset_rankings, narrow) if self.legal_strategy in _GUARDED
+        specific_first = (narrow_head_ids_v17(subset_rankings, narrow) if v17
+                          else narrow_head_ids(subset_rankings, narrow) if self.legal_strategy in _GUARDED
                           else frozenset())
         selected, reserved = (reserve_judgment_hits(ordered, judgment, k=k, slots=JUDGMENT_SLOTS,
             codes_for_hit=lambda hit: usable_codes_for_hit(hit, self._annex1_codes),
             specificity_for_hit=citation_specificity, specific_first_ids=specific_first,
-            replace_broader=self.legal_strategy == "guarded_v16")
+            replace_broader=self.legal_strategy in _V16_RULES)
                               if target == "LEGAL_PROVISION" and judgment else (ordered[:k], []))
         if target == "LEGAL_PROVISION" and self.legal_strategy in _GUARDED:
             selected = (preserve_exception_keep_top if v9 else preserve_exception)(
@@ -514,6 +530,10 @@ class EvidenceSearchService:
             selected = self._attach_hff_term(bundle, parsed, options, selected)
         if target == "LEGAL_PROVISION" and v16:
             selected = self._attach_herbal_name(bundle, parsed, selected)
+        if target == "LEGAL_PROVISION" and v17:
+            # 식당 예외(별표 1 비고)는 위반 코드가 없어 예약되지 않으므로 질의 상위 예외 행을 덧붙인다.
+            selected = attach_exception_rows(selected, subset_rankings.get(RESTAURANT_RULE[0], []),
+                                             lambda hit: usable_codes_for_hit(hit, self._annex1_codes))
         if target == "LEGAL_PROVISION" and self.legal_strategy in _GUARDED:
             # 덧붙이기 단계(조항 인용·항목 제목 등)가 다시 들여온 행도 거른다.
             before_guard = selected
@@ -532,6 +552,24 @@ class EvidenceSearchService:
                     "example_threshold": EXAMPLE_THRESHOLD})
         return [replace(hit, rank=rank) for rank, hit in enumerate(
             selected, start=1)]
+
+    def _recognized_functions(self, parsed) -> list[str]:
+        """guarded_v17: 건강기능식품 인정번호의 인정 기능 문장. 모르거나 원본이 없으면 빈 목록(가설 끔).
+
+        법령 검색 실패로 올리지 않는다. 원본이 없는 환경은 PRODUCT_FACT 대상이 따로 실패로 보고한다.
+        """
+        recognition_no = (parsed.product.identifiers or {}).get("recognitionNo")
+        if parsed.product.productCategory != "HEALTH_FUNCTIONAL_FOOD" or not recognition_no:
+            return []
+        with self._lock:
+            if self._product_facts is None:
+                try:
+                    self._product_facts = ProductFactIndex(self.source_root)
+                except ProductFactSourceMissing:
+                    logger.warning("product facts unavailable; unrecognized_function hypothesis off",
+                                   extra={"request_id": parsed.requestId})
+                    return []
+            return [fact.factText for fact in self._product_facts.lookup(recognition_no) if fact.factText]
 
     def _product_conflict(self, hit, parsed) -> bool:
         """건강기능식품 건에 제3호(건강기능식품이 아닌 것…)만 가리키는 근거인지."""
@@ -661,7 +699,8 @@ class EvidenceSearchService:
 
         고르는 기준은 유사도가 아니라 이름 일치다. legal_recall_v16 모듈 설명 참고.
         """
-        chunk_id = herbal_match(parsed.claim.text, bundle.herbal)
+        match = herbal_match_v17 if self.legal_strategy == "guarded_v17" else herbal_match
+        chunk_id = match(parsed.claim.text, bundle.herbal)
         if chunk_id is None or chunk_id in {hit.chunk_id for hit in selected}:
             return selected
         made = self._structural_hit(bundle, parsed, chunk_id, len(selected) + 1)
@@ -952,6 +991,9 @@ def strategy_version(legal_strategy: str) -> str:
                             f"+{V13_STRATEGY_VERSION}+{V14_STRATEGY_VERSION}"),
             "guarded_v16": (f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}+graph-references-v1+{V12_STRATEGY_VERSION}"
                             f"+{V13_STRATEGY_VERSION}+{V14_STRATEGY_VERSION}+{V16_STRATEGY_VERSION}"),
+            "guarded_v17": (f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}+graph-references-v1+{V12_STRATEGY_VERSION}"
+                            f"+{V13_STRATEGY_VERSION}+{V14_STRATEGY_VERSION}+{V16_STRATEGY_VERSION}"
+                            f"+{V17_STRATEGY_VERSION}"),
             }.get(legal_strategy, STRATEGY_VERSION)
 
 
