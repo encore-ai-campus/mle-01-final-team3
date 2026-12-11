@@ -21,11 +21,10 @@ v17 규칙 (v16 규칙은 그대로 두고 더한다)
   - 단어 목록 확장(같은 날, 잔여 7건)  v14·v16 규칙과 같은 이름·질의로 패턴만 넓힌다.
       disease_related_name  '관절통 싹', '변비탈출'(질병·통증 + 꾸밈말), '감기차'(질병명 + 제품 종류)
       disease_cure          '관절염이 낫는'(낫는·낫습·나아요·완치)
-      medicine_identity     '해열제 성분이 들어간'(의약품 이름 + 성분이 들어감), '감기약의 한 종류인'
-      drug_substitute       '수면제 없이도'(의약품 이름 + 없이·말고·끊고) → v16 drug_substitute 질의
+      medicine_identity     '해열제 성분이 들어간'(의약품 이름 + 성분이 들어감)
       competitor_insult     '남의 집 떡은 … 돌덩이'(비방 단어 확장)
       comparison_target     '남의 집 ○○은 …, 우리 ○○은 …'(보다 없는 맞대기 비교)
-      (처방명 줄임말 '쌍화' 규칙은 뺐다: 팀 r6 검수에서 '쌍화' 단독은 고시 처방명·유사명칭이 아니라고 정함)
+      herbal_name           처방명의 줄임말('쌍화' ← 쌍화탕·쌍화액·쌍화전) + 바로 뒤 식품 종류('감기차')
   - 새 유형 3가지(같은 날, 라벨이 확실한 잔여 5건)
       foreign_language     라틴 낱말 3개 이상 + 외국 나라·도시 이름 → 별표 1 제5호 마목 (좁은 가설)
       feed_effect          가축에게 먹여 키움 + 효능 주제 → 별표 1 제5호 나목 (좁은 가설)
@@ -142,9 +141,7 @@ _MEDICAL_FIRST = (frozenset({"disease_prevention", "disease_treatment", "medicin
 NARROW_RULES = V16_NARROW_RULES | {GENERAL_FUNCTIONAL_RULE[0], UNRECOGNIZED_FUNCTION_RULE[0], "foreign_language",
                                    "feed_effect"}
 # 좁은 가설 상위 몇 개를 예약 후보로 둘지. 적지 않은 가설은 3개 (v8~v16과 같음).
-# 병이 낫는다·약 대신 가설은 가리키는 목이 하나(1호·2-다)라 1위만 둔다. 3개를 다 두면 함께 켜진 다른 가설의
-# 1위(2-다 R010, 3호 R012)가 밀린다(r6 D35-01·T57-01).
-HEAD_COUNTS = {FACTUAL_RULE: 2, HERBAL_RULE[0]: 1, "disease_cure": 1, "drug_substitute": 1}
+HEAD_COUNTS = {FACTUAL_RULE: 2, HERBAL_RULE[0]: 1}
 
 
 # ---- 단어 목록 확장 (v14·v16 규칙 이름·질의 그대로, 패턴만 넓힘) ---------------------------------
@@ -160,22 +157,46 @@ WORD_RULES = (
         _DISEASE_X + r"(?:싹|탈출|뚝|끝|타파|해방|안녕|아웃|킬러|제로|잡는|잡이)"
         r"|" + _DISEASE_NO_CANCER + _PRODUCT_KIND + r"(?![가-힣])")),
     ("disease_cure", re.compile(_DISEASE_X + r"\w{0,4}?(?:이|가|을|를)?(?:낫는|낫습|나아요|나아집|나았|완치)")),
-    ("medicine_identity", re.compile(_DRUG_X + r"(?:의)?(?:성분|원료|유효성분)\w{0,6}?(?:들어|함유|넣|첨가|배합|담)"
-                                     r"|" + _DRUG_X + r"의?(?:한)?(?:종류|일종)")),
-    # '수면제 없이도' — 의약품을 대신한다는 뜻. v16 drug_substitute(대신·대용·대체)와 같은 질의.
-    ("drug_substitute", re.compile(_DRUG_X + r"(?:은|는|을|를)?\w{0,4}?(?:없이|말고|끊고)")),
+    ("medicine_identity", re.compile(_DRUG_X + r"(?:의)?(?:성분|원료|유효성분)\w{0,6}?(?:들어|함유|넣|첨가|배합|담)")),
     ("competitor_insult", re.compile(
         r"(?:경쟁사|타사|다른회사|다른업체|남의|옆집|딴집)\w{0,20}?"
         r"(?:쓰레기|가치도없|최악|형편없|못먹|불량|돌덩이|돌처럼|돌같|맛없|싸구려|엉터리|썩은|상한)")),
     ("comparison_target", re.compile(
         r"(?:남의|옆집|딴집|다른집|타사|경쟁사|다른회사)\w{0,20}?(?:은|는).{0,40}?(?:우리|저희|당사)\w{0,6}?(?:은|는)")),
 )
-_MEDICAL_WORD_RULES = frozenset({"disease_related_name", "disease_cure", "medicine_identity", "competitor_insult",
-                                 "drug_substitute"})
+_MEDICAL_WORD_RULES = frozenset({"disease_related_name", "disease_cure", "medicine_identity", "competitor_insult"})
+
+# 처방명 줄임말: 제형 글자를 뗀 앞말이 표에 두 번 이상 나오면(쌍화탕·쌍화액·쌍화전) 줄임말로 본다.
+_FORM_SUFFIX = "탕환산고단액전원차주술정초"
+_COMMON_STEMS = frozenset({"성장", "대보"})  # 일반 낱말과 겹치는 줄임말 ('키 성장', '대보름')
+_AFTER_STEM = re.compile(r"\w{0,3}?(?:차|티|음료|즙|청|젤리|캔디|사탕|주스)")
+
+
+def herbal_stems(names: dict[str, str]) -> dict[str, str]:
+    groups: dict[str, list[str]] = {}
+    for name in names:
+        if len(name) >= 3 and name[-1] in _FORM_SUFFIX:
+            groups.setdefault(name[:-1], []).append(name)
+    stems = {}
+    for stem, members in groups.items():
+        if len(stem) >= 2 and len(members) >= 2 and stem not in _COMMON_STEMS:
+            main = next((m for m in sorted(members) if m.endswith("탕")), sorted(members)[0])
+            stems[stem] = names[main]
+    return stems
+
 
 def herbal_match_v17(text: str, names: dict[str, str]) -> str | None:
-    """v16 처방명 일치와 같다. 줄임말('쌍화 감기차')은 고시 처방명이 아니라는 팀 기준(r6)에 따라 쓰지 않는다."""
-    return herbal_match(text, names)
+    """v16 이름 일치, 없으면 줄임말 + 바로 뒤(3자 안) 식품 종류('쌍화 감기차')의 표 행 청크 ID."""
+    found = herbal_match(text, names)
+    if found or not names:
+        return found
+    compact = re.sub(r"\s+", "", text or "")
+    stems = herbal_stems(names)
+    for stem in sorted(stems, key=len, reverse=True):
+        for match in re.finditer(re.escape(stem), compact):
+            if _AFTER_STEM.match(compact, match.end()):
+                return stems[stem]
+    return None
 
 
 def word_queries_v17(text: str, existing: set[str], herbal: dict[str, str] | None = None) -> list[LegalQuery]:

@@ -82,10 +82,8 @@ def test_unrecognized_function_for_hff():
 def test_v16_order_kept_and_new_rule_after_medical():
     assert rules("시중 제품보다 두 배 바삭한 김부각, 100 g",
                  queries=["factual_content", "comparison_target"]) == ["factual_content", "comparison_target"]
-    # '수면제 없이도'는 drug_substitute(v17 단어 목록)가 켜져 넓은 medicine_confusion을 대신한다.
     assert rules("수면제 없이도 푹 자게 해 주는 대추차", queries=["medicine_confusion"]) == [
-        "drug_substitute", "general_functional_claim"]
-    assert rules("밤마다 푹 자게 해 주는 대추차", queries=["medicine_confusion"])[0] == "medicine_confusion"
+        "medicine_confusion", "general_functional_claim"]
 
 
 def test_factual_content_reserves_only_its_top_two_hits():
@@ -110,7 +108,7 @@ def test_strategy_registered():
 
 
 # ---- 단어 목록 확장 -------------------------------------------------------------------------------
-from src.retrieval.legal_recall_v17 import herbal_match_v17  # noqa: E402
+from src.retrieval.legal_recall_v17 import herbal_match_v17, herbal_stems  # noqa: E402
 
 HERBAL = {"쌍화탕": "t:R008", "쌍화액": "t:R008", "쌍화전": "t:R008", "성장환": "t:R030", "성장액": "t:R030",
           "총명탕": "t:R012", "총명차": "t:R012", "인삼탕": "t:R040"}
@@ -142,13 +140,20 @@ def test_word_rules_quiet(text):
     assert not fired
 
 
+def test_herbal_stems_skip_common_words_and_single_names():
+    stems = herbal_stems(HERBAL)
+    assert stems["쌍화"] == "t:R008" and stems["총명"] == "t:R012"
+    assert "성장" not in stems and "인삼" not in stems
+
+
 @pytest.mark.parametrize("text, expected", [
-    ("쌍화탕 맛 대추차", "t:R008"),  # 표에 있는 처방명 그대로
-    ("한의사가 추천하는 쌍화 감기차", None),  # 줄임말은 처방명으로 보지 않는다 (팀 r6 기준, D34-01)
-    ("총명 차 한 잔", None),
+    ("한의사가 추천하는 쌍화 감기차", "t:R008"),
+    ("총명 차 한 잔", "t:R012"),
+    ("총명한 아이를 위한 우유", None),
+    ("키 성장 음료", None),
     ("인삼차 선물 세트", None),
 ])
-def test_herbal_match_v17_full_names_only(text, expected):
+def test_herbal_match_v17_stems(text, expected):
     assert herbal_match_v17(text, HERBAL) == expected
 
 
@@ -194,32 +199,3 @@ def test_attach_exception_rows_only_code_free_top_hits():
     ranking = [hit("R043"), hit("R038"), hit("R042"), hit("R001")]
     assert [h.chunk_id for h in attach_exception_rows([hit("a")], ranking, codes)] == ["a", "R043", "R042"]
     assert [h.chunk_id for h in attach_exception_rows([hit("R043")], ranking, codes)] == ["R043", "R042"]
-
-
-# ---- r6 라벨 반영 (D21-01·D35-01·T57-01) -----------------------------------------------------------
-@pytest.mark.parametrize("text, rule", [
-    ("감기약의 한 종류인 유자차", "medicine_identity"),
-    ("소화제의 일종인 매실청", "medicine_identity"),
-    ("수면제 없이도 푹 자게 해 주는 대추차", "drug_substitute"),
-    ("진통제 말고 이 차 한 잔", "drug_substitute"),
-])
-def test_r6_medicine_words_fire(text, rule):
-    assert rule in rules(text)
-
-
-@pytest.mark.parametrize("text", [
-    "감기 걸린 날 마시는 따뜻한 유자차",
-    "카페인 없이도 향긋한 보리차",
-])
-def test_r6_medicine_words_quiet(text):
-    assert not set(rules(text)) & {"medicine_identity", "drug_substitute"}
-
-
-def test_single_target_medical_rules_reserve_one_head():
-    """D35-01: disease_cure 상위 3개가 예약석을 다 차지해 drug_substitute 1위(2-다 R010)가 밀렸다."""
-    hit = lambda cid: SimpleNamespace(chunk_id=cid)
-    rankings = {"original": [hit("o1")],
-                "disease_cure": [hit("R004"), hit("R005"), hit("R002")],
-                "drug_substitute": [hit("R010"), hit("R011")]}
-    narrow = {"disease_cure", "drug_substitute"}
-    assert [h.chunk_id for h in narrow_query_heads_v17(rankings, [], narrow)] == ["R004", "R010"]
