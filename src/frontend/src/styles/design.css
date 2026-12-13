@@ -366,17 +366,7 @@ button.nitem:hover { background: #F5F7FA; }
 /* 실시간 추론 경로 */
 .run-wait-page .run-wait { max-width: none; }
 .trace { margin-top: 24px; color: var(--color-text); }
-.trace-legal { margin-top: 12px; }
-.trace-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.trace-summary > div { display: grid; gap: 8px; padding: 20px; border-radius: 12px; background: #f4f7fb; }
-.trace-summary b { color: var(--color-muted); }
-.trace-summary strong { font-size: 18px; }
-.trace-tabs { display: flex; gap: 22px; margin: 22px 0 16px; border-bottom: 1px solid var(--color-border); }
-.trace-tabs button { padding: 12px 4px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--color-muted); cursor: pointer; }
-.trace-tabs button[aria-selected="true"] { border-bottom-color: var(--color-primary); color: var(--color-primary); font-weight: 700; }
-.trace [role="tabpanel"] { min-height: 100px; }
-.trace [role="tabpanel"] li { margin: 10px 0; }
-@media (max-width: 700px) { .trace-summary { grid-template-columns: 1fr; } .trace-tabs { gap: 10px; overflow-x: auto; } }
+.trace--legal { margin-top: 0; }
 
 /* 실시간 추론 경로 — 마케팅 (시안 Main) */
 .trace-page .trace-card { padding: 28px; }
@@ -400,7 +390,7 @@ button.nitem:hover { background: #F5F7FA; }
 .trace-flow-node--ad { background: #F3F5FA; border-color: #8a9ab3; }
 .trace-flow-node--ad b { font-weight: 500; -webkit-line-clamp: 3; }
 .trace-flow-node--ancestor { background: #fff; border-color: #8a9ab3; }
-.trace-flow-node--active { background: #eaf0fa; border: 2px solid var(--color-primary); animation: trace-pulse 1.4s ease-out infinite; }
+.trace-flow-node--active { background: #eaf0fa; border: 2px solid var(--color-primary); }
 .trace-flow-node--selected { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
 .trace-flow-node--dropped { background: #f4f7fb; border: 1px dashed #8a9ab3; color: var(--color-muted); }
 .trace-flow-node--violation { background: #fdecea; border-color: #c9362b; color: #8f241c; }
@@ -439,4 +429,46 @@ button.nitem:hover { background: #F5F7FA; }
 .trace-banner--bad strong { margin-right: 6px; }
 .trace-foot { margin-top: 20px; display: flex; justify-content: flex-end; }
 @keyframes trace-pulse { 0% { box-shadow: 0 0 0 0 rgb(30 43 74 / .35); } 70% { box-shadow: 0 0 0 8px rgb(30 43 74 / 0); } 100% { box-shadow: 0 0 0 0 rgb(30 43 74 / 0); } }
-.trace-legal h3 { margin-bottom: 18px; }
+
+/* 법무 보고서: [보고서] [AI 탐색 과정] 탭 */
+.report-view-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 32px; border-bottom: 1px solid var(--color-border); }
+.report-view-tabs button { min-height: 48px; padding: 0 18px; margin-bottom: -1px; border: 0; border-bottom: 3px solid transparent; background: none; font: inherit; font-size: 15px; font-weight: 500; color: var(--color-muted); cursor: pointer; }
+.report-view-tabs button[aria-selected="true"] { border-bottom-color: var(--color-primary); color: var(--color-text, #14284b); font-weight: 700; }
+.trace-table { margin-top: 20px; padding: 20px; border: 1px solid var(--color-border); border-radius: 12px; }
+.trace-table h3 { margin: 0 0 12px; font-size: 16px; }
+.trace-table table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.trace-table th { padding: 10px 12px; text-align: left; font-size: 13px; color: var(--color-muted); background: #f4f7fb; border-bottom: 1px solid var(--color-border); }
+.trace-table td { padding: 12px; vertical-align: top; border-bottom: 1px solid #e6ecf4; line-height: 1.5; }
+.trace-table th:nth-child(2), .trace-table td:nth-child(2) { width: 64px; white-space: nowrap; }
+.trace-verdict { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; color: #5b6b84; background: #eef2f8; }
+.trace-verdict--adopted { color: #fff; background: #172d54; }
+.trace-empty { margin: 0; color: var(--color-muted); font-size: 14px; }
+
+/* ── 모션 (모션 시안에서 고른 9개: 화면 진입·숫자 올라가기·불러오는 중 반짝임·버튼 눌림·알림 들어오기·조항 칸 등장·선 그리기·위반 유형 번쩍·탐색 줄 추가) ── */
+@keyframes fx-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.page-stack > :not(.dialog-backdrop) { animation: fx-up .5s cubic-bezier(.2, .7, .2, 1) backwards; }
+.page-stack > :nth-child(2) { animation-delay: 60ms; }
+.page-stack > :nth-child(3) { animation-delay: 120ms; }
+.page-stack > :nth-child(n+4) { animation-delay: 180ms; }
+@keyframes fx-shimmer { from { background-position: -480px 0; } to { background-position: 480px 0; } }
+.state-view--loading { display: grid; gap: 12px; text-align: left; border-style: solid; color: var(--color-muted); font-size: 13px; }
+.skeleton { display: block; height: 16px; border-radius: 8px; background: linear-gradient(90deg, #e6ecf4 0, #f4f7fb 40%, #e6ecf4 80%) #e6ecf4; background-size: 960px 100%; animation: fx-shimmer 1.2s linear infinite; }
+.skeleton--short { width: 45%; }
+.button { transition: transform .08s ease, background-color .15s ease, border-color .15s ease; }
+.button:active:not(:disabled) { transform: scale(.97); }
+@keyframes fx-toast { from { opacity: 0; transform: translateY(24px) scale(.98); } to { opacity: 1; transform: none; } }
+.toast { animation: fx-toast .35s cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes fx-pop { 0% { opacity: 0; transform: scale(.85); } 70% { opacity: 1; transform: scale(1.04); } 100% { transform: none; } }
+@keyframes fx-flash { 0% { box-shadow: 0 0 0 0 rgb(201 54 43 / .7); } 50% { box-shadow: 0 0 0 10px rgb(201 54 43 / .15); } 100% { box-shadow: 0 0 0 0 rgb(201 54 43 / 0); } }
+.trace-flow-node--fresh { animation: fx-pop .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+.trace-flow-node--violation.trace-flow-node--fresh { animation: fx-pop .4s cubic-bezier(.2, .8, .2, 1) backwards, fx-flash .9s ease-out .35s 2; }
+@keyframes fx-draw { to { stroke-dashoffset: 0; } }
+.trace-flow .trace-flow-edge--new:not(.trace-flow-edge--violation) .react-flow__edge-path { stroke-dasharray: 1200; stroke-dashoffset: 1200; animation: fx-draw .6s ease-out forwards; }
+@keyframes fx-slide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.trace-lines li { animation: fx-slide .35s ease-out backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .page-stack > *, .skeleton, .toast, .trace-flow-node--fresh, .trace-flow .trace-flow-edge--new .react-flow__edge-path, .trace-lines li, .trace-mark__active { animation: none !important; }
+  .trace-flow .trace-flow-edge--new .react-flow__edge-path { stroke-dasharray: none; stroke-dashoffset: 0; }
+  .button { transition: none; }
+  .button:active:not(:disabled) { transform: none; }
+}

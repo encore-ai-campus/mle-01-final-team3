@@ -41,13 +41,28 @@ def test_trace_sections_last_state_and_history():
         ev(1, 'QUERY_EXPANDED', None, data={'queries': [{'rule': 'original', 'text': '<광고> & 검색'}]}),
     ]
     sections = dict(trace_sections(events))
-    assert any('그래프로 연결된 조항' in s for s in sections['선택한 근거'])
-    assert not any('제8조' in s for s in sections['제외한 후보'])
-    assert '<광고> & 검색' in '\n'.join(sections['검색어'])
-    history = '\n'.join(sections['탐색 진행 기록'])
-    assert '제8조 → 시행령 제3조' in history
-    assert history.index('제외') < history.index('선택')
-    assert '광고 문구와 관련이 적음' in history
+    assert [title for title, _ in trace_sections(events)] == ['근거 검토표', '검토 접수', '검색어 정리', '관련 법령·사례 조사', '조문 검토', '적용 법조 확정', '판단']
+    assert sections['근거 검토표'] == ['[채택] 「법률」 제8조 — 채택 조문과 연결된 조문']
+    assert '광고 문구: <광고> & 검색' in sections['검색어 정리']
+    history = '\n'.join(sections['조문 검토'])
+    assert '제8조의 대응 조문 시행령 제3조 확인' in history
+    assert history.index('배제') < history.index('채택')
+    assert '관련도 순위가 낮아 검토 대상에서 제외' in history
+
+
+def test_trace_sections_failed_step_and_evidence():
+    from app.reviews.report_trace import trace_sections
+    events = [
+        ev(1, 'EVIDENCE_SELECTED', None, data={'selected': [{'chunkId': 'c:1', 'label': '사례 1', 'kind': 'CASE'}]}),
+        {**ev(2, 'JUDGING', None, data={'errorCode': 'TIMEOUT'}), 'status': 'FAILED'},
+        ev(3, 'JUDGING', None),
+    ]
+    sections = dict(trace_sections(events))
+    assert sections['근거 검토표'] == ['[채택] 사례 1 — 적용 법조로 확정']
+    assert sections['적용 법조 확정'] == ['사례: 사례 1']
+    assert sections['판단'] == ['실패 (TIMEOUT)']
+    judged = dict(trace_sections([ev(1, 'JUDGED', None, data={'decision': 'UNSUITABLE', 'violationCode': '1-가'})]))
+    assert judged['판단'] == ['부적합 의심 · 위반 유형 1-가(질병·질병군 발생 예방 내용)']
 
 
 def test_sparse_and_long_events_still_render(mkt, legal, agent_http):
