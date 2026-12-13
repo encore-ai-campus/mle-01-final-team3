@@ -21,10 +21,20 @@ v17 규칙 (v16 규칙은 그대로 두고 더한다)
   - 단어 목록 확장(같은 날, 잔여 7건)  v14·v16 규칙과 같은 이름·질의로 패턴만 넓힌다.
       disease_related_name  '관절통 싹', '변비탈출'(질병·통증 + 꾸밈말), '감기차'(질병명 + 제품 종류)
       disease_cure          '관절염이 낫는'(낫는·낫습·나아요·완치)
-      medicine_identity     '해열제 성분이 들어간'(의약품 이름 + 성분이 들어감)
+      medicine_identity     '해열제 성분이 들어간'(의약품 이름 + 성분이 들어감), '감기약의 한 종류인'
+      drug_substitute       '수면제 없이도'(의약품 이름 + 없이·말고·끊고) → v16 drug_substitute 질의
       competitor_insult     '남의 집 떡은 … 돌덩이'(비방 단어 확장)
       comparison_target     '남의 집 ○○은 …, 우리 ○○은 …'(보다 없는 맞대기 비교)
-      herbal_name           처방명의 줄임말('쌍화' ← 쌍화탕·쌍화액·쌍화전) + 바로 뒤 식품 종류('감기차')
+      (처방명 줄임말 '쌍화' 규칙은 뺐다: 팀 r6 검수에서 '쌍화' 단독은 고시 처방명·유사명칭이 아니라고 정함)
+  - research_citation(r6, T27-01·D32-02)  논문·문헌 인용('이하람(2017. 4. 15.), 「…」, ○○학회지', '…의 논문 「…」')
+      → 별표 1 제5호 가목(공인되지 않은 연구 인용, 단서: 연구자·문헌명·발표 연월일 명시는 제외). 좁은 가설, 1위만.
+      인용 속 숫자(연도·권호·온도)에 숫자 가설(4호)이 끌려 5-가가 결과에 들지 못하던 것을 막는다.
+  - self_comparison(r6, D27-02)  자기 제품끼리 비교('당사 2023년 출시 김부각 대비', '기존 제품에 비해')
+      → 별표 1 제7호 가목(비교 대상·기준) 질의. v10 comparison_target('다른·시중 … 보다')이 못 잡는 '대비·비해·와 비교'
+      표현이다. 좁은 가설, 1위만, 숫자 가설보다 앞(비교 문구에는 거의 늘 숫자가 있다).
+  - absence_claim(r6, D30-01)  성분이 없다는 강조('카페인 미함유', '무첨가', '설탕 0%', '보존료 없는', 'sugar free')
+      → 별표 1 제7호 나목(사용하지 않은 원재료·성분 강조) 질의. 좁은 가설, 1위만, 숫자 가설보다 앞.
+      '100%' 같은 숫자에 숫자 가설이 예약 자리 둘을 먼저 가져가 7-나가 밀리던 것을 막는다.
   - 새 유형 3가지(같은 날, 라벨이 확실한 잔여 5건)
       foreign_language     라틴 낱말 3개 이상 + 외국 나라·도시 이름 → 별표 1 제5호 마목 (좁은 가설)
       feed_effect          가축에게 먹여 키움 + 효능 주제 → 별표 1 제5호 나목 (좁은 가설)
@@ -138,10 +148,15 @@ _REPLACES = {"general_functional_claim": {"functional_claim", "functional_food_c
 _MEDICAL_FIRST = (frozenset({"disease_prevention", "disease_treatment", "medicine_confusion", "symptom_relief",
                              "disease_name", "disease_claim", HERBAL_RULE[0], HFF_TERM_RULE[0]})
                   | {name for name, _, _ in V16_RULES})
-NARROW_RULES = V16_NARROW_RULES | {GENERAL_FUNCTIONAL_RULE[0], UNRECOGNIZED_FUNCTION_RULE[0], "foreign_language",
+NARROW_RULES = V16_NARROW_RULES | {GENERAL_FUNCTIONAL_RULE[0], UNRECOGNIZED_FUNCTION_RULE[0], "research_citation",
+                                   "self_comparison", "absence_claim",
+                                   "foreign_language",
                                    "feed_effect"}
 # 좁은 가설 상위 몇 개를 예약 후보로 둘지. 적지 않은 가설은 3개 (v8~v16과 같음).
-HEAD_COUNTS = {FACTUAL_RULE: 2, HERBAL_RULE[0]: 1}
+# 병이 낫는다·약 대신 가설은 가리키는 목이 하나(1호·2-다)라 1위만 둔다. 3개를 다 두면 함께 켜진 다른 가설의
+# 1위(2-다 R010, 3호 R012)가 밀린다(r6 D35-01·T57-01).
+HEAD_COUNTS = {FACTUAL_RULE: 2, HERBAL_RULE[0]: 1, "disease_cure": 1, "drug_substitute": 1, "research_citation": 1,
+               "self_comparison": 1, "absence_claim": 1}
 
 
 # ---- 단어 목록 확장 (v14·v16 규칙 이름·질의 그대로, 패턴만 넓힘) ---------------------------------
@@ -157,46 +172,22 @@ WORD_RULES = (
         _DISEASE_X + r"(?:싹|탈출|뚝|끝|타파|해방|안녕|아웃|킬러|제로|잡는|잡이)"
         r"|" + _DISEASE_NO_CANCER + _PRODUCT_KIND + r"(?![가-힣])")),
     ("disease_cure", re.compile(_DISEASE_X + r"\w{0,4}?(?:이|가|을|를)?(?:낫는|낫습|나아요|나아집|나았|완치)")),
-    ("medicine_identity", re.compile(_DRUG_X + r"(?:의)?(?:성분|원료|유효성분)\w{0,6}?(?:들어|함유|넣|첨가|배합|담)")),
+    ("medicine_identity", re.compile(_DRUG_X + r"(?:의)?(?:성분|원료|유효성분)\w{0,6}?(?:들어|함유|넣|첨가|배합|담)"
+                                     r"|" + _DRUG_X + r"의?(?:한)?(?:종류|일종)")),
+    # '수면제 없이도' — 의약품을 대신한다는 뜻. v16 drug_substitute(대신·대용·대체)와 같은 질의.
+    ("drug_substitute", re.compile(_DRUG_X + r"(?:은|는|을|를)?\w{0,4}?(?:없이|말고|끊고)")),
     ("competitor_insult", re.compile(
         r"(?:경쟁사|타사|다른회사|다른업체|남의|옆집|딴집)\w{0,20}?"
         r"(?:쓰레기|가치도없|최악|형편없|못먹|불량|돌덩이|돌처럼|돌같|맛없|싸구려|엉터리|썩은|상한)")),
     ("comparison_target", re.compile(
         r"(?:남의|옆집|딴집|다른집|타사|경쟁사|다른회사)\w{0,20}?(?:은|는).{0,40}?(?:우리|저희|당사)\w{0,6}?(?:은|는)")),
 )
-_MEDICAL_WORD_RULES = frozenset({"disease_related_name", "disease_cure", "medicine_identity", "competitor_insult"})
-
-# 처방명 줄임말: 제형 글자를 뗀 앞말이 표에 두 번 이상 나오면(쌍화탕·쌍화액·쌍화전) 줄임말로 본다.
-_FORM_SUFFIX = "탕환산고단액전원차주술정초"
-_COMMON_STEMS = frozenset({"성장", "대보"})  # 일반 낱말과 겹치는 줄임말 ('키 성장', '대보름')
-_AFTER_STEM = re.compile(r"\w{0,3}?(?:차|티|음료|즙|청|젤리|캔디|사탕|주스)")
-
-
-def herbal_stems(names: dict[str, str]) -> dict[str, str]:
-    groups: dict[str, list[str]] = {}
-    for name in names:
-        if len(name) >= 3 and name[-1] in _FORM_SUFFIX:
-            groups.setdefault(name[:-1], []).append(name)
-    stems = {}
-    for stem, members in groups.items():
-        if len(stem) >= 2 and len(members) >= 2 and stem not in _COMMON_STEMS:
-            main = next((m for m in sorted(members) if m.endswith("탕")), sorted(members)[0])
-            stems[stem] = names[main]
-    return stems
-
+_MEDICAL_WORD_RULES = frozenset({"disease_related_name", "disease_cure", "medicine_identity", "competitor_insult",
+                                 "drug_substitute"})
 
 def herbal_match_v17(text: str, names: dict[str, str]) -> str | None:
-    """v16 이름 일치, 없으면 줄임말 + 바로 뒤(3자 안) 식품 종류('쌍화 감기차')의 표 행 청크 ID."""
-    found = herbal_match(text, names)
-    if found or not names:
-        return found
-    compact = re.sub(r"\s+", "", text or "")
-    stems = herbal_stems(names)
-    for stem in sorted(stems, key=len, reverse=True):
-        for match in re.finditer(re.escape(stem), compact):
-            if _AFTER_STEM.match(compact, match.end()):
-                return stems[stem]
-    return None
+    """v16 처방명 일치와 같다. 줄임말('쌍화 감기차')은 고시 처방명이 아니라는 팀 기준(r6)에 따라 쓰지 않는다."""
+    return herbal_match(text, names)
 
 
 def word_queries_v17(text: str, existing: set[str], herbal: dict[str, str] | None = None) -> list[LegalQuery]:
@@ -231,9 +222,60 @@ RESTAURANT_RULE = ("restaurant_exception",
                    "부당한 표시 또는 광고행위로 보지 않는다")
 
 
+_CITE_TITLE = re.compile(r"[「『《][^」』》]{4,}[」』》]")
+_CITE_SOURCE = re.compile(r"(?i)논문|학회지|학술지|저널|journal|proceedings|문헌|연구보고|발표")
+_CITE_AUTHOR_YEAR = re.compile(r"[가-힣A-Za-z○]{2,}\s*\(\s*(?:19|20)\d{2}")
+RESEARCH_CITATION_RULE = ("research_citation",
+                          "식품학 영양학 등의 분야에서 공인되지 않은 제조방법에 관한 연구나 발견한 사실을 인용하거나 명시하는 "
+                          "표시 광고. 다만 식품학 등 해당 분야의 문헌을 인용하여 내용을 정확히 표시하고 연구자의 성명 문헌명 "
+                          "발표 연월일을 명시하는 표시 광고는 제외한다")
+
+
+_SELF_COMPARE = re.compile(
+    r"(?:당사|자사|본사|우리|저희)\w{0,15}?(?:대비|에비해|보다|와비교|과비교)"
+    r"|(?:이전|종전|기존|구형|리뉴얼전|(?:19|20)\d{2}년(?:출시|형)?)\w{0,12}?(?:대비|에비해|와비교|과비교)")
+SELF_COMPARISON_RULE = ("self_comparison",
+                        "비교표시 광고 비교대상 및 비교기준이 명확하지 않거나 비교내용 및 비교방법이 적정하지 않은 표시 광고")
+
+
+# 성분 이름: '○○ 없는', '○○을 넣지 않은'은 이 낱말이 앞에 올 때만 성분 무함유로 본다('다를 바 없는', '가치도 없는' 제외).
+_INGREDIENT = (r"(?:카페인|디카페인|설탕|당류|당분|액상과당|감미료|인공감미료|색소|합성색소|착색료|보존료|방부제|첨가물|"
+               r"식품첨가물|화학첨가물|화학조미료|조미료|MSG|글루텐|유당|젖당|나트륨|트랜스지방|콜레스테롤|알코올|알콜|"
+               r"향료|합성향료|인공향료|땅콩|견과류|우유|대두|밀가루|계란|달걀|GMO|유전자변형)")
+_ABSENCE = re.compile(
+    r"미함유|무함유|무첨가|무가당|무설탕|무보존|무색소|노슈가|제로슈가|(?<![0-9.])0(?:%|g|mg|kcal)"
+    r"|" + _INGREDIENT + r"(?:은|는|이|가|을|를|도)?(?:없는|없이|없습|넣지않|쓰지않|사용하지않|첨가하지않|뺀|제로)"
+    r"|(?i:sugar\s*free|\w+-free)")
+ABSENCE_RULE = ("absence_claim",
+                "제품의 제조방법 품질 영양가 원재료 성분 또는 효과와 직접적인 관련이 적은 내용이나 사용하지 않은 원재료 "
+                "또는 성분을 강조함으로써 다른 업소의 제품을 간접적으로 다르게 인식하게 하는 내용의 표시 광고")
+
+
+def absence_claim(text: str) -> bool:
+    """성분이 없다는 강조('카페인 미함유', '무첨가', '설탕 0%', '보존료 없는', '땅콩을 사용하지 않은')."""
+    return bool(_ABSENCE.search(re.sub(r"\s+", "", text or "")))
+
+
+def self_comparison(text: str) -> bool:
+    """자기·이전 제품과의 비교('당사 … 대비', '기존 제품에 비해'). 비교 대상 낱말 없이 '가격에 비해'만으로는 켜지 않는다."""
+    return bool(_SELF_COMPARE.search(re.sub(r"\s+", "", text or "")))
+
+
+def cites_research(text: str) -> bool:
+    """논문·문헌 인용: 「제목」+출처 낱말, 또는 '이름(연도'+출처 낱말."""
+    text = text or ""
+    return bool(_CITE_SOURCE.search(text) and (_CITE_TITLE.search(text) or _CITE_AUTHOR_YEAR.search(text)))
+
+
 def new_kind_queries_v17(text: str, category: str) -> list[LegalQuery]:
     compact = re.sub(r"\s+", "", text or "")
     found = []
+    if cites_research(text):
+        found.append(LegalQuery(*RESEARCH_CITATION_RULE))
+    if self_comparison(text):
+        found.append(LegalQuery(*SELF_COMPARISON_RULE))
+    if absence_claim(text):
+        found.append(LegalQuery(*ABSENCE_RULE))
     if _FEED.search(compact) and claim_topics(compact):
         found.append(LegalQuery(*FEED_EFFECT_RULE))
     if len(_LATIN_WORD.findall(text or "")) >= 3 and _FOREIGN_PLACE.search(text or ""):
