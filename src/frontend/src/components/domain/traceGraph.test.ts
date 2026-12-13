@@ -83,9 +83,9 @@ describe("trace graph", () => {
   it("adds a violation node linked from the selected evidence", () => {
     const graph = buildTraceGraph([
       event(1, "LEGAL_TRACE", { node: { chunkId: "law:8", label: "제8조" }, reason: "BEST_MATCH" }, "SELECTED"),
-      event(2, "JUDGED", { decision: "UNSUITABLE", violationCode: "4" }),
+      event(2, "JUDGED", { decision: "UNSUITABLE", violationCode: "3" }),
     ], "문구");
-    expect(graph.nodes.find((node) => node.id === "violation")?.data).toMatchObject({ state: "violation", sub: "거짓·과장" });
+    expect(graph.nodes.find((node) => node.id === "violation")?.data).toMatchObject({ state: "violation", sub: "건강기능식품 오인" });
     expect(graph.edges).toEqual(expect.arrayContaining([expect.objectContaining({ source: "law:8", target: "violation" })]));
   });
   it("marks the last looked-at node active only while running", () => {

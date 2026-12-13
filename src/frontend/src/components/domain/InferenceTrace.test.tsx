@@ -61,12 +61,15 @@ describe("InferenceTrace", () => {
     await screen.findByText("법령 1건");
     expect(screen.queryByText(/vector_cypher/)).not.toBeInTheDocument();
   });
-  it("keeps the final candidate state in legal tabs", async () => {
-    render(<InferenceTrace reviewFlow={api(events)} runId="run_1" mode="legal" />);
-    const selected = await screen.findByRole("tab", { name: "선택한 근거 1" });
-    expect(within(screen.getByRole("tabpanel")).getByText("제8조 · 광고 문구와 가장 잘 맞음")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("tab", { name: "제외한 후보 0" }));
-    expect(within(screen.getByRole("tabpanel")).getByText("기록된 항목이 없습니다.")).toBeInTheDocument();
-    expect(selected).toHaveAttribute("aria-selected", "false");
+  it("shows legal the same trace marketing saw", async () => {
+    render(<InferenceTrace reviewFlow={api(events)} runId="run_1" mode="legal" adCopy="광고 문구" finished />);
+    expect(await screen.findByText("제8조 배제 · 관련도 순위가 낮아 검토 대상에서 제외")).toBeInTheDocument();
+    expect(screen.getByText("제8조의 대응 조문 시행령 제3조 확인")).toBeInTheDocument();
+    expect(screen.queryByText(/마케팅팀이 심의 중에 본 화면과/)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "조문 탐색 경로" })).toBeInTheDocument();
+    expect(screen.getByText("조문 검토")).toBeInTheDocument();
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("채택")).toBeInTheDocument();
+    expect(within(table).getByText("광고 표현과 관련도가 가장 높음")).toBeInTheDocument();
   });
 });

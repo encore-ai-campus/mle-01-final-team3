@@ -8,6 +8,7 @@ import { SummaryCard } from "../components/domain/SummaryCard";
 import { TaskList } from "../components/domain/TaskList";
 import { RecentReportTable } from "../components/domain/RecentReportTable";
 import { Card } from "../components/ui/Card";
+import { CountUp } from "../components/ui/CountUp";
 
 export function DashboardPage({ provider }: { provider: DataProvider }) {
   const [state, setState] = useState<DataState<DashboardSummary>>({ status: "loading" });
@@ -20,7 +21,7 @@ export function DashboardPage({ provider }: { provider: DataProvider }) {
       {state.status !== "ready" ? <StateView state={state} onRetry={load} /> : null}
       <div className="summary-grid">
         {state.status === "ready"
-          ? state.data.metrics.map((metric, index) => <Card key={metric.id} className={`dashboard-stat dashboard-stat--${["dark", "purple", "green"][index % 3]}`}><span className="dashboard-stat__label">{metric.label}</span><p className="dashboard-stat__value"><strong>{metric.value}</strong>{typeof metric.value === "number" ? <span>건</span> : null}</p></Card>)
+          ? state.data.metrics.map((metric, index) => <Card key={metric.id} className={`dashboard-stat dashboard-stat--${["dark", "purple", "green"][index % 3]}`}><span className="dashboard-stat__label">{metric.label}</span><p className="dashboard-stat__value"><strong>{typeof metric.value === "number" ? <CountUp value={metric.value} /> : metric.value}</strong>{typeof metric.value === "number" ? <span>건</span> : null}</p></Card>)
           : ["이번 달 접수", "이번 달 의견 전송"].map((label) => <SummaryCard key={label} label={label} value="—" />)}
       </div>
       <div className="dashboard-grid">

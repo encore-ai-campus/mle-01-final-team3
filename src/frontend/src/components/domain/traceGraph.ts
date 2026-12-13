@@ -9,21 +9,20 @@ import type { EvidenceHierarchy } from "../../api/reviewFlowTypes";
  * 기록에 없는 연결은 만들지 않는다.
  */
 const relationNames: Record<string, string> = { DEFINED_BY: "연결 조항", REFERENCES: "인용 조항", PART_OF: "상위 조항" };
-// 별표 1 호 이름 (확인된 것만)
-const annexNames: Record<string, string> = { "1": "질병 예방·치료", "3": "건강기능식품 오인", "4": "거짓·과장", "5": "소비자 기만", "7": "부당 비교" };
+// 위반 유형 이름 (data/ontology_validation/law_violation_mapping.json, 백엔드 codes.py와 같은 코드)
+const violationNames: Record<string, string> = { "1-가": "질병·질병군 발생 예방 내용", "1-나": "질병·질병군 치료효과 내용", "1-다": "질병 징후·증상 예방·치료효과", "1-라": "질병정보 활용 질병 연관성 암시", "2-가": "의약품 전용 명칭(한약 처방명 포함) 사용", "2-나": "의약품에 포함된다는 내용", "2-다": "의약품 대체 가능 내용", "2-라": "의약품 효능·질병치료효과 증대 내용", "3": "건강기능식품 오인", "4-가": "허가·신고·보고 사항과 다른 표현", "4-나": "미인정 기능성 표현(건기식)", "4-다": "제2조 각 호 사항을 사실과 다르게 표현", "4-라": "신체 기능·작용·효과·효능 표현", "4-마": "수상·인증·보증·선정·특허 사실과 다른 표현", "5-가": "공인되지 않은 제조방법 연구·발견 인용", "5-나": "사료·원재료 효능을 식품 효능으로 오인", "5-다": "감사장·체험기·한방·특수제법 등 현혹", "5-라": "의사·약사·교수 등 보증·추천·사용 표현", "5-마": "외국어 남용 등 외국 제품·기술 제휴 혼동", "5-바": "조제유류 용기·포장 유아·여성 사진·그림", "5-사": "조제유류 모유 동등·우수 오인", "5-아": "인정사항 일부 삭제·변경으로 기능·효과 오인", "5-자": "미인정 기능성을 인정된 것처럼 표현", "5-차": "이온수·생명수·약수 등 추상적 용어", "5-카": "금지 식품첨가물 무첨가 강조로 오인", "6": "다른 업체·제품 비방", "7-가": "비교대상·기준·방법이 부적정한 비교", "7-나": "미사용 원재료·성분 강조로 간접 차별", "8": "사행심 조장·음란 표현", "법8-1-9": "타 물품 상호·상표·용기 오인·혼동", "법8-1-10": "심의 미이행 광고" };
 
 export const COLUMN_GAP = 270;
 export const ROW_GAP = 76;
 export type TraceNodeState = "candidate" | "active" | "visited" | "selected" | "dropped" | "ancestor" | "violation" | "ad";
-export type TraceNodeData = { label: string; sub?: string; state: TraceNodeState };
+export type TraceNodeData = { label: string; sub?: string; state: TraceNodeState; /** 이번에 처음 나타난 칸(등장 효과) */ fresh?: boolean };
 type TraceNode = Node<TraceNodeData>;
 
 export function violationName(code: string): string {
-  const item = code.split("-")[0];
-  return annexNames[item] ?? "";
+  return violationNames[code] ?? "";
 }
 
-export function buildTraceGraph(events: RunEvent[], adCopy: string, hierarchies: EvidenceHierarchy[] = [], running = false): { nodes: TraceNode[]; edges: Edge[]; rows: number } {
+export function buildTraceGraph(events: RunEvent[], adCopy: string, hierarchies: EvidenceHierarchy[] = [], running = false, relationLabels: Record<string, string> = relationNames): { nodes: TraceNode[]; edges: Edge[]; rows: number } {
   const sorted = [...events].sort((a, b) => a.seq - b.seq);
   const info = new Map<string, { label: string; sub: string; searched: boolean; state: TraceNodeState; order: number }>();
   const hops: { from: string; to: string; relation: string; seq: number }[] = [];
@@ -82,7 +81,7 @@ export function buildTraceGraph(events: RunEvent[], adCopy: string, hierarchies:
   const edge = (source: string, target: string, kind: "search" | "hop" | "hierarchy" | "violation", label?: string) => {
     const id = `${kind}:${source}:${target}`;
     if (edges.some((item) => item.id === id)) return;
-    edges.push({ id, source, target, type: "smoothstep", label, className: `trace-flow-edge--${kind}`, animated: kind === "violation" });
+    edges.push({ id, source, target, type: "smoothstep", label, className: `trace-flow-edge--${kind}`, animated: false });
   };
 
   // 광고 문구는 첫 줄, 맨 왼쪽
@@ -141,7 +140,7 @@ export function buildTraceGraph(events: RunEvent[], adCopy: string, hierarchies:
       const source = placed.get(hop.from)!;
       place(hop.to, { label: item.label, sub: item.sub, state: item.state }, Math.round(source.position.x / COLUMN_GAP) + 1, Math.round(source.position.y / ROW_GAP));
     }
-    edge(hop.from, hop.to, "hop", relationNames[hop.relation] ?? "연결");
+    edge(hop.from, hop.to, "hop", relationLabels[hop.relation] ?? "연결");
   }
   // 3) 나머지 (검토만 한 조항 등)
   for (const [id, item] of ordered) {
