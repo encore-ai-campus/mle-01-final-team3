@@ -3,5 +3,6 @@ MATCH (v:ViolationType)-[:DEFINED_BY]->(p:LegalProvision)
 OPTIONAL MATCH (p)-[:PART_OF]->(ld:LegalDocument)
 OPTIONAL MATCH (ch:Chunk {chunk_id: p.provision_id})
 RETURN v.code AS 위반코드, p.provision_id AS 조항ID, coalesce(ld.name, ld.title, ch.law_name) AS 법령명,
-       ch.notice_no AS 번호, ch.effective_from AS 시행일, ch.effective_from_basis AS 시행일근거
+       coalesce(ch.notice_no, ld.promulgation_no) AS 번호,
+       coalesce(ch.effective_from, ld.effective_from) AS 시행일, ch.effective_from_basis AS 시행일근거
 ORDER BY 위반코드

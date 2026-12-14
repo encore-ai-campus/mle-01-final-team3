@@ -1,0 +1,66 @@
+{
+  "report": "data\\data_evaluation\\graph_eval\\graph_quality_report_aura_9ce17d97.json",
+  "report_sha256": "cf72ac074470d32a37f1d557055288c9a2d7d5e565b2ab1f6cdeef311e3d58b1",
+  "sample_rows": 30,
+  "chunk_references": 27,
+  "unique_chunk_ids": 22,
+  "found_chunk_ids": 22,
+  "missing_chunk_ids": [],
+  "direct_quote_checks": [
+    {
+      "cq": "rcq_01_claim_violation",
+      "chunk_id": "fdb75433e5ba9e14:PG069:S0137",
+      "found": true,
+      "quote_matches_source": true
+    },
+    {
+      "cq": "rcq_01_claim_violation",
+      "chunk_id": "e25157ee2a78cbf1:R005006",
+      "found": true,
+      "quote_matches_source": true
+    },
+    {
+      "cq": "rcq_01_claim_violation",
+      "chunk_id": "e25157ee2a78cbf1:R005006",
+      "found": true,
+      "quote_matches_source": true
+    },
+    {
+      "cq": "rcq_12_provenance_trace",
+      "chunk_id": "fdb75433e5ba9e14:PG003:S0008",
+      "found": true,
+      "quote_matches_source": true
+    },
+    {
+      "cq": "rcq_12_provenance_trace",
+      "chunk_id": "fdb75433e5ba9e14:PG003:S0008",
+      "found": true,
+      "quote_matches_source": true
+    },
+    {
+      "cq": "rcq_12_provenance_trace",
+      "chunk_id": "fdb75433e5ba9e14:PG003:S0008",
+      "found": true,
+      "quote_matches_source": true
+    },
+    {
+      "cq": "rcq_14_case_classification_law",
+      "chunk_id": "fdb75433e5ba9e14:PG069:S0137",
+      "found": true,
+      "quote_matches_source": true
+    },
+    {
+      "cq": "rcq_14_case_classification_law",
+      "chunk_id": "fdb75433e5ba9e14:PG069:S0137",
+      "found": true,
+      "quote_matches_source": true
+    },
+    {
+      "cq": "rcq_14_case_classification_law",
+      "chunk_id": "fdb75433e5ba9e14:PG073:S0142",
+      "found": true,
+      "quote_matches_source": true
+    }
+  ],
+  "scope": "saved sample rows only; source string match does not establish legal or gold-label correctness"
+}

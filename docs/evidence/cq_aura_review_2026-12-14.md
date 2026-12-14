@@ -1,0 +1,83 @@
+# Aura CQ 결과 원문·정답 검수 (2026-12-14)
+
+## 범위와 판정
+
+- 대상: Aura 데이터베이스 `9ce17d97`, 실데이터 CQ 10개. 모든 DB 조회는 읽기 전용으로 실행했다. **Aura 데이터나 스키마는 수정하지 않았다.**
+- **원문 출처 연결 및 기계적으로 확인 가능한 값 대조: 완료.**
+- **CQ 정답 및 법적 의미의 최종 검수: 미완료.** 출처가 존재한다는 사실과 관계의 정답 여부는 별개다. 아래 후보 관계와 합성 근거의 의미 검수가 남아 있으므로 현재 체크리스트의 “CQ 결과의 원문 및 정답 검수”를 완료로 표시하지 않는다.
+- 이 문서는 조회 시점의 스냅샷이다. 이후 Aura가 변경되면 결과를 다시 내보내 대조해야 한다.
+
+## 재현 가능한 결과
+
+전체 결과와 각 Cypher/결과 SHA-256은 [`aura_corrected/manifest.json`](../../output/cq_review_2026-12-14/aura_corrected/manifest.json)에 있다. 조회 시 노드 41,551개, 관계 46,686개였다. 로컬 `core` 전체 결과와 매니페스트는 [`local_core_corrected`](../../output/cq_review_2026-12-14/local_core_corrected)에 있다.
+
+| CQ | Aura 결과 행 | 원문·결과 검수 요약 |
+| --- | ---: | --- |
+| CQ01 광고 문구 → 위반 위험 | 76 | 인용 76/76 원문 일치. 관계 중 72개는 CANDIDATE. |
+| CQ02 질병 관련 문구 | 24 | 문구·인용의 해당 청크 존재 및 문자열 일치. 전부 CANDIDATE. |
+| CQ03 광고 문구 대 기능성 문구 | 1,260 | `CONTAINS` 기반 문자열 비교 결과. 867개 고유 행, 393개 중복 행. 법적 의미의 정답을 판정한 결과가 아니다. |
+| CQ05 제품 원재료 | 301 | 원재료 관계 3,173개 전체 표시. 각 원재료명과 제품명 3,173/3,173건 원문 일치, 품목보고번호가 있는 3,170건도 일치. 관계 상태는 전부 CANDIDATE. |
+| CQ05b 원재료 기능성 | 1,076 | 1,073개 CONFIRMED 결과의 기능성 문구가 현행 매퍼의 원문 추출값과 일치. 비정형 출처 3건은 CANDIDATE. |
+| CQ07 위반 유형 → 법령 조항 | 64 | 출처 ID 64/64 존재. 법 제8조 제1항 각호를 가리키는 35건은 코드 번호와 호 번호 일치. 나머지 별표 29건의 의미 검수는 별도 필요. |
+| CQ11 처분 다중 경로 | 5,224 | 업체명·처분명 각 5,224/5,224건 해당 원문에 존재. 경로의 두 관계 모두 CONFIRMED. |
+| CQ12 출처 추적 | 3,036 | 청크 연결은 존재. 근거 문자열 중 2,412건은 원문에 문자 그대로 나타나지 않으며 아래 유형별 구분 참조. |
+| CQ13 제품 → 기능성 다중 경로 | 95 | `REFERS_TO` 고유 관계 51개는 전부 CANDIDATE. 동일 원재료·기능성 ID 쌍 1,076개는 로컬과 Aura에서 일치. |
+| CQ14 사례 → 분류 → 법령 | 18 | 분류 관계 11개 중 10개 CANDIDATE, 1개 CONFIRMED. 11개 인용 모두 원문에 존재. |
+
+[`aura_corrected_source_audit/summary.json`](../../output/cq_review_2026-12-14/aura_corrected_source_audit/summary.json)의 출처 ID 6,651개는 모두 청킹 파일에서 찾았다. 이 숫자는 서로 다른 청크 ID 수이며 CQ 결과 행 수와 다르다. CQ01의 직접 인용은 76/76개 원문과 일치한다.
+
+CQ12의 문자 불일치 2,412건 중 2,330건은 `원료 → 대상` 형태로 만든 복합 표기다. 이 문구 전체가 원문 문장은 아니지만, 각 건의 적어도 한쪽 명칭은 인용된 청크에 존재한다(양쪽 1,509건, 오른쪽만 820건, 왼쪽만 1건). 나머지 82건은 법령 인용 표기의 축약·정규화 차이로, 공백·문자 정규화 후 47건이 맞고 35건은 조문 번호가 원문에 있다. **82건 모두를 원문 그대로의 직접 인용으로 간주해서는 안 된다.** 세부 행은 [`cq12_evidence_details.jsonl`](../../output/cq_review_2026-12-14/aura_9ce17d97/cq12_evidence_details.jsonl)에 있다.
+
+## CQ 질의 수정 및 재조회
+
+- [`rcq_05_product_ingredients.cypher`](../../data/ontology_validation/ontology_cypher/real_data/rcq_05_product_ingredients.cypher): `[..10]` 제한으로 157개 제품의 원재료 관계 1,109개가 결과 목록에서 빠졌다. 정렬 후 전체 목록을 반환하도록 수정했다. 변경된 Cypher로 로컬과 Aura를 모두 재조회해 Aura의 301개 제품에 3,173개 원재료가 표시됨을 확인했다.
+- [`rcq_07_violation_provision_source.cypher`](../../data/ontology_validation/ontology_cypher/real_data/rcq_07_violation_provision_source.cypher): `Chunk.notice_no`만 읽어서 법령 번호 64개가 모두 비어 있었다. 연결된 `LegalDocument.promulgation_no`와 `effective_from`을 보조값으로 읽도록 수정했다. 재조회 시 번호 64/64개가 채워졌다.
+- 이 두 변경은 **저장소의 조회 파일만** 바꾼 것이다. Aura에 쓰기 질의를 실행하지 않았다.
+
+## 로컬과 Aura 대조
+
+- CQ01은 Aura에 CONFIRMED 결과 2행이 더 있다. 문구는 `면역력 강화`, `피로회복`이며 둘 다 Aura의 출처 청크에 있고 인용문도 원문과 일치한다. 로컬에 없는 이유와 기준 데이터 갱신 여부는 별도 판단이 필요하다.
+- CQ03·CQ05b·CQ13의 행 차이는 원재료 ID 11개에 연결된 `Ingredient.name` 표시값 차이로 설명된다. 관계 및 원재료·기능성 ID 쌍은 동일하다. Aura 이름은 인정번호 접미사가 빠져 있고 로컬은 이를 보존한다. [`ingredient_name_drift.csv`](../../output/cq_review_2026-12-14/ingredient_name_drift.csv)에 대조를 남겼다. 현재 적재 매퍼는 원천 이름을 보존하므로, 어느 표시 정책을 채택할지 정한 뒤에만 DB 수정을 검토해야 한다.
+- 이외 CQ의 결과 행은 로컬과 Aura가 일치했다. 데이터베이스 전체 노드·관계 수는 각각 달라서 결과 행의 일치가 DB 전체의 동일성을 뜻하지는 않는다.
+
+## 정답 판정에 남은 항목
+
+[`candidate_relationships.csv`](cq_aura_review_2026-12-14/candidate_relationships.csv)에 의미 검수가 필요한 **고유 후보 관계 133개**를 기록했다: 광고 문구 → 위반 위험 72개, 원재료 매핑 51개, 사례 분류 10개. 133건 모두 기록된 인용문은 지정된 원문 청크에 존재한다. 다만 위험 관계 72건 중 60건은 **인용문 안에 해당 광고 문구가 없으므로** 인용문 일치만으로 문구와 위반 유형의 연결을 확정할 수 없다. 원재료 매핑은 `exact_name` 34, `recognition_no` 11, `base_name` 4, `outer_name` 2건이다. 검수자의 결정·사유·이름·일시 칸은 정답 확인 전까지 비워 두었다.
+
+이 133건은 우선 의미 판정이 필요한 관계 목록이며, CQ의 모든 CANDIDATE 행을 나열한 것은 아니다. 특히 CQ05의 원재료 관계 3,173개는 원문 필드 문자열 일치까지 확인했으나 관계 상태가 CANDIDATE다. CQ12의 합성 인용과 CQ03의 문자열 비교는 그 자체로 법적 정답이 아니다. 완료 처리에는 후보 관계의 채택·수정·제외 결정, CQ12 합성 근거의 표기 및 의미 확인, CQ07 별표 29건의 조항 해석, 비정형 출처 3건의 확인, 그리고 그 결정을 반영한 결과 재조회가 필요하다.
+
+Aura의 관계·노드·속성 수정안이 확정되면 **실행 전 사용자 승인을 받는다**. 현재는 DB 변경 대상으로 단정할 증거가 없어 Aura 수정안을 실행하지 않았다.
+
+## 2차 판정 (2026-12-14 후속)
+
+### 후보 관계 133건
+
+[`ai_first_pass.csv`](cq_aura_review_2026-12-14/ai_first_pass.csv)를 `scripts/review_cq_candidate_relations.py`로 다시 생성했다(DB 미접속).
+
+| 판정 | 건수 | 의미 |
+| --- | ---: | --- |
+| SOURCE_SUPPORTED | 114 | 원문·매핑 규칙으로 관계가 지지됨 |
+| SOURCE_SUPPORTED_ITEM_LEVEL | 19 | 사례 청크의 **단일 광고 항목**(`1. 제목광고 : ...`)에 문구 목록과 복수 위반 근거가 함께 적힘. 근거는 항목 전체에 적용되며 문구별 배분은 원문에 없음 |
+| HOLD | 0 | — |
+
+- 위험 관계 60건(인용문에 문구 없음): 60건 모두 지정 청크 전체에 문구와 대상 위반 근거가 함께 있다. 문제는 저장된 인용문이 근거 줄만 잘라 담은 것이며 관계 자체의 오류는 아니다.
+- 133건 모두 Aura 수정 불필요(`aura_change_required=NO`). 관계 상태는 CANDIDATE로 유지하며, CONFIRMED 승격은 사람 승인 사항이다.
+
+### CQ12 법령명 오연결 3건
+
+식품표시광고법 시행령 [별표 1]의 `다./라. 제2조 각 호의 사항...` 줄에서, 바로 위 `4) 「수입식품안전관리 특별법」 제5조...` 줄의 법령명이 이어붙어 `수입식품안전관리 특별법 제2조`(정의 조항)로 연결됐다. 이 `제2조`가 가리키는 법령은 원문만으로 확정하지 않았다.
+
+| Evidence | 인용 청크 | 상태 |
+| --- | --- | --- |
+| `ev:rel:part_of:f32c7bd98edadb61:PG015:S0025:c04` | f32c7bd98edadb61:PG015:S0025 | CANDIDATE |
+| `ev:rel:part_of:f32c7bd98edadb61:PG076:S0204:c04` | f32c7bd98edadb61:PG076:S0204 | CANDIDATE |
+| `ev:rel:part_of:fdb75433e5ba9e14:PG011:S0054:c04` | fdb75433e5ba9e14:PG011:S0054 | CANDIDATE |
+
+- 읽기 전용 조회 결과([`cq12_wrong_law_impact_aura_readonly.json`](../../output/cq_review_2026-12-14/cq12_wrong_law_impact_aura_readonly.json)): 세 Evidence는 각각 `ASSERTS`(조항)·`OBJECT`(법령)·`CITES`(청크) 3개 관계만 가지며, 이 조항-법령 `PART_OF`의 Evidence는 이 3개뿐이다. 청크와 조항의 직접 연결은 없다.
+- 재발 방지: `legal_parser.parse_citations`가 별표의 새 가나다 항목을 넘어 법령명을 잇지 않도록 이미 수정했고 테스트(`test_law_name_does_not_cross_lettered_annex_item`)를 추가했다.
+- 같은 검사에서 표시된 나머지 법령 줄(방문판매법 제38조 준용 문단 등)은 원문상 해당 법령이 맞아 오류가 아니다.
+- **Aura 변경안(미실행, 사용자 승인 필요):** 위 Evidence 3개를 백업 후 `DETACH DELETE`한다. 조항·법령 노드는 남긴다.
+
+### 남은 항목
+
+CQ07 별표 29건의 조항 해석, CQ05b 비정형 출처 3건, 위 Aura 변경안 승인·실행 후 재조회, 후보 관계의 사람 승인이 남아 체크리스트는 아직 완료가 아니다.

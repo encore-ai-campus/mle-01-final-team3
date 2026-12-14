@@ -1,0 +1,40 @@
+{
+  "checked_at": "2026-12-11T17:07:26.497275+09:00",
+  "approved_allow_rules": 0,
+  "databases": {
+    "local": {
+      "database": "core",
+      "orphan_count": 416,
+      "by_label": {
+        "EnforcementAction": 47,
+        "Company": 6,
+        "Ingredient": 119,
+        "FunctionalClaim": 25,
+        "AdvertisementClaim": 85,
+        "Product": 97,
+        "Case": 11,
+        "AllowedPhrase": 16,
+        "Advertisement": 10
+      },
+      "matches_triage": true,
+      "outside_approved_allowlist": 416
+    },
+    "aura": {
+      "database": "9ce17d97",
+      "orphan_count": 416,
+      "by_label": {
+        "EnforcementAction": 47,
+        "Company": 6,
+        "Ingredient": 119,
+        "FunctionalClaim": 25,
+        "AdvertisementClaim": 85,
+        "Product": 97,
+        "Case": 11,
+        "AllowedPhrase": 16,
+        "Advertisement": 10
+      },
+      "matches_triage": true,
+      "outside_approved_allowlist": 416
+    }
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "database": "9ce17d97",
+  "measured_at": "2026-12-11T15:49:43.479375+09:00",
+  "method": "read-only PROFILE once + ordinary read query 5 times each",
+  "queries": [
+    {
+      "query": "rcq_01_claim_violation.cypher",
+      "sha256": "5ad08f2584880cd678b290675a4d4e1870053c6fbcd3f5e64e8963376952eba5",
+      "profile_rows": 76,
+      "db_hits": 1287,
+      "repeat_rows": [
+        76,
+        76,
+        76,
+        76,
+        76
+      ],
+      "client_ms": [
+        124.2,
+        93.5,
+        96.6,
+        107.2,
+        97.2
+      ],
+      "server_ms": [
+        35,
+        4,
+        3,
+        3,
+        3
+      ],
+      "client_median_ms": 97.2,
+      "server_median_ms": 3,
+      "profile_plan": [
+        "ProduceResults@9ce17d97  rows=76 dbHits=0  표현, 위반코드, 상태, 출처청크, 근거인용",
+        "  Projection@9ce17d97  rows=76 dbHits=0  cache[r.source_chunk_id] AS 출처청크, cache[ev.quote] AS 근거인용, cache[r.status] AS 상태",
+        "    Apply@9ce17d97  rows=76 dbHits=0  ",
+        "      Sort@9ce17d97  rows=76 dbHits=0  위반코드 ASC, 표현 ASC",
+        "        Projection@9ce17d97  rows=76 dbHits=152  cache[v.code] AS 위반코드, c.text AS 표현",
+        "          Filter@9ce17d97  rows=76 dbHits=152  c:AdvertisementClaim",
+        "            Expand(All)@9ce17d97  rows=76 dbHits=76  (v)<-[r:INDICATES_RISK_OF]-(c)",
+        "              CacheProperties@9ce17d97  rows=35 dbHits=35  cache[v.code]",
+        "                NodeByLabelScan@9ce17d97  rows=35 dbHits=36  v:ViolationType",
+        "      Optional@9ce17d97  rows=76 dbHits=0  표현, r, 위반코드, c, v",
+        "        Filter@9ce17d97  rows=76 dbHits=152  ch:Chunk",
+        "          Expand(All)@9ce17d97  rows=76 dbHits=76  (ev)-[:CITES]->(ch)",
+        "            CacheProperties@9ce17d97  rows=76 dbHits=454  cache[r.source_chunk_id], cache[r.status], cache[ev.quote]",
+        "              NodeUniqueIndexSeek@9ce17d97  rows=76 dbHits=154  UNIQUE ev:Evidence(evidence_id) WHERE evidence_id = r.evidence_id"
+      ]
+    },
+    {
+      "query": "rcq_07_violation_provision_source.cypher",
+      "sha256": "a51231832d4a707c218446ff31f7099f9de750ef957b83642eda6542181477df",
+      "profile_rows": 64,
+      "db_hits": 1322,
+      "repeat_rows": [
+        64,
+        64,
+        64,
+        64,
+        64
+      ],
+      "client_ms": [
+        136.1,
+        109.0,
+        97.1,
+        96.3,
+        95.1
+      ],
+      "server_ms": [
+        30,
+        3,
+        2,
+        3,
+        4
+      ],
+      "client_median_ms": 97.1,
+      "server_median_ms": 3,
+      "profile_plan": [
+        "ProduceResults@9ce17d97  rows=64 dbHits=126  위반코드, 조항ID, 법령명, 번호, 시행일, 시행일근거",
+        "  Projection@9ce17d97  rows=64 dbHits=64  cache[ch.effective_from_basis] AS 시행일근거, cache[ch.effective_from] AS 시행일, coalesce(cache[ld.name], cache[ld.title], cache[ch.law_name]) AS 법령명, cache[ch.notice_no] AS 번호, cache[p.provision_id] AS 조항ID",
+        "    CacheProperties@9ce17d97  rows=64 dbHits=448  cache[ch.notice_no], cache[ch.effective_from_basis], cache[ch.effective_from], cache[ch.law_name], cache[ld.name], cache[ld.title]",
+        "      OptionalExpand(All)@9ce17d97  rows=64 dbHits=130  (p)-[:PART_OF]->(ld) WHERE ld:LegalDocument",
+        "        Apply@9ce17d97  rows=64 dbHits=0  ",
+        "          Filter@9ce17d97  rows=64 dbHits=128  p:LegalProvision",
+        "            Expand(All)@9ce17d97  rows=64 dbHits=99  (v)-[anon_0:DEFINED_BY]->(p)",
+        "              Sort@9ce17d97  rows=35 dbHits=0  위반코드 ASC",
+        "                Projection@9ce17d97  rows=35 dbHits=35  v.code AS 위반코드",
+        "                  NodeByLabelScan@9ce17d97  rows=35 dbHits=36  v:ViolationType",
+        "          Optional@9ce17d97  rows=64 dbHits=0  v, 위반코드, anon_0, p",
+        "            NodeUniqueIndexSeek@9ce17d97  rows=64 dbHits=256  UNIQUE ch:Chunk(chunk_id) WHERE chunk_id = cache[p.provision_id]"
+      ]
+    },
+    {
+      "query": "rcq_12_provenance_trace.cypher",
+      "sha256": "61e986dac61fcef2c05078293d1c83f414b013409c306074144821baed27e407",
+      "profile_rows": 3036,
+      "db_hits": 59837,
+      "repeat_rows": [
+        3036,
+        3036,
+        3036,
+        3036,
+        3036
+      ],
+      "client_ms": [
+        525.0,
+        712.0,
+        880.8,
+        733.2,
+        788.5
+      ],
+      "server_ms": [
+        58,
+        33,
+        42,
+        20,
+        42
+      ],
+      "client_median_ms": 733.2,
+      "server_median_ms": 42,
+      "profile_plan": [
+        "ProduceResults@9ce17d97  rows=3036 dbHits=0  주어, 술어, 목적어, 상태, 문서, 문서제목, 청크, 법령명, 시행일, 인용",
+        "  Projection@9ce17d97  rows=3036 dbHits=12130  labels(s)[$autoint_0] AS 주어, cache[ch.effective_from] AS 시행일, cache[ev.predicate] AS 술어, left(cache[ev.quote], $autoint_2) AS 인용, cache[ch.law_name] AS 법령명, cache[ev.verification_status] AS 상태, cache[ch.chunk_id] AS 청크, cache[d.document_id] AS 문서, cache[d.title] AS 문서제목, labels(o)[$autoint_1] AS 목적어",
+        "    CacheProperties@9ce17d97  rows=3036 dbHits=15194  cache[d.title], cache[ch.effective_from], cache[ch.law_name], cache[d.document_id], cache[ch.chunk_id]",
+        "      Filter@9ce17d97  rows=3036 dbHits=6072  d:Document",
+        "        Expand(All)@9ce17d97  rows=3036 dbHits=6072  (ch)<-[:HAS_CHUNK]-(d)",
+        "          Filter@9ce17d97  rows=3036 dbHits=6072  ch:Chunk",
+        "            Expand(All)@9ce17d97  rows=3036 dbHits=3036  (ev)-[:CITES]->(ch)",
+        "              CacheProperties@9ce17d97  rows=1866 dbHits=5598  cache[ev.predicate], cache[ev.verification_status], cache[ev.quote]",
+        "                Expand(All)@9ce17d97  rows=1866 dbHits=1866  (ev)<-[:ASSERTS]-(s)",
+        "                  Expand(All)@9ce17d97  rows=1866 dbHits=1866  (ev)-[:OBJECT]->(o)",
+        "                    NodeByLabelScan@9ce17d97  rows=1930 dbHits=1931  ev:Evidence"
+      ]
+    }
+  ],
+  "nodes_before": 41810,
+  "vector_indexes": [],
+  "nodes_after": 41810,
+  "isolated_nodes_by_label": {
+    "Advertisement": 10,
+    "AdvertisementClaim": 85,
+    "AllowedPhrase": 16,
+    "Case": 11,
+    "Company": 6,
+    "EnforcementAction": 47,
+    "FunctionalClaim": 25,
+    "Ingredient": 119,
+    "Product": 97
+  },
+  "isolated_nodes_total": 416
+}

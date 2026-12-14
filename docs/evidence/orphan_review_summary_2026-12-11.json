@@ -1,0 +1,21 @@
+{
+  "captured_at": "2026-12-11T16:42:16.195640+09:00",
+  "core_count": 416,
+  "aura_count": 416,
+  "same_stable_ids": true,
+  "core_only": 0,
+  "aura_only": 0,
+  "aura_by_label": {
+    "Advertisement": 10,
+    "AdvertisementClaim": 85,
+    "AllowedPhrase": 16,
+    "Case": 11,
+    "Company": 6,
+    "EnforcementAction": 47,
+    "FunctionalClaim": 25,
+    "Ingredient": 119,
+    "Product": 97
+  },
+  "aura_missing_source": 0,
+  "inventory_file": "docs\\evidence\\orphan_review_inventory_2026-12-11.csv"
+}

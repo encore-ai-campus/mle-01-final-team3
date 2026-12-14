@@ -1,0 +1,74 @@
+{
+  "checked_at": "2026-12-11T16:34:39.386995+09:00",
+  "scope": "read-only cardinality audit after PART_OF repair",
+  "databases": {
+    "core": {
+      "chunk_has_one_document": {
+        "total": 15433,
+        "violations": 0
+      },
+      "productingredient_has_one_product": {
+        "total": 3173,
+        "violations": 0
+      },
+      "productingredient_at_most_one_ingredient": {
+        "total": 3173,
+        "violations": 0
+      },
+      "evidence_has_citation": {
+        "total": 1926,
+        "violations": 0
+      },
+      "evidence_at_most_one_subject": {
+        "total": 1926,
+        "violations": 0
+      },
+      "evidence_at_most_one_object": {
+        "total": 1926,
+        "violations": 0
+      },
+      "provision_has_one_legal_document": {
+        "total": 7643,
+        "violations": 0,
+        "wrong_document": 0
+      },
+      "node_count": 41798,
+      "relationship_count": 46670,
+      "part_of_count": 7643
+    },
+    "9ce17d97": {
+      "chunk_has_one_document": {
+        "total": 15435,
+        "violations": 0
+      },
+      "productingredient_has_one_product": {
+        "total": 3173,
+        "violations": 0
+      },
+      "productingredient_at_most_one_ingredient": {
+        "total": 3173,
+        "violations": 0
+      },
+      "evidence_has_citation": {
+        "total": 1930,
+        "violations": 0
+      },
+      "evidence_at_most_one_subject": {
+        "total": 1930,
+        "violations": 0
+      },
+      "evidence_at_most_one_object": {
+        "total": 1930,
+        "violations": 0
+      },
+      "provision_has_one_legal_document": {
+        "total": 7643,
+        "violations": 0,
+        "wrong_document": 0
+      },
+      "node_count": 41810,
+      "relationship_count": 46686,
+      "part_of_count": 7643
+    }
+  }
+}

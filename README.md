@@ -4,7 +4,7 @@
 
 팀원이 Vercel 화면과 공개 백엔드를 사용·운영할 때는 [Vercel·공개 백엔드 배포 운영 매뉴얼](docs/Vercel_공개백엔드_배포_운영_매뉴얼.md)을 참고하세요.
 
-그래프 스키마와 평가셋의 DB 기준은 [Neo4j 그래프 스키마·평가 기준 v2.0](docs/Neo4j_그래프_스키마_설계서v2.0.md)을 참고하세요. 로컬 `kgeval` 측정값과 팀 Aura 적재값은 서로 다른 범위입니다.
+그래프 스키마와 평가셋의 DB 기준은 [Neo4j 그래프 스키마·평가 기준 v2.1](docs/Neo4j_그래프_스키마_설계서v2.1.md)을 참고하세요. 로컬 `kgeval` 측정값과 팀 Aura 적재값은 서로 다른 범위입니다.
 
 공식 `VectorCypherRetriever` + 기존 BM25 검색과 화면의 근거 탐색 경로는 [전환·운영·검증 가이드](docs/GraphRAG_검색_전환_및_근거경로_2026-12-11.md)를 참고하세요. 같은 Dense 색인을 Neo4j에 적재한 뒤 큐 워커에서 `--retriever neo4j_fused`로 선택합니다.
 
@@ -37,12 +37,12 @@
 3. **Neo4j 그래프 준비.** 로컬 `kgeval` DB를 만들고 `.env`의 `NEO4J_LOCAL_URI`, `NEO4J_LOCAL_USER`, `NEO4J_LOCAL_PASSWORD`를 설정합니다. 검색기의 그래프 확장 기본 DB도 `kgeval`입니다. `SEARCH_GRAPH_NEO4J_*`가 설정돼 있으면 검색기는 그 주소·인증·DB를 우선 사용하므로, 로컬 그래프 시연 전 대상이 맞는지 확인합니다. [광고 심의 핵심 범위 적재 절차](docs/전수_적재_로더.md#광고-심의-핵심-범위-적재-2026-12-03)에 따라 추출 결과 `legal.jsonl`, `structured.jsonl`, `llm.jsonl`을 생성한 다음, 범위와 `invalid_records=0`을 확인하고 적재합니다. 추출의 LLM 경로에는 `OPENAI_API_KEY`가 필요합니다. 이미 같은 청크 릴리스로 만든 추출 결과가 있다면 재사용할 수 있습니다.
 
    ```powershell
-   uv run python -m src.graph_loading.extraction_loader --input output/extraction_core/legal.jsonl output/extraction_core/structured.jsonl output/extraction_core/llm.jsonl --dry-run --evidence text
+   uv run python -m src.graph_loading.extraction_loader --input output/extraction_core/legal.jsonl output/extraction_core/structured.jsonl output/extraction_core/llm.jsonl --dry-run --evidence text --entity-exclusions docs/evidence/orphan_decision_worklist_second_pass_2026-12-14.csv
    uv run python -m scripts.graph_load_snapshot snapshot --database kgeval --output output/kgeval_before.json
    uv run python -m scripts.migrate_violation_type_unique --target local --database kgeval --dry-run
    uv run python -m scripts.migrate_violation_type_unique --target local --database kgeval
    uv run python scripts/load_violation_type_seed_to_neo4j.py --target local --database kgeval
-   uv run python -m src.graph_loading.extraction_loader --input output/extraction_core/legal.jsonl output/extraction_core/structured.jsonl output/extraction_core/llm.jsonl --target local --database kgeval --evidence text
+   uv run python -m src.graph_loading.extraction_loader --input output/extraction_core/legal.jsonl output/extraction_core/structured.jsonl output/extraction_core/llm.jsonl --target local --database kgeval --evidence text --entity-exclusions docs/evidence/orphan_decision_worklist_second_pass_2026-12-14.csv
    uv run python -m scripts.graph_load_snapshot snapshot --database kgeval --output output/kgeval_after.json
    ```
 
@@ -77,7 +77,7 @@ Agent 접수·워커의 요청 형식과 고정 근거 시연은 [백엔드·Age
 
 실제 API를 보여줄 때는 루트 `.env`의 `VITE_USE_FIXTURES=false`, `VITE_API_BASE_URL`을 확인합니다. fixture 화면은 백엔드 없이 흐름을 보여주는 별도 모드이므로 영상에서 실제 판정 결과와 구분해 표시합니다. 촬영 전에 백엔드·Agent 접수 서버·큐 워커·프런트 화면을 모두 켜고, 사용할 색인 버전과 모델 접속을 확인합니다. 개발용 계정이 필요하면 [백엔드 계정 만들기](src/backend/README.md#계정-만들기)를 따릅니다.
 
-1. 마케팅 계정으로 로그인해 `/checks/new`에서 제품 분류, 채널, 원료, 광고 문구를 입력합니다. 벌꿀 예시와 입력값은 [PoC 시연 시나리오](docs/PoC_시연_시나리오_초안.md#5-시연-입력)를 참고합니다.
+1. 마케팅 계정으로 로그인해 `/checks/new`에서 제품 분류, 채널, 원료, 광고 문구를 입력합니다. 벌꿀 예시와 입력값은 [PoC 시연 시나리오](docs/PoC_시연_시나리오%20v1.0.md#5-시연-입력)를 참고합니다.
 2. 심의를 요청하고 실행 상태(`QUEUED → RUNNING → SUCCEEDED`)와 보고서의 판정·법령 출처·참고 사례를 확인합니다.
 3. 부적합이면 수정 문구 추천, 담당자 문구 선택·수정, 재검토를 차례로 보여줍니다. 재검토가 적합일 때만 자동 법무 검토 대기와 법무 계정의 검토함을 보여줍니다.
 4. 보고서와 검토 이력을 확인합니다. 녹화에 사용한 실제 판정·위반 코드·재검토 결과를 먼저 확인하고, 시나리오 문서의 **기대 결과**와 다르면 실제 결과를 설명합니다.

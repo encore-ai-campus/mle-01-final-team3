@@ -1,0 +1,14 @@
+﻿label,node_key,source_chunk_id,entity_mention,predicate,violation_mention,violation_official_id,relationship_status,review_status
+AdvertisementClaim,advertisementclaim:bb51bc2a5017baec!bb51bc2a5017baec%3APG001%3AS0005!entity%3A02,bb51bc2a5017baec:PG001:S0005,"""건강기능식품"" 문구나 도안을 사용한 표시ㆍ광고",INDICATES_RISK_OF,건강기능식품이 아닌 것을 건강기능식품으로 인식할 우려가 있는 표시 또는 광고,,system_candidate,pending
+AdvertisementClaim,advertisementclaim:f32c7bd98edadb61!f32c7bd98edadb61%3APG025%3AS0050!entity%3A01,f32c7bd98edadb61:PG025:S0050,1일 -1.7㎏감량,INDICATES_RISK_OF,허위 과대광고,,system_candidate,pending
+AdvertisementClaim,advertisementclaim:f32c7bd98edadb61!f32c7bd98edadb61%3APG025%3AS0050!entity%3A02,f32c7bd98edadb61:PG025:S0050,3일 -5㎏이상 감량,INDICATES_RISK_OF,허위 과대광고,,system_candidate,pending
+AdvertisementClaim,advertisementclaim:f32c7bd98edadb61!f32c7bd98edadb61%3APG025%3AS0050!entity%3A03,f32c7bd98edadb61:PG025:S0050,1달 -50㎏감량,INDICATES_RISK_OF,허위 과대광고,,system_candidate,pending
+AdvertisementClaim,advertisementclaim:f32c7bd98edadb61!f32c7bd98edadb61%3APG025%3AS0050!entity%3A04,f32c7bd98edadb61:PG025:S0050,3일 만에 5~8㎏감량,INDICATES_RISK_OF,허위 과대광고,,system_candidate,pending
+AdvertisementClaim,advertisementclaim:f32c7bd98edadb61!f32c7bd98edadb61%3APG025%3AS0050!entity%3A05,f32c7bd98edadb61:PG025:S0050,체중감량,INDICATES_RISK_OF,부당한 광고,,system_candidate,pending
+AdvertisementClaim,advertisementclaim:f32c7bd98edadb61!f32c7bd98edadb61%3APG025%3AS0050!entity%3A06,f32c7bd98edadb61:PG025:S0050,다이어트,INDICATES_RISK_OF,부당한 광고,,system_candidate,pending
+AdvertisementClaim,advertisementclaim:f32c7bd98edadb61!f32c7bd98edadb61%3APG025%3AS0050!entity%3A07,f32c7bd98edadb61:PG025:S0050,도라지는 기관지염에 효과가 있다,INDICATES_RISK_OF,부당한 광고,,system_candidate,pending
+AdvertisementClaim,advertisementclaim:f32c7bd98edadb61!f32c7bd98edadb61%3APG025%3AS0050!entity%3A08,f32c7bd98edadb61:PG025:S0050,크릴오일의 성분인 아스타잔틴은 항산화 효과에 탁월하다,INDICATES_RISK_OF,부당한 광고,,system_candidate,pending
+AdvertisementClaim,advertisementclaim:f32c7bd98edadb61!f32c7bd98edadb61%3APG052%3AS0078!entity%3A02,f32c7bd98edadb61:PG052:S0078,"당근 등 피부미용 및 눈 건강 도우미, 가볍게 노폐물 배출 및 수분조절 도우미, 브로콜리 등 피로회복 및 장 건강 도우미",INDICATES_RISK_OF,원재료의 효능·효과를 해당 식품의 효능·효과로 오인 또는 혼동하게 할 우려가 있는 광고,,system_candidate,pending
+EnforcementAction,enforcementaction:f32c7bd98edadb61!f32c7bd98edadb61%3APG052%3AS0078!entity%3A04,f32c7bd98edadb61:PG052:S0078,시정명령,CLASSIFIED_AS,원재료의 효능·효과를 해당 식품의 효능·효과로 오인 또는 혼동하게 할 우려가 있는 광고,,system_candidate,pending
+EnforcementAction,enforcementaction:f32c7bd98edadb61!f32c7bd98edadb61%3APG053%3AS0079!entity%3A04,f32c7bd98edadb61:PG053:S0079,시정명령,CLASSIFIED_AS,원재료의 효능·효과를 해당 식품의 효능·효과로 오인 또는 혼동하게 할 우려가 있는 광고,,system_candidate,pending
+EnforcementAction,enforcementaction:f32c7bd98edadb61!f32c7bd98edadb61%3APG058%3AS0084!entity%3A02,f32c7bd98edadb61:PG058:S0084,시정명령,CLASSIFIED_AS,사행심을 조장하거나 음란한 표현을 사용하여 공중도덕이나 사회윤리를 현저하게 침해하는 표시 또는 광고,,system_candidate,pending

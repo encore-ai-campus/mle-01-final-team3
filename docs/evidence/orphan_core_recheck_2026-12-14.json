@@ -1,0 +1,10 @@
+{
+  "checked_at": "2026-12-14T08:37:09+09:00",
+  "database": "core",
+  "orphan_count": 416,
+  "matches_416_worklist": true,
+  "outside_ai_allowlist": 379,
+  "ai_allow": 37,
+  "ai_exclude_still_present": 161,
+  "ai_hold_still_present": 218
+}

@@ -1,0 +1,160 @@
+{
+  "database": "9ce17d97",
+  "measured_at": "2026-12-11T16:00:39.774495+09:00",
+  "method": "read-only Cypher; not a local database check",
+  "relationships": {
+    "HAS_CHUNK": {
+      "links": 15435,
+      "start_nodes": 49,
+      "end_nodes": 15435,
+      "max_out": 5060,
+      "max_in": 1
+    },
+    "CHILD_OF": {
+      "links": 0,
+      "start_nodes": 0,
+      "end_nodes": 0,
+      "max_out": null,
+      "max_in": null
+    },
+    "ASSERTS": {
+      "links": 1870,
+      "start_nodes": 1385,
+      "end_nodes": 1870,
+      "max_out": 25,
+      "max_in": 1
+    },
+    "OBJECT": {
+      "links": 1866,
+      "start_nodes": 1866,
+      "end_nodes": 727,
+      "max_out": 1,
+      "max_in": 79
+    },
+    "CITES": {
+      "links": 3100,
+      "start_nodes": 1930,
+      "end_nodes": 570,
+      "max_out": 4,
+      "max_in": 79
+    },
+    "PART_OF": {
+      "links": 7640,
+      "start_nodes": 7640,
+      "end_nodes": 42,
+      "max_out": 1,
+      "max_in": 942
+    },
+    "DEFINED_BY": {
+      "links": 64,
+      "start_nodes": 35,
+      "end_nodes": 39,
+      "max_out": 2,
+      "max_in": 12
+    },
+    "CONTAINS": {
+      "links": 3173,
+      "start_nodes": 301,
+      "end_nodes": 3173,
+      "max_out": 50,
+      "max_in": 1
+    },
+    "REFERS_TO": {
+      "links": 1165,
+      "start_nodes": 1165,
+      "end_nodes": 183,
+      "max_out": 1,
+      "max_in": 79
+    },
+    "HAS_STEP": {
+      "links": 0,
+      "start_nodes": 0,
+      "end_nodes": 0,
+      "max_out": null,
+      "max_in": null
+    },
+    "NEXT": {
+      "links": 0,
+      "start_nodes": 0,
+      "end_nodes": 0,
+      "max_out": null,
+      "max_in": null
+    },
+    "RESPONSIBLE_FOR": {
+      "links": 0,
+      "start_nodes": 0,
+      "end_nodes": 0,
+      "max_out": null,
+      "max_in": null
+    },
+    "GUARDED_BY": {
+      "links": 0,
+      "start_nodes": 0,
+      "end_nodes": 0,
+      "max_out": null,
+      "max_in": null
+    },
+    "YIELDS": {
+      "links": 0,
+      "start_nodes": 0,
+      "end_nodes": 0,
+      "max_out": null,
+      "max_in": null
+    }
+  },
+  "checks": {
+    "chunk_document_count": {
+      "total": 15435,
+      "zero": 0,
+      "over_one": 0,
+      "max_degree": 1
+    },
+    "child_parent_count": {
+      "total": 15435,
+      "over_one": 0,
+      "max_degree": 0
+    },
+    "productingredient_product_count": {
+      "total": 3173,
+      "zero": 0,
+      "over_one": 0,
+      "max_degree": 1
+    },
+    "productingredient_ingredient_count": {
+      "total": 3173,
+      "zero": 2008,
+      "over_one": 0,
+      "max_degree": 1
+    },
+    "evidence_asserts_subject_count": {
+      "total": 1930,
+      "zero": 60,
+      "over_one": 0,
+      "max_degree": 1
+    },
+    "evidence_object_count": {
+      "total": 1930,
+      "zero": 64,
+      "over_one": 0,
+      "max_degree": 1
+    },
+    "evidence_cites_count": {
+      "total": 1930,
+      "zero": 0,
+      "max_degree": 4
+    },
+    "provision_document_count": {
+      "total": 7643,
+      "zero": 3,
+      "over_one": 0,
+      "max_degree": 1
+    }
+  },
+  "process_nodes": {
+    "ReviewProcess": 0,
+    "ProcessStep": 0,
+    "ActorRole": 0,
+    "Condition": 0,
+    "Outcome": 0
+  }
+}

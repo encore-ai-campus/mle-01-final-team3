@@ -32,6 +32,7 @@ PARA_RE = re.compile(r"(?:제\s*)?(\d+)\s*항")
 ITEM_RE = re.compile(r"(?:제\s*)?(\d+)\s*호")
 # 목 글자(가~하)만, 앞이 한글이면 호(…호가목)일 때만 — "품목"·"항목"·"조사목적"을 목으로 읽지 않는다
 SUBITEM_RE = re.compile(r"(?:(?<=호)|(?<![가-힣]))([가나다라마바사아자차카타파하])\s*목")
+_NEW_SUBSECTION_RE = re.compile(r"(?m)^\s*[가나다라마바사아자차카타파하]\s*[.)]")
 
 
 def parse_citations(text: str) -> list[dict]:
@@ -44,11 +45,17 @@ def parse_citations(text: str) -> list[dict]:
         window = (window[:stop.start()] if stop else window)[:25]  # 조 뒤 짧은 구간에서 항/호를 찾는다
         # 법령명: 조 앞쪽에서 가장 가까운 매치(전체 텍스트에서 end<=start 중 마지막)
         law = None
+        law_end = None
         for lm in LAW_NAME_RE.finditer(text):
             if lm.end() <= start:
                 law = (lm.group(1) or lm.group(2) or "").strip()
+                law_end = lm.end()
             else:
                 break
+        # A new lettered annex item begins a new rule. Do not carry a law name
+        # from item 4)'s citation into following items such as "다. 제2조".
+        if law_end is not None and _NEW_SUBSECTION_RE.search(text[law_end:start]):
+            law = None
         article = int(m.group(1))
         sub_article = int(m.group(2)) if m.group(2) else None
         para = PARA_RE.search(window)

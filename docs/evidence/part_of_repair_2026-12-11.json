@@ -1,0 +1,34 @@
+{
+  "performed_at": "2026-12-11T16:33:41.426776+09:00",
+  "scope": "exactly three existing LegalProvision-to-existing LegalDocument relationships; no nodes changed",
+  "databases": {
+    "core": {
+      "before": {
+        "provisions": 7643,
+        "part_of": 7640,
+        "references": 38
+      },
+      "after": {
+        "provisions": 7643,
+        "part_of": 7643,
+        "references": 38
+      },
+      "linked": 3,
+      "remaining_missing": []
+    },
+    "9ce17d97": {
+      "before": {
+        "provisions": 7643,
+        "part_of": 7640,
+        "references": 38
+      },
+      "after": {
+        "provisions": 7643,
+        "part_of": 7643,
+        "references": 38
+      },
+      "linked": 3,
+      "remaining_missing": []
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "measured_at": "2026-12-11T16:23:04.670389+09:00",
+  "method": "read-only local Neo4j queries",
+  "databases": {
+    "core": {
+      "legal_provisions": 7643,
+      "missing_part_of": 3,
+      "tracked_ids": [
+        {
+          "id": "426e03491e10c123:B001",
+          "exists": true,
+          "part_of_count": 0
+        },
+        {
+          "id": "4b2f1b9f022f5d8d:B001",
+          "exists": true,
+          "part_of_count": 0
+        },
+        {
+          "id": "4b2f1b9f022f5d8d:B001:R009",
+          "exists": true,
+          "part_of_count": 0
+        }
+      ]
+    },
+    "kgeval": {
+      "legal_provisions": 7640,
+      "missing_part_of": 0,
+      "tracked_ids": [
+        {
+          "id": "426e03491e10c123:B001",
+          "exists": false,
+          "part_of_count": 0
+        },
+        {
+          "id": "4b2f1b9f022f5d8d:B001",
+          "exists": false,
+          "part_of_count": 0
+        },
+        {
+          "id": "4b2f1b9f022f5d8d:B001:R009",
+          "exists": false,
+          "part_of_count": 0
+        }
+      ]
+    }
+  }
+}
