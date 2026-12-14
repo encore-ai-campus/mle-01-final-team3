@@ -116,6 +116,16 @@ def test_subitem_regex_ignores_common_words():
     assert _cits("제21조제7호가목")[0][4] == "가"
 
 
+def test_law_name_does_not_cross_lettered_annex_item():
+    text = ("4) 「수입식품안전관리 특별법」 제5조, 제15조 및 제20조\n"
+            "나. 건강기능식품의 경우 인정하지 않은 기능성\n"
+            "다. 제2조 각 호의 사항을 표시ㆍ광고할 때 사실과 다른 내용")
+    assert _cits(text) == [("수입식품안전관리 특별법", 5, None, None, None),
+                           ("수입식품안전관리 특별법", 15, None, None, None),
+                           ("수입식품안전관리 특별법", 20, None, None, None),
+                           (None, 2, None, None, None)]
+
+
 def test_record_law_field_is_context_for_bare_law_reference():
     chunk = {"document_id": "e25157ee2a78cbf1", "chunk_id": "e25157ee2a78cbf1:T9", "chunk_type": "case",
              "original_fields": {"DSPSDTLS_SEQ": "11", "LCNS_NO": "1",

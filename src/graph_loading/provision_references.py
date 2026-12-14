@@ -10,6 +10,7 @@
   호 청크가 없으면 만들지 않는다. 자기 자신은 가리키지 않는다.
 - 관계: (LegalProvision {provision_id: 인용한 청크})-[:REFERENCES {citation, rule_version}]->(LegalProvision {호 청크})
   노드 키는 extraction_loader와 같은 provision_id(= 청크 ID). 없는 노드는 만들되 속성은 ON CREATE로만 쓴다.
+  두 조항은 기존 LegalDocument에 PART_OF로 연결한다.
 
 사용:
   python -m src.graph_loading.provision_references --dry-run
@@ -63,12 +64,15 @@ def extract_references(chunks: Iterable[dict]) -> list[dict]:
 
 LOAD_QUERY = """
 UNWIND $rows AS row
+MATCH (ld:LegalDocument {source_id: row.document_id})
 MERGE (a:LegalProvision {provision_id: row.origin})
   ON CREATE SET a.source_chunk_id = row.origin, a.document_id = row.document_id,
                 a.source_document_id = row.document_id, a.load_source = $load_source
 MERGE (b:LegalProvision {provision_id: row.target})
   ON CREATE SET b.source_chunk_id = row.target, b.document_id = row.document_id,
                 b.source_document_id = row.document_id, b.load_source = $load_source
+MERGE (a)-[:PART_OF]->(ld)
+MERGE (b)-[:PART_OF]->(ld)
 MERGE (a)-[r:REFERENCES]->(b)
 SET r.citation = row.citation, r.rule_version = $rule_version, r.load_source = $load_source
 RETURN count(r) AS c
@@ -76,7 +80,10 @@ RETURN count(r) AS c
 
 
 def load(rows: list[dict], session) -> int:
-    return session.run(LOAD_QUERY, rows=rows, rule_version=RULE_VERSION, load_source=LOAD_SOURCE).single()["c"]
+    written = session.run(LOAD_QUERY, rows=rows, rule_version=RULE_VERSION, load_source=LOAD_SOURCE).single()["c"]
+    if written != len(rows):
+        raise ValueError(f"missing LegalDocument or skipped reference rows: {written}/{len(rows)}")
+    return written
 
 
 def main(argv=None) -> int:
@@ -94,7 +101,7 @@ def main(argv=None) -> int:
         from src.graph_loading.extraction_loader import connect
         driver, default_db = connect(a.target)
         with driver, driver.session(database=a.database or default_db) as session:
-            summary["loaded"] = load(rows, session)
+            summary["loaded"] = session.execute_write(lambda tx: load(rows, tx))
             summary["database"] = a.database or default_db
             summary["target"] = a.target
     print(json.dumps(summary, ensure_ascii=False, indent=2))

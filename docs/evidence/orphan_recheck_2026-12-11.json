@@ -1,0 +1,20 @@
+{
+  "checked_at": "2026-12-11T16:50:01.942228+09:00",
+  "reviewed_allow_count": 0,
+  "databases": {
+    "local": {
+      "database": "core",
+      "orphan_count": 416,
+      "inventory_missing": 0,
+      "inventory_extra": 0,
+      "outside_approved_allowlist": 416
+    },
+    "aura": {
+      "database": "9ce17d97",
+      "orphan_count": 416,
+      "inventory_missing": 0,
+      "inventory_extra": 0,
+      "outside_approved_allowlist": 416
+    }
+  }
+}

@@ -37,12 +37,12 @@
 3. **Neo4j 그래프 준비.** 로컬 `kgeval` DB를 만들고 `.env`의 `NEO4J_LOCAL_URI`, `NEO4J_LOCAL_USER`, `NEO4J_LOCAL_PASSWORD`를 설정합니다. 검색기의 그래프 확장 기본 DB도 `kgeval`입니다. `SEARCH_GRAPH_NEO4J_*`가 설정돼 있으면 검색기는 그 주소·인증·DB를 우선 사용하므로, 로컬 그래프 시연 전 대상이 맞는지 확인합니다. [광고 심의 핵심 범위 적재 절차](docs/전수_적재_로더.md#광고-심의-핵심-범위-적재-2026-12-03)에 따라 추출 결과 `legal.jsonl`, `structured.jsonl`, `llm.jsonl`을 생성한 다음, 범위와 `invalid_records=0`을 확인하고 적재합니다. 추출의 LLM 경로에는 `OPENAI_API_KEY`가 필요합니다. 이미 같은 청크 릴리스로 만든 추출 결과가 있다면 재사용할 수 있습니다.
 
    ```powershell
-   uv run python -m src.graph_loading.extraction_loader --input output/extraction_core/legal.jsonl output/extraction_core/structured.jsonl output/extraction_core/llm.jsonl --dry-run --evidence text
+   uv run python -m src.graph_loading.extraction_loader --input output/extraction_core/legal.jsonl output/extraction_core/structured.jsonl output/extraction_core/llm.jsonl --dry-run --evidence text --entity-exclusions docs/evidence/orphan_decision_worklist_second_pass_2026-12-14.csv docs/evidence/cq_review_exclusions_2026-12-14.csv
    uv run python -m scripts.graph_load_snapshot snapshot --database kgeval --output output/kgeval_before.json
    uv run python -m scripts.migrate_violation_type_unique --target local --database kgeval --dry-run
    uv run python -m scripts.migrate_violation_type_unique --target local --database kgeval
    uv run python scripts/load_violation_type_seed_to_neo4j.py --target local --database kgeval
-   uv run python -m src.graph_loading.extraction_loader --input output/extraction_core/legal.jsonl output/extraction_core/structured.jsonl output/extraction_core/llm.jsonl --target local --database kgeval --evidence text
+   uv run python -m src.graph_loading.extraction_loader --input output/extraction_core/legal.jsonl output/extraction_core/structured.jsonl output/extraction_core/llm.jsonl --target local --database kgeval --evidence text --entity-exclusions docs/evidence/orphan_decision_worklist_second_pass_2026-12-14.csv docs/evidence/cq_review_exclusions_2026-12-14.csv
    uv run python -m scripts.graph_load_snapshot snapshot --database kgeval --output output/kgeval_after.json
    ```
 

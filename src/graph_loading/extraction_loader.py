@@ -171,7 +171,8 @@ def _first_quote(evidence: list[dict]) -> str | None:
 
 
 def record_rows(record: dict, evidence_mode: str = "all", include: set | None = None,
-                exclude: set | None = None, reject=None) -> tuple[list[dict], list[dict], Counter]:
+                exclude: set | None = None, reject=None,
+                exclude_entity_ids: set | None = None) -> tuple[list[dict], list[dict], Counter]:
     """레코드 하나 → (노드 행, 관계 행, 통계). 행은 {"label"/"type", "key", "props"} 형태."""
     stats = Counter()
     src = record.get("source") or {}
@@ -186,6 +187,9 @@ def record_rows(record: dict, evidence_mode: str = "all", include: set | None = 
     ent_types: dict[str, str] = {}
     product_rows = {r["object_id"] for r in record.get("relationships", []) if r["predicate"] == "CONTAINS"}
     for e in record.get("entities", []):
+        if exclude_entity_ids and e["entity_id"] in exclude_entity_ids:
+            stats["excluded_entity"] += 1
+            continue
         label = node_label(e, e["entity_id"] in product_rows)
         if label is None:
             stats["skipped_entity:" + e["entity_type"]] += 1
@@ -220,6 +224,10 @@ def record_rows(record: dict, evidence_mode: str = "all", include: set | None = 
         rels.append({"type": "HAS_CHUNK", "from": ("Document", {"document_id": doc_id}),
                      "to": ("Chunk", {"chunk_id": chunk_id}), "props": {"load_source": LOAD_SOURCE}})
     for r in record.get("relationships", []):
+        if exclude_entity_ids and (r["subject_id"] in exclude_entity_ids
+                                   or r["object_id"] in exclude_entity_ids):
+            stats["excluded_candidate_relationship"] += 1
+            continue
         s, o = ents.get(r["subject_id"]), ents.get(r["object_id"])
         if not s or not o:
             stats["dangling_relationship"] += 1
@@ -438,7 +446,8 @@ class Loader:
 
 def load(paths: list[Path], session=None, *, batch_size=1000, evidence_mode="all",
          include: set | None = None, exclude: set | None = None, ingredient_index=None,
-         mapping_report: Path | None = None, mapping_only: bool = False, reject=None) -> dict:
+         mapping_report: Path | None = None, mapping_only: bool = False, reject=None,
+         exclude_entity_ids: set | None = None) -> dict:
     """mapping_only: 이미 적재한 그래프에 원료 매핑(3차)만 더한다(1·2차 건너뜀)."""
     loader = Loader(session, batch_size, reject=reject)
     stats = Counter()
@@ -446,7 +455,8 @@ def load(paths: list[Path], session=None, *, batch_size=1000, evidence_mode="all
     t0 = time.time()
     records = 0
     for rec in ([] if mapping_only else iter_records(paths, reject=reject, invalid=invalid)):   # 1차: 노드
-        nodes, _, st = record_rows(rec, evidence_mode, include, exclude, reject=reject)
+        nodes, _, st = record_rows(rec, evidence_mode, include, exclude, reject=reject,
+                                  exclude_entity_ids=exclude_entity_ids)
         stats.update(st)
         records += 1
         raw_entities = {e["entity_id"]: e for e in rec.get("entities", [])}
@@ -457,7 +467,7 @@ def load(paths: list[Path], session=None, *, batch_size=1000, evidence_mode="all
                                        "raw_value": raw_entities.get(n["props"].get("entity_id"), n)})
     loader.flush_all("node")
     for rec in ([] if mapping_only else iter_records(paths, skip_invalid=True)):   # 2차: 관계
-        _, rels, _ = record_rows(rec, evidence_mode, include, exclude)
+        _, rels, _ = record_rows(rec, evidence_mode, include, exclude, exclude_entity_ids=exclude_entity_ids)
         raw_rels = {r["relationship_id"]: r for r in rec.get("relationships", [])}
         for r in rels:
             src = rec.get("source") or {}
@@ -588,6 +598,8 @@ def main() -> None:
                     help="건너뛴 항목 또는 입력 오류가 있으면 결과 출력 후 종료 코드 2")
     ap.add_argument("--reject-policy", type=Path, default=None,
                     help="검토된 제외 항목 정책 JSON; 새 제외 항목이 생기면 종료 코드 2")
+    ap.add_argument("--entity-exclusions", type=Path, nargs="+", default=None,
+                    help="판정표 CSV(여러 개 가능)의 EXCLUDE 개체만 제외; 원천 불일치 또는 관계 참조가 있으면 적재 전 중단")
     args = ap.parse_args()
     if args.reject_policy and args.fail_on_rejects:
         ap.error("--reject-policy 와 --fail-on-rejects 는 함께 쓸 수 없습니다")
@@ -599,7 +611,15 @@ def main() -> None:
         raise SystemExit("팀 Aura 적재는 --confirm-aura 가 필요합니다(범위·용량 확인 후).")
     if args.mapping_only and not args.map_ingredients:
         ap.error("--mapping-only 는 --map-ingredients 와 함께 씁니다")
+    if args.mapping_only and args.entity_exclusions:
+        ap.error("--entity-exclusions 는 --mapping-only 와 함께 쓸 수 없습니다")
     paths = sorted({Path(p) for pat in args.input for p in (glob.glob(pat) or [pat])})
+    exclude_entity_ids = None
+    if args.entity_exclusions:
+        from src.graph_loading.entity_exclusions import read_exclusion_files, validate_exclusions
+        exclusions = read_exclusion_files(args.entity_exclusions)
+        validate_exclusions(iter_records(paths), exclusions, node_label)
+        exclude_entity_ids = set(exclusions)
     if policy:
         from hashlib import sha256
         expected = policy.manifest.get("inputs")
@@ -610,7 +630,8 @@ def main() -> None:
                 ap.error("제외 정책의 입력 파일 목록 또는 SHA-256이 현재 입력과 다릅니다")
     include = set(args.include_labels.split(",")) if args.include_labels else None
     exclude = set(args.exclude_labels.split(",")) if args.exclude_labels else None
-    opts = dict(batch_size=args.batch_size, evidence_mode=args.evidence, include=include, exclude=exclude)
+    opts = dict(batch_size=args.batch_size, evidence_mode=args.evidence, include=include, exclude=exclude,
+                exclude_entity_ids=exclude_entity_ids)
     reject_file = None
     rejected = Counter()
     if args.rejects or args.fail_on_rejects or policy:
