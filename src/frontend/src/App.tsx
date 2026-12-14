@@ -15,6 +15,7 @@ import { ReviewDetailPage } from "./pages/ReviewDetailPage";
 import { ReviewsPage } from "./pages/ReviewsPage";
 import { CheckFormPage } from "./pages/CheckFormPage";
 import { CheckResultPage } from "./pages/CheckResultPage";
+import { TracePreviewPage } from "./pages/TracePreviewPage";
 import { ProgressPage } from "./pages/ProgressPage";
 import { EmployeesPage } from "./pages/EmployeesPage";
 import { EmployeeFormPage } from "./pages/EmployeeFormPage";
@@ -85,4 +86,8 @@ function AccessDeniedPage({ apiMode = false }: { apiMode?: boolean }) {
   return <section className="state-panel"><span className="eyebrow">ADMIN</span><h1>관리자 권한이 필요합니다</h1><p>직원 관리는 관리자 계정으로 확인할 수 있습니다.</p></section>;
 }
 function NotFoundPage() { return <section className="state-panel"><span className="eyebrow">404</span><h1>페이지를 찾을 수 없습니다</h1><p>요청한 화면이 존재하지 않습니다.</p></section>; }
-export default function App() { return <BrowserRouter><AuthProvider><AppRoutes /></AuthProvider></BrowserRouter>; }
+function AppEntry() {
+  const { pathname } = useLocation();
+  return import.meta.env.DEV && pathname === "/trace-preview" ? <TracePreviewPage /> : <AuthProvider><AppRoutes /></AuthProvider>;
+}
+export default function App() { return <BrowserRouter><AppEntry /></BrowserRouter>; }

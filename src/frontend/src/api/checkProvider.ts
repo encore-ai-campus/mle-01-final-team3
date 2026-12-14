@@ -23,7 +23,7 @@ const notConfiguredMessage = "검증된 광고 검사 API 연결이 설정되지
 
 export class ApiCheckProvider implements CheckDataProvider {
   private readonly restClient: RestClient | null;
-  private readonly reviewFlow: ReviewFlowApi | null;
+  public readonly reviewFlow: ReviewFlowApi | null;
   public readonly opensReviewReport: boolean;
   private lastReviewId: string | null = null;
 
@@ -141,6 +141,7 @@ function mapDetailToCheckResult(detail: BackendReviewDetail, run: ReviewRun | nu
   return {
     id: detail.reviewId,
     reportVersion: currentReport?.version ?? null,
+    runId: detail.latestRunId,
     authorName: detail.author?.name ?? null,
     allowedActions: detail.allowedActions,
     closeType: detail.closeType,

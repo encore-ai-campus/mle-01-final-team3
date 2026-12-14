@@ -151,3 +151,22 @@ describe("CheckResultPage", () => {
   });
 
 });
+
+describe("completed live review", () => {
+  it("keeps the trace page and offers an explicit report button", async () => {
+    const provider = new FixtureCheckProvider();
+    Object.defineProperty(provider, "opensReviewReport", { value: true });
+    Object.defineProperty(provider, "reviewFlow", { value: { getRunEvents: vi.fn().mockResolvedValue({ runId: "run-1", runStatus: "SUCCEEDED", items: [], lastSeq: 0 }) } });
+    const current = await provider.getResult("review-1");
+    if (current.status !== "ready") throw new Error("Fixture result missing");
+    vi.spyOn(provider, "getResult").mockResolvedValue({ status: "ready", data: {
+      ...current.data, reviewId: "review-1", reportReady: true, runId: "run-1", runStatus: "SUCCEEDED",
+    } });
+    render(<MemoryRouter initialEntries={["/checks/review-1"]}><Routes>
+      <Route path="/checks/:checkId" element={<CheckResultPage provider={provider} />} />
+      <Route path="/reviews/:reviewId" element={<p>보고서 화면</p>} />
+    </Routes></MemoryRouter>);
+    expect(await screen.findByRole("link", { name: "보고서 보기" })).toHaveAttribute("href", "/reviews/review-1");
+    expect(screen.queryByText("보고서 화면")).not.toBeInTheDocument();
+  });
+});

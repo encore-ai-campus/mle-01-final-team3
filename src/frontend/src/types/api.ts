@@ -96,6 +96,7 @@ export interface DataProvider {
 export interface CheckDataProvider {
   /** 실제 API 모드: 심의 결과가 나오면 검토함 보고서(/reviews/{id}) 화면으로 바로 이동한다 (시안 M-15) */
   readonly opensReviewReport?: boolean;
+  readonly reviewFlow?: import("../api/reviewFlowApi").ReviewFlowApi | null;
   downloadAttachment?(attachmentId: string): Promise<Blob>;
   getResult(checkId: string): Promise<import("./domain").DataState<CheckResult>>;
   saveDraft(input: CheckInput): Promise<import("./domain").DataState<CheckDraftResult>>;

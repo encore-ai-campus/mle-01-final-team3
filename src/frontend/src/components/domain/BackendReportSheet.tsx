@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { DataProvider } from "../../types/api";
 import type { ReviewDetail, ReviewWorkflowRole } from "../../types/domain";
 import { Badge } from "../ui/Badge";
@@ -7,7 +7,8 @@ import { ReviewAttachments } from "./ReviewAttachments";
 import { categoryLabel, decisionLabel, dotDate, legalStatusLabel } from "./reportFormat";
 
 /** 실제 API 보고서를 카드 한 장(머리글 → 문구 → 요약 → 근거 → 이전 문구·법무 의견 → 하단 버튼)으로 보여준다. */
-export function BackendReportSheet({ detail, reviewFlow, workflowRole, footer, legalView = false }: { detail: ReviewDetail; reviewFlow?: DataProvider["reviewFlow"]; workflowRole: ReviewWorkflowRole; footer: ReactNode; /** 법무 검토 보고서(LG02) 모양 */ legalView?: boolean }) {
+export function BackendReportSheet({ detail, reviewFlow, workflowRole, footer, legalView = false, trace }: { detail: ReviewDetail; reviewFlow?: DataProvider["reviewFlow"]; workflowRole: ReviewWorkflowRole; footer: ReactNode; trace?: ReactNode; /** 법무 검토 보고서(LG02) 모양 */ legalView?: boolean }) {
+  const [tab, setTab] = useState<"report" | "trace">("report");
   const report = detail.backendReport;
   if (!report) return null;
   const previous = detail.previousBackendReport;
@@ -41,10 +42,16 @@ export function BackendReportSheet({ detail, reviewFlow, workflowRole, footer, l
       </div>
       <div className={suitable ? "ai-report-verdict ai-report-verdict--suitable" : "ai-report-verdict ai-report-verdict--unsuitable"}><span>판정 결과</span><strong>{suitable ? "적합" : "부적합"}</strong></div>
     </header>
+    {trace ? <div className="report-view-tabs" role="tablist" aria-label="보고서 보기 방식">
+      <button type="button" role="tab" id="report-tab-report" aria-controls="report-panel-report" aria-selected={tab === "report"} onClick={() => setTab("report")}>보고서</button>
+      <button type="button" role="tab" id="report-tab-trace" aria-controls="report-panel-trace" aria-selected={tab === "trace"} onClick={() => setTab("trace")}>AI 탐색 과정</button>
+    </div> : null}
+    {tab === "trace" && trace ? <div role="tabpanel" id="report-panel-trace" aria-labelledby="report-tab-trace" className="ai-report-sheet__section">{trace}</div> : <div role={trace ? "tabpanel" : undefined} id={trace ? "report-panel-report" : undefined} aria-labelledby={trace ? "report-tab-report" : undefined}>
     <section className="ai-report-sheet__section"><h3>검토한 광고 문구</h3><p className="ai-report-copybox report-copy">{report.reviewedText}</p></section>
     {previous ? <section className="ai-report-sheet__section"><h3>이전 문구 (v{previous.version} · {previous.version}차 {decisionLabel(previous.decision)})</h3><p className="ai-report-copybox ai-report-copybox--previous report-copy">{previous.reviewedText}</p></section> : null}
     {body}
     {opinionSent && detail.legalOpinion ? <section className="ai-report-sheet__section"><h3>보낸 의견</h3><p className="ai-report-copybox ai-report-copybox--opinion report-copy">{detail.legalOpinion}</p></section> : null}
+    </div>}
     {footer ? <div className="ai-report-sheet__footer">{footer}</div> : null}
   </article>;
   return <article className="card ai-report-sheet" aria-label="AI 심의 보고서">

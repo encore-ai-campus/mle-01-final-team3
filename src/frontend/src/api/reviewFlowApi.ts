@@ -1,4 +1,5 @@
 import { createApiError } from "./errors";
+import type { RunEventsResponse } from "./runEvents";
 import type { RestClient } from "./restClient";
 import {
   parseBackendReviewDetail,
@@ -65,6 +66,7 @@ export interface ReviewFlowApi {
   downloadReport(reviewId: string, submissionId?: string): Promise<Blob>;
   getLegalSubmission(submissionId: string): Promise<LegalSubmissionDetail>;
   getRun(runId: string): Promise<ReviewRun>;
+  getRunEvents(runId: string, afterSeq?: number): Promise<RunEventsResponse>;
   retryRun(runId: string, idempotencyKey?: string): Promise<ReviewAccepted>;
   requestRecommendation(reviewId: string, idempotencyKey?: string): Promise<ReviewAccepted>;
   recheckSuggestion(reviewId: string, runId: string, idempotencyKey?: string): Promise<ReviewAccepted>;
@@ -159,6 +161,18 @@ export class RestReviewFlowApi implements ReviewFlowApi {
       throw invalidPayload(payload);
     }
     return payload as unknown as ReviewRun;
+  }
+
+  public async getRunEvents(runId: string, afterSeq = 0): Promise<RunEventsResponse> {
+    const payload = requireRecord((await this.client.request<unknown>(`review-runs/${encodeURIComponent(runId)}/events?afterSeq=${afterSeq}`)).data);
+    if (payload.runId !== runId || !isRunStatus(payload.runStatus) || !Array.isArray(payload.items) || !Number.isInteger(payload.lastSeq) || Number(payload.lastSeq) < afterSeq) throw invalidPayload(payload);
+    let last = afterSeq;
+    for (const item of payload.items) {
+      if (!isRecord(item) || !Number.isInteger(item.seq) || Number(item.seq) <= last || !isString(item.step) || !isString(item.status) || !isString(item.occurredAt)) throw invalidPayload(payload);
+      last = Number(item.seq);
+    }
+    if (payload.items.length && payload.lastSeq !== last) throw invalidPayload(payload);
+    return payload as unknown as RunEventsResponse;
   }
 
   public async retryRun(runId: string, idempotencyKey = createIdempotencyKey()): Promise<ReviewAccepted> {
