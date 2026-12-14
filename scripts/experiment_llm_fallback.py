@@ -117,9 +117,12 @@ def _llm_exceptions(snap: dict) -> list[str]:
 
 
 def _narrow_fired(snap: dict) -> bool:
+    """규칙이 '잡았다'고 보는가: 숫자 가설(factual_content) 말고 좁은 가설이 켜졌는가(이때는 LLM을 부르지 않는다)."""
+    from src.retrieval.legal_llm_fallback import llm_called
     from src.retrieval.legal_recall_v17 import NARROW_RULES
     queries = (snap.get("trace", {}).get("queries", {}).get("LEGAL_PROVISION", {}) or {}).get("derivedQueries", [])
-    return any(q["rule"] in NARROW_RULES for q in queries)
+    rules = {q["rule"] for q in queries}
+    return not llm_called(rules, NARROW_RULES | {"recognized_disease_claim"})
 
 
 def score(args) -> int:

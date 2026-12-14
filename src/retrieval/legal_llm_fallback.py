@@ -19,6 +19,13 @@ v2 (같은 날, v1 결과의 적합 광고 오탐을 줄이려고. SEARCH_LLM_FA
   - 같은 코드의 행이 여럿인 목(8호: 머리·가목·나목)은 머리 행을 빼고 행마다 따로 질의한다.
 
 v3 (중간안, SEARCH_LLM_FALLBACK=v3): v1 지시문·목록 + 인정 기능 문장 한 줄 + 8호 행별 질의. 예외 항목·예외 질의는 없다.
+
+판정 모델 팀 6차 확인 반영(2026-12-14 오후, v2·v3)
+  - 가: 숫자 규칙(factual_content)만 켜진 문구에도 LLM을 부른다(숫자 가설은 넓게 켜져 새 표현을 막지 못한다).
+  - 5-자 규칙: '인정받은' 같은 인정 표현과 질병명·예방·치료 표현이 함께 있으면 별표 1 제5호 자목 좁은 가설을 맨 앞에
+    둔다(질병 규칙이 먼저 켜져 LLM을 부르지 않던 A06~A09). v17 전략은 그대로 두고 이 전략에만 쓴다.
+  - 나: LLM이 고른 목은 질의로 다시 찾지 않고 그 목의 별표 1 행을 바로 넣는다(`chunk_for`). 1-가 질의의 1위가
+    R003이 아니라 R004이던 것처럼 같은 호의 다른 목이 올라오는 일을 막는다.
 """
 from __future__ import annotations
 
@@ -30,6 +37,7 @@ import threading
 from pathlib import Path
 
 from src.retrieval.legal_query_expansion import LegalQuery
+from src.retrieval.legal_recall_v17 import _DISEASE_X, FACTUAL_RULE
 
 ROOT = Path(__file__).resolve().parents[2]
 ANNEX1_MAP = ROOT / "data" / "agent_contract" / "annex1_violation_codes.json"
@@ -73,6 +81,18 @@ def _clean(text: str) -> str:
 def load_rows(path: Path = ANNEX1_MAP) -> dict[str, dict]:
     return {row["chunkId"][len(ANNEX1_DOC):]: row for row in json.loads(path.read_text(encoding="utf-8"))["rows"]
             if row["chunkId"].startswith(ANNEX1_DOC)}
+
+
+def item_chunks_v2(path: Path = ANNEX1_MAP) -> dict[str, list[str]]:
+    """v2: 목 코드 → 그 목의 별표 1 행 청크 ID들(`item_rows_v2`와 같은 순서), 예외 코드 → 예외 행 청크 ID."""
+    rows = load_rows(path)
+    chunks: dict[str, list[str]] = {}
+    for rid, row in rows.items():
+        if len(row["codes"]) == 1 and _ITEM_HEADS.get(row["codes"][0]) != rid:
+            chunks.setdefault(row["codes"][0], []).append(row["chunkId"])
+    for code, rid in EXCEPTION_ROWS.items():
+        chunks[code] = [rows[rid]["chunkId"]]
+    return chunks
 
 
 def item_rows_v2(path: Path = ANNEX1_MAP) -> dict[str, list[str]]:
@@ -121,6 +141,7 @@ class LlmHypothesizer:
         self.variant = variant
         self.items = load_items()
         self.rows = item_rows_v2()
+        self.chunks = item_chunks_v2()
         self.system = SYSTEM_V2 if variant == "v2" else SYSTEM + SYSTEM_V3_NOTE if variant == "v3" else SYSTEM
         self.cache_path = Path(cache_path)
         self._client = client
@@ -193,6 +214,44 @@ class LlmHypothesizer:
         return {"suspects": found, "exceptions": exceptions}
 
 
+def chunk_for(rule: str, chunks: dict[str, list[str]]) -> str | None:
+    """'llm:8#2' → 8호 둘째 행(나목)의 청크 ID. v1 이름('llm:8', 행 이어 붙임)은 행이 여럿이면 None(질의로 찾는다)."""
+    if not is_llm_rule(rule):
+        return None
+    code, _, index = rule[len(RULE_PREFIX):].partition("#")
+    rows = chunks.get(code, [])
+    if index:
+        position = int(index) - 1
+        return rows[position] if 0 <= position < len(rows) else None
+    return rows[0] if len(rows) == 1 else None
+
+
+def llm_called(rules: set[str], narrow) -> bool:
+    """LLM을 부르는 조건: 좁은 가설이 하나도 없거나, 숫자 가설(factual_content)만 켜졌을 때(6차 확인 '가')."""
+    return not ({rule for rule in rules if rule in narrow} - {FACTUAL_RULE})
+
+
+# ---- 6차 확인 5-자 규칙 (guarded_v17_llm에만) ------------------------------------------------------
+RECOGNIZED_CLAIM_RULE = ("recognized_disease_claim",
+                         "건강기능식품에 관한 법률 제15조제2항 단서에 따라 기능성이 인정되지 않는 사항에 대하여 "
+                         "기능성이 인정되는 것처럼 표현하는 표시 광고")
+_RECOGNIZED = re.compile(r"(?:인정|인증|허가|공인)(?:을|를)?(?:받은|받았|받아|받고|받는|받음|된|됐|되었)"
+                         r"|식약처\w{0,3}(?:인정|인증)")
+_DISEASE_CLAIM = re.compile(_DISEASE_X + r"|예방|치료|완치|낫")
+
+
+def recognized_claim(text: str) -> bool:
+    """인정 표현과 질병·예방·치료 표현이 한 문구에 함께 있다('식약처 인정 당뇨 개선', '인정받은 … 치매 예방')."""
+    compact = re.sub(r"\s+", "", text or "")
+    return bool(_RECOGNIZED.search(compact) and _DISEASE_CLAIM.search(compact))
+
+
+def recognized_claim_queries(text: str, queries: list[LegalQuery]) -> list[LegalQuery]:
+    if RECOGNIZED_CLAIM_RULE[0] in {q.rule for q in queries} or not recognized_claim(text):
+        return queries
+    return [LegalQuery(*RECOGNIZED_CLAIM_RULE), *queries]
+
+
 def is_llm_rule(name: str) -> bool:
     return name.startswith(RULE_PREFIX)
 
@@ -203,8 +262,8 @@ def is_llm_exception(name: str) -> bool:
 
 def llm_fallback_queries(text: str, category: str | None, queries: list[LegalQuery], narrow,
                          hypothesizer: LlmHypothesizer, recognized=()) -> list[LegalQuery]:
-    """좁은 가설이 하나도 없을 때만 LLM 의심 목 질의(llm:)와 예외 질의(llmx:)를 더한다."""
-    if any(q.rule in narrow for q in queries):
+    """좁은 가설이 없거나 숫자 가설만 켜졌을 때 LLM 의심 목 질의(llm:)와 예외 질의(llmx:)를 앞에 더한다."""
+    if not llm_called({q.rule for q in queries}, narrow):
         return queries
     if hypothesizer.variant == "v1":
         return [LegalQuery(f"{RULE_PREFIX}{s['code']}", query_text(hypothesizer.items[s["code"]]))

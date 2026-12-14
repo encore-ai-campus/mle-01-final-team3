@@ -323,8 +323,8 @@ def _affirmed_function(text: str) -> bool:
 
 
 def _head_count(name: str) -> int:
-    """가설별 예약 후보 수. LLM 의심 목 가설(guarded_v17_llm, 'llm:' 이름)은 목 하나를 가리키므로 1위만."""
-    return 1 if name.startswith("llm:") else HEAD_COUNTS.get(name, 3)
+    """가설별 예약 후보 수. LLM 의심 목 가설(guarded_v17_llm, 'llm:' 이름)과 5-자 규칙은 목 하나를 가리키므로 1위만."""
+    return 1 if name.startswith("llm:") or name == "recognized_disease_claim" else HEAD_COUNTS.get(name, 3)
 
 
 def narrow_query_heads_v17(rankings: dict[str, list], fused: list, narrow) -> list:

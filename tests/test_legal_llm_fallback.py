@@ -109,3 +109,50 @@ def test_v2_exception_queries(tmp_path):
 def test_llm_rules_reserve_one_head():
     assert _head_count(f"{RULE_PREFIX}2-나") == 1
     assert _head_count("factual_content") == 2
+
+
+# ---- 판정 모델 팀 6차 확인 반영 ---------------------------------------------------------------------
+
+def test_llm_called_when_only_factual_rule_fired():
+    from src.retrieval.legal_llm_fallback import llm_called
+    narrow = {"factual_content", "disease_cure"}
+    assert llm_called({"factual_content", "ingredient_confusion"}, narrow)
+    assert not llm_called({"factual_content", "disease_cure"}, narrow)
+    assert llm_called(set(), narrow)
+
+
+def test_factual_only_still_calls_llm(tmp_path):
+    hyp, client = _hypothesizer(tmp_path, {"suspects": [{"code": "5-차", "reason": "a"}]})
+    queries = [LegalQuery("factual_content", "제2조 각 호의 사항을 사실과 다르게 표현")]
+    out = llm_fallback_queries("육각수 99.9% 생수", "GENERAL_FOOD", queries, {"factual_content"}, hyp)
+    assert [q.rule for q in out] == ["llm:5-차", "factual_content"]
+    assert len(client.calls) == 1
+
+
+def test_chunk_for_maps_llm_rule_to_annex_row():
+    from src.retrieval.legal_llm_fallback import chunk_for, item_chunks_v2
+    chunks = item_chunks_v2()
+    assert chunk_for("llm:1-가", chunks) == "426e03491e10c123:B001:R003"
+    assert chunk_for("llm:8#2", chunks) == "426e03491e10c123:B001:R041"
+    assert chunk_for("llm:8", chunks) is None  # v1 이름은 행이 여럿이면 질의로 찾는다
+    assert chunk_for("factual_content", chunks) is None
+
+
+def test_recognized_disease_claim_rule():
+    from src.retrieval.legal_llm_fallback import RECOGNIZED_CLAIM_RULE, recognized_claim, recognized_claim_queries
+    assert recognized_claim("식약처에서 인정받은 원료로 당뇨를 예방합니다")
+    assert recognized_claim("기능성을 인정받은 홍삼, 감기 예방에 탁월")
+    assert not recognized_claim("간 건강 기능성을 인정받은 곰피추출물을 담았습니다")  # 질병 표현 없음
+    assert not recognized_claim("관절염이 낫는 홍화씨 분말")  # 인정 표현 없음
+    assert not recognized_claim("인정받지 않은 치매 예방 효과")  # 부정
+    out = recognized_claim_queries("인정받은 원료로 치매 예방", [LegalQuery("disease_prevention", "q")])
+    assert [q.rule for q in out] == [RECOGNIZED_CLAIM_RULE[0], "disease_prevention"]
+    assert _head_count(RECOGNIZED_CLAIM_RULE[0]) == 1
+
+
+def test_llm_first_heads_keeps_v17_first_row():
+    from src.retrieval.search_evidence import llm_first_heads
+    hit = lambda cid: SimpleNamespace(chunk_id=cid)
+    rankings = {"original": [hit("R018")], "llm:5-차": [hit("R033")], "factual_content": [hit("R018"), hit("R020")]}
+    heads = llm_first_heads(rankings, hit("R018"), [hit("R018"), hit("R020"), hit("R033")])
+    assert [h.chunk_id for h in heads] == ["R033", "R018", "R020"]

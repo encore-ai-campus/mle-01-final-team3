@@ -55,7 +55,8 @@ from src.retrieval.legal_recall_v16 import (
     herbal_names, medical_queries_v16,
 )
 from src.retrieval.legal_llm_fallback import (
-    STRATEGY_VERSION as LLM_STRATEGY_VERSION, LlmHypothesizer, is_llm_exception, is_llm_rule, llm_fallback_queries,
+    STRATEGY_VERSION as LLM_STRATEGY_VERSION, LlmHypothesizer, chunk_for, is_llm_exception, is_llm_rule,
+    RECOGNIZED_CLAIM_RULE, llm_fallback_queries, recognized_claim_queries,
 )
 from src.retrieval.legal_recall_v17 import (
     NARROW_RULES as V17_NARROW_RULES, STRATEGY_VERSION as V17_STRATEGY_VERSION, narrow_head_ids_v17,
@@ -461,6 +462,8 @@ class EvidenceSearchService:
                                      nutrient_claim=nutrient_target is not None,
                                      recognized=self._recognized_functions(parsed), herbal=bundle.herbal)
             if self.legal_strategy == "guarded_v17_llm":
+                expansions = recognized_claim_queries(parsed.claim.text, expansions)
+                narrow = frozenset(narrow) | {RECOGNIZED_CLAIM_RULE[0]}
                 expansions = llm_fallback_queries(parsed.claim.text, parsed.product.productCategory, expansions,
                                                   narrow, self._llm_hypothesizer(),
                                                   recognized=self._recognized_functions(parsed))
@@ -468,7 +471,7 @@ class EvidenceSearchService:
         elif v14 and target == "LEGAL_PROVISION":
             expansions = medical_queries_v14(parsed.claim.text, parsed.product.productCategory, expansions)
         subset_rankings = {}
-        llm_base_top = None  # guarded_v17_llm: LLM 없이 합친 판정 행 1위 (LLM 가설이 밀어내지 않게 지킨다)
+        llm_base_top = None  # guarded_v17_llm: LLM 없이 v17이 맨 앞에 둘 판정 행 (LLM 가설이 밀어내지 않게 지킨다)
         if progress is not None and target == "LEGAL_PROVISION":
             progress.queries(query, expansions)
         with bundle.encoder_lock:
@@ -481,12 +484,12 @@ class EvidenceSearchService:
                                             "allowed_chunk_ids": bundle.judgment_ids}
                 subset_rankings = {"original": bundle.retriever.search(query, **subset_options)}
                 for derived in expansions:
-                    subset_rankings[derived.rule] = bundle.retriever.search(derived.text, **subset_options)
+                    subset_rankings[derived.rule] = self._derived_ranking(bundle, derived, subset_options)
                 ranked, example_hits = example_ranking(bundle, query, subset_rankings["original"])
                 if ranked:
                     subset_rankings["examples"] = ranked
                 if self.legal_strategy == "guarded_v17_llm":
-                    dropped, llm_base_top = self._drop_covered_llm(subset_rankings, bundle)
+                    dropped, llm_base_top = self._drop_covered_llm(subset_rankings, bundle, narrow)
                     if dropped:
                         expansions = [q for q in expansions if q.rule not in dropped]
                         narrow = frozenset(narrow) - dropped
@@ -516,8 +519,8 @@ class EvidenceSearchService:
                 hits = [hit for hit in hits if eligible(hit)]
                 heads = (narrow_query_heads_v17(subset_rankings, judgment, narrow) if v17
                          else narrow_query_heads(subset_rankings, judgment, narrow))
-                if llm_base_top is not None and any(is_llm_rule(name) for name in subset_rankings):
-                    heads = [llm_base_top, *(hit for hit in heads if hit.chunk_id != llm_base_top.chunk_id)]
+                if any(is_llm_rule(name) for name in subset_rankings):
+                    heads = llm_first_heads(subset_rankings, llm_base_top, heads)
                 if audit is not None:
                     audit.removed(judgment,heads,target,"NARROWING","JUDGMENT_NARROWING","judgment")
                 judgment = [hit for hit in heads if eligible(hit,"judgment")]
@@ -579,19 +582,35 @@ class EvidenceSearchService:
         return [replace(hit, rank=rank) for rank, hit in enumerate(
             selected, start=1)]
 
-    def _drop_covered_llm(self, rankings: dict, bundle) -> set[str]:
-        """guarded_v17_llm: LLM 가설이 가리키는 코드 행이 LLM 없이도 판정 행 상위(예약 자리 수)에 있으면 그 가설을 뺀다.
-        LLM 없이 합친 판정 행 1위도 돌려준다(남은 LLM 가설이 이 행을 예약에서 밀어내지 않게 맨 앞에 지킨다, D04-02-RW).
+    def _derived_ranking(self, bundle, derived, subset_options) -> list:
+        """가설 질의 하나의 판정 행 순위. guarded_v17_llm의 LLM 목 가설은 그 목의 별표 1 행을 바로 넣는다(6차 '나')."""
+        if self.legal_strategy == "guarded_v17_llm" and is_llm_rule(derived.rule):
+            chunk = chunk_for(derived.rule, self._llm_hypothesizer().chunks)
+            if chunk is not None and chunk in bundle.judgment_ids:
+                direct = bundle.retriever.search(derived.text, **(subset_options | {"allowed_chunk_ids": {chunk}}))
+                if direct:
+                    return direct
+        return bundle.retriever.search(derived.text, **subset_options)
+
+    def _drop_covered_llm(self, rankings: dict, bundle, narrow) -> tuple[set[str], object]:
+        """guarded_v17_llm: LLM 가설이 가리키는 목 행을 LLM 없이도 v17이 예약 후보 상위(예약 자리 수)에 두면 그 가설을 뺀다.
+        LLM 없이 v17이 맨 앞에 둘 판정 행도 돌려준다(남은 LLM 가설이 이 행을 예약에서 밀어내지 않게 지킨다, D04-02-RW).
 
         v17이 이미 찾은 행(예: 8호 나목 R041)을 같은 코드의 다른 행(8호 가목 R040)이 밀어내지 않게 한다(D38-01).
+        코드가 하나인 목 행만 센다. 호 머리 행(제1호 R002 = 1-가~라)은 그 목을 찾은 것이 아니다(6차 A61-02).
         """
         base = {name: hits for name, hits in rankings.items() if not (is_llm_rule(name) or is_llm_exception(name))}
         fused = rrf_fuse(base, k=len(bundle.judgment_ids)) if len(base) > 1 else base["original"]
-        covered = {code for hit in fused[:JUDGMENT_SLOTS] for code in usable_codes_for_hit(hit, self._annex1_codes)}
+        heads = narrow_query_heads_v17(base, fused, narrow)
+        covered = set()
+        for hit in heads[:JUDGMENT_SLOTS]:
+            codes = usable_codes_for_hit(hit, self._annex1_codes)
+            if len(codes) == 1:
+                covered.add(codes[0])
         dropped = {name for name in rankings if is_llm_rule(name) and name[len("llm:"):].split("#")[0] in covered}
         for name in dropped:
             del rankings[name]
-        return dropped, (fused[0] if fused else None)
+        return dropped, (heads[0] if heads else None)
 
     def _llm_hypothesizer(self) -> LlmHypothesizer:
         if self._llm is None:
@@ -1050,6 +1069,17 @@ def strategy_version(legal_strategy: str) -> str:
                                 f"+{V13_STRATEGY_VERSION}+{V14_STRATEGY_VERSION}+{V16_STRATEGY_VERSION}"
                                 f"+{V17_STRATEGY_VERSION}+{LLM_STRATEGY_VERSION}"),
             }.get(legal_strategy, STRATEGY_VERSION)
+
+
+def llm_first_heads(rankings: dict, base_top, heads: list, limit: int = 2) -> list:
+    """guarded_v17_llm 예약 순서: LLM 목 가설 1위(최대 2개) → LLM 없이 v17이 맨 앞에 둘 행 → 나머지.
+
+    LLM이 고른 목이 숫자 가설(4-가·4-다)에 자리를 내주지 않게 앞에 두되(6차 A45-02), v17의 첫 행은 지킨다.
+    """
+    llm_heads = [hits[0] for name, hits in rankings.items() if is_llm_rule(name) and hits][:limit]
+    ordered = [*llm_heads, *([base_top] if base_top is not None else []), *heads]
+    seen = set()
+    return [hit for hit in ordered if not (hit.chunk_id in seen or seen.add(hit.chunk_id))]
 
 
 def _failed(raw, error: SearchError) -> SearchResult:
