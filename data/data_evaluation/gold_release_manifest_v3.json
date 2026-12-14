@@ -1,0 +1,92 @@
+{
+  "schemaVersion": "gold-release-manifest-v3",
+  "release": "gold_v3",
+  "status": "CONSOLIDATED_METADATA",
+  "generatedAt": "2026-12-11",
+  "purpose": "현재 평가 데이터의 공식 GOLD, 개발용 proxy, HOLD 범위를 하나의 기준으로 선언한다.",
+  "officialGold": {
+    "model": {
+      "status": "APPROVED_SOURCE_AVAILABLE",
+      "totalReviewed": 150,
+      "approved": 140,
+      "hold": 10,
+      "approvedSplits": {
+        "train": 63,
+        "validation": 37,
+        "test": 40
+      },
+      "approvedDecisions": {
+        "UNSUITABLE": 94,
+        "SUITABLE": 46
+      },
+      "reviewers": [
+        "홍기표"
+      ],
+      "source": "data/data_evaluation/model_review/finalized/model_candidates_reviewed.jsonl",
+      "manifest": "data/data_evaluation/model_review/finalized/model_review_manifest.json"
+    },
+    "extraction": {
+      "status": "APPROVED_SOURCE_AVAILABLE",
+      "approvedChunks": 34,
+      "source": "data/data_evaluation/extraction_eval/quality_report.json",
+      "goldFile": "data/data_extraction/extraction_gold_v1.jsonl",
+      "qualitySummary": {
+        "entityF1": 0.982,
+        "relationF1": 1.0,
+        "entityQuoteHallucinationRate": 0.0,
+        "relationQuoteHallucinationRate": 0.0,
+        "evidenceChunkResolvedRate": 1.0,
+        "quoteInChunkRate": 1.0
+      }
+    },
+    "search": {
+      "status": "REVIEW_APPROVAL_PENDING",
+      "candidateCount": 40,
+      "officialApproved": false,
+      "source": "data/data_evaluation/검색_평가셋_40건_v2.jsonl",
+      "summary": "data/data_evaluation/검색_평가셋_40건_요약_v2.jsonl",
+      "reviewReport": "docs/검색_평가셋_40건_검수보고서.md",
+      "knownChecks": {
+        "chunkMissing": 0,
+        "citationMismatch": 0
+      },
+      "pendingReason": "검수보고서에 독립 검수자 승인 전 단계로 기록되어 있음"
+    }
+  },
+  "hold": {
+    "model": 10,
+    "search": 0,
+    "extraction": 0,
+    "notes": [
+      "검색 40건은 후보 수량이며 독립 승인 전이므로 officialGold에 포함하지 않는다.",
+      "모델 HOLD 10건은 승인 원장의 HOLD 상태를 유지한다."
+    ]
+  },
+  "proxyOnly": {
+    "cp07AiVerified": {
+      "count": 579,
+      "source": "data/data_evaluation/cp07_final/QUALITY_REPORT.json",
+      "reason": "AI_VERIFIED 개발용 오버레이이며 사람 GOLD 또는 운영 승인 데이터가 아님"
+    },
+    "cp07DevelopmentView": {
+      "count": 753,
+      "reason": "기존 승인 기준선 84건과 개발용 AI_VERIFIED 669건을 포함한 개발용 뷰"
+    }
+  },
+  "previousManifests": [
+    "data/data_evaluation/gold_manifest_v1.json",
+    "data/data_evaluation/gold_manifest_v2.json"
+  ],
+  "provenance": {
+    "policyVersion": "각 평가 원장의 policyVersion을 따른다.",
+    "indexSnapshot": "각 평가 원장의 indexSnapshot을 따른다.",
+    "sourceCommit": "이 릴리스 파일 생성 커밋에서 확정한다.",
+    "fileHashes": "원본 파일의 SHA-256은 각 원장 및 품질 보고서의 해시 기록을 따른다."
+  },
+  "releaseNotes": [
+    "v1·v2 파일럿/후보 매니페스트와 모델 검수 원장 및 CP07 품질 보고서의 범위를 한곳에서 구분했다.",
+    "모델 승인 140건과 추출 승인 34청크는 승인 원장·품질 보고서 기준으로 기록했다.",
+    "검색 40건은 데이터 정제 결과는 기록하되 독립 승인 전이므로 공식 GOLD로 승격하지 않았다.",
+    "CP07 AI_VERIFIED 데이터는 proxyOnly로 분리했다."
+  ]
+}
