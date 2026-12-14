@@ -37,17 +37,17 @@ def test_only_codes_with_specific_evidence_become_candidates():
     second = candidates[1]
     assert second["specificIds"] == [ROW["id"]] and second["twoStep"] is True
     assert second["annexRows"] == [HEAD["id"], ROW["id"]] and second["lawItems"] == [ITEM1["id"]]
-
-
-def test_two_step_code_comes_before_single_step_code():
-    candidates = group_by_code([ROW5, ROW, ITEM1])["codeCandidates"]
-    assert [group["code"] for group in candidates] == ["1-나", "5-나"]
     # broad evidence is listed once per ID, without the codes already covered above
     assert grouped["broadOnly"] == [{"id": ITEM["id"], "codes": ["5-가"]},
                                     {"id": HEAD["id"], "codes": ["1-가"]},
                                     {"id": ITEM1["id"], "codes": ["1-가"]}]
     codes = {g["code"] for g in candidates} | {c for b in grouped["broadOnly"] for c in b["codes"]}
     assert "9-가" not in codes
+
+
+def test_two_step_code_comes_before_single_step_code():
+    candidates = group_by_code([ROW5, ROW, ITEM1])["codeCandidates"]
+    assert [group["code"] for group in candidates] == ["1-나", "5-나"]
 
 
 def test_grouped_codes_match_the_codes_the_schema_allows():
