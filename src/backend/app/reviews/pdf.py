@@ -107,7 +107,11 @@ def build_pdf(review: Review, report: Report, author: User | None, legal: LegalS
                 src += f"\n{s['lawText']}"
             lines.append(("근거", src))
         for c in f.get("referenceCases") or []:
-            lines.append(("참고 사례", f"{c.get('title', '')}: {c.get('summary', '')}"))
+            case = f"{c.get('title', '')}: {c.get('summary', '')}"
+            if c.get("url"):
+                page = f" ({c['sourcePage']}쪽)" if c.get("sourcePage") else ""
+                case += f"\n원문: {c['url']}{page}"
+            lines.append(("참고 사례", case))
         if f.get("alternativeText"):
             lines.append(("대안 문구 예시", f["alternativeText"]))
         story += [_info_table(lines), Spacer(1, 3 * mm)]

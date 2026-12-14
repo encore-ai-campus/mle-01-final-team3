@@ -15,7 +15,7 @@ export function EvidenceCard({ finding }: { finding: CheckFinding }) {
           <ul>
             {finding.evidence.map((item) => (
               <li key={item.evidenceId ?? `${item.label}-${item.source}`}>
-                {item.href ? <a href={item.href}>{item.label}</a> : <strong>{item.label}</strong>}
+                {item.href ? <a href={item.href} target="_blank" rel="noopener noreferrer">{item.label}</a> : <strong>{item.label}</strong>}
                 <span>{item.source}</span>
                 {item.lawText ? <p>{item.lawText}</p> : null}
                 {item.noticeNo ? <span>고시 번호: {item.noticeNo}</span> : null}
@@ -39,7 +39,11 @@ export function EvidenceCard({ finding }: { finding: CheckFinding }) {
                 <span>{item.summary}</span>
                 {item.caseRef ? <span>사례 번호: {item.caseRef}</span> : null}
                 {item.caseDate ? <span>사례 일자: {item.caseDate}</span> : null}
-                {item.url ? <a href={item.url}>사례 원문</a> : null}
+                {item.url ? (
+                  <a href={item.url} target="_blank" rel="noopener noreferrer">
+                    원문 보기{item.sourcePage != null ? ` (${item.sourcePage}쪽)` : ""}
+                  </a>
+                ) : null}
               </li>
             ))}
           </ul>
