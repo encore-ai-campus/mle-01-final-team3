@@ -233,7 +233,7 @@ export interface CheckFinding {
   evidence: EvidenceReference[];
   alternatives: string[];
   violationCode?: string | null;
-  referenceCases?: Array<{ title: string; summary: string; caseRef: string | null; caseDate: string | null; url: string | null }>;
+  referenceCases?: Array<{ title: string; summary: string; caseRef: string | null; caseDate: string | null; url: string | null; sourcePage?: number | null }>;
   alternativeText?: string | null;
 }
 

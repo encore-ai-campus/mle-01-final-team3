@@ -66,6 +66,7 @@ export interface ReferenceCase {
   caseRef: string | null;
   caseDate: string | null;
   url: string | null;
+  sourcePage?: number | null;
 }
 
 export interface EvidencePath {
@@ -741,6 +742,7 @@ function parseReferenceCase(value: unknown, parent: unknown): ReferenceCase {
     caseRef: readNullableString(record.caseRef, "referenceCases[].caseRef", parent),
     caseDate: readNullableString(record.caseDate, "referenceCases[].caseDate", parent),
     url: readNullableString(record.url, "referenceCases[].url", parent),
+    sourcePage: readNullableNumber(record.sourcePage ?? null, "referenceCases[].sourcePage", parent),
   };
 }
 

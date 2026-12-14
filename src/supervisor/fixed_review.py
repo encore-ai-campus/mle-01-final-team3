@@ -300,7 +300,7 @@ def _report(job: ReviewJob, prediction: Prediction, evidence: list[FixedEvidence
         } for item in cited_laws],
         "referenceCases": [{
             "title": item.document_title, "summary": item.quote, "caseRef": item.chunk_id,
-            "caseDate": item.case_date, "url": item.source.url,
+            "caseDate": item.case_date, "url": item.source.url, "sourcePage": item.source.page,
         } for item in cited_cases],
         "alternativeText": None,
     }
