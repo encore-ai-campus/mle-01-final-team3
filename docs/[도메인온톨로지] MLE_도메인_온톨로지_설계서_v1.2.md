@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 |---|---|
 | 기준일 | 2026-12-02 측정 그래프 및 저장소 구현 기준 |
-| 사실상 기준 | `docs/Neo4j_그래프_스키마_설계서v1.2.md` |
+| 사실상 기준 | [Neo4j 스키마 v1.2 당시 내용](./Neo4j_그래프_스키마_설계서v2.1.md#3-공통-노드근거-모델) |
 | 구현 기준 | `src/data_extraction/common.py`, `legal_parser.py`, `structured_mapper.py` |
 | 검증 기준 | `data/ontology_validation/ontology_cypher/`의 seed·migration·CQ |
 
