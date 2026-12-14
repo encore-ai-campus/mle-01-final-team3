@@ -25,24 +25,10 @@ import argparse
 from collections import Counter
 import json
 from pathlib import Path
-import re
+
+from src.supervisor.evidence_grouping import hop_kind
 
 BUCKETS = ("CORRECT_CODE", "WRONG_CODE", "FALSE_ALARM", "SUITABLE_CORRECT", "MISSED_VIOLATION", "INVALID")
-_ANNEX = re.compile(r"^B\d+$")
-_ARTICLE = re.compile(r"^A\d+$")
-_ITEM = re.compile(r"^I\d+$")
-
-
-def hop_kind(evidence_id: str) -> str:
-    """Classify a law evidence ID by its structural segments, not by a document hash."""
-    if evidence_id.startswith("case:"):
-        return "CASE"
-    parts = evidence_id.split(":")
-    if any(_ANNEX.match(part) for part in parts):
-        return "ANNEX_ROW"
-    if any(_ARTICLE.match(part) for part in parts):
-        return "ARTICLE_ITEM" if any(_ITEM.match(part) for part in parts) else "ARTICLE"
-    return "OTHER"
 
 
 def has_chain(evidence_ids, code: str | None, code_map: dict[str, list[str]]) -> bool:

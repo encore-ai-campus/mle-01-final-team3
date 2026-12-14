@@ -47,3 +47,59 @@ base A/B/C/D 결과는 JSON 파일에 함께 있다(B·D는 믿을 수 있는 �
 - 2단계(결과 묶기): 괜한 경보·틀린 코드가 줄고, 믿을 수 있는 답 비율이 오르는지.
 - 3단계(다단계 추론): 두 단계 인용 비율이 오르고, 정답 근거를 못 찾은 경우에 "근거 부족"으로 멈추는지.
 - 아직 없는 것: 같은 입력을 여러 번 돌렸을 때 답이 같은지(반복 안정성), 사례 인용(caseIds)이 맞는지.
+
+## 2단계 준비: 근거 묶기(grouped) 실험 옵션
+
+- 코드: `src/supervisor/evidence_grouping.py`, 프롬프트 변형 `grouped`(`src/supervisor/experiment_options.py`, 운영 기본값 아님)
+- 판정 입력의 근거 목록은 그대로 두고 요약 두 개를 덧붙인다. 응답 스키마도 그대로다.
+  - `codeCandidates`: 코드 하나만 가리키는 구체 근거가 있는 코드. 두 단계(별표 행 + 법 8조 호)가 갖춰진 코드부터.
+  - `broadOnly`: 여러 코드를 함께 허용하는 넓은 근거만 있는 코드. 근거별로 한 번만 적는다.
+- 서버 없이 v13 입력 64건으로 확인한 것(판정 안 함):
+  - 근거 목록·정답은 64건 모두 원래와 같다.
+  - 입력 길이 평균 1.22배(최대 1.43배). 코드별로 모두 펼쳤을 때는 1.47배·후보 평균 11개라 넓은 근거를 따로 뺐다.
+  - 후보 평균 3.2개(최대 5), 넓은 근거 평균 1.7개.
+  - 위반 34건 중 정답 코드가 `codeCandidates`에 24건(맨 앞 13건), `broadOnly`에만 4건, 아예 없음 6건(검색 문제).
+- v17 측정 때 만드는 법:
+
+```
+python -m scripts.build_grouped_condition --in <조건 폴더>/eval-retrieved.jsonl --out <새 조건 폴더>/eval-retrieved.jsonl
+```
+
+  같은 서버 세션에서 원래 조건 폴더(묶기 전)와 새 조건 폴더(묶은 후)를 조건 A로 각각 돌리고 `scripts.answer_reliability`로 나란히 채점한다.
+
+## 왜 v17이 아니라 v13 입력으로 준비했나
+
+1. **v17 판정 결과가 없다.** 신뢰성은 "검색 → 판정 모델" 결과로 잰다. 64건에 대해 판정까지 돌려 둔 것은 12-07의 v8ctl·v12·v13뿐이다. v17은 검색 결과도, 판정 결과도 아직 없다.
+2. **v17이 아직 바뀌는 중이다.** guarded_v17_llm(규칙 + LLM 의심 조항)은 `feat/search-llm-fallback` 브랜치에 있고 main에 들어가지 않았다. 판정 모델 팀 요청(8차: 기능성 규칙만 켜졌을 때 LLM 호출, 제3호 표현 추가)도 남아 있다. 지금 재면 다음 수정 때 다시 재야 한다.
+3. **판정 서버 비용은 한 번만 쓰고 싶다.** 판정은 원격 GPU 서버(RunPod)에서 돈다. 묶기 전·후를 v17 확정 후 한 번에 돌리면 서버를 한 번만 켜면 된다.
+4. **만든 코드는 검색 버전과 상관없다.** 채점 도구와 근거 묶기는 검색 결과 형식(근거 ID·허용 코드)만 읽는다. v13 입력은 판정에 쓰지 않았고, 코드가 제대로 도는지 확인하는 연습용으로만 썼다. v17에서도 코드를 고칠 필요가 없다.
+
+## v17 완성 후 할 일
+
+1. `feat/search-llm-fallback`이 main에 들어가면 이 브랜치를 main 위로 옮긴다.
+2. 64건 최초 검색을 guarded_v17_llm으로 새로 저장한다.
+
+```
+uv run python -m scripts.capture_initial_search --input data/data_evaluation/cot_react/judge_cp07_val64/inputs/judge_search_input.jsonl --index-version <색인> --legal-strategy guarded_v17_llm --out-dir data/data_evaluation/cot_react/judge_cp07_val64/initial_search_guarded_v17_llm
+```
+
+3. 그 저장본으로 조건 A 입력(묶기 전)을 만든다.
+
+```
+uv run python -m scripts.build_cp08_condition_a_from_snapshot --snapshot data/data_evaluation/cot_react/judge_cp07_val64/initial_search_guarded_v17_llm/initial_search.jsonl --inputs data/data_evaluation/cot_react/judge_cp07_val64/inputs/judge_search_input.jsonl --base <CP08 패키지>/experiment_conditions/eval-retrieved.jsonl --out <v17 조건 폴더>/eval-retrieved.jsonl
+```
+
+4. 같은 입력으로 묶은 후 입력을 만든다.
+
+```
+uv run python -m scripts.build_grouped_condition --in <v17 조건 폴더>/eval-retrieved.jsonl --out <v17 grouped 조건 폴더>/eval-retrieved.jsonl
+```
+
+5. 판정 서버를 켜고, 같은 세션에서 두 폴더를 조건 A로 각각 돌린다(`scripts.evaluate_cp08_conditions --conditions A`).
+6. 두 결과를 나란히 채점한다.
+
+```
+uv run python -m scripts.answer_reliability "v17=<묶기 전 결과>/A/scored_predictions.jsonl" "v17_grouped=<묶은 후 결과>/A/scored_predictions.jsonl" --out data/data_evaluation/cot_react/judge_cp07_val64/answer_reliability_v17.json
+```
+
+7. 판단 기준: "믿을 수 있는 답 비율"이 오르고 "괜한 경보"·"틀린 코드"가 줄면서 "위반 놓침(MISSED_VIOLATION)"이 늘지 않으면 grouped를 채택 후보로 올린다. 64건이라 몇 건 차이는 흔들림일 수 있으니, 바뀐 행을 직접 열어 본다.
