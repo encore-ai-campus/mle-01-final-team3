@@ -1,0 +1,27 @@
+{
+  "record_type": "search_golden_candidate_generation_summary",
+  "schema": "test_approved.jsonl compatible fields when supplied",
+  "source": "C:\\Users\\Playdata\\Desktop\\mle-01-final-team3\\data\\data_evaluation\\검색_평가셋_40건_v2.jsonl",
+  "schema_source": null,
+  "output": "C:\\Users\\Playdata\\Desktop\\mle-01-final-team3\\data\\data_evaluation\\검색_평가셋_100건_candidates.jsonl",
+  "candidate_count": 100,
+  "existing_count": 40,
+  "generated_count": 60,
+  "difficulty_counts": {
+    "EASY": 30,
+    "MEDIUM": 45,
+    "HARD": 25
+  },
+  "query_type_counts": {
+    "LAW_ARTICLE": 0,
+    "DECREE_ARTICLE": 0,
+    "APPENDIX": 0,
+    "CASE_ORIGINAL": 0,
+    "PRODUCT_FACT": 20,
+    "SOURCE_TRACE": 0,
+    "MULTI_EVIDENCE": 0
+  },
+  "status": "APPROVED",
+  "independent_review_required": true,
+  "note": "자동 생성 후보이며 사람 검수 전에는 GOLD/공식 점수로 사용할 수 없음"
+}
