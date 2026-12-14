@@ -1,15 +1,15 @@
 # Aura CQ 결과 원문·정답 검수 (2026-12-14)
 
-## 범위와 판정
+## 최종 상태 (2026-12-14, Aura 반영 후)
 
-- 대상: Aura 데이터베이스 `9ce17d97`, 실데이터 CQ 10개. 모든 DB 조회는 읽기 전용으로 실행했다. **Aura 데이터나 스키마는 수정하지 않았다.**
-- **원문 출처 연결 및 기계적으로 확인 가능한 값 대조: 완료.**
-- **CQ 정답 및 법적 의미의 최종 검수: 미완료.** 출처가 존재한다는 사실과 관계의 정답 여부는 별개다. 아래 후보 관계와 합성 근거의 의미 검수가 남아 있으므로 현재 체크리스트의 “CQ 결과의 원문 및 정답 검수”를 완료로 표시하지 않는다.
-- 이 문서는 조회 시점의 스냅샷이다. 이후 Aura가 변경되면 결과를 다시 내보내 대조해야 한다.
+- 대상: Aura 데이터베이스 `9ce17d97`, 실데이터 CQ 10개. 사용자 승인 후 오답 근거 Evidence 6개, `HAS_CLAIM` 관계 3개와 관련 개체 5개를 백업하고 로컬 `core`와 Aura에서 정리했다. 아래 **1차 조회**는 수정 전 기록이며, 현재 상태는 [Aura 반영 후 재조회](../../output/cq_review_2026-12-14/aura_after_fix/manifest.json)를 기준으로 한다.
+- **원문 출처 대조와 CQ 정답 검수: 완료.** 수정 후 Aura의 출처 청크 6,649개를 모두 확인했다. 후보 관계 133건은 AI 대조 후 사용자가 승인했고, 잘못 연결된 근거와 기능성 관계를 정리한 뒤 CQ 10개를 재조회했다. 체크리스트 5번의 완료 근거는 문서 끝의 [체크리스트 5번 상태](#체크리스트-5번-상태)에 정리했다.
+- 수정 후 Aura 결과는 노드 **41,540개**, 관계 **46,665개**다. CQ03은 **1,258행**, CQ05b는 **1,073행**, CQ12는 **3,030행**이며 나머지 CQ 행 수는 아래 1차 조회와 같다. 그래프의 후보 관계 `status`는 CANDIDATE로 유지한다. 사람의 검수 승인이 모든 후보 관계를 DB에서 CONFIRMED로 승격했다는 뜻은 아니다.
+- 이 문서는 각 조회 시점의 스냅샷을 함께 보존한다. 이후 Aura가 변경되면 결과를 다시 내보내 대조한다.
 
-## 재현 가능한 결과
+## 1차 조회와 당시 판정 (Aura 수정 전)
 
-전체 결과와 각 Cypher/결과 SHA-256은 [`aura_corrected/manifest.json`](../../output/cq_review_2026-12-14/aura_corrected/manifest.json)에 있다. 조회 시 노드 41,551개, 관계 46,686개였다. 로컬 `core` 전체 결과와 매니페스트는 [`local_core_corrected`](../../output/cq_review_2026-12-14/local_core_corrected)에 있다.
+수정 전 전체 결과와 각 Cypher/결과 SHA-256은 [`aura_corrected/manifest.json`](../../output/cq_review_2026-12-14/aura_corrected/manifest.json)에 있다. 당시 노드 41,551개, 관계 46,686개였다. 로컬 `core`의 수정 전 결과는 [`local_core_corrected`](../../output/cq_review_2026-12-14/local_core_corrected)에 있다. **아래 표의 행 수와 미검수 표시는 1차 시점 값이다.**
 
 | CQ | Aura 결과 행 | 원문·결과 검수 요약 |
 | --- | ---: | --- |
@@ -32,7 +32,7 @@ CQ12의 문자 불일치 2,412건 중 2,330건은 `원료 → 대상` 형태로 
 
 - [`rcq_05_product_ingredients.cypher`](../../data/ontology_validation/ontology_cypher/real_data/rcq_05_product_ingredients.cypher): `[..10]` 제한으로 157개 제품의 원재료 관계 1,109개가 결과 목록에서 빠졌다. 정렬 후 전체 목록을 반환하도록 수정했다. 변경된 Cypher로 로컬과 Aura를 모두 재조회해 Aura의 301개 제품에 3,173개 원재료가 표시됨을 확인했다.
 - [`rcq_07_violation_provision_source.cypher`](../../data/ontology_validation/ontology_cypher/real_data/rcq_07_violation_provision_source.cypher): `Chunk.notice_no`만 읽어서 법령 번호 64개가 모두 비어 있었다. 연결된 `LegalDocument.promulgation_no`와 `effective_from`을 보조값으로 읽도록 수정했다. 재조회 시 번호 64/64개가 채워졌다.
-- 이 두 변경은 **저장소의 조회 파일만** 바꾼 것이다. Aura에 쓰기 질의를 실행하지 않았다.
+- 이 두 CQ 질의 변경은 저장소의 조회 파일만 바꿨다. 이후 승인받은 오답 항목의 Aura 수정은 [Aura 반영](#aura-반영-2026-12-14-사용자-승인-후)에 별도로 기록했다.
 
 ## 로컬과 Aura 대조
 
@@ -40,13 +40,13 @@ CQ12의 문자 불일치 2,412건 중 2,330건은 `원료 → 대상` 형태로 
 - CQ03·CQ05b·CQ13의 행 차이는 원재료 ID 11개에 연결된 `Ingredient.name` 표시값 차이로 설명된다. 관계 및 원재료·기능성 ID 쌍은 동일하다. Aura 이름은 인정번호 접미사가 빠져 있고 로컬은 이를 보존한다. [`ingredient_name_drift.csv`](../../output/cq_review_2026-12-14/ingredient_name_drift.csv)에 대조를 남겼다. 현재 적재 매퍼는 원천 이름을 보존하므로, 어느 표시 정책을 채택할지 정한 뒤에만 DB 수정을 검토해야 한다.
 - 이외 CQ의 결과 행은 로컬과 Aura가 일치했다. 데이터베이스 전체 노드·관계 수는 각각 달라서 결과 행의 일치가 DB 전체의 동일성을 뜻하지는 않는다.
 
-## 정답 판정에 남은 항목
+## 1차 조회 당시 미해결 항목
 
-[`candidate_relationships.csv`](cq_aura_review_2026-12-14/candidate_relationships.csv)에 의미 검수가 필요한 **고유 후보 관계 133개**를 기록했다: 광고 문구 → 위반 위험 72개, 원재료 매핑 51개, 사례 분류 10개. 133건 모두 기록된 인용문은 지정된 원문 청크에 존재한다. 다만 위험 관계 72건 중 60건은 **인용문 안에 해당 광고 문구가 없으므로** 인용문 일치만으로 문구와 위반 유형의 연결을 확정할 수 없다. 원재료 매핑은 `exact_name` 34, `recognition_no` 11, `base_name` 4, `outer_name` 2건이다. 검수자의 결정·사유·이름·일시 칸은 정답 확인 전까지 비워 두었다.
+[`candidate_relationships.csv`](cq_aura_review_2026-12-14/candidate_relationships.csv)에 의미 검수 대상 **고유 후보 관계 133개**를 기록했다: 광고 문구 → 위반 위험 72개, 원재료 매핑 51개, 사례 분류 10개. 133건 모두 기록된 인용문은 지정된 원문 청크에 존재했다. 당시 위험 관계 72건 중 60건은 **인용문 안에 해당 광고 문구가 없어** 인용문 일치만으로 관계를 확정할 수 없었다. 원재료 매핑은 `exact_name` 34, `recognition_no` 11, `base_name` 4, `outer_name` 2건이다. 이후 원문 청크 전체를 대조하고 사용자 승인을 검수표에 기록했다.
 
-이 133건은 우선 의미 판정이 필요한 관계 목록이며, CQ의 모든 CANDIDATE 행을 나열한 것은 아니다. 특히 CQ05의 원재료 관계 3,173개는 원문 필드 문자열 일치까지 확인했으나 관계 상태가 CANDIDATE다. CQ12의 합성 인용과 CQ03의 문자열 비교는 그 자체로 법적 정답이 아니다. 완료 처리에는 후보 관계의 채택·수정·제외 결정, CQ12 합성 근거의 표기 및 의미 확인, CQ07 별표 29건의 조항 해석, 비정형 출처 3건의 확인, 그리고 그 결정을 반영한 결과 재조회가 필요하다.
+이 133건은 우선 의미 판정이 필요한 관계 목록이며, CQ의 모든 CANDIDATE 행을 나열한 것은 아니다. 특히 CQ05의 원재료 관계 3,173개는 원문 필드 문자열 일치까지 확인했으나 관계 상태가 CANDIDATE다. CQ12의 합성 인용과 CQ03의 문자열 비교는 그 자체로 법적 정답이 아니다. 당시에는 후보 관계 판정, CQ12 합성 근거의 구분, CQ07 별표 29건의 대조, 비정형 출처 3건의 확인과 재조회가 남아 있었다. 아래 2차 판정과 DB 반영 기록에 처리 결과를 적었다.
 
-Aura의 관계·노드·속성 수정안이 확정되면 **실행 전 사용자 승인을 받는다**. 현재는 DB 변경 대상으로 단정할 증거가 없어 Aura 수정안을 실행하지 않았다.
+1차 조회 단계에서는 Aura를 수정하지 않았다. 이후 오답 항목을 확정하고 사용자 승인 후 Aura에 반영했다.
 
 ## 2차 판정 (2026-12-14 후속)
 
@@ -61,7 +61,7 @@ Aura의 관계·노드·속성 수정안이 확정되면 **실행 전 사용자 
 | HOLD | 0 | — |
 
 - 위험 관계 60건(인용문에 문구 없음): 60건 모두 지정 청크 전체에 문구와 대상 위반 근거가 함께 있다. 문제는 저장된 인용문이 근거 줄만 잘라 담은 것이며 관계 자체의 오류는 아니다.
-- 133건 모두 Aura 수정 불필요(`aura_change_required=NO`). 관계 상태는 CANDIDATE로 유지하며, CONFIRMED 승격은 사람 승인 사항이다.
+- 133건의 관계 자체에는 Aura 수정이 필요하지 않았다(`aura_change_required=NO`). 이후 사용자 승인 기록을 검수표에 남겼고, DB의 관계 상태는 CANDIDATE로 유지했다.
 
 ### CQ12 법령명 오연결 3건
 
@@ -76,7 +76,7 @@ Aura의 관계·노드·속성 수정안이 확정되면 **실행 전 사용자 
 - 읽기 전용 조회 결과([`cq12_wrong_law_impact_aura_readonly.json`](../../output/cq_review_2026-12-14/cq12_wrong_law_impact_aura_readonly.json)): 세 Evidence는 각각 `ASSERTS`(조항)·`OBJECT`(법령)·`CITES`(청크) 3개 관계만 가지며, 이 조항-법령 `PART_OF`의 Evidence는 이 3개뿐이다. 청크와 조항의 직접 연결은 없다.
 - 재발 방지: `legal_parser.parse_citations`가 별표의 새 가나다 항목을 넘어 법령명을 잇지 않도록 이미 수정했고 테스트(`test_law_name_does_not_cross_lettered_annex_item`)를 추가했다.
 - 같은 검사에서 표시된 나머지 법령 줄(방문판매법 제38조 준용 문단 등)은 원문상 해당 법령이 맞아 오류가 아니다.
-- **Aura 변경안(미실행, 사용자 승인 필요):** 위 Evidence 3개를 백업 후 `DETACH DELETE`한다. 조항·법령 노드는 남긴다.
+- **당시 Aura 변경안(이후 승인·실행):** 위 Evidence 3개를 백업 후 `DETACH DELETE`하고 조항·법령 노드는 남겼다. 실행 결과는 아래 Aura 반영 절에 있다.
 
 ### CQ07 별표 29건
 
@@ -93,11 +93,11 @@ Aura의 관계·노드·속성 수정안이 확정되면 **실행 전 사용자 
 | `ㄴ-아르기닌` | 혈액순환 도움 | 같은 청크 | 오답: 같은 사유 |
 
 - [`rcq_05b_ingredient_function.cypher`](../../data/ontology_validation/ontology_cypher/real_data/rcq_05b_ingredient_function.cypher)를 `r.status = 'CONFIRMED'`만 보도록 고쳤다(저장소 파일만 변경). Aura 읽기 전용 재조회 결과 1,076 → **1,073행**이다.
-- **Aura 변경안(미실행, 사용자 승인 필요):** 위 HAS_CLAIM 관계 3개와 그 Evidence를 백업 후 삭제하고, 자리 표시자 원료 노드 `B(기능성 원재료 또는 성분)`가 고립되면 함께 삭제한다. 재적재 때 다시 생기지 않도록 제외 목록에도 추가해야 한다.
+- **당시 Aura 변경안(이후 승인·실행):** 위 `HAS_CLAIM` 관계 3개와 그 Evidence를 백업 후 삭제하고 관련 개체 5개를 정리했다. 재적재 방지를 위해 제외 목록에도 추가했다. 실행 결과는 아래 Aura 반영 절에 있다.
 
 ### 로컬 core 반영 (2026-12-14)
 
-사용자 요청에 따라 위 두 변경안을 **로컬 `core`에만** 먼저 반영했다. Aura는 변경하지 않았다.
+사용자 요청에 따라 위 두 변경안을 **로컬 `core`에 먼저** 반영했다. 이 단계에서는 Aura를 변경하지 않았고, 이후 승인받아 동일한 정리 작업을 Aura에 적용했다.
 
 - 도구: `scripts/apply_cq_review_fixes.py`. 기본 실행은 범위 확인과 백업만 하고, `--apply`일 때 한 트랜잭션으로 지운다. Aura는 `--confirm-aura`가 추가로 필요하다.
 - 범위 확인: Evidence 6개(CQ12 PART_OF 3, CQ05b HAS_CLAIM 3), HAS_CLAIM 관계 3개, 연결이 이 관계뿐인 개체 5개(원료 2, 기능성 3). 다른 연결은 없었고, 실행 중인 다른 트랜잭션도 없었다.
