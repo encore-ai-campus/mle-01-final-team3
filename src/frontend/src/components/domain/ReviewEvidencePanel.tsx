@@ -1,3 +1,4 @@
+import { readableReason } from "./evidenceFormat";
 import type { ReviewDetail } from "../../types/domain";
 import { Badge } from "../ui/Badge";
 import { Card } from "../ui/Card";
@@ -14,7 +15,7 @@ export function ReviewEvidencePanel({ detail, title = "검토 근거" }: { detai
     {findings.length > 0 ? <div className="review-evidence__list">{findings.map((finding) =>
       <article className="review-evidence__item" key={finding.id}>
         <div className="finding-card__header"><Badge tone={severityTones[finding.severity]}>{severityLabels[finding.severity]}</Badge><strong>{finding.phrase}</strong></div>
-        <p>{finding.reason}</p>
+        <p>{readableReason(finding.reason, finding.evidence)}</p>
         <EvidenceCard finding={finding} />
       </article>)}</div> : <p className="notice-banner">연결된 AI 근거가 없습니다. 원문과 담당자 검토 기준을 확인해 주세요.</p>}
   </Card>;

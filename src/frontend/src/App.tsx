@@ -7,6 +7,7 @@ import { AuthProvider } from "./auth/AuthContext";
 import { useAuth } from "./auth/useAuth";
 import { isArtifactScenarioId } from "./fixtures/artifactScenarios";
 import { AppShell } from "./components/layout/AppShell";
+import { Icon } from "./components/ui/Icon";
 import { useReviewToast } from "./components/ui/reviewToastContext";
 import { AccountPage } from "./pages/AccountPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -43,7 +44,7 @@ function AppRoutes() {
   const provider = useMemo(() => createDataProvider(scenario, useFixtures, workflowStore), [scenario, useFixtures, workflowStore]);
   const checkProvider = useMemo(() => createCheckProvider(scenario, useFixtures, workflowStore), [scenario, useFixtures, workflowStore]);
 
-  if (authLoading) return <section className="state-panel"><h1>세션을 확인하고 있습니다.</h1></section>;
+  if (authLoading) return <main className="session-check" role="status" aria-live="polite"><span className="session-check__brand" aria-hidden="true"><Icon name="check" size={20} /></span><span className="session-check__spinner" aria-hidden="true" /><p>로그인 상태를 확인하는 중…</p></main>;
   if (!isAuthenticated) {
     const from = `${location.pathname}${location.search}${location.hash}`;
     return <Routes><Route path="/login" element={<LoginPage />} /><Route path="/login/admin" element={<LoginPage />} /><Route path="*" element={<Navigate to="/login" replace state={{ from }} />} /></Routes>;

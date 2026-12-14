@@ -21,14 +21,14 @@ function api(items: RunEvent[]) {
 describe("InferenceTrace", () => {
   it("shows intermediate search and graph results from actual events", async () => {
     render(<InferenceTrace reviewFlow={api(events)} runId="run_1" mode="marketing" />);
-    expect(await screen.findByText("확장 검색어 0개")).toBeInTheDocument();
+    expect(await screen.findByText("확장 없음, 광고 문구 그대로 검색")).toBeInTheDocument();
     expect(screen.getByText("법령 1건")).toBeInTheDocument();
     expect(screen.getByText("제8조에서 연결 조항 시행령 제3조로 이동")).toBeInTheDocument();
-    expect(screen.getByText("제8조는 제외 · 광고 문구와 관련이 적음")).toBeInTheDocument();
+    expect(screen.getByText("제8조는 제외 (광고 문구와 관련이 적음)")).toBeInTheDocument();
     expect(screen.getByText("제8조를 근거로 선택")).toBeInTheDocument();
     expect(screen.getByText("완료", { selector: ".trace-state__done" })).toBeInTheDocument();
     await userEvent.click(screen.getAllByRole("button", { name: "자세히 보기" })[0]);
-    expect(screen.getByText("광고 문구", { selector: ".trace-panel b" })).toBeInTheDocument();
+    expect(screen.getByText("법령 1건", { selector: ".trace-panel b" })).toBeInTheDocument();
   });
   it("appends each new step on the next poll", async () => {
     vi.useFakeTimers();
@@ -41,7 +41,7 @@ describe("InferenceTrace", () => {
       expect(screen.getByText("접수 완료")).toBeInTheDocument();
       expect(screen.getAllByText("대기").length).toBeGreaterThan(0);
       await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
-      expect(screen.getByText("확장 검색어 0개")).toBeInTheDocument();
+      expect(screen.getByText("확장 없음, 광고 문구 그대로 검색")).toBeInTheDocument();
       expect(getRunEvents).toHaveBeenNthCalledWith(2, "run_1", 1);
     } finally { vi.useRealTimers(); }
   });
@@ -63,7 +63,7 @@ describe("InferenceTrace", () => {
   });
   it("shows legal the same trace marketing saw", async () => {
     render(<InferenceTrace reviewFlow={api(events)} runId="run_1" mode="legal" adCopy="광고 문구" finished />);
-    expect(await screen.findByText("제8조 배제 · 관련도 순위가 낮아 검토 대상에서 제외")).toBeInTheDocument();
+    expect(await screen.findByText("제8조 배제 (관련도 순위가 낮아 검토 대상에서 제외)")).toBeInTheDocument();
     expect(screen.getByText("제8조의 대응 조문 시행령 제3조 확인")).toBeInTheDocument();
     expect(screen.queryByText(/마케팅팀이 심의 중에 본 화면과/)).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "조문 탐색 경로" })).toBeInTheDocument();
@@ -71,5 +71,31 @@ describe("InferenceTrace", () => {
     const table = screen.getByRole("table");
     expect(within(table).getByText("채택")).toBeInTheDocument();
     expect(within(table).getByText("광고 표현과 관련도가 가장 높음")).toBeInTheDocument();
+  });
+  it("groups repeated trace lines and shows document names instead of page positions", async () => {
+    const doc = "건강기능식품의 기준 및 규격";
+    const pages = [203, 117, 130].map((page) => ({ chunkId: `kfs:${page}`, label: `page ${page}, lines 1-9`, title: doc }));
+    const annex = { chunkId: "426e03491e10c123:B001:R030", label: "별표 1 / 원본 줄 84-85", title: "식품 등의 표시ㆍ광고에 관한 법률 시행령" };
+    const items: RunEvent[] = [
+      { seq: 1, step: "CANDIDATES_FOUND", status: "DONE", occurredAt: at, data: { target: "LAW", candidates: pages.map(({ chunkId, label }) => ({ chunkId, label })) } },
+      ...pages.map((page, index) => ({ seq: 2 + index, step: "LEGAL_TRACE", kind: "EXAMINING", status: "DONE", occurredAt: at, data: { node: page } })),
+      ...pages.map((page, index) => ({ seq: 5 + index, step: "LEGAL_TRACE", kind: "DROPPED", status: "DONE", occurredAt: at, data: { node: page, reason: "NOT_RETAINED" } })),
+      { seq: 8, step: "LEGAL_TRACE", kind: "SELECTED", status: "DONE", occurredAt: at, data: { node: annex, reason: "BEST_MATCH" } },
+    ];
+    render(<InferenceTrace reviewFlow={api(items)} runId="run_1" mode="marketing" />);
+    expect(await screen.findByText("법령 후보 3건 검토")).toBeInTheDocument();
+    expect(screen.getByText("법령 3건 제외 (최종 근거 목록에 남지 않음)")).toBeInTheDocument();
+    // 별표 1 행은 "원본 줄" 대신 호·목과 뜻으로
+    expect(screen.getByText("「식품 등의 표시ㆍ광고에 관한 법률 시행령」 별표 1 제5호 사목 ‘조제유류 모유 동등·우수 오인’을 근거로 선택")).toBeInTheDocument();
+    expect(screen.queryByText(/원본 줄|84~85행/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/page 203/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "자세히 보기" }));
+    expect(screen.getByText("법령 3건", { selector: ".trace-panel b" }).parentElement).toHaveTextContent(`「${doc}」 3건`);
+    // 묶음은 처음에 접혀 있다
+    expect(screen.queryByText(`「${doc}」 203쪽`)).not.toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole("button", { name: "펼치기" })[1]);
+    // 마케팅: 쪽 번호 없이 문서별로 묶는다
+    expect(screen.getByText(`「${doc}」 3건`, { selector: ".trace-sublist li" })).toBeInTheDocument();
+    expect(screen.queryByText(/203쪽/)).not.toBeInTheDocument();
   });
 });

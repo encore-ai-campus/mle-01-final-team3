@@ -7,6 +7,7 @@ GET /legal-submissions/{submissionId}/report.pdf   법무: 요청 시점에 고�
 파일 이름은 Content-Disposition에 담는다 (CORS expose_headers에 들어 있어 프론트가 읽을 수 있다).
 """
 
+import re
 from io import BytesIO
 from urllib.parse import quote
 from xml.sax.saxutils import escape
@@ -27,7 +28,7 @@ from app.core.errors import ApiError
 from app.core.times import to_kst
 from app.models import LegalSubmission, Report, Review, ReviewRunEvent, User
 from app.agent.run_events import event_view
-from app.reviews.report_trace import trace_sections
+from app.reviews.report_trace import annex_place, clean_law_text, pretty_label, readable_reason, trace_sections
 from app.reviews.state import current_report, get_review_or_404, latest_legal
 
 router = APIRouter()
@@ -84,30 +85,39 @@ def build_pdf(review: Review, report: Report, author: User | None, legal: LegalS
         _p("검토한 광고 문구", H2),
         _p(report.reviewed_text),
         _p("검토 요약", H2),
-        _p(report.summary),
+        _p(readable_reason(report.summary or "", [s for f in report.findings or [] for s in (f.get("sources") or [])])),
         _p("문장별 판정", H2),
     ]
     for i, f in enumerate(report.findings, 1):
         head = f"{i}. [{DECISION.get(f.get('decision'), f.get('decision'))}] {f.get('text', '')}"
         story.append(_p(head))
-        lines = [("판단 근거", f.get("rationale"))]
+        lines = [("판단 근거", readable_reason(f.get("rationale") or "", f.get("sources") or []))]
         if f.get("violationCode"):
             lines.append(("위반 유형", f"별표 1 {f['violationCode']}"))
         for s in f.get("sources") or []:
-            src = f"{s.get('title', '')} {s.get('reference', '')}"
-            if s.get("noticeNo"):
-                src += f" (고시 {s['noticeNo']}, 시행 {s.get('effectiveDate') or '-'})"
-            if s.get("sourcePage") is not None:
-                src += f"\n페이지: {s['sourcePage']}"
-            if s.get("sourceSpan"):
-                src += f"\n원문 위치: {s['sourceSpan']}"
-            if s.get("documentVersion"):
-                src += f"\n문서 버전: {s['documentVersion']}"
+            # 화면 근거 칸과 같은 순서: 문서 이름 → 위치·시행일 한 줄 → 조문 내용 (같은 위치는 한 번만)
+            ref = annex_place(s.get("chunkId") or "") or pretty_label(s.get("reference") or "")
+            span = "" if annex_place(s.get("chunkId") or "") else pretty_label(s.get("sourceSpan") or "")
+            meta = [ref, span if span and span != ref else "",
+                    f"{s['sourcePage']}쪽" if s.get("sourcePage") is not None and not ref.endswith("쪽") else "",
+                    f"고시 {s['noticeNo']}" if s.get("noticeNo") else "",
+                    f"시행 {s['effectiveDate']}" if s.get("effectiveDate") else "",
+                    f"버전 {s['documentVersion']}" if s.get("documentVersion") else ""]
+            src = s.get("title", "") + "\n" + " · ".join(m for m in meta if m)
             if s.get("lawText"):
-                src += f"\n{s['lawText']}"
+                src += f"\n{clean_law_text(s['lawText'])}"
             lines.append(("근거", src))
         for c in f.get("referenceCases") or []:
-            lines.append(("참고 사례", f"{c.get('title', '')}: {c.get('summary', '')}"))
+            page = re.search(r":PG(\d+)(?::|$)", c.get("caseRef") or "")
+            where = f" {int(page.group(1))}쪽" if page else ""
+            summary = c.get("summary") or ""
+            words = [w for w in summary.split("\n") if w.strip()]
+            # 이미지 쪽을 글자로 읽어 한두 단어씩 끊긴 글은 싣지 않고 원문 위치만 안내 (화면 isBrokenOcr와 같은 기준)
+            if len(words) >= 12 and sum(len(w.strip()) for w in words) / len(words) <= 6:
+                # 팀 결정 12/14: 깨진 글은 싣지 않고 원문 PDF 링크만
+                link = f"{c['url']}#page={int(page.group(1))}" if c.get("url") and page else c.get("url") or ""
+                summary = f"원문 PDF{where}에서 확인: {link}" if link else f"이미지로 된 쪽이라 원문 PDF{where}에서 확인해 주세요. (원문 링크 준비 중)"
+            lines.append(("참고 사례", f"{c.get('title', '')}{where}: {summary}"))
         if f.get("alternativeText"):
             lines.append(("대안 문구 예시", f["alternativeText"]))
         story += [_info_table(lines), Spacer(1, 3 * mm)]
@@ -125,7 +135,7 @@ def build_pdf(review: Review, report: Report, author: User | None, legal: LegalS
 
     if trace_events is not None:
         story += [_p("AI 탐색 과정", H2), _p(
-            "조문 탐색 그래프는 화면에서 확인할 수 있습니다. 배제 후보는 기록된 후보 중 마지막 판단이 배제인 항목입니다.", SMALL)]
+            "조문 탐색 그래프는 화면에서 확인할 수 있습니다. 배제 후보는 기록된 후보 중 마지막 판단이 배제인 항목입니다. 검토 과정에서 연달아 나온 같은 종류 기록은 건수로 묶었으며, 개별 후보는 근거 검토표에 있습니다.", SMALL)]
         if not trace_events:
             story.append(_p("이 보고서에 저장된 진행 기록이 없습니다."))
         else:

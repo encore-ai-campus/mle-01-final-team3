@@ -445,7 +445,7 @@ p {
 .dashboard-stat--green .dashboard-stat__label::before { background: #15803d; }
 .dashboard-stat__value { display: flex; align-items: baseline; gap: 0.3rem; margin: 0; }
 .dashboard-stat__value strong { color: #0f172a; font-size: 2rem; line-height: 1; }
-.dashboard-stat__value span { color: #475569; font-size: 0.85rem; }
+.dashboard-stat__value > span { color: #475569; font-size: 0.85rem; }
 .dashboard-task-card { display: grid; gap: var(--space-2); min-height: 7rem; padding: var(--space-4) var(--space-4); border: 1px solid; border-radius: var(--radius-md); color: var(--color-text); text-decoration: none; transition: box-shadow .15s ease; }
 .dashboard-task-card:hover { box-shadow: 0 2px 8px rgb(15 23 42 / 8%); }
 .dashboard-task-card__title { display: flex; align-items: center; gap: var(--space-2); font-size: 0.9rem; font-weight: 700; }
@@ -612,9 +612,15 @@ p {
 .retrieval-paths { margin-block: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: 8px; }
 .retrieval-paths .evidence-path { margin-block: var(--space-2); }
 .retrieval-path-id { display: block; font-size: 0.75rem; overflow-wrap: anywhere; }
-.evidence-hierarchy { margin-block: var(--space-3); padding: var(--space-3); border-left: 3px solid var(--color-primary); }
-.evidence-hierarchy ol { padding-left: var(--space-4); }
-.evidence-hierarchy li { margin-block: var(--space-2); }
+.evidence-hierarchy { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: var(--space-1); font-size: 0.8rem; color: var(--color-muted); }
+.evidence-hierarchy__label { padding: 1px 6px; border-radius: 4px; background: #e8eef7; font-weight: 700; }
+.evidence-card .evidence-hierarchy ol { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.evidence-card .evidence-hierarchy li { display: inline; }
+.evidence-card .evidence-hierarchy li + li::before { content: "›"; margin-right: 4px; color: #94a3b8; }
+.evidence-hierarchy small { flex-basis: 100%; }
+.evidence-card__meta { font-size: 0.8rem; }
+.evidence-card .evidence-card__text { color: var(--color-text); line-height: 1.6; }
+.link-button { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--color-primary); cursor: pointer; }
 .hierarchy-position { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-1); }
 .hierarchy-position div { display: inline-flex; gap: 4px; }
 .hierarchy-position dd { margin: 0; }
@@ -698,3 +704,43 @@ p {
   .workflow-actions { justify-content: stretch; }
   .workflow-actions .button { flex: 1; }
 }
+.rejected-candidates__kind { display: inline-block; margin-right: 4px; padding: 0 6px; border-radius: 4px; background: #e8eef7; font-size: 0.75rem; font-weight: 700; color: var(--color-muted); }
+/* 근거 카드: 탐색 경로·탈락 후보는 두 칸 전체 폭, 근거·사례는 흰 상자 */
+.evidence-card > .rejected-candidates, .evidence-card > .retrieval-paths { grid-column: 1 / -1; margin-block: 0; }
+.evidence-card .evidence-card__items { padding-left: 0; list-style: none; gap: var(--space-3); }
+.evidence-card .evidence-card__item { gap: 6px; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 8px; background: #fff; }
+.evidence-card .evidence-card__text { margin: 2px 0; padding: 8px 12px; border-left: 3px solid #c7d4ea; background: #f8fafc; border-radius: 0 6px 6px 0; }
+.evidence-case__text { display: grid; gap: 6px; color: var(--color-text); font-size: 0.875rem; line-height: 1.6; }
+.evidence-card .evidence-case__items { list-style: disc; padding-left: 1.1rem; gap: 6px; }
+.evidence-card .evidence-case__items li { display: list-item; color: var(--color-text); }
+.evidence-case__text .link-button { justify-self: start; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 4px; }
+.rejected-candidates table { font-size: 0.9rem; }
+.rejected-candidates th { white-space: nowrap; }
+.rejected-candidates td:first-child { width: 3rem; white-space: nowrap; color: var(--color-muted); }
+.evidence-card h3 { font-size: 0.95rem; }
+/* 사유별 건수: 연한 상자 */
+.rejected-candidates__summary { margin: 8px 0; padding: 10px 14px; border-radius: 8px; background: #eef3fa; }
+.evidence-card .rejected-candidates__summary ul { display: grid; gap: 2px; margin: 0; padding-left: 1rem; list-style-type: "- "; }
+.evidence-card .rejected-candidates__summary li { display: list-item; font-size: 0.875rem; color: #475569; }
+.rejected-candidates__summary b { color: #0f172a; }
+/* 근거 미니 보고서: 제목(남색) → "- 위치 / 내용 / 시행". 항목 이름은 작은 회색, 값은 진한 글씨.
+   두 줄이 되어도 값 칸에 맞춰 줄이 이어지도록 이름·값을 칸으로 나눈다 */
+.evidence-card .evidence-card__item > strong, .evidence-card .evidence-card__item > a { color: #1e3a6e; font-size: 0.95rem; }
+.evidence-card .evidence-mini { display: grid; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
+.evidence-card .evidence-mini li { display: grid; grid-template-columns: 0.8rem 2.6rem 1fr; align-items: baseline; font-size: 0.875rem; line-height: 1.65; }
+.evidence-card .evidence-mini li::before { content: "-"; color: #94a3b8; }
+.evidence-card .evidence-mini b { color: #64748b; font-size: 0.8rem; font-weight: 600; }
+.evidence-card .evidence-mini span { color: #0f172a; font-size: 0.875rem; }
+.evidence-card .evidence-mini__law span { padding: 6px 10px; border-radius: 6px; background: #f1f5fb; font-weight: 500; }
+/* 참고 사례: 본문은 진한 회색, 광고 표현은 남색 굵게, 날짜는 연한 회색 */
+.evidence-card .evidence-case__items { list-style-type: "- "; }
+.evidence-card .evidence-case__items li { color: #334155; line-height: 1.65; }
+.evidence-case__items b { font-weight: 700; color: #1e3a6e; }
+.evidence-case__date { color: #94a3b8; font-size: 0.8rem; }
+
+/* 참고 사례: 같은 문서는 한 상자, 사례마다 쪽 표시. 이미지 OCR로 깨진 글은 안내 문구로 */
+.evidence-case { display: grid; gap: 6px; }
+.evidence-case + .evidence-case { margin-top: 6px; padding-top: 10px; border-top: 1px solid #e6ecf4; }
+.evidence-case__page { justify-self: start; font-size: 0.75rem; font-weight: 700; color: #1e3a6e; background: #eef3fa; border-radius: 6px; padding: 1px 8px; }
+.evidence-case__broken { margin: 0; color: #5b6b84; }
+.evidence-case__raw { margin: 0; font-size: 0.8rem; color: #94a3b8; }

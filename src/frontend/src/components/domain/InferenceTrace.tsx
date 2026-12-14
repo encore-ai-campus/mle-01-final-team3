@@ -3,7 +3,7 @@ import { ReactFlow, Background, Controls, Handle, Position, type NodeProps, type
 import "@xyflow/react/dist/style.css";
 import { buildTraceGraph, ROW_GAP, violationName, type TraceNodeData } from "./traceGraph";
 import type { ReviewFlowApi } from "../../api/reviewFlowApi";
-import { asObject, legalReasonLabel, nodeLabel, reasonLabel, rows, type RunEvent } from "../../api/runEvents";
+import { asObject, countNames, legalReasonLabel, marketingName, nodeName, prettyText, reasonLabel, rows, titleIndex, type RunEvent } from "../../api/runEvents";
 import type { EvidenceHierarchy } from "../../api/reviewFlowTypes";
 
 type StepCode = "ACCEPTED" | "QUERY_EXPANDED" | "CANDIDATES_FOUND" | "LEGAL_TRACE" | "EVIDENCE_SELECTED" | "JUDGING";
@@ -17,7 +17,6 @@ const relationText: Record<string, string> = { DEFINED_BY: "연결 조항", REFE
 /** 법무 화면 용어: 단계 이름·조문 관계 */
 const legalStepTitle: Record<StepCode, string> = { ACCEPTED: "검토 접수", QUERY_EXPANDED: "검색어 정리", CANDIDATES_FOUND: "관련 법령·사례 조사", LEGAL_TRACE: "조문 검토", EVIDENCE_SELECTED: "적용 법조 확정", JUDGING: "판단" };
 const legalRelationText: Record<string, string> = { DEFINED_BY: "대응 조문", REFERENCES: "인용 조문", PART_OF: "상위 조문" };
-const withTitle = (value: unknown) => { const node = asObject(value); const label = nodeLabel(node); return typeof node.title === "string" && node.title && node.title !== label ? `「${node.title}」 ${label}` : label; };
 /** 받침 확인 (한글 끝 글자, 숫자는 읽는 소리 기준). 받침이 ㄹ이면 "ㄹ" */
 const finalSound = (word: string): "none" | "rieul" | "other" => {
   const last = word.trim().replace(/[)」』'"’”\]]+$/, "").slice(-1);
@@ -29,55 +28,133 @@ const finalSound = (word: string): "none" | "rieul" | "other" => {
 const eunNeun = (word: string) => `${word}${finalSound(word) === "none" ? "는" : "은"}`;
 const eulReul = (word: string) => `${word}${finalSound(word) === "none" ? "를" : "을"}`;
 const euroRo = (word: string) => `${word}${finalSound(word) === "other" ? "으로" : "로"}`;
+type Titles = Map<string, string>;
+const detailOf = (data: Record<string, unknown>) => typeof data.detail === "string" && data.detail ? `, ${prettyText(data.detail)}` : "";
+/** 사유는 괄호 안에: "제8조 제외 (광고 문구와 관련이 적음, 세부 설명)" */
+const why = (reason: string, data: Record<string, unknown> = {}) => ` (${reason}${detailOf(data)})`;
 /** 법령 탐색 한 줄 (마케팅: 쉬운 말, 법무: 법무 용어) */
-const traceLine = (event: RunEvent, legal = false): string => {
+const traceLine = (event: RunEvent, legal: boolean, titles: Titles): string => {
   const data = asObject(event.data);
-  const detail = typeof data.detail === "string" && data.detail ? ` (${data.detail})` : "";
+  const name = (value: unknown) => nodeName(value, titles);
   if (legal) {
-    if (event.kind === "LOOKING") return `${withTitle(data.node)}의 연결 조문 조회`;
-    if (event.kind === "HOP") return `${nodeLabel(data.from)}의 ${legalRelationText[String(data.relation)] ?? "연결 조문"} ${nodeLabel(data.to)} 확인`;
-    if (event.kind === "EXAMINING") return `${nodeLabel(data.node)} 적용 여부 검토`;
-    if (event.kind === "DROPPED") return `${nodeLabel(data.node)} 배제 · ${legalReasonLabel[String(data.reason)] ?? "기타 사유"}${detail}`;
-    if (event.kind === "SELECTED") return `${nodeLabel(data.node)} 채택 · ${legalReasonLabel[String(data.reason)] ?? "최종 근거"}`;
+    if (event.kind === "LOOKING") return `${nodeName(data.node, titles, true)}의 연결 조문 조회`;
+    if (event.kind === "HOP") return `${name(data.from)}의 ${legalRelationText[String(data.relation)] ?? "연결 조문"} ${name(data.to)} 확인`;
+    if (event.kind === "EXAMINING") return `${name(data.node)} 적용 여부 검토`;
+    if (event.kind === "DROPPED") return `${name(data.node)} 배제${why(legalReasonLabel[String(data.reason)] ?? "기타 사유", data)}`;
+    if (event.kind === "SELECTED") return `${name(data.node)} 채택${why(legalReasonLabel[String(data.reason)] ?? "최종 근거")}`;
     if (event.kind === "FOUND") return `후보 ${rows(data.nodes).length}건 발견`;
     return "";
   }
-  if (event.kind === "LOOKING") return `${withTitle(data.node)}에서 찾는 중`;
-  if (event.kind === "HOP") return `${nodeLabel(data.from)}에서 ${relationText[String(data.relation)] ?? "연결된 조항"} ${euroRo(nodeLabel(data.to))} 이동`;
-  if (event.kind === "EXAMINING") return `${nodeLabel(data.node)} 검토 중`;
-  if (event.kind === "DROPPED") return `${eunNeun(nodeLabel(data.node))} 제외 · ${reasonLabel[String(data.reason)] ?? "기타 사유"}${detail}`;
-  if (event.kind === "SELECTED") return `${eulReul(nodeLabel(data.node))} 근거로 선택`;
+  const mName = (value: unknown) => marketingName(value, titles);
+  if (event.kind === "LOOKING") return `${mName(data.node)}에서 찾는 중`;
+  if (event.kind === "HOP") return `${mName(data.from)}에서 ${relationText[String(data.relation)] ?? "연결된 조항"} ${euroRo(mName(data.to))} 이동`;
+  if (event.kind === "EXAMINING") return `${mName(data.node)} 검토 중`;
+  if (event.kind === "DROPPED") return `${eunNeun(mName(data.node))} 제외${why(reasonLabel[String(data.reason)] ?? "기타 사유", data)}`;
+  if (event.kind === "SELECTED") return `${eulReul(mName(data.node))} 근거로 선택`;
   if (event.kind === "FOUND") return `후보 ${rows(data.nodes).length}개 발견`;
   return "";
 };
+/** 같은 종류가 이만큼 연달아 나오면 한 줄로 묶는다 */
+const GROUP_MIN = 3;
+type TraceItem = { key: string; text: string; kind?: string; names?: string[] };
+/** 묶을 수 있는 줄끼리 같은 값 (검토 중끼리, 같은 사유의 제외끼리, 선택끼리) */
+const groupKey = (event: RunEvent) => {
+  const reason = String(asObject(event.data).reason ?? "");
+  return event.kind === "EXAMINING" ? "E" : event.kind === "DROPPED" ? `D:${reason}` : event.kind === "SELECTED" ? "S" : "";
+};
+/** 법령 탐색 줄: 같은 종류가 연달아 3개 이상이면 "후보 30건 검토"처럼 한 줄로 묶고, 펼치면 이름을 보여 준다 */
+const traceItems = (events: RunEvent[], legal: boolean, titles: Titles): TraceItem[] => {
+  const list = events.filter((event) => event.step === "LEGAL_TRACE");
+  const kinds = kindIndex(events);
+  const items: TraceItem[] = [];
+  for (let start = 0; start < list.length;) {
+    const key = groupKey(list[start]);
+    let end = start + 1;
+    while (key && end < list.length && groupKey(list[end]) === key) end++;
+    const run = list.slice(start, end);
+    if (key && run.length >= GROUP_MIN) {
+      const first = run[0], n = run.length, reason = String(asObject(first.data).reason ?? "");
+      // 모두 사례면 "사례", 모두 법령이면 "법령"을 앞에 붙인다
+      const groupKinds = new Set(run.map((event) => kinds.get(String(asObject(asObject(event.data).node).chunkId ?? "")) ?? ""));
+      const what = groupKinds.size === 1 ? ({ CASE: "사례 ", LAW: "법령 " } as Record<string, string>)[[...groupKinds][0]] ?? "" : "";
+      const text = first.kind === "EXAMINING" ? (legal ? `${what}후보 ${n}건 적용 여부 검토` : `${what}후보 ${n}건 검토`)
+        : first.kind === "DROPPED" ? (legal ? `${what}${n}건 배제${why(legalReasonLabel[reason] ?? "기타 사유")}` : `${what}${n}건 제외${why(reasonLabel[reason] ?? "기타 사유")}`)
+        : legal ? `${what}${n}건 채택` : `${what}${n}건 근거로 선택`;
+      // 마케팅: 쪽 번호 없이 문서별로 묶는다 ("「건강기능식품의 기준 및 규격」 12건"). 법무: 쪽까지 하나씩
+      const names = !legal ? countNames(run.map((event) => marketingName(asObject(event.data).node, titles))) : run.map((event) => {
+        const data = asObject(event.data);
+        // 펼친 목록은 어느 문서인지 알 수 있게 문서 이름을 늘 붙인다 (별표·조문 번호는 문서마다 겹친다)
+        const name = nodeName(data.node, titles, true);
+        if (event.kind === "DROPPED") return detailOf(data) ? `${name} (${detailOf(data).slice(2)})` : name;
+        if (event.kind === "SELECTED" && legal) return `${name}${why(legalReasonLabel[String(data.reason)] ?? "최종 근거")}`;
+        return name;
+      });
+      items.push({ key: `group:${first.seq}`, text, kind: first.kind, names });
+    } else {
+      for (const event of run) { const text = traceLine(event, legal, titles); if (text) items.push({ key: String(event.seq), text }); }
+    }
+    start = end;
+  }
+  return items;
+};
+/** chunkId → LAW·CASE (후보 검색·근거 확정 기록에서) */
+const kindIndex = (events: RunEvent[]) => {
+  const kinds = new Map<string, string>();
+  for (const event of events) {
+    const data = asObject(event.data);
+    if (event.step === "CANDIDATES_FOUND") rows(data.candidates).forEach((item) => kinds.set(String(item.chunkId ?? ""), data.target === "CASE" ? "CASE" : String(item.kind ?? "LAW")));
+    if (event.step === "EVIDENCE_SELECTED") rows(data.selected).forEach((item) => kinds.set(String(item.chunkId ?? ""), String(item.kind ?? "LAW")));
+  }
+  return kinds;
+};
+/** 점수 상위 후보 이름 (같은 조문은 한 번만) */
+const topCandidates = (items: Record<string, unknown>[], titles: Titles, legal: boolean, n = 3) => {
+  const names: string[] = [];
+  for (const item of [...items].sort((a, b) => Number(b.score ?? 0) - Number(a.score ?? 0))) {
+    const name = legal ? nodeName(item, titles, true) : marketingName(item, titles);
+    if (!names.includes(name)) names.push(name);
+    if (names.length >= n) break;
+  }
+  return names;
+};
 /** 근거 검토표: 후보별 마지막 판단 (채택 먼저) */
-const reviewTable = (events: RunEvent[]) => {
+const reviewTable = (events: RunEvent[], titles: Titles) => {
   const states = new Map<string, { label: string; adopted: boolean; reason: string }>();
   for (const event of events) {
     const data = asObject(event.data);
     if (event.step === "LEGAL_TRACE" && (event.kind === "SELECTED" || event.kind === "DROPPED")) {
       const node = asObject(data.node), id = String(node.chunkId || "");
-      const detail = typeof data.detail === "string" && data.detail ? ` (${data.detail})` : "";
-      if (id) states.set(id, { label: withTitle(node), adopted: event.kind === "SELECTED", reason: `${legalReasonLabel[String(data.reason)] ?? (event.kind === "SELECTED" ? "최종 근거" : "사유 기록 없음")}${detail}` });
+      const detail = detailOf(data);
+      if (id) states.set(id, { label: nodeName(node, titles, true), adopted: event.kind === "SELECTED", reason: `${legalReasonLabel[String(data.reason)] ?? (event.kind === "SELECTED" ? "최종 근거" : "사유 기록 없음")}${detail}` });
     }
     if (event.step === "EVIDENCE_SELECTED") for (const item of rows(data.selected)) {
       const id = String(item.chunkId || "");
-      if (id && !states.get(id)?.adopted) states.set(id, { label: withTitle(item), adopted: true, reason: "적용 법조로 확정" });
+      if (id && !states.get(id)?.adopted) states.set(id, { label: nodeName(item, titles, true), adopted: true, reason: "적용 법조로 확정" });
     }
   }
   return [...states.values()].sort((a, b) => Number(b.adopted) - Number(a.adopted));
+};
+/** 후보 목록 요약: 문서별 건수 ("「건강기능식품의 기준 및 규격」 24건, 「시행령」 3건") */
+const candidateSummary = (items: Record<string, unknown>[], titles: Titles): string => {
+  const counts = new Map<string, number>();
+  for (const item of items) {
+    const title = (typeof item.title === "string" && item.title) || titles.get(String(item.chunkId ?? "")) || "";
+    const name = title ? `「${title}」` : nodeName(item, titles);
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return `: ${[...counts].map(([name, n]) => n > 1 ? `${name} ${n}건` : name).join(", ")}`;
 };
 const judgedText = (event: RunEvent): string => {
   const data = asObject(event.data);
   if (event.status === "FAILED" || event.status === "SKIPPED") return "AI 판정 실패";
   const code = typeof data.violationCode === "string" ? data.violationCode : "";
-  if (data.decision === "UNSUITABLE") return `부적합 의심${code ? ` · 위반 유형 ${code}${violationName(code) ? `(${violationName(code)})` : ""}` : ""}`;
+  if (data.decision === "UNSUITABLE") return `부적합 의심${code ? `, 위반 유형 ${code}${violationName(code) ? `(${violationName(code)})` : ""}` : ""}`;
   return data.decision === "SUITABLE" ? "적합" : "판정 완료";
 };
 const phaseOf = (index: number) => index < 3 ? "근거 검색" : index === 3 ? "법령 탐색" : "AI 판정";
 const toTime = (value: string) => { const time = Date.parse(value); return Number.isNaN(time) ? null : time; };
 
-export function InferenceTrace({ reviewFlow, runId, mode, adCopy = "광고 문구", hierarchies = [], finished = false }: { reviewFlow: ReviewFlowApi; runId: string; mode: "marketing" | "legal"; adCopy?: string; hierarchies?: EvidenceHierarchy[]; /** 화면이 실행 종료(성공·실패)를 이미 알면 true */ finished?: boolean }) {
+export function InferenceTrace({ reviewFlow, runId, mode, adCopy = "광고 문구", finished = false }: { reviewFlow: ReviewFlowApi; runId: string; mode: "marketing" | "legal"; adCopy?: string; /** 예전 호출 호환용 (그래프는 진행 기록만 씀) */ hierarchies?: EvidenceHierarchy[]; /** 화면이 실행 종료(성공·실패)를 이미 알면 true */ finished?: boolean }) {
   const [events, setEvents] = useState<RunEvent[]>([]);
   const [runStatus, setRunStatus] = useState<string>("");
   const [error, setError] = useState("");
@@ -109,14 +186,14 @@ export function InferenceTrace({ reviewFlow, runId, mode, adCopy = "광고 문�
   }, [reviewFlow, runId]);
   const errorBox = error ? <p className="trace-error" role="alert">{stopped ? "진행 기록 조회가 중단되었습니다." : "진행 기록을 다시 연결하는 중입니다."} {error}</p> : null;
   const done = finished || runStatus === "SUCCEEDED" || runStatus === "FAILED";
-  const view = <MarketingTrace events={events} adCopy={adCopy} hierarchies={hierarchies} done={done} failed={runStatus === "FAILED"} legal={mode === "legal"} />;
+  const view = <MarketingTrace events={events} adCopy={adCopy} done={done} failed={runStatus === "FAILED"} legal={mode === "legal"} />;
   if (mode === "marketing") return <div className="trace">{errorBox}{view}</div>;
   // 법무: 마케팅팀이 심의 중에 본 화면을 그대로 다시 보여 준다
   return <div className="trace trace--legal">{errorBox}{view}</div>;
 }
 
 /** 마케팅 실시간 경로: 상태 줄 → 지식 그래프 → 추론 과정 (시안 Main) */
-function MarketingTrace({ events, adCopy, hierarchies, done, failed, legal = false }: { events: RunEvent[]; adCopy: string; hierarchies: EvidenceHierarchy[]; done: boolean; failed: boolean; /** 법무 용어로 표시 */ legal?: boolean }) {
+function MarketingTrace({ events, adCopy, done, failed, legal = false }: { events: RunEvent[]; adCopy: string; done: boolean; failed: boolean; /** 법무 용어로 표시 */ legal?: boolean }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -130,7 +207,7 @@ function MarketingTrace({ events, adCopy, hierarchies, done, failed, legal = fal
   const first = events.length ? toTime(events[0].occurredAt) : null;
   const last = events.length ? toTime(events[events.length - 1].occurredAt) : null;
   const elapsed = first === null ? null : Math.max(0, Math.round(((finished ? last ?? first : now) - first) / 1000));
-  const graph = useMemo(() => buildTraceGraph(events, adCopy, hierarchies, !finished, legal ? legalRelationText : undefined), [events, adCopy, hierarchies, finished, legal]);
+  const graph = useMemo(() => buildTraceGraph(events, !finished, legal ? legalRelationText : undefined), [events, finished, legal]);
   // 처음 나타난 칸·선에만 등장 효과(뿅·솨악)를 준다. 그래프를 다시 그려도 이미 본 것은 다시 움직이지 않는다.
   const seenNodes = useRef(new Set<string>());
   const seenEdges = useRef(new Set<string>());
@@ -145,47 +222,53 @@ function MarketingTrace({ events, adCopy, hierarchies, done, failed, legal = fal
   const toggle = (key: string) => setOpen((current) => ({ ...current, [key]: !current[key] }));
   const byStep = (code: string) => events.filter((event) => event.step === code);
   const queries = byStep("QUERY_EXPANDED").flatMap((event) => rows(asObject(event.data).queries));
+  const expanded = queries.filter((item) => item.rule !== "original");
   const found = byStep("CANDIDATES_FOUND");
   const lawCandidates = found.filter((event) => asObject(event.data).target !== "CASE").flatMap((event) => rows(asObject(event.data).candidates));
   const caseCandidates = found.filter((event) => asObject(event.data).target === "CASE").flatMap((event) => rows(asObject(event.data).candidates));
   const selected = byStep("EVIDENCE_SELECTED").flatMap((event) => rows(asObject(event.data).selected));
-  const traceLines = byStep("LEGAL_TRACE").map((event) => ({ seq: event.seq, text: traceLine(event, legal) })).filter((line) => line.text);
+  const titles = useMemo(() => titleIndex(events), [events]);
+  const traceLines = traceItems(events, legal, titles);
   const summary: Record<StepCode, string> = {
     ACCEPTED: byStep("ACCEPTED").length ? "접수 완료" : "",
-    QUERY_EXPANDED: queries.length ? `확장 검색어 ${queries.filter((item) => item.rule !== "original").length}개` : "",
-    CANDIDATES_FOUND: found.length ? [lawCandidates.length ? `법령 ${lawCandidates.length}건` : "", caseCandidates.length ? `사례 ${caseCandidates.length}건` : ""].filter(Boolean).join(" · ") || "후보 없음" : "",
+    QUERY_EXPANDED: queries.length ? (expanded.length ? `확장 검색어 ${expanded.length}개` : "확장 없음, 광고 문구 그대로 검색") : "",
+    CANDIDATES_FOUND: found.length ? [lawCandidates.length ? `법령 ${lawCandidates.length}건` : "", caseCandidates.length ? `사례 ${caseCandidates.length}건` : ""].filter(Boolean).join(", ") || "후보 없음" : "",
     LEGAL_TRACE: "",
-    EVIDENCE_SELECTED: selected.length ? [`법령 ${selected.filter((item) => item.kind !== "CASE").length}건`, selected.some((item) => item.kind === "CASE") ? `사례 ${selected.filter((item) => item.kind === "CASE").length}건` : ""].filter(Boolean).join(" · ") : "",
+    EVIDENCE_SELECTED: selected.length ? [`법령 ${selected.filter((item) => item.kind !== "CASE").length}건`, selected.some((item) => item.kind === "CASE") ? `사례 ${selected.filter((item) => item.kind === "CASE").length}건` : ""].filter(Boolean).join(", ") : "",
     JUDGING: judged ? judgedText(judged) : byStep("JUDGING").length ? "판정 모델이 근거를 읽는 중" : "",
   };
   const panels: Partial<Record<StepCode, ReactNode>> = {
-    QUERY_EXPANDED: queries.length ? <ul className="trace-panel">{queries.map((item, index) => <li key={index}><b>{item.rule === "original" ? "광고 문구" : "확장 검색어"}</b>{String(item.text ?? "")}</li>)}</ul> : null,
+    QUERY_EXPANDED: expanded.length ? <ul className="trace-panel">{queries.map((item, index) => <li key={index}><b>{item.rule === "original" ? "광고 문구" : "확장 검색어"}</b>{String(item.text ?? "")}</li>)}</ul> : null,
     CANDIDATES_FOUND: found.length ? <div className="trace-panel">
-      {lawCandidates.length ? <p><b>법령 {lawCandidates.length}건</b> · {lawCandidates.slice(0, 6).map((item) => nodeLabel(item)).join(" · ")}{lawCandidates.length > 6 ? " 외" : ""}</p> : null}
-      {caseCandidates.length ? <p><b>사례 {caseCandidates.length}건</b> · {caseCandidates.slice(0, 4).map((item) => nodeLabel(item)).join(" · ")}{caseCandidates.length > 4 ? " 외" : ""}</p> : null}
+      {lawCandidates.length ? <p><b>법령 {lawCandidates.length}건</b>{candidateSummary(lawCandidates, titles)}</p> : null}
+      {caseCandidates.length ? <p><b>사례 {caseCandidates.length}건</b>{candidateSummary(caseCandidates, titles)}</p> : null}
+      {lawCandidates.length ? <p className="trace-panel__muted">법령 점수 상위: {topCandidates(lawCandidates, titles, legal).join(", ")}</p> : null}
     </div> : null,
-    EVIDENCE_SELECTED: selected.length ? <ul className="trace-panel">{selected.map((item, index) => <li key={index}><b>{item.kind === "CASE" ? "사례" : "법령"}</b>{withTitle(item)}</li>)}</ul> : null,
+    EVIDENCE_SELECTED: selected.length ? <ul className="trace-panel">{(legal ? selected.map((item) => ({ kind: String(item.kind ?? ""), name: nodeName(item, titles, true) }))
+      : ["LAW", "CASE"].flatMap((kind) => countNames(selected.filter((item) => (item.kind === "CASE" ? "CASE" : "LAW") === kind).map((item) => marketingName(item, titles))).map((name) => ({ kind, name }))))
+      .map((item, index) => <li key={index}><b>{item.kind === "CASE" ? "사례" : "법령"}</b>{item.name}</li>)}</ul> : null,
   };
-  const table = legal ? reviewTable(events) : [];
+  const table = legal ? reviewTable(events, titles) : [];
   const phase = latest < 0 ? "접수 대기" : phaseOf(latest);
   return <>
     <p className="trace-state">
       <span>AI 심의 상태:</span>
-      {failed ? <b className="trace-state__bad">실패</b> : finished ? <b className="trace-state__done">완료</b> : <b>진행 중 · {phase}</b>}
+      {failed ? <b className="trace-state__bad">실패</b> : finished ? <b className="trace-state__done">완료</b> : <b>진행 중 ({phase})</b>}
       {elapsed !== null ? <span>경과 {elapsed}초</span> : null}
     </p>
     <p className="trace-copy">광고 문구: “{adCopy}”</p>
     <section className="trace-graph" aria-labelledby="trace-graph-title">
       <div className="trace-heading"><h3 id="trace-graph-title">{legal ? "조문 탐색 경로" : "지식 그래프 탐색 경로"}</h3><span>법령 → 조·별표 → 호 → 목 → 위반 유형</span></div>
-      <div className="trace-flow" style={{ height: Math.min(520, Math.max(220, graph.rows * ROW_GAP + 48)) }}>
+      {graph.nodes.length ? <div className="trace-flow" style={{ height: Math.min(460, Math.max(200, graph.rows * ROW_GAP + 40)) }}>
         <TraceFlowCanvas nodes={flow.nodes} edges={flow.edges} rows={graph.rows} />
-      </div>
+      </div> : <p className="trace-empty">{finished ? "이번 검토에서는 조문 단위로 거쳐 간 경로가 없습니다." : "조문을 찾는 중입니다."}</p>}
       <ul className="sr-only" aria-label="지식 그래프 연결">{graph.edges.filter((edge) => edge.source !== "ad-copy").map((edge) => <li key={edge.id}>{graph.nodes.find((node) => node.id === edge.source)?.data.label} → {graph.nodes.find((node) => node.id === edge.target)?.data.label}</li>)}</ul>
       <div className="trace-legend">
         <span><i className="trace-swatch trace-swatch--active" />지금 보는 곳</span>
         <span><i className="trace-swatch trace-swatch--selected" />{legal ? "채택한 근거" : "선택한 근거 경로"}</span>
         <span><i className="trace-swatch trace-swatch--dropped" />{legal ? "배제한 후보" : "제외한 후보"}</span>
         <span><i className="trace-swatch trace-swatch--violation" />위반 유형</span>
+        {graph.nodes.some((node) => node.data.state === "suitable") ? <span><i className="trace-swatch trace-swatch--suitable" />판정 결과</span> : null}
       </div>
     </section>
     {legal ? <section className="trace-table" aria-labelledby="trace-table-title">
@@ -210,7 +293,14 @@ function MarketingTrace({ events, adCopy, hierarchies, done, failed, legal = fal
               {panel && isDone ? <button type="button" className="trace-toggle" aria-expanded={expanded} onClick={() => toggle(code)}>{expanded ? "접기" : "자세히 보기"}</button> : null}
             </div>
             {panel && isDone && expanded ? panel : null}
-            {code === "LEGAL_TRACE" && traceLines.length ? <ul className="trace-lines">{traceLines.map((line, lineIndex) => <li key={line.seq} className={!finished && lineIndex === traceLines.length - 1 ? "is-current" : ""}>{line.text}</li>)}</ul> : null}
+            {code === "LEGAL_TRACE" && traceLines.length ? <ul className="trace-lines">{traceLines.map((line, lineIndex) => {
+              const lineOpen = Boolean(open[line.key]);
+              return <li key={line.key} className={!finished && lineIndex === traceLines.length - 1 ? "is-current" : ""}>
+                {line.text}
+                {line.names ? <button type="button" className="trace-toggle trace-toggle--inline" aria-expanded={lineOpen} onClick={() => setOpen((current) => ({ ...current, [line.key]: !lineOpen }))}>{lineOpen ? "접기" : "펼치기"}</button> : null}
+                {line.names && lineOpen ? <ul className="trace-sublist">{line.names.map((name, nameIndex) => <li key={nameIndex}>{name}</li>)}</ul> : null}
+              </li>;
+            })}</ul> : null}
           </div>
         </li>;
       })}</ol>
