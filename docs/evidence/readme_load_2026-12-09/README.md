@@ -29,6 +29,6 @@
 
 ## README 시연 적합성
 
-README의 1~6단계는 **초기 환경 구축 순서**다. 실제 영상의 클릭 순서, 로그인 계정, 예시 입력, 기대 화면, 검증 지점은 별도로 안내하지 않는다. 적재 단계에는 기존 로컬 DB의 인덱스 마이그레이션과 전후 스냅샷이 빠져 있고, dry-run에도 `--evidence text`가 빠져 있다. `DENSE_VECTOR_BACKEND=pgvector` 사용 시 Agent DB의 `chunk_embeddings` 적재·색인 버전 확인도 README에 없다. 영상 진행에는 `docs/PoC_시연_시나리오_초안.md`를 함께 확인해야 하며, 그 문서의 재검토 적합 결과는 실제 실행으로 검증한 뒤 사용해야 한다.
+README의 1~6단계는 **초기 환경 구축 순서**다. 실제 영상의 클릭 순서, 로그인 계정, 예시 입력, 기대 화면, 검증 지점은 별도로 안내하지 않는다. 적재 단계에는 기존 로컬 DB의 인덱스 마이그레이션과 전후 스냅샷이 빠져 있고, dry-run에도 `--evidence text`가 빠져 있다. `DENSE_VECTOR_BACKEND=pgvector` 사용 시 Agent DB의 `chunk_embeddings` 적재·색인 버전 확인도 README에 없다. 영상 진행에는 `docs/PoC_시연_시나리오 v1.0.md`를 함께 확인해야 하며, 그 문서의 재검토 적합 결과는 실제 실행으로 검증한 뒤 사용해야 한다.
 
 이 기록은 로컬 `kgeval`의 적재와 재적재만 증명한다. Aura 재적재나 프런트→백엔드→Agent 전체 시연 성공의 증빙은 아니다.

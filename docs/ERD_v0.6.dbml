@@ -1,4 +1,4 @@
-// AdGuard AI 백엔드 ERD v0.5
+// AdGuard AI 백엔드 ERD v0.6 (v0.5와 동일한 스키마)
 // DB: PostgreSQL / 작성: 엄가현 / 2026-11-27
 // ID는 '접두어_값' 문자열(usr, revw, run, att, sub, ntf, log), 코드 값은 varchar
 // 시각은 timestamptz로 UTC 저장. API 응답은 한국시간 ISO 8601 초 단위(예: 2026-11-27T09:45:16+09:00)
@@ -31,7 +31,7 @@
 
 Project adguard_ai {
   database_type: 'PostgreSQL'
-  Note: 'AdGuard AI 백엔드 ERD v0.5'
+  Note: 'AdGuard AI 백엔드 ERD v0.6'
 }
 
 Table users {
