@@ -598,8 +598,8 @@ def main() -> None:
                     help="건너뛴 항목 또는 입력 오류가 있으면 결과 출력 후 종료 코드 2")
     ap.add_argument("--reject-policy", type=Path, default=None,
                     help="검토된 제외 항목 정책 JSON; 새 제외 항목이 생기면 종료 코드 2")
-    ap.add_argument("--entity-exclusions", type=Path, default=None,
-                    help="판정표 CSV의 EXCLUDE 개체만 제외; 원천 불일치 또는 관계 참조가 있으면 적재 전 중단")
+    ap.add_argument("--entity-exclusions", type=Path, nargs="+", default=None,
+                    help="판정표 CSV(여러 개 가능)의 EXCLUDE 개체만 제외; 원천 불일치 또는 관계 참조가 있으면 적재 전 중단")
     args = ap.parse_args()
     if args.reject_policy and args.fail_on_rejects:
         ap.error("--reject-policy 와 --fail-on-rejects 는 함께 쓸 수 없습니다")
@@ -616,8 +616,8 @@ def main() -> None:
     paths = sorted({Path(p) for pat in args.input for p in (glob.glob(pat) or [pat])})
     exclude_entity_ids = None
     if args.entity_exclusions:
-        from src.graph_loading.entity_exclusions import read_exclusions, validate_exclusions
-        exclusions = read_exclusions(args.entity_exclusions)
+        from src.graph_loading.entity_exclusions import read_exclusion_files, validate_exclusions
+        exclusions = read_exclusion_files(args.entity_exclusions)
         validate_exclusions(iter_records(paths), exclusions, node_label)
         exclude_entity_ids = set(exclusions)
     if policy:

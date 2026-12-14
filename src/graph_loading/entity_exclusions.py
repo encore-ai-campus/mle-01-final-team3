@@ -27,6 +27,17 @@ def read_exclusions(path: Path) -> dict[str, tuple[str, str, str]]:
     return exclusions
 
 
+def read_exclusion_files(paths) -> dict[str, tuple[str, str, str]]:
+    """Merge several reviewed decision CSVs; an entity may be excluded by only one file."""
+    merged: dict[str, tuple[str, str, str]] = {}
+    for path in paths:
+        for key, value in read_exclusions(Path(path)).items():
+            if key in merged:
+                raise ValueError(f"duplicate excluded entity ID across files: {key}")
+            merged[key] = value
+    return merged
+
+
 def validate_exclusions(records, exclusions: dict[str, tuple[str, str, str]], node_label) -> None:
     """Fail closed if a decision is stale or an excluded entity has a relationship."""
     seen = Counter()

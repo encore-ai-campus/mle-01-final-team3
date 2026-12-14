@@ -1,0 +1,6 @@
+node_key,label,source_document_id,source_chunk_id,final_decision,reason
+ingredient:b0936351581da6bb!b0936351581da6bb%3APG003%3AS0032!entity%3A02,Ingredient,b0936351581da6bb,b0936351581da6bb:PG003:S0032,EXCLUDE,지침 표시 예시문의 자리 표시자(B)이며 실제 원료 아님
+functionalclaim:b0936351581da6bb!b0936351581da6bb%3APG003%3AS0032!entity%3A01,FunctionalClaim,b0936351581da6bb,b0936351581da6bb:PG003:S0032,EXCLUDE,지침 표시 예시문의 문장 조각이며 인정 기능성 아님
+ingredient:fc1959b68d6d1e90!fc1959b68d6d1e90%3APG045%3AS0114!entity%3A03,Ingredient,fc1959b68d6d1e90,fc1959b68d6d1e90:PG045:S0114,EXCLUDE,부당광고 사례집 OCR(ㄴ-아르기닌); 인정 원료 관계 근거 아님
+functionalclaim:fc1959b68d6d1e90!fc1959b68d6d1e90%3APG045%3AS0114!entity%3A05,FunctionalClaim,fc1959b68d6d1e90,fc1959b68d6d1e90:PG045:S0114,EXCLUDE,위반 사례의 광고 문구(면역기능 강화)이며 인정 기능성 아님
+functionalclaim:fc1959b68d6d1e90!fc1959b68d6d1e90%3APG045%3AS0114!entity%3A06,FunctionalClaim,fc1959b68d6d1e90,fc1959b68d6d1e90:PG045:S0114,EXCLUDE,위반 사례의 광고 문구(혈액순환 도움)이며 인정 기능성 아님

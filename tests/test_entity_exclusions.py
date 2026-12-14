@@ -5,7 +5,7 @@ import csv
 import pytest
 
 from src.graph_loading import extraction_loader as loader
-from src.graph_loading.entity_exclusions import read_exclusions, validate_exclusions
+from src.graph_loading.entity_exclusions import read_exclusion_files, read_exclusions, validate_exclusions
 
 
 def record(*, chunk="doc:C1", relations=()):
@@ -52,3 +52,22 @@ def test_csv_reads_only_exclude_rows(tmp_path):
         writer.writerow({"node_key": "product:two", "label": "Product", "source_document_id": "doc",
                          "source_chunk_id": "doc:C2", "final_decision": "HOLD"})
     assert read_exclusions(path) == {"product:one": ("Product", "doc", "doc:C1")}
+
+
+def write_decisions(path, key, chunk):
+    with path.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=["node_key", "label", "source_document_id",
+                                                "source_chunk_id", "final_decision"])
+        writer.writeheader()
+        writer.writerow({"node_key": key, "label": "Product", "source_document_id": "doc",
+                         "source_chunk_id": chunk, "final_decision": "EXCLUDE"})
+
+
+def test_several_files_merge_and_reject_overlap(tmp_path):
+    first, second, overlap = tmp_path / "a.csv", tmp_path / "b.csv", tmp_path / "c.csv"
+    write_decisions(first, "product:one", "doc:C1")
+    write_decisions(second, "product:two", "doc:C2")
+    write_decisions(overlap, "product:one", "doc:C1")
+    assert set(read_exclusion_files([first, second])) == {"product:one", "product:two"}
+    with pytest.raises(ValueError, match="across files"):
+        read_exclusion_files([first, overlap])
