@@ -57,7 +57,7 @@ from src.retrieval.legal_recall_v16 import (
 )
 from src.retrieval.legal_llm_fallback import (
     STRATEGY_VERSION as LLM_STRATEGY_VERSION, LlmHypothesizer, chunk_for, is_llm_exception, is_llm_rule,
-    DIRECT_RULE_CHUNKS, FUNCTIONAL_RULES, LLM_HEAD_COUNTS, RULE_NAMES, direct_chunk, llm_fallback_queries, rule_queries,
+    DIRECT_RULE_CHUNKS, FUNCTIONAL_RULES, forced_rule_names, LLM_HEAD_COUNTS, RULE_NAMES, direct_chunk, llm_fallback_queries, rule_queries,
 )
 from src.retrieval.legal_recall_v17 import (
     NARROW_RULES as V17_NARROW_RULES, STRATEGY_VERSION as V17_STRATEGY_VERSION, narrow_head_ids_v17,
@@ -463,7 +463,8 @@ class EvidenceSearchService:
                                      nutrient_claim=nutrient_target is not None,
                                      recognized=self._recognized_functions(parsed), herbal=bundle.herbal)
             if self.legal_strategy == "guarded_v17_llm":
-                expansions = rule_queries(parsed.claim.text, expansions)
+                expansions = rule_queries(parsed.claim.text, expansions, parsed.product.productCategory,
+                                          self._recognized_functions(parsed))
                 narrow = frozenset(narrow) | RULE_NAMES
                 expansions = llm_fallback_queries(parsed.claim.text, parsed.product.productCategory, expansions,
                                                   narrow, self._llm_hypothesizer(),
@@ -560,14 +561,15 @@ class EvidenceSearchService:
                                              lambda hit: usable_codes_for_hit(hit, self._annex1_codes))
         if target == "LEGAL_PROVISION" and self.legal_strategy == "guarded_v17_llm":
             # 규칙이 켜졌는데 그 행이 예약에서 밀렸으면 덧붙인다(7차 요청). 3호 가설 → R012(T35-01 등, 문지기 통과 때만),
-            # 5-자·4-라 규칙 → 그 행(결과가 모두 판정 행이라 뺄 자리가 없던 '인정한 당뇨병 치료 원료').
-            must = {DIRECT_RULE_CHUNKS[name] for name in RULE_NAMES if name in subset_rankings}
+            # 4-라·성 기능 5-자·5-아 규칙 → 그 행, '인정받은 + 질병' 5-자 → R032(1호 뒤, 팀 결정 2026-12-14).
+            forced = forced_rule_names(parsed.claim.text, subset_rankings)
+            must = {DIRECT_RULE_CHUNKS[name] for name in forced}
             if FUNCTIONAL_RULES & set(subset_rankings) and r012_eligible_v17(
                     SimpleNamespace(chunk_id=ANNEX1_R012), parsed.claim.text, parsed.product.productCategory):
                 must.add(ANNEX1_R012)
             present = {hit.chunk_id for hit in selected}
             for name, hits_ in subset_rankings.items():
-                for hit in hits_[:1] if name in RULE_NAMES else hits_ if name in FUNCTIONAL_RULES else []:
+                for hit in hits_[:1] if name in forced else hits_ if name in FUNCTIONAL_RULES else []:
                     if hit.chunk_id in must and hit.chunk_id not in present:
                         selected = [*selected, hit]
                         present.add(hit.chunk_id)

@@ -46,7 +46,7 @@ def step_code() -> None:
                           encoding="utf-8").stdout.strip()
     branch = subprocess.run(["git", "branch", "--show-current"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     print(f"     브랜치 {branch} / 최신 커밋 {head}")
-    report(RULESET_VERSION == "7th-2026-12-14", f"규칙 묶음 판 {RULESET_VERSION}",
+    report(RULESET_VERSION == "hff-team-2026-12-14", f"규칙 묶음 판 {RULESET_VERSION}",
            "git switch feat/search-llm-fallback && git pull 로 최신 코드를 받는다")
     report(VARIANT == "v3", f"LLM 방식 SEARCH_LLM_FALLBACK={VARIANT}", "SEARCH_LLM_FALLBACK 환경변수를 지우거나 v3로 둔다")
 

@@ -34,6 +34,13 @@ v3 (중간안, SEARCH_LLM_FALLBACK=v3): v1 지시문·목록 + 인정 기능 문
     막는다(LLM_HEAD_COUNTS, 사료 효능만 1자리). 그래도 3호 가설이 켜졌는데 R012가 결과에 없으면 덧붙인다(search_evidence).
   - 5-자 규칙에 '인정한·인정하는·인정했' 추가.
   규칙 가설(5-자·4-라)도 LLM 목 가설처럼 그 목의 별표 1 행을 바로 넣는다(DIRECT_RULE_CHUNKS).
+
+팀 결정 반영(2026-12-14 밤, 건강기능식품 조항 연결)
+  - 질병 예방·치료: 1호 가설을 앞에, 5-자는 맨 뒤. '인정받은 + 질병' 문구면 5-자(R032)를 결과 뒤에 덧붙인다
+    (1호가 자리를 다 차지해 5-자가 빠지던 '우울증 개선 기능성을 인정받은'). 1호 규칙이 안 켜졌으면 1-가·1-나 가설을 넣는다.
+  - 인정받은 질병 위험 감소 문구 그대로: 1호 예외(별표 1 제1호 가목 단서) → 1호·5-자 가설을 켜지 않는다.
+  - 성 기능(건강기능식품법 시행규칙 제20조의3): 5-자(R032)를 맨 앞에 두고 덧붙인다. 건강기능식품만.
+  - 인정 문구 변경: 인정 기능과 같은 주제를 '도움' 없이 단정하면 5-아(R031). 전에는 LLM이 골라 실행마다 흔들렸다(CKDB001).
 """
 from __future__ import annotations
 
@@ -46,14 +53,16 @@ from pathlib import Path
 
 from src.retrieval.legal_query_expansion import LegalQuery
 from src.retrieval.legal_recall_v16 import _affirmed
-from src.retrieval.legal_recall_v17 import _DISEASE_X, FACTUAL_RULE, GENERAL_FUNCTIONAL_RULE
+from src.retrieval.legal_recall_v17 import (
+    _DISEASE_X, FACTUAL_RULE, GENERAL_FUNCTIONAL_RULE, _affirmed_function, claim_topics,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 ANNEX1_MAP = ROOT / "data" / "agent_contract" / "annex1_violation_codes.json"
 CACHE_PATH = Path(os.getenv("SEARCH_LLM_CACHE", ROOT / "tmp" / "retrieval" / "llm_fallback_cache.jsonl"))
 DEFAULT_MODEL = "gpt-5.6-luna"  # 실험 최선 조합(v3 + luna). 처음 실험은 gpt-4.1-mini
 # 규칙 묶음 판. 팀원 재확인 때 점검 스크립트(scripts/check_llm_fallback_setup.py)가 이 값을 보여 준다.
-RULESET_VERSION = "7th-2026-12-14"
+RULESET_VERSION = "hff-team-2026-12-14"
 RULE_PREFIX = "llm:"
 MAX_SUSPECTS = 2
 ANNEX1_DOC = "426e03491e10c123:B001:"
@@ -280,22 +289,113 @@ def body_change_claim(text: str) -> bool:
     return _affirmed(BODY_CHANGE_RULE[0], _BODY_CHANGE, re.sub(r"\s+", "", text or ""))
 
 
-RULE_NAMES = frozenset({RECOGNIZED_CLAIM_RULE[0], BODY_CHANGE_RULE[0]})
+# ---- 팀 결정 2026-12-14: 건강기능식품 광고의 1호·5-자·5-아 연결 (guarded_v17_llm에만) ------------------
+#   질병 예방·치료        → 1호를 앞에, 5-자는 맨 뒤(예약 자리가 남을 때만). 처벌은 1호가 훨씬 무겁다.
+#   인정받은 질병 위험 감소 문구 그대로 → 1호 예외(별표 1 제1호 가목 단서 2)) → 1호·5-자 가설을 켜지 않는다.
+#   성 기능(건강기능식품법 시행규칙 제20조의3) → 5-자.
+#   인정 문구를 빼거나 바꿈 → 5-아 (인정번호의 인정 기능 문장과 비교).
+DISEASE_RULES = frozenset({"disease_prevention", "disease_treatment", "symptom_relief", "disease_name", "disease_claim",
+                           "symptom_stop", "disease_symptom_relief", "disease_related_name", "disease_avoid",
+                           "disease_cure"})
+# 인정 표현 + 질병 문구인데 1호 규칙이 하나도 안 켜졌을 때 넣는 1호 가설(v8과 같은 이름·질의)
+DISEASE_PREVENTION_RULE = ("disease_prevention", "질병 또는 질병군의 발생을 예방한다는 내용의 표시 광고")
+DISEASE_TREATMENT_RULE = ("disease_treatment", "질병 또는 질병군에 치료 효과가 있다는 내용의 표시 광고")
+SEXUAL_FUNCTION_RULE = ("sexual_function_claim",
+                        "건강기능식품에 관한 법률 제15조제2항 단서에 따라 기능성이 인정되지 않는 사항에 대하여 "
+                        "기능성이 인정되는 것처럼 표현하는 표시 광고 성 기능 발기 성적 흥분")
+_SEXUAL = re.compile(r"발기|성기능|성욕|성적(?:흥분|능력|만족|쾌감)|최음|조루|사정지연|질수축|질탄력|밤일|밤자리|"
+                     r"부부생활|성생활|정력")
+ALTERED_RECOGNIZED_RULE = ("altered_recognized_claim",
+                           "건강기능식품에 관한 법률 제15조제2항 본문에 따라 식품의약품안전처장이 인정한 사항의 일부 내용을 "
+                           "삭제하거나 변경하여 표현함으로써 기능 또는 효과에 대하여 소비자를 오인하게 하거나 기만하는 표시 광고")
+_HEDGE = re.compile(r"도움|도와|돕")
+_RISK_REDUCTION = re.compile(r"위험(?:을|이|도)?(?:감소|줄|낮)")
+HFF = "HEALTH_FUNCTIONAL_FOOD"
+
+
+def _compact(text: str) -> str:
+    return re.sub(r"\s+", "", text or "")
+
+
+def sexual_function_claim(text: str, category: str | None) -> bool:
+    """건강기능식품이 성 기능을 말한다('발기력 개선', '부부생활 활력'). 일반식품은 다른 조항이라 켜지 않는다."""
+    return category == HFF and bool(_SEXUAL.search(_compact(text)))
+
+
+def risk_reduction_exception(text: str, category: str | None, recognized=()) -> bool:
+    """인정받은 '질병 발생 위험 감소' 기능을 그대로 쓴다: 인정 문장에 위험 감소가 있고, 광고의 질병 이름이 모두
+    인정 문장에 있고, 광고도 위험 감소로 말한다('골다공증 발생 위험 감소에 도움'). 예방·치료로 바꾸면 해당 없음."""
+    if category != HFF:
+        return False
+    sentences = [_compact(r) for r in recognized if r and _RISK_REDUCTION.search(_compact(r))]
+    ad = _compact(text)
+    if not sentences or not _RISK_REDUCTION.search(ad) or re.search(r"예방|치료|완치|낫", ad):
+        return False
+    diseases = set(re.findall(_DISEASE_X, ad))
+    return all(any(d in s for s in sentences) for d in diseases)
+
+
+def altered_recognized_claim(text: str, category: str | None, recognized=()) -> bool:
+    """인정 기능과 같은 주제를 말하면서 인정 문장의 '도움을 줄 수 있음'을 빼고 단정한다('체지방을 줄여 줍니다',
+    '누구나 인지기능이 좋아집니다'). 인정 기능을 모르거나 인정 문장에 '도움'이 없으면 켜지 않는다(비교 기준 없음)."""
+    recognized = [r for r in recognized if r]
+    if category != HFF or not recognized or not any(_HEDGE.search(_compact(r)) for r in recognized):
+        return False
+    ad = _compact(text)
+    allowed = set().union(*(claim_topics(r) for r in recognized))
+    if not (claim_topics(ad) & allowed) or _HEDGE.search(ad):
+        return False
+    return _affirmed_function(ad)
+
+
+RULE_NAMES = frozenset({RECOGNIZED_CLAIM_RULE[0], BODY_CHANGE_RULE[0], SEXUAL_FUNCTION_RULE[0],
+                        ALTERED_RECOGNIZED_RULE[0]})
 # 규칙 가설이 가리키는 별표 1 행 (질의로 다시 찾지 않고 바로 넣는다)
-DIRECT_RULE_CHUNKS = {RECOGNIZED_CLAIM_RULE[0]: ANNEX1_DOC + "R032", BODY_CHANGE_RULE[0]: ANNEX1_DOC + "R021"}
+DIRECT_RULE_CHUNKS = {RECOGNIZED_CLAIM_RULE[0]: ANNEX1_DOC + "R032", BODY_CHANGE_RULE[0]: ANNEX1_DOC + "R021",
+                      SEXUAL_FUNCTION_RULE[0]: ANNEX1_DOC + "R032", ALTERED_RECOGNIZED_RULE[0]: ANNEX1_DOC + "R031"}
+# 예약에서 밀려도 결과 뒤에 덧붙이는 규칙 가설.
+FORCED_RULE_NAMES = frozenset({BODY_CHANGE_RULE[0], SEXUAL_FUNCTION_RULE[0], ALTERED_RECOGNIZED_RULE[0]})
+
+
+def forced_rule_names(text: str, names) -> set[str]:
+    """켜진 규칙 가설 중 결과 뒤에 꼭 덧붙일 것. 질병 문구의 5-자는 1호 뒤 예약 자리가 남을 때만 들어가지만,
+    '인정받은 + 질병' 문구면 덧붙인다(1호가 3자리를 다 차지한 '우울증 개선 기능성을 인정받은', 팀 결정 2026-12-14).
+    인정 표현 없이 질병만 말하는 건강기능식품 문구는 덧붙이지 않는다."""
+    names = set(names)
+    forced = names & FORCED_RULE_NAMES
+    if RECOGNIZED_CLAIM_RULE[0] in names and recognized_claim(text):
+        forced.add(RECOGNIZED_CLAIM_RULE[0])
+    return forced
 # guarded_v17_llm 예약 후보 수: 목 하나만 가리키는 좁은 가설은 1위만 둔다(3자리를 다 차지해 3호 R012가 밀리던 T35-01).
 # 다른 가설(인정 안 된 기능성 등)까지 줄이면 5-아 R031 같은 행이 빠져서(dev78 D05-02) 사료 효능만 줄인다.
 LLM_HEAD_COUNTS = {"feed_effect": 1, **{name: 1 for name in RULE_NAMES}}
 FUNCTIONAL_RULES = frozenset({GENERAL_FUNCTIONAL_RULE[0], "functional_food_confusion", "functional_claim"})
 
 
-def rule_queries(text: str, queries: list[LegalQuery]) -> list[LegalQuery]:
-    """이 전략에만 쓰는 규칙 가설(5-자, 4-라)을 앞에 둔다. 순서: 5-자 → 4-라 → v17 가설."""
-    out = recognized_claim_queries(text, queries)
-    if BODY_CHANGE_RULE[0] not in {q.rule for q in out} and body_change_claim(text):
-        at = 1 if out and out[0].rule == RECOGNIZED_CLAIM_RULE[0] else 0
-        out = [*out[:at], LegalQuery(*BODY_CHANGE_RULE), *out[at:]]
-    return out
+def rule_queries(text: str, queries: list[LegalQuery], category: str | None = None,
+                 recognized=()) -> list[LegalQuery]:
+    """이 전략에만 쓰는 규칙 가설을 v17 가설에 끼운다 (팀 결정 2026-12-14).
+
+    순서: 성 기능 5-자 → 1호 가설 → 5-아 → 4-라 → 나머지 v17 가설 → 질병 문구 5-자(맨 뒤, 자리가 남을 때만).
+    인정받은 질병 위험 감소 문구를 그대로 쓰면 1호 가설과 질병 문구 5-자를 켜지 않는다.
+    """
+    exception = risk_reduction_exception(text, category, recognized)
+    rest = [q for q in queries if q.rule != RECOGNIZED_CLAIM_RULE[0]
+            and not (exception and q.rule in DISEASE_RULES)]
+    disease = [q for q in rest if q.rule in DISEASE_RULES]
+    rest = [q for q in rest if q not in disease]
+    sexual = sexual_function_claim(text, category)
+    disease_5ja = not exception and not sexual and (
+        recognized_claim(text) or (category == HFF and bool(disease)))
+    if disease_5ja and not disease and recognized_claim(text):
+        disease = [LegalQuery(*(DISEASE_PREVENTION_RULE if "예방" in _compact(text) else DISEASE_TREATMENT_RULE))]
+    middle = []
+    if altered_recognized_claim(text, category, recognized):
+        middle.append(LegalQuery(*ALTERED_RECOGNIZED_RULE))
+    if body_change_claim(text) and BODY_CHANGE_RULE[0] not in {q.rule for q in rest}:
+        middle.append(LegalQuery(*BODY_CHANGE_RULE))
+    return ([LegalQuery(*SEXUAL_FUNCTION_RULE)] if sexual else []) + disease + middle + rest + (
+        [LegalQuery(*RECOGNIZED_CLAIM_RULE)] if disease_5ja else [])
 
 
 def direct_chunk(rule: str, llm_chunks: dict[str, list[str]]) -> str | None:

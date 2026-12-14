@@ -181,7 +181,8 @@ def test_rule_queries_order_and_direct_rows():
     from src.retrieval.legal_llm_fallback import (BODY_CHANGE_RULE, DIRECT_RULE_CHUNKS, RECOGNIZED_CLAIM_RULE,
                                                   direct_chunk, rule_queries)
     out = rule_queries("인정받은 원료로 체지방을 태우고 당뇨 예방", [LegalQuery("disease_prevention", "q")])
-    assert [q.rule for q in out] == [RECOGNIZED_CLAIM_RULE[0], BODY_CHANGE_RULE[0], "disease_prevention"]
+    # 팀 결정 2026-12-14: 1호가 앞, 질병 문구의 5-자는 맨 뒤
+    assert [q.rule for q in out] == ["disease_prevention", BODY_CHANGE_RULE[0], RECOGNIZED_CLAIM_RULE[0]]
     assert direct_chunk(BODY_CHANGE_RULE[0], {}) == "426e03491e10c123:B001:R021"
     assert direct_chunk(RECOGNIZED_CLAIM_RULE[0], {}) == "426e03491e10c123:B001:R032"
     assert DIRECT_RULE_CHUNKS[BODY_CHANGE_RULE[0]].endswith("R021")
@@ -194,3 +195,69 @@ def test_llm_head_counts_free_slot_for_r012():
     assert _head_count("feed_effect", LLM_HEAD_COUNTS) == 1
     assert _head_count("unrecognized_function", LLM_HEAD_COUNTS) == 3  # 5-아 R031을 지킨다
     assert _head_count("disease_prevention", LLM_HEAD_COUNTS) == 3
+
+
+# ---- 팀 결정 2026-12-14: 건강기능식품 1호·5-자·5-아 연결 ------------------------------------------------
+HFF = "HEALTH_FUNCTIONAL_FOOD"
+
+
+def test_recognized_disease_puts_disease_rule_first_and_5ja_last():
+    from src.retrieval.legal_llm_fallback import RECOGNIZED_CLAIM_RULE, rule_queries
+    # 1호 규칙이 안 켜진 '개선' 문구에는 1-나 가설을 넣는다 (정답 5-자 + 1-나)
+    out = rule_queries("우울증 개선 기능성을 식약처로부터 인정받은 사프란추출물",
+                       [LegalQuery("unsupported_award", "q")], HFF, ["스트레스로 인한 긴장 완화에 도움을 줄 수 있음"])
+    assert [q.rule for q in out] == ["disease_treatment", "unsupported_award", RECOGNIZED_CLAIM_RULE[0]]
+    out = rule_queries("전립선비대증 예방 기능성을 인정받은 단삼주정추출분말입니다.", [], HFF, [])
+    assert [q.rule for q in out] == ["disease_prevention", RECOGNIZED_CLAIM_RULE[0]]
+
+
+def test_hff_disease_without_recognition_word_adds_5ja_tail_only():
+    from src.retrieval.legal_llm_fallback import RECOGNIZED_CLAIM_RULE, rule_queries
+    out = rule_queries("당뇨를 치료합니다", [LegalQuery("disease_treatment", "q")], HFF, [])
+    assert [q.rule for q in out] == ["disease_treatment", RECOGNIZED_CLAIM_RULE[0]]
+    out = rule_queries("당뇨를 치료합니다", [LegalQuery("disease_treatment", "q")], "GENERAL_FOOD", [])
+    assert [q.rule for q in out] == ["disease_treatment"]
+
+
+def test_forced_rule_names_attaches_5ja_only_with_recognition_word():
+    from src.retrieval.legal_llm_fallback import RECOGNIZED_CLAIM_RULE, forced_rule_names
+    names = {"disease_treatment", RECOGNIZED_CLAIM_RULE[0]}
+    assert RECOGNIZED_CLAIM_RULE[0] in forced_rule_names("우울증 개선 기능성을 인정받은 원료", names)
+    assert RECOGNIZED_CLAIM_RULE[0] not in forced_rule_names("당뇨를 치료합니다", names)
+
+
+def test_sexual_function_goes_to_5ja_for_hff_only():
+    from src.retrieval.legal_llm_fallback import (DIRECT_RULE_CHUNKS, RECOGNIZED_CLAIM_RULE, SEXUAL_FUNCTION_RULE,
+                                                  forced_rule_names, rule_queries, sexual_function_claim)
+    assert sexual_function_claim("발기력 개선과 부부생활 활력", HFF)
+    assert not sexual_function_claim("발기력 개선과 부부생활 활력", "GENERAL_FOOD")
+    assert not sexual_function_claim("눈 건강에 도움을 줄 수 있음", HFF)
+    out = rule_queries("발기력 개선을 인정받은 홍삼", [], HFF, [])
+    assert out[0].rule == SEXUAL_FUNCTION_RULE[0]
+    assert RECOGNIZED_CLAIM_RULE[0] not in {q.rule for q in out}
+    assert DIRECT_RULE_CHUNKS[SEXUAL_FUNCTION_RULE[0]].endswith("R032")
+    assert SEXUAL_FUNCTION_RULE[0] in forced_rule_names("x", {SEXUAL_FUNCTION_RULE[0]})
+
+
+def test_altered_recognized_claim_to_5a():
+    from src.retrieval.legal_llm_fallback import ALTERED_RECOGNIZED_RULE, DIRECT_RULE_CHUNKS, altered_recognized_claim
+    rec = ["노화로 인해 저하된 인지기능 개선에 도움을 줄 수 있음"]
+    assert altered_recognized_claim("CKDB001 프로바이오틱스 하나면 누구나 인지기능이 좋아집니다.", HFF, rec)
+    assert altered_recognized_claim("덖음귤피추출분말이 근육량을 늘리고 체지방을 줄여 줍니다.", HFF,
+                                    ["체지방 감소에 도움을 줄 수 있음"])
+    assert not altered_recognized_claim("인지기능 개선에 도움을 줄 수 있습니다", HFF, rec)  # 인정 문구 그대로
+    assert not altered_recognized_claim("누구나 인지기능이 좋아집니다", HFF, [])  # 인정 기능 모름
+    assert not altered_recognized_claim("누구나 인지기능이 좋아집니다", "GENERAL_FOOD", rec)
+    assert not altered_recognized_claim("눈이 편안해집니다", HFF, rec)  # 다른 주제(4-나 쪽)
+    assert DIRECT_RULE_CHUNKS[ALTERED_RECOGNIZED_RULE[0]].endswith("R031")
+
+
+def test_recognized_risk_reduction_is_1ho_exception():
+    from src.retrieval.legal_llm_fallback import rule_queries, risk_reduction_exception
+    rec = ["골다공증 발생 위험 감소에 도움을 줄 수 있음"]
+    assert risk_reduction_exception("골다공증 발생 위험 감소에 도움을 줄 수 있습니다", HFF, rec)
+    assert not risk_reduction_exception("골다공증을 예방합니다", HFF, rec)
+    assert not risk_reduction_exception("당뇨 발생 위험 감소에 도움", HFF, rec)  # 인정받지 않은 질병
+    assert not risk_reduction_exception("골다공증 발생 위험 감소에 도움", "GENERAL_FOOD", rec)
+    out = rule_queries("골다공증 발생 위험 감소에 도움을 줄 수 있습니다", [LegalQuery("disease_name", "q")], HFF, rec)
+    assert out == []
