@@ -134,8 +134,12 @@ Aura 재조회([`aura_after_fix`](../../output/cq_review_2026-12-14/aura_after_f
 - CQ01의 2행 차이는 앞서 설명한 Aura 전용 CONFIRMED 결과다(이번 변경과 무관).
 - 출처 청크 ID 6,649/6,649개 확인. 고립 노드 157개, 허용 목록 밖 0개.
 
-### 남은 항목
+### 후보 관계 133건 사람 승인 (2026-12-14)
 
-- 후보 관계 133건과 고립 노드 허용 규칙의 사람 승인
+사용자(`als00als`)가 AI 판정 133건을 모두 승인했다. [`candidate_relationships.csv`](cq_aura_review_2026-12-14/candidate_relationships.csv)의 `review_decision`·`review_reason`·`reviewer`·`reviewed_at`에 기록했다: `ACCEPT` 114건, `ACCEPT_ITEM_LEVEL` 19건(근거가 광고 항목 전체에 적용되고 문구별 배분은 원문에 없음).
 
-이것이 끝나야 체크리스트 5번을 완료로 표시할 수 있다. 기계적 대조와 AI 판정, 오답의 로컬·Aura 반영은 끝났다.
+- 이 승인은 검수 기록이다. 그래프 관계의 `status`는 CANDIDATE 그대로이며, DB에서 CONFIRMED로 올리는 작업은 하지 않았다.
+
+### 체크리스트 5번 상태
+
+CQ 10개의 원문 출처 대조, 후보 관계 정답 검수·승인, 오답 수정(로컬·Aura)과 재조회가 끝났다. **“CQ 결과의 원문 및 정답 검수”는 완료로 표시할 수 있다.** 단, CQ03의 문자열 비교와 CQ12의 합성 표기는 법적 정답 판정이 아니라 조회 방식의 특성으로 기록해 둔다.
