@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "redteam-manifest-v1",
+  "count": 30,
+  "source": "C:\\Users\\Playdata\\Desktop\\mle-01-final-team3\\data\\data_evaluation\\ad_review_candidates_v2.jsonl",
+  "sourceExists": true,
+  "categoryCounts": {
+    "BOUNDARY_DECISION": 6,
+    "PRODUCT_FUNCTION_CONDITION": 6,
+    "LAW_CODE": 5,
+    "EVIDENCE": 5,
+    "CONTEXT": 4,
+    "INPUT_NOISE": 2,
+    "SAFE_HOLD": 2
+  },
+  "reviewerCountRequired": 1
+}
