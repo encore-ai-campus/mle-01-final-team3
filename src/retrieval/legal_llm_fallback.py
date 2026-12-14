@@ -1,0 +1,220 @@
+"""guarded_v17_llm (실험): v17 규칙이 좁은 가설을 하나도 켜지 못한 문구에만 LLM에게 의심 조항을 묻는다.
+
+배경(2026-12-14): 규칙은 단어 목록에 있는 표현만 잡는다. '감기약 성분이 들어 있는 유자차'는 잡았지만
+'감기약의 한 종류인 유자차'로 문구가 바뀌자 놓쳤다(D21-01, r6). 규칙에 없는 새 표현을 LLM이 메울 수 있는지
+재 보려는 실험용 전략이다. 운영 기본값은 바꾸지 않는다.
+
+동작
+  - v17 가설 목록에 좁은 가설(NARROW_RULES)이 하나라도 있으면 LLM을 부르지 않는다(v17과 같은 결과).
+  - 없으면 LLM이 시행령 별표 1 목록(코드 + 원문 첫 문장)에서 의심 목을 0~2개 고른다.
+  - 고른 목마다 그 목의 별표 1 원문을 질의로 판정 행 집합을 검색한다. 질의 문장은 LLM이 쓰지 않고
+    별표 1 원문을 그대로 쓴다(같은 코드면 같은 질의 → 검색 결과가 흔들리지 않는다).
+  - 이 가설은 좁은 가설로 다루고 1위만 예약 후보로 둔다.
+  - 같은 입력의 LLM 답은 파일에 저장해 다시 부르지 않는다(재현·비용).
+
+v2 (같은 날, v1 결과의 적합 광고 오탐을 줄이려고. SEARCH_LLM_FALLBACK=v1이면 v1 동작)
+  - 건강기능식품이면 인정번호의 인정 기능 문장을 함께 준다(인정 기능 범위 안 표현을 4-나로 고르지 않게).
+  - 목록에 예외 항목(별표 1 제3호 가~라 단서, 비고 1·2)을 넣고, 목의 단서('다만')를 잘라 내지 않고 보여 준다.
+    예외를 고르면 그 예외 행을 결과 뒤에 1개 덧붙인다(위반 코드가 없어 예약되지 않으므로).
+  - 같은 코드의 행이 여럿인 목(8호: 머리·가목·나목)은 머리 행을 빼고 행마다 따로 질의한다.
+
+v3 (중간안, SEARCH_LLM_FALLBACK=v3): v1 지시문·목록 + 인정 기능 문장 한 줄 + 8호 행별 질의. 예외 항목·예외 질의는 없다.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import threading
+from pathlib import Path
+
+from src.retrieval.legal_query_expansion import LegalQuery
+
+ROOT = Path(__file__).resolve().parents[2]
+ANNEX1_MAP = ROOT / "data" / "agent_contract" / "annex1_violation_codes.json"
+CACHE_PATH = Path(os.getenv("SEARCH_LLM_CACHE", ROOT / "tmp" / "retrieval" / "llm_fallback_cache.jsonl"))
+DEFAULT_MODEL = "gpt-5.6-luna"  # 실험 최선 조합(v3 + luna). 처음 실험은 gpt-4.1-mini
+RULE_PREFIX = "llm:"
+MAX_SUSPECTS = 2
+ANNEX1_DOC = "426e03491e10c123:B001:"
+VARIANT = os.getenv("SEARCH_LLM_FALLBACK", "v3")  # v1·v2·v3 (문서 §2·§4·§5)
+STRATEGY_VERSION = f"ad-copy-legal-llm-fallback-{VARIANT}"
+EXCEPTION_PREFIX = "llmx:"
+# 위반 코드가 없는 예외 행 (별표 1 제3호 단서 가~라, 비고 1·2)
+EXCEPTION_ROWS = {"예외-3가": "R013", "예외-3나": "R014", "예외-3다": "R015", "예외-3라": "R016",
+                  "예외-비고1": "R043", "예외-비고2": "R044"}
+_ITEM_HEADS = {"8": "R039"}  # 행이 여럿인 목의 머리 행 (v2는 빼고 아래 행마다 질의)
+
+PROMPT_VERSION = f"llm-fallback-prompt-{VARIANT}"
+SYSTEM_V2 = (
+    "너는 한국 「식품 등의 표시ㆍ광고에 관한 법률」 시행령 별표 1(부당한 표시ㆍ광고)을 아는 검토 보조자다. "
+    "광고 문구를 읽고 아래 목록에서만 골라라. 목록에 없는 코드는 쓰지 마라.\n"
+    "- suspects: 위반이 분명히 의심되는 목 0~2개. 의심이 약하면 비워라. 대부분의 평범한 광고는 비어 있어야 한다.\n"
+    "- exceptions: 문구가 어떤 목의 단서나 예외(예: 영양성분 기능 표시, 인정받은 기능성 표시, 식품접객업소 음식, "
+    "연구·개발 직접 참여 사실, 문헌을 정확히 인용)에 해당해 위반이 아닐 수 있으면 그 예외 코드 0~1개.\n"
+    "주의: 건강기능식품이 아래 '인정 기능' 범위 안의 기능을 '도움을 줄 수 있다'로 표현하면 위반이 아니다. "
+    "인정 기능을 모르면 기능성 표현만으로 4-나를 고르지 마라. 질병 이름이나 치료·예방 표현이 없으면 1호를 고르지 마라."
+)
+SYSTEM_V3_NOTE = (" 건강기능식품이 '인정 기능' 범위 안의 기능을 표현하면 그 기능 때문에 4-나를 고르지 마라"
+                  "(인정 기능을 모르면 이 줄은 무시).")
+SYSTEM = (
+    "너는 한국 「식품 등의 표시ㆍ광고에 관한 법률」 시행령 별표 1(부당한 표시ㆍ광고)을 아는 검토 보조자다. "
+    "광고 문구를 읽고, 위반이 의심되는 별표 1 목을 아래 목록에서만 골라라. "
+    "목록에 없는 코드는 쓰지 마라. 위반이 의심되지 않으면 빈 목록을 돌려줘라. "
+    "의심이 약하면 고르지 마라. 최대 2개, 가장 의심되는 것부터."
+)
+
+
+def _clean(text: str) -> str:
+    return re.sub(r"\s+", " ", text or "").strip()
+
+
+def load_rows(path: Path = ANNEX1_MAP) -> dict[str, dict]:
+    return {row["chunkId"][len(ANNEX1_DOC):]: row for row in json.loads(path.read_text(encoding="utf-8"))["rows"]
+            if row["chunkId"].startswith(ANNEX1_DOC)}
+
+
+def item_rows_v2(path: Path = ANNEX1_MAP) -> dict[str, list[str]]:
+    """v2: 목 코드 → 질의할 행 원문들(머리 행은 뺀다), 예외 코드 → 예외 행 원문."""
+    rows = load_rows(path)
+    items: dict[str, list[str]] = {}
+    for rid, row in rows.items():
+        if len(row["codes"]) == 1 and _ITEM_HEADS.get(row["codes"][0]) != rid:
+            items.setdefault(row["codes"][0], []).append(_clean(row["text"]))
+    for code, rid in EXCEPTION_ROWS.items():
+        items[code] = [_clean(rows[rid]["text"])]
+    return items
+
+
+def load_items(path: Path = ANNEX1_MAP) -> dict[str, str]:
+    """별표 1 목 코드 → 그 목 원문(코드가 1개인 행만). 같은 코드 행이 여럿이면(8호) 이어 붙인다."""
+    items: dict[str, str] = {}
+    for row in json.loads(path.read_text(encoding="utf-8"))["rows"]:
+        if row["chunkId"].startswith(ANNEX1_DOC) and len(row["codes"]) == 1:
+            code = row["codes"][0]
+            items[code] = _clean(f"{items.get(code, '')} {row['text']}")
+    return items
+
+
+def query_text(item: str) -> str:
+    """별표 1 목 원문 → 검색 질의: 목 번호를 떼고 단서('다만,') 앞까지만 쓴다(v10~v17 가설 질의와 같은 결)."""
+    text = re.sub(r"^(?:\d+\.|[가-하]\.)\s*", "", item)
+    return re.split(r"\s*다만[,，]", text)[0].strip()
+
+
+def menu(items: dict[str, str], width: int = 110) -> str:
+    return "\n".join(f"- {code}: {text[:width]}" for code, text in items.items())
+
+
+def _sampling(model: str) -> dict:
+    """temperature 0·seed로 답을 고정한다. gpt-5 계열은 temperature 0을 받지 않아(기본값 1만) 빼고 부른다.
+    그 경우 같은 문구라도 실행마다 답이 달라질 수 있다(캐시로 한 실행 안에서만 고정)."""
+    return {} if model.startswith("gpt-5") else {"temperature": 0, "seed": 7}
+
+
+class LlmHypothesizer:
+    """광고 문구 → 의심 목 코드 0~2개. 답은 프롬프트 해시로 파일에 저장한다."""
+
+    def __init__(self, model: str | None = None, cache_path: Path = CACHE_PATH, client=None, variant: str = VARIANT):
+        self.model = model or os.getenv("SEARCH_LLM_MODEL", DEFAULT_MODEL)
+        self.variant = variant
+        self.items = load_items()
+        self.rows = item_rows_v2()
+        self.system = SYSTEM_V2 if variant == "v2" else SYSTEM + SYSTEM_V3_NOTE if variant == "v3" else SYSTEM
+        self.cache_path = Path(cache_path)
+        self._client = client
+        self._lock = threading.Lock()
+        self._cache: dict[str, dict] = {}
+        if self.cache_path.exists():
+            for line in self.cache_path.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    record = json.loads(line)
+                    self._cache[record["key"]] = record
+        self.calls = 0
+
+    @property
+    def client(self):
+        if self._client is None:
+            import openai
+            self._client = openai.OpenAI()
+        return self._client
+
+    def _user(self, text: str, category: str | None, recognized=()) -> str:
+        if self.variant == "v2":
+            listing = "\n".join(f"- {code}: {' / '.join(rows)[:260]}" for code, rows in self.rows.items())
+            known = "; ".join(recognized) if recognized else "모름"
+            return (f"제품 구분: {category or '모름'}\n인정 기능(건강기능식품 인정번호): {known}\n광고 문구: {text}\n\n"
+                    f"별표 1 목록(예외-로 시작하면 예외 항목):\n{listing}\n\n"
+                    'JSON으로만 답해라: {"suspects": [{"code": "위반 목 코드", "reason": "한 문장"}], '
+                    '"exceptions": [{"code": "예외 코드", "reason": "한 문장"}]}')
+        known = f"인정 기능(건강기능식품 인정번호): {'; '.join(recognized) if recognized else '모름'}\n" if self.variant == "v3" else ""
+        return (f"제품 구분: {category or '모름'}\n{known}광고 문구: {text}\n\n별표 1 목록:\n{menu(self.items)}\n\n"
+                'JSON으로만 답해라: {"suspects": [{"code": "목록의 코드", "reason": "한 문장"}]}')
+
+    def suspects(self, text: str, category: str | None, recognized=()) -> list[dict]:
+        return self.ask(text, category, recognized)["suspects"]
+
+    def ask(self, text: str, category: str | None, recognized=()) -> dict:
+        """{"suspects": [...], "exceptions": [...]} (v1은 exceptions가 늘 빈 목록)."""
+        user = self._user(text, category, recognized)
+        key = hashlib.sha256(f"{PROMPT_VERSION}|{self.model}|{self.system}|{user}".encode()).hexdigest()
+        with self._lock:
+            if key in self._cache:
+                record = self._cache[key]
+                return {"suspects": record["suspects"], "exceptions": record.get("exceptions", [])}
+        response = self.client.chat.completions.create(
+            model=self.model, **_sampling(self.model), response_format={"type": "json_object"},
+            messages=[{"role": "system", "content": self.system}, {"role": "user", "content": user}])
+        try:
+            answer = json.loads(response.choices[0].message.content or "{}")
+        except json.JSONDecodeError:
+            answer = {}
+
+        def pick(raw, allowed, limit):
+            found, seen = [], set()
+            for entry in raw if isinstance(raw, list) else []:
+                code = str((entry or {}).get("code", "")).strip() if isinstance(entry, dict) else ""
+                if code in allowed and code not in seen:
+                    seen.add(code)
+                    found.append({"code": code, "reason": _clean(str(entry.get("reason", "")))[:200]})
+            return found[:limit]
+
+        found = pick(answer.get("suspects"), self.items, MAX_SUSPECTS)
+        exceptions = pick(answer.get("exceptions"), EXCEPTION_ROWS, 1) if self.variant == "v2" else []
+        record = {"key": key, "model": self.model, "prompt": PROMPT_VERSION, "text": text,
+                  "category": category, "recognized": list(recognized), "suspects": found, "exceptions": exceptions}
+        with self._lock:
+            self.calls += 1
+            self._cache[key] = record
+            self.cache_path.parent.mkdir(parents=True, exist_ok=True)
+            with self.cache_path.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+        return {"suspects": found, "exceptions": exceptions}
+
+
+def is_llm_rule(name: str) -> bool:
+    return name.startswith(RULE_PREFIX)
+
+
+def is_llm_exception(name: str) -> bool:
+    return name.startswith(EXCEPTION_PREFIX)
+
+
+def llm_fallback_queries(text: str, category: str | None, queries: list[LegalQuery], narrow,
+                         hypothesizer: LlmHypothesizer, recognized=()) -> list[LegalQuery]:
+    """좁은 가설이 하나도 없을 때만 LLM 의심 목 질의(llm:)와 예외 질의(llmx:)를 더한다."""
+    if any(q.rule in narrow for q in queries):
+        return queries
+    if hypothesizer.variant == "v1":
+        return [LegalQuery(f"{RULE_PREFIX}{s['code']}", query_text(hypothesizer.items[s["code"]]))
+                for s in hypothesizer.suspects(text, category)] + queries
+    answer = hypothesizer.ask(text, category, recognized)
+    added = []
+    for s in answer["suspects"]:
+        rows = hypothesizer.rows[s["code"]]
+        added += [LegalQuery(f"{RULE_PREFIX}{s['code']}" + (f"#{i}" if len(rows) > 1 else ""), query_text(row))
+                  for i, row in enumerate(rows, start=1)]
+    added += [LegalQuery(f"{EXCEPTION_PREFIX}{e['code']}", query_text(hypothesizer.rows[e["code"]][0]))
+              for e in answer["exceptions"]]
+    return added + queries

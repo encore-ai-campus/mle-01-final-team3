@@ -322,14 +322,19 @@ def _affirmed_function(text: str) -> bool:
     return any(not _NEGATED_AFTER.match(compact, match.end()) for match in _PREDICATE.finditer(compact))
 
 
+def _head_count(name: str) -> int:
+    """가설별 예약 후보 수. LLM 의심 목 가설(guarded_v17_llm, 'llm:' 이름)은 목 하나를 가리키므로 1위만."""
+    return 1 if name.startswith("llm:") else HEAD_COUNTS.get(name, 3)
+
+
 def narrow_query_heads_v17(rankings: dict[str, list], fused: list, narrow) -> list:
     """`narrow_query_heads`와 같되 가설마다 HEAD_COUNTS만큼만 앞에 둔다."""
     heads = [hit for name, hits in rankings.items() if name in narrow
-             for hit in hits[:HEAD_COUNTS.get(name, 3)]]
+             for hit in hits[:_head_count(name)]]
     seen = set()
     return [hit for hit in heads + fused if not (hit.chunk_id in seen or seen.add(hit.chunk_id))]
 
 
 def narrow_head_ids_v17(rankings: dict[str, list], narrow) -> set[str]:
     return {hit.chunk_id for name, hits in rankings.items() if name in narrow
-            for hit in hits[:HEAD_COUNTS.get(name, 3)]}
+            for hit in hits[:_head_count(name)]}
