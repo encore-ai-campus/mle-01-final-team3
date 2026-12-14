@@ -26,6 +26,14 @@ v3 (중간안, SEARCH_LLM_FALLBACK=v3): v1 지시문·목록 + 인정 기능 문
     둔다(질병 규칙이 먼저 켜져 LLM을 부르지 않던 A06~A09). v17 전략은 그대로 두고 이 전략에만 쓴다.
   - 나: LLM이 고른 목은 질의로 다시 찾지 않고 그 목의 별표 1 행을 바로 넣는다(`chunk_for`). 1-가 질의의 1위가
     R003이 아니라 R004이던 것처럼 같은 호의 다른 목이 올라오는 일을 막는다.
+
+판정 모델 팀 7차 요청 반영(같은 날 저녁)
+  - 4-라 규칙(body_change_claim): 몸속 대상(체지방·독소·노폐물·붓기·뱃살 …) + 바꾸는 서술(태우·배출·빼·분해 …)이
+    붙어 있을 때만 켠다. '물을 붓기만', '간을 세게'처럼 낱말만 같은 문구에는 켜지 않는다. 별표 1 제4호 라목(R021).
+  - 제3호 유지: 사료 효능(feed_effect) 같은 목 하나짜리 좁은 가설이 예약 3자리를 다 차지해 3호 R012가 밀리던 것을
+    막는다(LLM_HEAD_COUNTS, 사료 효능만 1자리). 그래도 3호 가설이 켜졌는데 R012가 결과에 없으면 덧붙인다(search_evidence).
+  - 5-자 규칙에 '인정한·인정하는·인정했' 추가.
+  규칙 가설(5-자·4-라)도 LLM 목 가설처럼 그 목의 별표 1 행을 바로 넣는다(DIRECT_RULE_CHUNKS).
 """
 from __future__ import annotations
 
@@ -37,12 +45,15 @@ import threading
 from pathlib import Path
 
 from src.retrieval.legal_query_expansion import LegalQuery
-from src.retrieval.legal_recall_v17 import _DISEASE_X, FACTUAL_RULE
+from src.retrieval.legal_recall_v16 import _affirmed
+from src.retrieval.legal_recall_v17 import _DISEASE_X, FACTUAL_RULE, GENERAL_FUNCTIONAL_RULE
 
 ROOT = Path(__file__).resolve().parents[2]
 ANNEX1_MAP = ROOT / "data" / "agent_contract" / "annex1_violation_codes.json"
 CACHE_PATH = Path(os.getenv("SEARCH_LLM_CACHE", ROOT / "tmp" / "retrieval" / "llm_fallback_cache.jsonl"))
 DEFAULT_MODEL = "gpt-5.6-luna"  # 실험 최선 조합(v3 + luna). 처음 실험은 gpt-4.1-mini
+# 규칙 묶음 판. 팀원 재확인 때 점검 스크립트(scripts/check_llm_fallback_setup.py)가 이 값을 보여 준다.
+RULESET_VERSION = "7th-2026-12-14"
 RULE_PREFIX = "llm:"
 MAX_SUSPECTS = 2
 ANNEX1_DOC = "426e03491e10c123:B001:"
@@ -235,7 +246,7 @@ def llm_called(rules: set[str], narrow) -> bool:
 RECOGNIZED_CLAIM_RULE = ("recognized_disease_claim",
                          "건강기능식품에 관한 법률 제15조제2항 단서에 따라 기능성이 인정되지 않는 사항에 대하여 "
                          "기능성이 인정되는 것처럼 표현하는 표시 광고")
-_RECOGNIZED = re.compile(r"(?:인정|인증|허가|공인)(?:을|를)?(?:받은|받았|받아|받고|받는|받음|된|됐|되었)"
+_RECOGNIZED = re.compile(r"(?:인정|인증|허가|공인)(?:을|를)?(?:받은|받았|받아|받고|받는|받음|된|됐|되었|한|했|하는|하였)"
                          r"|식약처\w{0,3}(?:인정|인증)")
 _DISEASE_CLAIM = re.compile(_DISEASE_X + r"|예방|치료|완치|낫")
 
@@ -250,6 +261,46 @@ def recognized_claim_queries(text: str, queries: list[LegalQuery]) -> list[Legal
     if RECOGNIZED_CLAIM_RULE[0] in {q.rule for q in queries} or not recognized_claim(text):
         return queries
     return [LegalQuery(*RECOGNIZED_CLAIM_RULE), *queries]
+
+
+# ---- 7차 요청 4-라 규칙 (guarded_v17_llm에만) ------------------------------------------------------
+BODY_CHANGE_RULE = ("body_change_claim",
+                    "제2조 각 호의 사항을 표시 광고할 때 신체의 일부 또는 신체조직의 기능 작용 효과 효능에 관하여 "
+                    "표현하는 표시 광고")
+# 몸속에만 쓰는 대상 + 없애거나 바꾸는 서술. 대상과 서술이 붙어 있어야 켠다(조사·꾸밈말 3자까지).
+_BODY_TARGET = (r"(?:체지방|내장지방|복부지방|뱃살|군살|독소|노폐물|숙변|붓기|부기|셀룰라이트|어혈|혈전|"
+                r"몸속지방|체내지방|몸속기름|혈관속기름|혈관속찌꺼기)")
+_BODY_VERB = r"(?:태우|태워|불태|분해|배출|빼|빠지|빠져|빠집|제거|녹여|녹이|녹아|없애|청소|씻어|해독|날려|날리|쫙|쏙)"
+_BODY_CHANGE = re.compile(_BODY_TARGET + r"(?:을|를|이|가|도|까지|만)?\w{0,3}?" + _BODY_VERB
+                          + r"|혈관(?:을|를)?\w{0,3}?(?:청소|깨끗|뚫)")
+
+
+def body_change_claim(text: str) -> bool:
+    """'체지방을 태우세요', '독소를 배출해 주는', '붓기를 빼 주는' (부정이 바로 뒤따르면 켜지 않는다)."""
+    return _affirmed(BODY_CHANGE_RULE[0], _BODY_CHANGE, re.sub(r"\s+", "", text or ""))
+
+
+RULE_NAMES = frozenset({RECOGNIZED_CLAIM_RULE[0], BODY_CHANGE_RULE[0]})
+# 규칙 가설이 가리키는 별표 1 행 (질의로 다시 찾지 않고 바로 넣는다)
+DIRECT_RULE_CHUNKS = {RECOGNIZED_CLAIM_RULE[0]: ANNEX1_DOC + "R032", BODY_CHANGE_RULE[0]: ANNEX1_DOC + "R021"}
+# guarded_v17_llm 예약 후보 수: 목 하나만 가리키는 좁은 가설은 1위만 둔다(3자리를 다 차지해 3호 R012가 밀리던 T35-01).
+# 다른 가설(인정 안 된 기능성 등)까지 줄이면 5-아 R031 같은 행이 빠져서(dev78 D05-02) 사료 효능만 줄인다.
+LLM_HEAD_COUNTS = {"feed_effect": 1, **{name: 1 for name in RULE_NAMES}}
+FUNCTIONAL_RULES = frozenset({GENERAL_FUNCTIONAL_RULE[0], "functional_food_confusion", "functional_claim"})
+
+
+def rule_queries(text: str, queries: list[LegalQuery]) -> list[LegalQuery]:
+    """이 전략에만 쓰는 규칙 가설(5-자, 4-라)을 앞에 둔다. 순서: 5-자 → 4-라 → v17 가설."""
+    out = recognized_claim_queries(text, queries)
+    if BODY_CHANGE_RULE[0] not in {q.rule for q in out} and body_change_claim(text):
+        at = 1 if out and out[0].rule == RECOGNIZED_CLAIM_RULE[0] else 0
+        out = [*out[:at], LegalQuery(*BODY_CHANGE_RULE), *out[at:]]
+    return out
+
+
+def direct_chunk(rule: str, llm_chunks: dict[str, list[str]]) -> str | None:
+    """가설이 바로 넣을 별표 1 행: 규칙 가설이면 정해진 행, LLM 목 가설이면 `chunk_for`."""
+    return DIRECT_RULE_CHUNKS.get(rule) or chunk_for(rule, llm_chunks)
 
 
 def is_llm_rule(name: str) -> bool:

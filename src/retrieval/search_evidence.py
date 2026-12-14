@@ -13,6 +13,7 @@ import json
 import logging
 from pathlib import Path
 import re
+from types import SimpleNamespace
 import threading
 import time
 
@@ -37,7 +38,7 @@ from src.retrieval.candidate_audit import CandidateAuditCollector
 from src.retrieval.audit_safety import audit_failure, optional_audit
 from src.retrieval.progress import CANDIDATE_KINDS, ProgressReporter
 from src.retrieval.legal_query_expansion import STRATEGY_VERSION, legal_queries
-from src.retrieval.legal_candidate_guard import codes_conflict_with_product, r012_eligible
+from src.retrieval.legal_candidate_guard import ANNEX1_R012, codes_conflict_with_product, r012_eligible
 from src.retrieval.legal_recall_v8 import (
     STRATEGY_VERSION as V8_STRATEGY_VERSION, hypothesis_queries,
     narrow_head_ids, narrow_query_heads, preserve_exception,
@@ -56,7 +57,7 @@ from src.retrieval.legal_recall_v16 import (
 )
 from src.retrieval.legal_llm_fallback import (
     STRATEGY_VERSION as LLM_STRATEGY_VERSION, LlmHypothesizer, chunk_for, is_llm_exception, is_llm_rule,
-    RECOGNIZED_CLAIM_RULE, llm_fallback_queries, recognized_claim_queries,
+    DIRECT_RULE_CHUNKS, FUNCTIONAL_RULES, LLM_HEAD_COUNTS, RULE_NAMES, direct_chunk, llm_fallback_queries, rule_queries,
 )
 from src.retrieval.legal_recall_v17 import (
     NARROW_RULES as V17_NARROW_RULES, STRATEGY_VERSION as V17_STRATEGY_VERSION, narrow_head_ids_v17,
@@ -462,8 +463,8 @@ class EvidenceSearchService:
                                      nutrient_claim=nutrient_target is not None,
                                      recognized=self._recognized_functions(parsed), herbal=bundle.herbal)
             if self.legal_strategy == "guarded_v17_llm":
-                expansions = recognized_claim_queries(parsed.claim.text, expansions)
-                narrow = frozenset(narrow) | {RECOGNIZED_CLAIM_RULE[0]}
+                expansions = rule_queries(parsed.claim.text, expansions)
+                narrow = frozenset(narrow) | RULE_NAMES
                 expansions = llm_fallback_queries(parsed.claim.text, parsed.product.productCategory, expansions,
                                                   narrow, self._llm_hypothesizer(),
                                                   recognized=self._recognized_functions(parsed))
@@ -517,7 +518,7 @@ class EvidenceSearchService:
                         return False
                     return True
                 hits = [hit for hit in hits if eligible(hit)]
-                heads = (narrow_query_heads_v17(subset_rankings, judgment, narrow) if v17
+                heads = (narrow_query_heads_v17(subset_rankings, judgment, narrow, self._head_counts()) if v17
                          else narrow_query_heads(subset_rankings, judgment, narrow))
                 if any(is_llm_rule(name) for name in subset_rankings):
                     heads = llm_first_heads(subset_rankings, llm_base_top, heads)
@@ -529,7 +530,7 @@ class EvidenceSearchService:
             ordered = prioritize_scoped_v12(hits, parsed.product.productCategory, nutrient_target)
         else:
             ordered = (prioritize_scoped if v9 else prioritize)(hits, parsed.product.productCategory)
-        specific_first = (narrow_head_ids_v17(subset_rankings, narrow) if v17
+        specific_first = (narrow_head_ids_v17(subset_rankings, narrow, self._head_counts()) if v17
                           else narrow_head_ids(subset_rankings, narrow) if self.legal_strategy in _GUARDED
                           else frozenset())
         selected, reserved = (reserve_judgment_hits(ordered, judgment, k=k, slots=JUDGMENT_SLOTS,
@@ -558,6 +559,18 @@ class EvidenceSearchService:
             selected = attach_exception_rows(selected, subset_rankings.get(RESTAURANT_RULE[0], []),
                                              lambda hit: usable_codes_for_hit(hit, self._annex1_codes))
         if target == "LEGAL_PROVISION" and self.legal_strategy == "guarded_v17_llm":
+            # 규칙이 켜졌는데 그 행이 예약에서 밀렸으면 덧붙인다(7차 요청). 3호 가설 → R012(T35-01 등, 문지기 통과 때만),
+            # 5-자·4-라 규칙 → 그 행(결과가 모두 판정 행이라 뺄 자리가 없던 '인정한 당뇨병 치료 원료').
+            must = {DIRECT_RULE_CHUNKS[name] for name in RULE_NAMES if name in subset_rankings}
+            if FUNCTIONAL_RULES & set(subset_rankings) and r012_eligible_v17(
+                    SimpleNamespace(chunk_id=ANNEX1_R012), parsed.claim.text, parsed.product.productCategory):
+                must.add(ANNEX1_R012)
+            present = {hit.chunk_id for hit in selected}
+            for name, hits_ in subset_rankings.items():
+                for hit in hits_[:1] if name in RULE_NAMES else hits_ if name in FUNCTIONAL_RULES else []:
+                    if hit.chunk_id in must and hit.chunk_id not in present:
+                        selected = [*selected, hit]
+                        present.add(hit.chunk_id)
             # LLM이 고른 예외 행(위반 코드 없음)은 예약되지 않으므로 질의 1위 예외 행을 덧붙인다.
             for name, ranking in subset_rankings.items():
                 if is_llm_exception(name):
@@ -584,8 +597,8 @@ class EvidenceSearchService:
 
     def _derived_ranking(self, bundle, derived, subset_options) -> list:
         """가설 질의 하나의 판정 행 순위. guarded_v17_llm의 LLM 목 가설은 그 목의 별표 1 행을 바로 넣는다(6차 '나')."""
-        if self.legal_strategy == "guarded_v17_llm" and is_llm_rule(derived.rule):
-            chunk = chunk_for(derived.rule, self._llm_hypothesizer().chunks)
+        if self.legal_strategy == "guarded_v17_llm" and (is_llm_rule(derived.rule) or derived.rule in RULE_NAMES):
+            chunk = direct_chunk(derived.rule, self._llm_hypothesizer().chunks)
             if chunk is not None and chunk in bundle.judgment_ids:
                 direct = bundle.retriever.search(derived.text, **(subset_options | {"allowed_chunk_ids": {chunk}}))
                 if direct:
@@ -601,7 +614,7 @@ class EvidenceSearchService:
         """
         base = {name: hits for name, hits in rankings.items() if not (is_llm_rule(name) or is_llm_exception(name))}
         fused = rrf_fuse(base, k=len(bundle.judgment_ids)) if len(base) > 1 else base["original"]
-        heads = narrow_query_heads_v17(base, fused, narrow)
+        heads = narrow_query_heads_v17(base, fused, narrow, self._head_counts())
         covered = set()
         for hit in heads[:JUDGMENT_SLOTS]:
             codes = usable_codes_for_hit(hit, self._annex1_codes)
@@ -611,6 +624,9 @@ class EvidenceSearchService:
         for name in dropped:
             del rankings[name]
         return dropped, (heads[0] if heads else None)
+
+    def _head_counts(self) -> dict[str, int] | None:
+        return LLM_HEAD_COUNTS if self.legal_strategy == "guarded_v17_llm" else None
 
     def _llm_hypothesizer(self) -> LlmHypothesizer:
         if self._llm is None:

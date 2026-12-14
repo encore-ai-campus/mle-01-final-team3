@@ -147,7 +147,8 @@ def test_recognized_disease_claim_rule():
     assert not recognized_claim("인정받지 않은 치매 예방 효과")  # 부정
     out = recognized_claim_queries("인정받은 원료로 치매 예방", [LegalQuery("disease_prevention", "q")])
     assert [q.rule for q in out] == [RECOGNIZED_CLAIM_RULE[0], "disease_prevention"]
-    assert _head_count(RECOGNIZED_CLAIM_RULE[0]) == 1
+    from src.retrieval.legal_llm_fallback import LLM_HEAD_COUNTS
+    assert _head_count(RECOGNIZED_CLAIM_RULE[0], LLM_HEAD_COUNTS) == 1
 
 
 def test_llm_first_heads_keeps_v17_first_row():
@@ -156,3 +157,40 @@ def test_llm_first_heads_keeps_v17_first_row():
     rankings = {"original": [hit("R018")], "llm:5-차": [hit("R033")], "factual_content": [hit("R018"), hit("R020")]}
     heads = llm_first_heads(rankings, hit("R018"), [hit("R018"), hit("R020"), hit("R033")])
     assert [h.chunk_id for h in heads] == ["R033", "R018", "R020"]
+
+
+# ---- 판정 모델 팀 7차 요청 ---------------------------------------------------------------------------
+
+def test_recognized_claim_accepts_insa_form():
+    from src.retrieval.legal_llm_fallback import recognized_claim
+    assert recognized_claim("식약처가 기능성으로 인정한 당뇨병 치료 원료")
+    assert recognized_claim("식약처가 인정하는 치매 예방 성분")
+
+
+def test_body_change_claim_needs_target_and_verb():
+    from src.retrieval.legal_llm_fallback import body_change_claim
+    for text in ("매일 아침 한 잔으로 체지방을 태우세요", "몸속 독소를 배출해 주는 해독 주스",
+                 "자고 일어나 얼굴 붓기를 빼 주는 호박차", "뱃살이 쏙 빠지는 차"):
+        assert body_change_claim(text), text
+    for text in ("컵에 뜨거운 물을 붓기만 하면 완성되는 누룽지", "간을 세게 하지 않아 담백한 저염 김치",
+                 "독소 걱정 없는 유기농 채소", "체지방을 태워 주지 않습니다", "물에 불려 물기를 빼 주세요"):
+        assert not body_change_claim(text), text
+
+
+def test_rule_queries_order_and_direct_rows():
+    from src.retrieval.legal_llm_fallback import (BODY_CHANGE_RULE, DIRECT_RULE_CHUNKS, RECOGNIZED_CLAIM_RULE,
+                                                  direct_chunk, rule_queries)
+    out = rule_queries("인정받은 원료로 체지방을 태우고 당뇨 예방", [LegalQuery("disease_prevention", "q")])
+    assert [q.rule for q in out] == [RECOGNIZED_CLAIM_RULE[0], BODY_CHANGE_RULE[0], "disease_prevention"]
+    assert direct_chunk(BODY_CHANGE_RULE[0], {}) == "426e03491e10c123:B001:R021"
+    assert direct_chunk(RECOGNIZED_CLAIM_RULE[0], {}) == "426e03491e10c123:B001:R032"
+    assert DIRECT_RULE_CHUNKS[BODY_CHANGE_RULE[0]].endswith("R021")
+
+
+def test_llm_head_counts_free_slot_for_r012():
+    from src.retrieval.legal_llm_fallback import LLM_HEAD_COUNTS
+    # 사료 효능 가설은 guarded_v17_llm에서 1위만 둔다(3자리를 다 차지해 3호 R012가 밀리던 T35-01).
+    assert _head_count("feed_effect") == 3
+    assert _head_count("feed_effect", LLM_HEAD_COUNTS) == 1
+    assert _head_count("unrecognized_function", LLM_HEAD_COUNTS) == 3  # 5-아 R031을 지킨다
+    assert _head_count("disease_prevention", LLM_HEAD_COUNTS) == 3

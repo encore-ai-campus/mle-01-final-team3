@@ -322,19 +322,24 @@ def _affirmed_function(text: str) -> bool:
     return any(not _NEGATED_AFTER.match(compact, match.end()) for match in _PREDICATE.finditer(compact))
 
 
-def _head_count(name: str) -> int:
-    """가설별 예약 후보 수. LLM 의심 목 가설(guarded_v17_llm, 'llm:' 이름)과 5-자 규칙은 목 하나를 가리키므로 1위만."""
-    return 1 if name.startswith("llm:") or name == "recognized_disease_claim" else HEAD_COUNTS.get(name, 3)
+def _head_count(name: str, counts: dict[str, int] | None = None) -> int:
+    """가설별 예약 후보 수. LLM 의심 목 가설(guarded_v17_llm, 'llm:' 이름)은 목 하나를 가리키므로 1위만.
+    counts가 주어지면(guarded_v17_llm) HEAD_COUNTS보다 먼저 본다."""
+    if name.startswith("llm:"):
+        return 1
+    if counts and name in counts:
+        return counts[name]
+    return HEAD_COUNTS.get(name, 3)
 
 
-def narrow_query_heads_v17(rankings: dict[str, list], fused: list, narrow) -> list:
+def narrow_query_heads_v17(rankings: dict[str, list], fused: list, narrow, counts: dict[str, int] | None = None) -> list:
     """`narrow_query_heads`와 같되 가설마다 HEAD_COUNTS만큼만 앞에 둔다."""
     heads = [hit for name, hits in rankings.items() if name in narrow
-             for hit in hits[:_head_count(name)]]
+             for hit in hits[:_head_count(name, counts)]]
     seen = set()
     return [hit for hit in heads + fused if not (hit.chunk_id in seen or seen.add(hit.chunk_id))]
 
 
-def narrow_head_ids_v17(rankings: dict[str, list], narrow) -> set[str]:
+def narrow_head_ids_v17(rankings: dict[str, list], narrow, counts: dict[str, int] | None = None) -> set[str]:
     return {hit.chunk_id for name, hits in rankings.items() if name in narrow
-            for hit in hits[:_head_count(name)]}
+            for hit in hits[:_head_count(name, counts)]}
