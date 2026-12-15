@@ -263,3 +263,47 @@ def test_run_one_passes_previous_attempt_to_graph_and_reuses_search():
                    lambda request: pytest.fail("검색하면 안 됩니다."), use_graph=True, checkpointer=saver,
                    run_timeout=170)
     assert sent and sent[0]["runStatus"] == "SUCCEEDED"
+
+
+def _traced_search(request, on_progress=None):
+    """검색하면서 화면 경로용 진행 기록을 남기는 검색기."""
+    if on_progress is not None:
+        on_progress(make_event("QUERY_EXPANDED", data={"queries": ["면역력"]}))
+        on_progress(make_event("LEGAL_TRACE", kind="graph_path", data={"paths": [{"targetChunkId": "law:8"}]}))
+    return recorded()
+
+
+def test_retry_replays_saved_search_events_so_screen_shows_same_path():
+    saver, first, retry = InMemorySaver(), make_job(), make_job(runId="run_ret_002")
+    first_events, retry_events = [], []
+    evaluate_with_graph(first, _traced_search, law_judge, AS_OF, on_progress=_Callable(first_events),
+                        checkpointer=saver)
+    assert [e["step"] for e in saver.get_tuple(thread_config(first)).checkpoint["channel_values"]["search_events"]] \
+        == ["QUERY_EXPANDED", "LEGAL_TRACE"]
+
+    completion = evaluate_with_graph(retry, lambda request, on_progress=None: pytest.fail("검색하면 안 됩니다."),
+                                     law_judge, AS_OF, on_progress=_Callable(retry_events), checkpointer=saver,
+                                     previous_run_id=first.run_id)
+    assert completion["runStatus"] == "SUCCEEDED"
+    assert [e["step"] for e in retry_events] == [e["step"] for e in first_events] == \
+        ["QUERY_EXPANDED", "LEGAL_TRACE", "JUDGING", "JUDGED"]
+    assert [(e.get("kind"), e.get("data")) for e in retry_events[:2]] == \
+        [(e.get("kind"), e.get("data")) for e in first_events[:2]]
+    assert all("seq" not in e for e in retry_events[:2])  # 순번은 이번 실행의 통로가 새로 붙인다
+
+    # 재시도의 재시도도 같은 기록을 이어받는다
+    again = []
+    evaluate_with_graph(make_job(runId="run_ret_003"), raise_error, law_judge, AS_OF, on_progress=_Callable(again),
+                        checkpointer=saver, previous_run_id=retry.run_id)
+    assert [e["step"] for e in again][:2] == ["QUERY_EXPANDED", "LEGAL_TRACE"]
+
+
+def test_retry_from_old_checkpoint_without_events_still_reuses_search():
+    saver, first, retry = InMemorySaver(), make_job(), make_job(runId="run_ret_002")
+    graph = build_review_graph(first, lambda request: recorded(), law_judge, checkpointer=saver)
+    graph.invoke({"as_of": AS_OF.isoformat()}, thread_config(first))  # 진행 기록 통로 없이 돈 실행
+    events = []
+    completion = evaluate_with_graph(retry, raise_error, law_judge, AS_OF, on_progress=_Callable(events),
+                                     checkpointer=saver, previous_run_id=first.run_id)
+    assert completion["runStatus"] == "SUCCEEDED"
+    assert [e["step"] for e in events] == ["JUDGING", "JUDGED"]
