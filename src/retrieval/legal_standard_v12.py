@@ -43,7 +43,6 @@ _ALIAS = re.compile(r"^(.+?)\(또는(.+?)\)$")  # '셀레늄(또는셀렌)'
 _FUNCTION = re.compile(r"필요|도움|형성|유지|보호|생성|대사|흡수|이용|작용|기능")
 _TEST_METHOD_FILE = re.compile(r"기준\s*및\s*규격_\(제4\)")
 _SPACE = re.compile(r"\s+")
-_HANGUL = re.compile(r"[가-힣]")
 
 
 def nutrient_requirements(chunks: Iterable[dict]) -> dict[str, str]:
@@ -65,20 +64,18 @@ def nutrient_requirements(chunks: Iterable[dict]) -> dict[str, str]:
 def match_nutrient(text: str, table: dict[str, str]) -> str | None:
     """광고 문구에 처음 나오는 공전 영양성분의 요건 청크 ID. 같은 자리면 긴 이름.
 
-    '비타민B1'은 뒤에 숫자가 오면('비타민B12') 맞지 않는다. 한 글자 이름('철')은 뒤에 한글이 오면
-    '분'('철분')일 때만 맞는다('철저히' 제외).
+    '비타민B1'은 바로 뒤에 숫자가 붙으면('비타민B12') 맞지 않는다. 띄어 쓴 함량은 괜찮다('비타민 B12 2.4㎍', '철 12 mg').
+    한 글자 이름('철')은 띄어 쓴 낱말이면서 뒤에 '분'이나 조사·숫자·기호가 올 때만 맞는다('철저히', '겨울철 300g' 제외).
     """
-    compact = _SPACE.sub("", text or "")
     best = None
     for name, chunk_id in table.items():
-        for found in re.finditer(re.escape(name), compact):
-            after = compact[found.end():found.end() + 1]
-            if after.isdigit() or (len(name) == 1 and _HANGUL.match(after or " ") and after != "분"):
-                continue
-            key = (found.start(), -len(name))
-            if best is None or key < best[0]:
-                best = (key, chunk_id)
-            break
+        if len(name) == 1:
+            pattern = rf"(?<![가-힣]){name}(?:분|(?=[은이을의과도]?(?![가-힣])))"
+        else:
+            pattern = r"\s*".join(map(re.escape, name)) + (r"(?!\d)" if name[-1].isdigit() else "")
+        found = re.search(pattern, text or "")
+        if found and (best is None or (found.start(), -len(name)) < best[0]):
+            best = ((found.start(), -len(name)), chunk_id)
     return best[1] if best else None
 
 
