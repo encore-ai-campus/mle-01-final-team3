@@ -3,7 +3,8 @@
 팀 합의 (2026-12-15)
 - 위치: Agent DB(AGENT_DATABASE_URL)의 전용 스키마 agent_checkpoint
 - 표: 프로그램이 처음 연결할 때 스키마와 표를 직접 만든다 (PostgresSaver.setup, 버전이 오르면 표 구조도 맞춘다)
-- 보관: 심의 완료 후 7일. 지우기는 예약 작업으로 `python -m src.supervisor.checkpoints --days 7`을 돌린다
+- 보관: 심의 완료 후 7일. 큐 워커가 쉬는 동안 하루 한 번 스스로 지운다 (DailyCleanup, AGENT_CHECKPOINT=on일 때).
+  따로 예약 작업을 등록하지 않는다. 직접 지우려면 `python -m src.supervisor.checkpoints --days 7`
 - thread_id(체크포인트를 묶는 번호)는 runId
 
 psycopg 3을 쓴다(기존 작업표는 psycopg2). 주소는 바꾸지 않고, SQLAlchemy 형식(postgresql+psycopg2://)이면 코드에서 맞춘다.
@@ -12,7 +13,8 @@ psycopg·langgraph-checkpoint-postgres는 체크포인터를 켤 때만 불러�
 
 import argparse
 import logging
-from collections.abc import Iterable, Iterator
+import time
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 
@@ -20,6 +22,8 @@ logger = logging.getLogger(__name__)
 
 SCHEMA = "agent_checkpoint"
 RETENTION_DAYS = 7
+CLEANUP_EVERY = 24 * 60 * 60   # 하루 한 번
+CLEANUP_RETRY = 60 * 60        # 실패하면 한 시간 뒤에 다시
 _SETUP_LOCK = "agent.checkpoint.setup"
 
 
@@ -69,12 +73,43 @@ def cleanup(store, saver, *, days: int = RETENTION_DAYS, now: datetime | None = 
     return delete_runs(saver, store.expired_run_ids(cutoff))
 
 
+class DailyCleanup:
+    """큐 워커가 쉬는 틈에 불러 하루 한 번 보관 기간이 지난 체크포인트를 지운다.
+
+    워커가 켜진 뒤 처음 쉬는 틈에 한 번 지우고, 그 뒤로는 하루마다 지운다.
+    지우기에 실패해도 예외를 올리지 않는다 (로그만 남기고 한 시간 뒤에 다시 해 본다). 심의는 붙잡지 않는다.
+    """
+
+    def __init__(self, store, url: str, *, days: int = RETENTION_DAYS, every: float = CLEANUP_EVERY,
+                 retry: float = CLEANUP_RETRY, clock: Callable[[], float] = time.monotonic,
+                 opener: Callable = None):
+        self.store, self.url, self.days, self.every, self.retry, self.clock = store, url, days, every, retry, clock
+        self.opener = opener or open_checkpointer
+        self.next_at = clock()
+
+    def __call__(self) -> int | None:
+        """지울 때가 되었으면 지우고 지운 실행 수를 돌려준다. 아직 때가 아니거나 실패하면 None."""
+        if self.clock() < self.next_at:
+            return None
+        try:
+            with self.opener(self.url) as saver:
+                deleted = cleanup(self.store, saver, days=self.days)
+        except Exception as exc:  # noqa: BLE001 - DB 끊김·권한 등. 워커는 계속 돈다
+            self.next_at = self.clock() + self.retry
+            logger.warning("체크포인트 정리 실패, %.0f분 뒤 다시 합니다 error=%s: %s",
+                           self.retry / 60, type(exc).__name__, exc)
+            return None
+        self.next_at = self.clock() + self.every
+        logger.info("체크포인트 정리: %d건(실행 단위)을 지웠습니다. 기준 %d일", deleted, self.days)
+        return deleted
+
+
 def main() -> int:
     from dotenv import load_dotenv
 
     from .review_jobs import ReviewJobStore, job_database_url
 
-    parser = argparse.ArgumentParser(description="보관 기간이 지난 심의 그래프 체크포인트를 지운다 (예약 작업용).")
+    parser = argparse.ArgumentParser(description="보관 기간이 지난 심의 그래프 체크포인트를 지금 바로 지운다 (평소에는 큐 워커가 하루 한 번 지운다).")
     parser.add_argument("--days", type=int, default=RETENTION_DAYS, help=f"보관 일수 (기본 {RETENTION_DAYS})")
     parser.add_argument("--env-file", default=".env")
     args = parser.parse_args()

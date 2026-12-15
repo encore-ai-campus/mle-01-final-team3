@@ -2,9 +2,12 @@
 
 검색기와 모델 설정을 점검한 뒤 별도 프로세스로 실행한다. 각 작업은 기존
 review_worker가 처리하며 완료 통지 재전송도 같은 경로를 쓴다.
+AGENT_CHECKPOINT=on이면 쉬는 동안 하루 한 번 보관 기간(7일)이 지난 체크포인트를 지운다.
 """
 
 import argparse
+import logging
+import os
 import subprocess
 import sys
 import time
@@ -34,6 +37,15 @@ def process_next(store: ActionableStore, run: Callable[[str], int]) -> bool:
     return True
 
 
+def daily_cleanup(store):
+    """AGENT_CHECKPOINT=on이면 하루 한 번 체크포인트를 지우는 정리기를 만든다. 꺼져 있으면 None."""
+    if os.environ.get("AGENT_CHECKPOINT", "off").strip().lower() != "on":
+        return None
+    from .checkpoints import DailyCleanup  # 정리기는 체크포인터를 켰을 때만 불러온다
+
+    return DailyCleanup(store, job_database_url())
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--env-file", type=Path, default=ROOT / ".env")
@@ -46,8 +58,10 @@ def main() -> int:
     args = parser.parse_args()
     if args.poll_seconds <= 0:
         parser.error("--poll-seconds는 0보다 커야 합니다.")
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     load_dotenv(args.env_file)
     store = ReviewJobStore(job_database_url())
+    tidy = daily_cleanup(store)
 
     def run(run_id: str) -> int:
         command = [sys.executable, "-m", "src.supervisor.review_worker", run_id,
@@ -66,6 +80,8 @@ def main() -> int:
             if args.once:
                 return 0
             if not handled:
+                if tidy is not None:
+                    tidy()  # 쉬는 틈에 하루 한 번 오래된 체크포인트를 지운다
                 time.sleep(args.poll_seconds)
     except KeyboardInterrupt:
         return 0
