@@ -13,6 +13,7 @@
 
 import json
 import logging
+import time
 from collections.abc import Callable, Sequence
 from typing import Any
 
@@ -38,6 +39,9 @@ class SuggestionOutput(BaseModel):
 
 # suggest(job)으로 처음 부르고, 같은 문구가 나오면 suggest(job, avoid=(거절한 문구,))로 한 번 더 부른다
 Suggester = Callable[..., SuggestionOutput]
+# 추천 문구를 미리 심의한다: (RA_SUGGEST 작업, 추천 문구) → 검색·판정 완료 통지 본문(runStatus, report 또는 error)
+SuggestionCheck = Callable[[ReviewJob, str], dict]
+CHECK_BUDGET_SECONDS = 90  # 이 시간이 지나면 다시 만들지 않는다 (백엔드 실행 제한 180초 안에 끝내기 위해)
 
 SUGGEST_SYSTEM_PROMPT = (
     "식품 광고 문구의 대안 문구를 하나 작성하세요. latestReport는 가장 최근 심의 보고서이고, "
@@ -141,8 +145,15 @@ def _fail(job: ReviewJob, code: str, reason: str) -> dict:
     return {"schemaVersion": job.schema_version, "reviewId": job.review_id, "runStatus": "FAILED", "error": failure(code)}
 
 
-def evaluate_suggestion(job: ReviewJob, suggest: Suggester) -> dict:
-    """RA_SUGGEST 작업 하나로 완료 통지 본문을 만든다. 성공이면 suggestion만, 실패면 error만 담는다."""
+def evaluate_suggestion(job: ReviewJob, suggest: Suggester, check: SuggestionCheck | None = None,
+                        max_attempts: int = 1) -> dict:
+    """RA_SUGGEST 작업 하나로 완료 통지 본문을 만든다. 성공이면 suggestion만, 실패면 error만 담는다.
+
+    check(추천 문구 미리 심의)를 주고 max_attempts가 2 이상이면, 만든 추천 문구를 검색·판정해 부적합일 때
+    그 판정 보고서를 latestReport로 넣어 다시 만든다 (처음 생성 포함 최대 max_attempts번). 끝까지 부적합이면
+    마지막 추천을 그대로 보낸다. 적합 여부는 지금처럼 사용자가 [재작성]으로 RA_RECHECK에서 다시 확인한다.
+    """
+    started = time.monotonic()
     if job.stage != "RA_SUGGEST":
         raise ValueError(f"RA_SUGGEST 작업이 아닙니다: {job.stage}")
     base = job.base_report
@@ -166,6 +177,8 @@ def evaluate_suggestion(job: ReviewJob, suggest: Suggester) -> dict:
     if _repeats_input(job, output.text):
         # 다시 불러도 직전 심의 문구나 원문을 그대로 돌려준 것은 추천이 아니다
         return _fail(job, "INVALID_MODEL_OUTPUT", "추천 문구가 직전 심의 문구 또는 원문과 같음 (재시도 후)")
+    if check is not None and max_attempts > 1:
+        output = _checked(job, suggest, check, output, max_attempts, started)
 
     return {
         "schemaVersion": job.schema_version,
@@ -173,3 +186,42 @@ def evaluate_suggestion(job: ReviewJob, suggest: Suggester) -> dict:
         "runStatus": "SUCCEEDED",
         "suggestion": {"text": output.text, "rationale": output.rationale},
     }
+
+
+def _checked(job: ReviewJob, suggest: Suggester, check: SuggestionCheck, output: SuggestionOutput,
+             max_attempts: int, started: float) -> SuggestionOutput:
+    """추천 문구를 미리 심의해 부적합이면 지적 내용을 넣어 다시 만든다. 확인·재생성이 실패하면 직전 추천을 쓴다.
+
+    마지막으로 만든 추천은 확인하지 않는다 (결과를 바꿀 수 없어 시간만 든다). 사용자가 재심의로 확인한다."""
+    tried = [output.text]
+    for attempt in range(1, max_attempts):
+        try:
+            result = check(job, output.text)
+        except Exception as exc:  # noqa: BLE001 - 확인은 보조 단계라 실패해도 추천은 보낸다
+            logger.warning("추천 확인 실패 runId=%s 시도=%d 원인=%s", job.run_id, attempt, type(exc).__name__)
+            return output
+        report = result.get("report") if result.get("runStatus") == "SUCCEEDED" else None
+        if report is None:
+            code = (result.get("error") or {}).get("code")
+            logger.warning("추천 확인 실패 runId=%s 시도=%d code=%s", job.run_id, attempt, code)
+            return output
+        decision = report.get("decision")
+        logger.info("추천 확인 runId=%s 시도=%d 판정=%s", job.run_id, attempt, decision)
+        if decision != "UNSUITABLE":
+            return output
+        if time.monotonic() - started > CHECK_BUDGET_SECONDS:
+            logger.info("추천 확인 종료 runId=%s 원인=시간 상한, 직전 추천을 보냄", job.run_id)
+            return output
+        latest = {**report, "stage": "RA_RECHECK", "reviewedText": output.text,
+                  "version": (job.base_report or {}).get("version")}
+        try:
+            retry = suggest(job.model_copy(update={"base_report": latest}), avoid=tuple(tried))
+        except (ModelUnavailable, httpx.HTTPError, httpx.InvalidURL, InvalidModelOutput) as exc:
+            logger.warning("추천 재생성 실패 runId=%s 원인=%s, 직전 추천을 보냄", job.run_id, type(exc).__name__)
+            return output
+        if _repeats_input(job, retry.text) or any(_same_text(retry.text, text) for text in tried):
+            logger.info("추천 재생성 결과가 이전 문구와 같음 runId=%s, 직전 추천을 보냄", job.run_id)
+            return output
+        output = retry
+        tried.append(output.text)
+    return output

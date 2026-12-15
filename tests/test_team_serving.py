@@ -73,3 +73,37 @@ def test_env_duplicate_cli_exit_codes_and_no_secret_in_output(tmp_path, capsys):
     assert "s3cret" not in out and "AGENT_MODEL_API_KEY" in out
     env.write_text("A=1\nB=2\n", encoding="utf-8")
     assert main(["--env-file", str(env)]) == 0
+
+
+def _adapter(tmp_path, base="/workspace/x/models/qwen25-7b/rev", sums=True):
+    adapter = tmp_path / "ts" / "adapters" / "adguard-judge-v2"
+    adapter.mkdir(parents=True)
+    (adapter / "adapter_config.json").write_text(f'{{"base_model_name_or_path": "{base}"}}', encoding="utf-8")
+    (adapter / "adapter_model.safetensors").write_bytes(b"weights")
+    if sums:
+        subprocess.run([BASH, "-c", "sha256sum adapter_config.json adapter_model.safetensors > SHA256SUMS"], cwd=adapter, check=True)
+    return adapter
+
+
+@needs_bash
+def test_check_reports_adapter_and_hash_match(tmp_path):
+    _adapter(tmp_path)
+    out = _run(["check"], tmp_path).stdout
+    assert "어댑터: adguard-judge-v2 있음" in out and "SHA256SUMS 일치" in out
+
+
+@needs_bash
+def test_check_flags_adapter_hash_mismatch_and_wrong_base(tmp_path):
+    adapter = _adapter(tmp_path)
+    (adapter / "adapter_model.safetensors").write_bytes(b"changed")
+    assert "해시가 SHA256SUMS와 다릅니다" in _run(["check"], tmp_path).stdout
+    shutil.rmtree(adapter)
+    _adapter(tmp_path, base="/models/qwen3-8b/rev", sums=False)
+    assert "기본 모델이 qwen25-7b가 아닙니다" in _run(["check"], tmp_path).stdout
+
+
+@needs_bash
+def test_check_without_adapter_or_switched_off_serves_base_only(tmp_path):
+    assert "어댑터: 폴더 없음" in _run(["check"], tmp_path).stdout
+    _adapter(tmp_path)
+    assert "어댑터: 끔" in _run(["check"], tmp_path, TEAM_SERVING_ADAPTER="off").stdout
