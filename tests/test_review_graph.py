@@ -244,11 +244,11 @@ class _TimedStore:
 
 
 def test_run_one_skips_job_past_backend_time_limit_without_notifying():
-    from src.supervisor.review_worker import run_one
+    from src.supervisor.review_worker import EXPIRED, run_one
 
     store = _TimedStore(make_job(), elapsed=175)
     assert run_one(store, "run_ret_001", None, unused_judge, lambda run_id, payload: pytest.fail("통지하면 안 됩니다."),
-                   lambda request: pytest.fail("검색하면 안 됩니다."), run_timeout=170, use_graph=True)
+                   lambda request: pytest.fail("검색하면 안 됩니다."), run_timeout=170, use_graph=True) == EXPIRED
     assert store.completed == [("FAILED", None)]
 
 

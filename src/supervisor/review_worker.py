@@ -58,18 +58,22 @@ def _open_sink(progress, run_id: str) -> ProgressSink | None:
         return None
 
 
-def _expire(store: ReviewJobStore, run_id: str) -> bool:
+# 시간 제한으로 통지 없이 끝냈다는 표시. 참으로 평가되어 "처리함"으로 다룬다 (큐는 다음 작업으로 넘어간다)
+EXPIRED = "EXPIRED"
+
+
+def _expire(store: ReviewJobStore, run_id: str) -> str:
     """시간 제한이 지난 작업을 통지 없이 끝낸다. 보낼 통지가 없으므로(payload 없음) 큐가 다시 집지 않는다."""
     if not store.mark_completed(run_id, "FAILED", None):
         raise RuntimeError("심의 실행 결과를 저장하지 못했습니다.")
-    return True
+    return EXPIRED
 
 
 def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Judge,
             notify: Callable[[str, dict], None], search: Search | None = None,
             suggest: Suggester | None = None, supplement=None,
             progress: Callable[[str], ProgressSink | None] | None = None, use_graph: bool = False,
-            checkpointer=None, run_timeout: float | None = None) -> bool:
+            checkpointer=None, run_timeout: float | None = None) -> bool | str:
     """작업 한 건을 단계별로 처리하고 완료 통지를 보낸다.
 
     - AI_SCREENING·RA_RECHECK: search(검색기 함수)를 주면 검색기로, 아니면 snapshot 고정 근거 파일로 판정 → report
@@ -288,7 +292,10 @@ def main() -> int:
 
     if supplement is not None:
         logger.info("보완 검색 기록 runId=%s %s", args.run_id, supplement.traces)
-    print("완료 통지를 전송했습니다." if sent else "처리할 심의 작업이나 보류 중인 완료 통지가 없습니다.")
+    if sent == EXPIRED:
+        print("시간 제한이 지나 결과를 보내지 않고 끝냈습니다(백엔드가 시간 초과로 처리).")
+    else:
+        print("완료 통지를 전송했습니다." if sent else "처리할 심의 작업이나 보류 중인 완료 통지가 없습니다.")
     return 0 if sent else 1
 
 
