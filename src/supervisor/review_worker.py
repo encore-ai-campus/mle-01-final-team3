@@ -114,10 +114,6 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
     return True
 
 
-LEGAL_STRATEGY_CHOICES = ("guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13",
-                          "guarded_v14", "guarded_v16", "guarded_v17", "v7.1")
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_id")
@@ -143,11 +139,6 @@ def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     # queue_worker가 오래 실행되는 동안 .env가 바뀌어도 각 작업은 최신 모델·검색 설정을 쓴다.
     load_dotenv(args.env_file, override=True)
-    # 검색 전략: --legal-strategy > .env SEARCH_LEGAL_STRATEGY > guarded_v8 (작업 처리기는 이 옵션을 넘기지 않으므로 .env로 바꾼다)
-    args.legal_strategy = args.legal_strategy or os.environ.get("SEARCH_LEGAL_STRATEGY", "").strip() or "guarded_v8"
-    if args.legal_strategy not in LEGAL_STRATEGY_CHOICES:
-        parser.error(f"SEARCH_LEGAL_STRATEGY는 {', '.join(LEGAL_STRATEGY_CHOICES)} 중 하나여야 합니다. (지금: {args.legal_strategy})")
-    logging.getLogger(__name__).info("법령 검색 전략: %s", args.legal_strategy)
 
     token = os.environ.get("AGENT_TOKEN")
     if not token:
