@@ -3,7 +3,7 @@
 retrieval_evidence.evaluate_with_search()가 한 함수 안에서 차례대로 하던 일을 노드로 나눴다.
 각 노드는 기존 함수를 그대로 부르므로 결과(완료 통지 본문)는 evaluate_with_search()와 같아야 한다.
 
-    START → (plan) → search ─┬→ supplement ─┬→ (rescue) ─┬→ to_evidence ─┬→ judge → END
+    START → (plan) → search ─┬→ supplement ─┬→ (rescue) ─┬→ to_evidence ─┬→ judge → check → END
                              │  (옵션일 때)   │  (근거 0건) │               │
                              └───────────────┴────────────┴───────────────┴→ END (실패 결과가 이미 정해졌을 때)
 
@@ -13,6 +13,8 @@ retrieval_evidence.evaluate_with_search()가 한 함수 안에서 차례대로 �
 - judge: 판정 모델 호출과 응답 검증 (fixed_review.evaluate_search). 검증 노드 분리는 자기성찰을 붙일 때 한다
 - plan(계획, "검토 방식 정하기"): planner를 줬을 때만. 고정 규칙으로 검색 전략·추가 근거 확인 여부를 정한다 (review_plan)
 - rescue(안전장치): 계획이 있고, LLM 없는 전략으로 찾았는데 법령 근거가 0건이면 LLM 전략으로 한 번 더 찾는다
+- check(판정 일관성 점검, 자기성찰 대안): 규칙으로 판정과 근거가 맞는지 보고 "법무 확인 필요" 표시(review_flags)만 남긴다.
+  완료 통지는 바꾸지 않고, 시간 제한에도 걸리지 않는다 (review_checks)
 
 시간 제한(deadline)을 주면 노드에 들어가기 전마다 확인하고, 지났으면 완료 통지 없이 멈춘다(timed_out).
 그때까지 한 일(검색 응답 등)은 체크포인터에 남아 재시도가 이어 쓸 수 있다 (reusable_payload).
@@ -38,6 +40,7 @@ from .fixed_review import FixedSearchResult, Judge, _attachments_unsupported, _f
 from .retrieval_evidence import (KST, Search, _emit_judged, _progress_judge, retrieval_request,
                                  search_from_retrieval)
 from .review_jobs import ReviewJob
+from .review_checks import CHECKS_VERSION, check_report
 from .review_plan import LLM_STRATEGY, needs_rescue, search_openai_calls
 from src.retrieval.progress import now_iso
 from src.retrieval.search_snapshot import response_json
@@ -45,7 +48,7 @@ from src.retrieval.search_snapshot import response_json
 logger = logging.getLogger(__name__)
 
 Supplement = Callable[[ReviewJob, dict, dict], dict]
-NODES = ("plan", "search", "supplement", "rescue", "to_evidence", "judge")
+NODES = ("plan", "search", "supplement", "rescue", "to_evidence", "judge", "check")
 SearchWith = Callable[[str], Search]  # 검색 전략 이름 → 그 전략으로 찾는 검색기
 
 
@@ -60,6 +63,7 @@ class ReviewState(TypedDict, total=False):
     search_events: list[dict[str, Any]]  # 검색하는 동안 보낸 진행 기록 (재시도 때 다시 보낸다)
     plan: dict[str, Any]       # 계획 (review_plan). 계획 단계를 켰을 때만
     openai_calls: int          # 검색에서 쓸 수 있었던 OpenAI 호출 수의 합 (상한 확인용)
+    review_flags: list[dict[str, Any]]  # 판정 일관성 점검의 "법무 확인 필요" 표시 (보고서에는 아직 싣지 않는다)
 
 
 def _search_failed(job: ReviewJob, exc: Exception) -> dict:
@@ -142,6 +146,19 @@ def build_review_graph(job: ReviewJob, search: Search, judge: Judge, *, suppleme
         evidence = FixedSearchResult.model_validate(state["evidence"])
         return {"completion": evaluate_search(job, evidence, judge)}
 
+    def check_node(state: ReviewState) -> ReviewState:
+        if "completion" not in state:  # 판정 직전에 시간 제한으로 멈췄다
+            return {}
+        try:
+            flags = check_report(state["completion"], state["evidence"], job.text, state["as_of"])
+        except Exception as exc:  # noqa: BLE001 - 점검 오류는 심의 결과에 영향을 주지 않는다
+            logger.warning("판정 일관성 점검을 건너뜁니다 runId=%s error=%s: %s", job.run_id, type(exc).__name__, exc)
+            return {"review_flags": []}
+        if flags:
+            logger.warning("법무 확인 필요 runId=%s 점검=%s 표시=%s", job.run_id, CHECKS_VERSION,
+                           " / ".join(f"{f['rule']}: {f['message']}" for f in flags))
+        return {"review_flags": flags}
+
     def in_time(node):
         def run(state: ReviewState) -> ReviewState:
             if deadline is not None and time.monotonic() >= deadline:
@@ -197,7 +214,9 @@ def build_review_graph(job: ReviewJob, search: Search, judge: Judge, *, suppleme
     else:
         graph.add_conditional_edges("search", after_search, nexts)
     graph.add_conditional_edges("to_evidence", after("judge"), ["judge", END])
-    graph.add_edge("judge", END)
+    graph.add_node("check", check_node)  # 시간 제한 확인 없이 돈다 (모델 호출 없음, 판정 결과를 버리지 않게)
+    graph.add_edge("judge", "check")
+    graph.add_edge("check", END)
     return graph.compile(checkpointer=checkpointer)
 
 

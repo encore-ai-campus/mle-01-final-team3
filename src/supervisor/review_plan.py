@@ -6,8 +6,8 @@
 - 고르는 범위는 A → B → C 순서로 넓힌다.
   A. 추가 근거 확인(보완 검색) 여부  ← 지금 단계
   B. 검색 전략: LLM 없는 guarded_v17 / LLM 보조 guarded_v17_llm (평가셋으로 OpenAI 호출 비율을 잰 뒤)
-  C. 판정 다시 확인(자기성찰) 여부 (자기성찰이 생긴 뒤)
-- 판정 모델은 심의 한 건에 1회. OpenAI는 검색 1회 + 자기성찰 1회, 합쳐서 최대 2회 (계획은 0회)
+  (C. 자기성찰 여부는 없앴다: 자기성찰을 OpenAI 대신 규칙 점검(review_checks)으로 바꿔 늘 돌린다)
+- 판정 모델은 심의 한 건에 1회. OpenAI는 검색에서만 최대 1회 (계획·판정 점검은 0회)
 - 계획이 실패하거나 늦으면 기본 계획(지금 운영 방식)으로 진행한다. 계획 때문에 보고서가 안 만들어지면 안 된다.
 - 안전장치: 계획과 무관하게 법령 근거가 0건이면, LLM 없는 전략으로 찾았을 때만 LLM 전략으로 한 번 더 찾는다.
   운영자가 OpenAI를 쓰지 않으려고 guarded_v17로 설정했으면(llmAllowed=False) 다시 찾지 않는다.
@@ -28,7 +28,7 @@ SWITCHABLE_STRATEGIES = (RULE_STRATEGY, LLM_STRATEGY)  # 같은 색인 준비물
 
 # OpenAI 호출 상한 (심의 한 건)
 SEARCH_OPENAI_LIMIT = 1      # 의심 조항 질문 (재검색 안전장치 포함)
-REFLECTION_OPENAI_LIMIT = 1  # 판정 다시 확인 (아직 없음)
+REFLECTION_OPENAI_LIMIT = 0  # 판정 다시 확인은 규칙 점검이라 OpenAI를 쓰지 않는다
 OPENAI_LIMIT = SEARCH_OPENAI_LIMIT + REFLECTION_OPENAI_LIMIT
 PLAN_SECONDS = 5.0           # 계획 단계가 이보다 오래 걸리면 기본 계획으로 진행한다
 

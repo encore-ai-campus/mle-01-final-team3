@@ -63,8 +63,8 @@ def test_plan_cannot_pick_openai_when_operator_turned_it_off():
     assert plan_review(make_job(), LLM_STRATEGY, True, planner=unknown)["strategy"] == LLM_STRATEGY
 
 
-def test_openai_limit_is_two_and_rescue_needs_room_in_search_budget():
-    assert OPENAI_LIMIT == 2
+def test_openai_limit_is_one_and_rescue_needs_room_in_search_budget():
+    assert OPENAI_LIMIT == 1
     picked_rule = {**default_plan(LLM_STRATEGY, True), "strategy": RULE_STRATEGY}  # B단계에서 v17을 고른 경우
     empty = json.loads(no_law().model_dump_json(by_alias=True))
     assert legal_result_count(empty) == 0
