@@ -53,6 +53,21 @@ describe("trace graph (법령 → 별표 → 호 → 목 → 위반 유형)", ()
     ]));
     expect(graph.edges.some((edge) => edge.source === row("R026").chunkId && edge.target === "violation")).toBe(false);
   });
+  it("connects the violation to its own 목 even when the judge cited only the law article", () => {
+    const events = [...run.slice(0, -1), event(12, "JUDGED", { decision: "UNSUITABLE", violationCode: "5-사", citedIds: [article.chunkId] })];
+    const sources = buildTraceGraph(events).edges.filter((edge) => edge.target === "violation").map((edge) => edge.source);
+    expect(sources).toEqual([row("R030").chunkId]);
+  });
+  it("never leaves the verdict box unconnected", () => {
+    const sourcesOf = (violationCode: string | null) => buildTraceGraph([
+      event(1, "LEGAL_TRACE", { node: row("R030") }, "LOOKING"),
+      event(2, "LEGAL_TRACE", { node: row("R030"), reason: "NOT_RETAINED" }, "DROPPED"),
+      event(3, "JUDGED", { decision: "UNSUITABLE", violationCode, citedIds: ["case:1"] }),
+    ]).edges.filter((edge) => edge.target === "violation").map((edge) => edge.source);
+    expect(sourcesOf("5-다")).toEqual(["annex1:ho:5"]);
+    expect(sourcesOf("1-가")).toHaveLength(1);
+    expect(sourcesOf(null)).toHaveLength(1);
+  });
   it("shows 위반 유형 없음 for a suitable verdict", () => {
     const ok = buildTraceGraph([event(1, "LEGAL_TRACE", { node: row("R030"), reason: "BEST_MATCH" }, "SELECTED"), event(2, "JUDGED", { decision: "SUITABLE" })]);
     expect(ok.nodes.find((item) => item.id === "violation")?.data).toMatchObject({ label: "위반 유형 없음", state: "suitable" });
