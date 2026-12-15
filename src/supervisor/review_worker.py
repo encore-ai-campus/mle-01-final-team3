@@ -110,6 +110,10 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
     return True
 
 
+LEGAL_STRATEGY_CHOICES = ("guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13",
+                          "guarded_v14", "guarded_v16", "guarded_v17", "v7.1")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_id")
@@ -120,7 +124,7 @@ def main() -> int:
     parser.add_argument("--retriever", choices=("fused", "neo4j_fused"), default=None,
                         help="neo4j_fused: 공식 VectorCypherRetriever + 기존 BM25")
     parser.add_argument("--env-file", type=Path, default=ROOT / ".env")
-    parser.add_argument("--legal-strategy", choices=("guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "v7.1"), default="guarded_v8",
+    parser.add_argument("--legal-strategy", choices=LEGAL_STRATEGY_CHOICES, default=None,
                         help="live 법령 근거 검색 전략. guarded_v8: 광고 문구 가설 질의 확대+R012 조건 검사(기본), guarded_v9: v8 + 건강기능식품 공전 선택 조정(검토 중), guarded_v10: v9 + 별표 1 4·7호 가설 질의(검토 중), guarded_v11: v10 + 그래프 조항 인용 확장(검토 중), guarded_v12: v11 + 공전 영양성분 예외·시험법 후순위(검토 중), guarded_v13: v12 + 영양성분 광고 4호 수치 가설 끔·예외 가설 켬(검토 중), v7.1: 이전 전략으로 되돌릴 때, v7.1: 이전 전략으로 되돌릴 때")
     parser.add_argument("--prompt-variant", choices=PROMPT_VARIANTS, default="baseline",
                         help="실험 옵션. baseline(기본): 운영 판정 프롬프트 그대로, cot: 단계별 근거 검토 지시를 덧붙임")
@@ -133,6 +137,11 @@ def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     # queue_worker가 오래 실행되는 동안 .env가 바뀌어도 각 작업은 최신 모델·검색 설정을 쓴다.
     load_dotenv(args.env_file, override=True)
+    # 검색 전략: --legal-strategy > .env SEARCH_LEGAL_STRATEGY > guarded_v8 (작업 처리기는 이 옵션을 넘기지 않으므로 .env로 바꾼다)
+    args.legal_strategy = args.legal_strategy or os.environ.get("SEARCH_LEGAL_STRATEGY", "").strip() or "guarded_v8"
+    if args.legal_strategy not in LEGAL_STRATEGY_CHOICES:
+        parser.error(f"SEARCH_LEGAL_STRATEGY는 {', '.join(LEGAL_STRATEGY_CHOICES)} 중 하나여야 합니다. (지금: {args.legal_strategy})")
+    logging.getLogger(__name__).info("법령 검색 전략: %s", args.legal_strategy)
 
     token = os.environ.get("AGENT_TOKEN")
     if not token:
