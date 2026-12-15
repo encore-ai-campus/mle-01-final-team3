@@ -2,7 +2,8 @@
 
 사례집·별표처럼 이미지로 된 원문은 OCR로 옮기면 글자가 깨질 수 있어, 화면에서는 원문 링크를 함께 보여 준다.
 
-- 사례집·해설서 청크: CASEBOOK_PAGES에 적은 게시물 (PDF 첨부가 있는 글. 쪽 번호는 근거의 source.page)
+- 사례집 청크: 식약처 게시물의 첨부 PDF 바로 받기 주소 (누르면 PDF가 내려받아진다. 쪽 번호는 근거의 source.page)
+- 해설서 청크: CASEBOOK_PAGES에 적은 게시물 (PDF 첨부가 있는 글)
 - 식품안전나라 위반사례 청크: 그 처분 기록의 식품안전나라 상세 화면 (기록의 DSPSDTLS_SEQ = 화면의 seq)
 - 건강기능식품 원료별 정보 청크: 식품안전나라 '건강기능식품 원료별 정보' 게시물 (파일 이름 앞 번호 = 게시물 번호)
 - 별표 청크(`{doc}:B{NNN}`, 행 청크 포함): 원본 JSON의 NNN번째 별표 PDF 파일 링크 (그 판의 파일)
@@ -29,13 +30,14 @@ LAW_DIR = "data/data_parsing/law/"
 ANNEX_ID = re.compile(r":B(\d+)(?::|$)")
 STATUTE_KINDS = frozenset({"법률", "대통령령", "총리령", "부령"})
 
-# 사례집 원본 경로 → 식약처 게시물 (2026-12-14 확인: 게시물 첨부 PDF 이름·발간 시기가 원본과 같다)
+# 사례집·해설서 원본 경로 → 원문 주소 (2026-12-14 확인: 게시물 첨부 PDF 이름·발간 시기가 원본과 같다)
+# 사례집은 게시물 대신 첨부 PDF를 바로 내려받는 down.do 주소다 (2026-12-15 확인: PDF 첨부, 2022 판 file_seq=2는 ZIP)
 CASE_DIR = "data/data_parsing/해설서, 사례/"
 CASEBOOK_PAGES = {
     CASE_DIR + "20220406_온라인_식품·건강기능식품·의약외품·화장품_분야_부당광고_사례집-웹게시용(표지수정).json":
-        "https://www.mfds.go.kr/brd/m_1060/view.do?seq=14998",   # 민원인안내서, 2022-04 발간
+        "https://www.mfds.go.kr/brd/m_1060/down.do?brd_id=data0011&seq=14998&data_tp=A&file_seq=1",  # 2022-04, 약 22MB
     CASE_DIR + "합본_식품_등_온라인_부당광고_사례집.json":
-        "https://www.mfds.go.kr/brd/m_218/view.do?seq=33711",    # 자료집/정보집, 2026-04 발간
+        "https://www.mfds.go.kr/brd/m_218/down.do?brd_id=data0013&seq=33711&data_tp=A&file_seq=1",   # 2026-04, 약 5.7MB
     CASE_DIR + "230216_식품·의약품등의_온라인_자율관리_가이드라인.json":
         "https://www.mfds.go.kr/brd/m_1060/view.do?seq=15187",   # 민원인안내서, 2023-02-16 등록
     # 식약처 원 게시물(m_210 seq=14584)이 내려가 국립중앙도서관 정책정보포털 보관본(2020년 판, 원문 보기·다운로드)으로 연결
