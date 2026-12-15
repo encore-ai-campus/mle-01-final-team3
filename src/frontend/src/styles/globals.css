@@ -736,6 +736,12 @@ p {
 .evidence-card .evidence-case__items { list-style-type: "- "; }
 .evidence-card .evidence-case__items li { color: #334155; line-height: 1.65; }
 .evidence-case__items b { font-weight: 700; color: #1e3a6e; }
+.evidence-case__fields { display: grid; gap: 8px; margin: 0; font-size: 0.875rem; line-height: 1.6; }
+.evidence-case__fields > div { display: grid; grid-template-columns: 7.5rem 1fr; gap: 8px; }
+.evidence-case__fields dt { color: var(--color-muted); font-weight: 600; }
+.evidence-case__fields dd { margin: 0; color: var(--color-text); }
+.evidence-case__fields .link-button { font-size: 0.85rem; display: inline-flex; align-items: center; gap: 4px; }
+@media (max-width: 640px) { .evidence-case__fields > div { grid-template-columns: 1fr; gap: 2px; } }
 .evidence-case__date { color: #94a3b8; font-size: 0.8rem; }
 
 /* 참고 사례: 같은 문서는 한 상자, 사례마다 쪽 표시. 이미지 OCR로 깨진 글은 안내 문구로 */

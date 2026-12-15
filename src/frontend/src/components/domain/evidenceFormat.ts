@@ -56,3 +56,26 @@ export function isBrokenOcr(text: string): boolean {
   const average = lines.reduce((sum, line) => sum + line.length, 0) / lines.length;
   return average <= 6;
 }
+
+export interface CaseField { label: string; value: string; quotes: string[] }
+const CASE_LABELS: Record<string, string> = { 광고매체: "광고 매체", 부당한광고문구: "부당한 광고 문구", 행정처분: "행정처분" };
+const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+/** 판단 안내서 사례 쪽("02 의약품 오인 광고 / • 광고 매체 : 온라인 / • 부당한 광고 문구 - … / • 행정처분 : …")을 이름표 붙은 칸으로 나눈다.
+ *  이 형식이 아니면 null (원래대로 표시). 쪽 머리·바닥글("안내서 l 33", "30 l 식품의약품안전처 …")과 앞쪽 ※ 안내는 뺀다 */
+export function caseFields(text: string): CaseField[] | null {
+  if (!/광\s*고\s*매\s*체\s*[:：]/.test(text)) return null;
+  const lines = text.split("\n").filter((line) => !/^\s*(\d+\s+[l|ㅣ]\s+.+|.+\s[l|ㅣ]\s+\d+)\s*$/.test(line) && !/^\s*※/.test(line));
+  const parts = lines.join("\n").split(/\s*[•○●◯]\s*/);
+  const fields: CaseField[] = [];
+  const heading = parts.shift() ?? "";
+  const kind = heading.match(/(?:^|\n)\s*\d{2}\s+([\s\S]+)$/);
+  if (kind) fields.push({ label: "부당 광고 유형", value: oneLine(kind[1]), quotes: [] });
+  for (const part of parts) {
+    const match = part.match(/^([^:：\n-]{2,15}?)\s*(?:[:：]\s*([\s\S]*)|\n\s*(-[\s\S]*))$/);
+    if (!match) continue;
+    const label = CASE_LABELS[match[1].replace(/\s+/g, "")] ?? oneLine(match[1]);
+    const quotes = match[3] ? match[3].split(/(?:^|\n)\s*-\s*/).map(oneLine).filter(Boolean) : [];
+    fields.push({ label, value: match[2] ? oneLine(match[2]) : "", quotes });
+  }
+  return fields.some((field) => field.label === "광고 매체") ? fields : null;
+}

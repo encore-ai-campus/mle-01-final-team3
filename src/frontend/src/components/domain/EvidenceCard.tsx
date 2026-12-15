@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { CheckFinding } from "../../types/domain";
 import { prettyLabel } from "../../api/runEvents";
 import { EvidencePaths } from "./EvidencePaths";
-import { casePage, cleanLawText, evidencePlace, hierarchyTrail, isBrokenOcr, splitCaseDate } from "./evidenceFormat";
+import { caseFields, casePage, cleanLawText, evidencePlace, hierarchyTrail, isBrokenOcr, splitCaseDate } from "./evidenceFormat";
 import { RejectedCandidates } from "./RejectedCandidates";
 import { Icon } from "../ui/Icon";
 
@@ -36,6 +36,8 @@ function CaseLine({ text }: { text: string }) {
 /** 사례 요약: 항목 목록으로 보여 주고, 많으면 앞 3개만 보이고 [더보기]로 펼친다 */
 function CaseSummary({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
+  const fields = caseFields(text);
+  if (fields) return <CaseFields fields={fields} />;
   const items = caseItems(text);
   if (items.length === 1 && items[0].length <= CLAMP_AT) return <p className="evidence-case__text">{items[0]}</p>;
   if (items.length === 1) return <p className="evidence-case__text">{open ? items[0] : `${items[0].slice(0, CLAMP_AT).trimEnd()}…`} <MoreButton open={open} onClick={() => setOpen(!open)} label="더보기" /></p>;
@@ -44,6 +46,21 @@ function CaseSummary({ text }: { text: string }) {
     <ul className="evidence-case__items">{shown.map((item, index) => <li key={index}><CaseLine text={item} /></li>)}</ul>
     {items.length > CASE_SHOWN ? <MoreButton open={open} onClick={() => setOpen(!open)} label={`더보기 (${items.length - CASE_SHOWN}건)`} /> : null}
   </div>;
+}
+/** 판단 안내서 사례: "부당 광고 유형 / 광고 매체 / 부당한 광고 문구 / 행정처분"에 이름표를 붙여 보여 준다 */
+function CaseFields({ fields }: { fields: NonNullable<ReturnType<typeof caseFields>> }) {
+  const [open, setOpen] = useState(false);
+  return <dl className="evidence-case__fields">{fields.map((field) => {
+    const quotes = open ? field.quotes : field.quotes.slice(0, CASE_SHOWN);
+    return <div key={field.label}>
+      <dt>{field.label}</dt>
+      <dd>
+        {field.value}
+        {quotes.length ? <ul className="evidence-case__items">{quotes.map((quote, index) => <li key={index}>“{quote}”</li>)}</ul> : null}
+        {field.quotes.length > CASE_SHOWN ? <MoreButton open={open} onClick={() => setOpen(!open)} label={`더보기 (${field.quotes.length - CASE_SHOWN}건)`} /> : null}
+      </dd>
+    </div>;
+  })}</dl>;
 }
 function MoreButton({ open, onClick, label }: { open: boolean; onClick: () => void; label: string }) {
   return <button type="button" className="link-button" aria-expanded={open} onClick={onClick}>{open ? "접기" : label}<Icon name={open ? "chevronUp" : "chevronDown"} size={14} strokeWidth={2} /></button>;
