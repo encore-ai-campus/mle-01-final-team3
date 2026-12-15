@@ -435,7 +435,7 @@ def test_retrieved_settings_recorded_in_the_manifest_match_the_search_call(files
     code, manifest = run_retrieved(files, "--no-graph")
     assert code == 0
     assert calls == [("idx-v9", {"chunk_path": files[0], "retriever": "fused", "graph_expansion": False,
-                                 "legal_strategy": "guarded_v8"})]
+                                 "legal_strategy": "guarded_v17_llm"})]
     assert manifest["provenance"]["search"] == {"indexVersion": "idx-v9", "retriever": "fused", "graphExpansion": False,
                                                 "queryExpansion": STRATEGY_VERSION}
 
@@ -479,7 +479,7 @@ def test_retrieved_searches_with_graph_expansion_like_the_worker_and_records_the
     assert code == 0
     # 운영 워커처럼 저장소 .env를 읽고 그래프 확장을 켠다
     assert calls == [B.ROOT / ".env", {"chunk_path": files[0], "retriever": "fused", "graph_expansion": True,
-                                           "legal_strategy": "guarded_v8"}]
+                                           "legal_strategy": "guarded_v17_llm"}]
     search = manifest["provenance"]["search"]
     assert search["graphExpansion"] is True
     assert search["graph"]["name"] == "fake-graph" and search["graph"]["database"] == "kg"

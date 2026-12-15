@@ -113,10 +113,10 @@ def main() -> int:
         if args.live:
             from src.retrieval.search_evidence import initialize_search, search_evidence
             from src.supervisor.retrieval_evidence import evaluate_with_search
-            initialize_search(args.index_version, graph_expansion=True, legal_strategy="guarded_v8")
+            initialize_search(args.index_version, graph_expansion=True, legal_strategy="guarded_v17_llm")
             job = review_job(args.title, args.category, args.text)
             run = lambda judge: evaluate_with_search(job, search_evidence, judge)  # noqa: E731
-            source = "운영 검색기 (v8.1 + 결합 검색 + 그래프)"
+            source = "운영 검색기 (guarded_v17_llm + 결합 검색 + 그래프)"
         else:
             request = json.loads(args.snapshot.read_text(encoding="utf-8"))["request"]
             job = review_job(request["title"], request["productCategory"], request["text"])
