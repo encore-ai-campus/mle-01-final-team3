@@ -112,7 +112,10 @@ export function buildTraceGraph(events: RunEvent[], running = false, relationLab
   };
   const chosen = (chunk: Chunk) => chunk.state === "selected" || cited.has(chunk.id);
   const stateOf = (chunk: Chunk): TraceNodeState => chunk.id === active ? "active" : chosen(chunk) ? "selected" : chunk.state === "dropped" ? "dropped" : "visited";
-  const verdictSources: string[] = [];
+  const decided = verdict as { decision: string; code: string } | null;
+  const violationCode = decided?.decision === "UNSUITABLE" ? decided.code : "";
+  const verdictSources: string[] = []; // 판정에 인용한 칸
+  const codeSources: string[] = []; // 위반 유형과 같은 목·호 칸
 
   // 2) 별표 1: 호마다 한 칸, 근거로 고른 목만 호 오른쪽에
   let row = 0;
@@ -129,12 +132,15 @@ export function buildTraceGraph(events: RunEvent[], running = false, relationLab
     at(hoId, { label: `제${ho}호`, sub: HO_NAMES[ho], state: anyActive ? "active" : anyChosen ? "selected" : allDropped ? "dropped" : "visited" }, 2, row);
     edge("annex1", hoId, "hierarchy");
     hoRows.push(row);
-    const moks = items.filter(({ chunk, clause }) => clause.mok && (chosen(chunk) || chunk.id === active));
+    const moks = items.filter(({ chunk, clause }) => clause.mok && (chosen(chunk) || chunk.id === active || clause.code === violationCode));
     moks.forEach(({ chunk, clause }, index) => {
       at(chunk.id, { label: `제${ho}호 ${clause.mok}목`, sub: violationName(clause.code), state: stateOf(chunk) }, 3, row + index);
       edge(hoId, chunk.id, "hierarchy");
       if (cited.has(chunk.id)) verdictSources.push(chunk.id);
+      if (clause.code === violationCode) codeSources.push(chunk.id);
     });
+    // 그 목의 행이 기록에 없거나 목이 없는 호면 호 칸에서 판정으로
+    if (violationCode.split("-")[0] === ho && !moks.some(({ clause }) => clause.code === violationCode)) codeSources.push(hoId);
     // 목이 없는 호(제3호·제6호 등)가 인용되면 호에서 판정으로
     if (items.some(({ chunk, clause }) => !clause.mok && cited.has(chunk.id))) verdictSources.push(hoId);
     row += Math.max(1, moks.length);
@@ -157,9 +163,12 @@ export function buildTraceGraph(events: RunEvent[], running = false, relationLab
   for (const hop of hops) if (nodes.some((node) => node.id === hop.from) && nodes.some((node) => node.id === hop.to) && !annexIds.has(hop.from) && !annexIds.has(hop.to)) edge(hop.from, hop.to, "hop", relationLabels[hop.relation] ?? "연결");
 
   // 4) 판정 결과: 부적합이면 위반 유형, 적합이면 "위반 유형 없음"
-  const decided = verdict as { decision: string; code: string } | null;
   if (decided && nodes.length) {
-    const sources = verdictSources.length ? verdictSources : nodes.filter((node) => node.data.state === "selected" && node.id !== "annex1").slice(-1).map((node) => node.id);
+    // 위반 유형과 같은 목·호에서 잇는다. 없으면 인용한 칸 → 고른 칸 → 마지막 칸 순으로 찾아 판정 칸이 홀로 남지 않게 한다
+    const picked = nodes.filter((node) => node.data.state === "selected" && node.id !== "annex1").slice(-1).map((node) => node.id);
+    // 별표 칸을 인용했으면 왼쪽 끝 조문에서는 잇지 않는다 (선이 다른 칸 뒤로 지나가 끊겨 보임)
+    const annexSources = verdictSources.filter((id) => nodes.some((node) => node.id === id && node.position.x > 0));
+    const sources = [codeSources, annexSources, verdictSources, picked, [nodes[nodes.length - 1].id]].find((ids) => ids.length) ?? [];
     const first = nodes.find((node) => node.id === sources[0]);
     const r = first ? first.position.y / ROW_GAP : 0;
     const column = Math.round(Math.max(...nodes.map((node) => node.position.x)) / COLUMN_GAP) + 1;

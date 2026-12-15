@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ReactFlow, Background, Controls, Handle, Position, type NodeProps, type Node, type ReactFlowInstance } from "@xyflow/react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ReactFlow, Background, Controls, Handle, Position, getViewportForBounds, type NodeProps, type Node, type OnNodesChange, type ReactFlowInstance } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { Icon } from "../ui/Icon";
-import { buildTraceGraph, isGraphStep, REPLAY_STEP_MS, ROW_GAP, violationName, type TraceNodeData } from "./traceGraph";
+import { buildTraceGraph, COLUMN_GAP, isGraphStep, REPLAY_STEP_MS, ROW_GAP, violationName, type TraceNodeData } from "./traceGraph";
 import type { ReviewFlowApi } from "../../api/reviewFlowApi";
 import { asObject, countNames, legalReasonLabel, marketingName, nodeName, prettyText, reasonLabel, rows, titleIndex, type RunEvent } from "../../api/runEvents";
 import type { EvidenceHierarchy } from "../../api/reviewFlowTypes";
@@ -178,7 +178,7 @@ export function InferenceTrace({ reviewFlow, runId, mode, adCopy = "광고 문�
         const running = response.runStatus === "QUEUED" || response.runStatus === "RUNNING";
         if (first) { first = false; setLive(running && !finished); }
         setRunStatus(response.runStatus);
-        setReceived((current) => [...current, ...response.items].sort((a, b) => a.seq - b.seq));
+        if (response.items.length) setReceived((current) => [...current, ...response.items].sort((a, b) => a.seq - b.seq));
         setError("");
         if (running) timer = window.setTimeout(poll, 1000);
       } catch (reason) {
@@ -233,14 +233,16 @@ function MarketingTrace({ events, adCopy, done, failed, legal = false }: { event
   // 처음 나타난 칸·선에만 등장 효과(뿅·솨악)를 준다. 그래프를 다시 그려도 이미 본 것은 다시 움직이지 않는다.
   const seenNodes = useRef(new Set<string>());
   const seenEdges = useRef(new Set<string>());
-  const flow = {
+  // 그래프가 바뀔 때만 새로 만든다 (경과 시간이 1초마다 바뀌어도 그래프는 그대로)
+  const flow = useMemo(() => ({
     nodes: graph.nodes.map((node) => ({ ...node, data: { ...node.data, fresh: !seenNodes.current.has(node.id) } })),
     edges: graph.edges.map((edge) => seenEdges.current.has(edge.id) ? edge : { ...edge, className: `${edge.className ?? ""} trace-flow-edge--new` }),
-  };
+  }), [graph]);
   useEffect(() => {
     graph.nodes.forEach((node) => seenNodes.current.add(node.id));
     graph.edges.forEach((edge) => seenEdges.current.add(edge.id));
   }, [graph]);
+  const graphHeight = Math.min(460, Math.max(200, graph.rows * ROW_GAP + 40));
   const has = (state: TraceNodeData["state"]) => graph.nodes.some((node) => node.data.state === state);
   const toggle = (key: string) => setOpen((current) => ({ ...current, [key]: !current[key] }));
   const byStep = (code: string) => events.filter((event) => event.step === code);
@@ -282,8 +284,8 @@ function MarketingTrace({ events, adCopy, done, failed, legal = false }: { event
     <p className="trace-copy">광고 문구: “{adCopy}”</p>
     <section className="trace-graph" aria-labelledby="trace-graph-title">
       <div className="trace-heading"><h3 id="trace-graph-title">{legal ? "조문 탐색 경로" : "지식 그래프 탐색 경로"}</h3><span>법령 → 조·별표 → 호 → 목 → 위반 유형</span></div>
-      {graph.nodes.length ? <div className="trace-flow" style={{ height: Math.min(460, Math.max(200, graph.rows * ROW_GAP + 40)) }}>
-        <TraceFlowCanvas nodes={flow.nodes} edges={flow.edges} rows={graph.rows} />
+      {graph.nodes.length ? <div className="trace-flow" style={{ height: graphHeight }}>
+        <TraceFlowCanvas nodes={flow.nodes} edges={flow.edges} height={graphHeight} running={!finished} />
       </div> : <p className="trace-empty">{finished ? "이번 검토에서는 조문 단위로 거쳐 간 경로가 없습니다." : "조문을 찾는 중입니다."}</p>}
       <ul className="sr-only" aria-label="지식 그래프 연결">{graph.edges.filter((edge) => edge.source !== "ad-copy").map((edge) => <li key={edge.id}>{graph.nodes.find((node) => node.id === edge.source)?.data.label} → {graph.nodes.find((node) => node.id === edge.target)?.data.label}</li>)}</ul>
       {graph.nodes.length ? <div className="trace-legend">
@@ -346,12 +348,31 @@ function TraceNodeView({ data }: NodeProps<Node<TraceNodeData>>) {
 const nodeTypes = { trace: TraceNodeView };
 
 const FIT_VIEW = { padding: 0.12, minZoom: 0.8, maxZoom: 1 };
-function TraceFlowCanvas({ nodes, edges, rows }: { nodes: ReturnType<typeof buildTraceGraph>["nodes"]; edges: ReturnType<typeof buildTraceGraph>["edges"]; rows: number }) {
-  // 칸이 늘면 다시 그리지 않고 화면 맞춤만 부드럽게 옮긴다 (다시 그리면 화면이 깜빡이며 끊겨 보임)
-  const flow = useRef<ReactFlowInstance<Node<TraceNodeData>> | null>(null);
+const NODE_WIDTH = 168;
+const NODE_HEIGHT = 56;
+/** 법 조문 → 별표 1 → 호 → 목 → 판정 */
+const COLUMNS = 5;
+type FlowNodes = ReturnType<typeof buildTraceGraph>["nodes"];
+function TraceFlowCanvas({ nodes, edges, height, running }: { nodes: FlowNodes; edges: ReturnType<typeof buildTraceGraph>["edges"]; height: number; running: boolean }) {
+  const [flow, setFlow] = useState<ReactFlowInstance<Node<TraceNodeData>> | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const placed = useRef(false);
+  // 잰 칸 크기를 보관했다가 다시 넘긴다. 안 넘기면 그래프가 바뀔 때마다 React Flow가 크기를 잊어 칸이 숨고 선이 사라진다
+  const [sizes, setSizes] = useState<Record<string, { width: number; height: number }>>({});
+  const onNodesChange = useCallback<OnNodesChange<Node<TraceNodeData>>>((changes) => {
+    const measured = changes.applyTo(nodes).flatMap((node) => node.measured?.width && node.measured.height ? [[node.id, { width: node.measured.width, height: node.measured.height }] as const] : []);
+    if (measured.length) setSizes((current) => ({ ...current, ...Object.fromEntries(measured) }));
+  }, [nodes]);
+  const sized = useMemo(() => nodes.map((node) => sizes[node.id] ? { ...node, measured: sizes[node.id] } : node), [nodes, sizes]);
+  // 심의 중에는 판정 칸 자리까지 미리 비워 두어, 판정이 나와도 화면이 옆으로 밀리지 않게 한다
+  const right = Math.max(...nodes.map((node) => node.position.x), running ? (COLUMNS - 1) * COLUMN_GAP : 0) + NODE_WIDTH;
+  const bottom = Math.max(...nodes.map((node) => node.position.y)) + NODE_HEIGHT;
+  const left = running ? 0 : Math.min(...nodes.map((node) => node.position.x));
   useEffect(() => {
-    const timer = window.setTimeout(() => { void flow.current?.fitView({ ...FIT_VIEW, duration: 400 }); }, 60);
-    return () => window.clearTimeout(timer);
-  }, [nodes.length, rows]);
-  return <ReactFlow onInit={(instance) => { flow.current = instance; }} nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView fitViewOptions={FIT_VIEW} minZoom={0.5} maxZoom={1.5} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} zoomOnScroll={false} panOnScroll preventScrolling={false} aria-label="지식 그래프 탐색 경로"><Background color="#dce3ee" gap={20} /><Controls showInteractive={false} /></ReactFlow>;
+    if (!flow || !box.current) return;
+    const view = getViewportForBounds({ x: left, y: 0, width: right - left, height: bottom }, box.current.clientWidth, height, FIT_VIEW.minZoom, FIT_VIEW.maxZoom, FIT_VIEW.padding);
+    void flow.setViewport(view, { duration: placed.current ? 400 : 0 });
+    placed.current = true;
+  }, [flow, left, right, bottom, height]);
+  return <div ref={box} style={{ height: "100%" }}><ReactFlow onInit={setFlow} nodes={sized} edges={edges} onNodesChange={onNodesChange} nodeTypes={nodeTypes} fitViewOptions={FIT_VIEW} minZoom={0.5} maxZoom={1.5} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} zoomOnScroll={false} panOnScroll preventScrolling={false} aria-label="지식 그래프 탐색 경로"><Background color="#dce3ee" gap={20} /><Controls showInteractive={false} fitViewOptions={FIT_VIEW} /></ReactFlow></div>;
 }
