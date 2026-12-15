@@ -60,3 +60,12 @@ def test_preferred_nutrient_requirement_leads_scoped_group():
     wanted = hit("std:PG001:S0002", _STD, 13)
     ordered = prioritize_scoped_v12([other, wanted], "HEALTH_FUNCTIONAL_FOOD", preferred="std:PG001:S0002")
     assert [h.chunk_id for h in ordered] == ["std:PG001:S0002", "std:PG001:S0011"]
+
+
+def test_match_allows_amount_right_after_name():
+    table = nutrient_requirements(CHUNKS)
+    assert match_nutrient("1회 제공량에 철 12 mg, 철은 혈액생성에 필요", table) == "std:PG001:S0007"
+    assert match_nutrient("철은 혈액생성에 필요", table) == "std:PG001:S0007"
+    assert match_nutrient("셀렌 55μg, 세포 보호에 필요", table) == "std:PG001:S0009"
+    assert match_nutrient("겨울철 300g, 건강 유지에 도움", table) is None
+    assert match_nutrient("비타민 B12 2.4㎍ 함유", table) == "std:PG001:S0005"

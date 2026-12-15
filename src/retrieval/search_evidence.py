@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 import csv
 from dataclasses import dataclass, field, replace
+from functools import partial
 from datetime import datetime
 import json
 import logging
@@ -57,7 +58,7 @@ from src.retrieval.legal_recall_v16 import (
 )
 from src.retrieval.legal_llm_fallback import (
     STRATEGY_VERSION as LLM_STRATEGY_VERSION, LlmHypothesizer, chunk_for, is_llm_exception, is_llm_rule,
-    DIRECT_RULE_CHUNKS, FUNCTIONAL_RULES, forced_rule_names, LLM_HEAD_COUNTS, RULE_NAMES, direct_chunk, llm_fallback_queries, rule_queries,
+    DIRECT_RULE_CHUNKS, FUNCTIONAL_RULES, forced_rule_names, LLM_FUNCTIONAL_RULE, LLM_HEAD_COUNTS, RULE_NAMES, direct_chunk, r012_eligible_llm, llm_fallback_queries, rule_queries,
 )
 from src.retrieval.legal_recall_v17 import (
     NARROW_RULES as V17_NARROW_RULES, STRATEGY_VERSION as V17_STRATEGY_VERSION, narrow_head_ids_v17,
@@ -469,7 +470,8 @@ class EvidenceSearchService:
                 expansions = llm_fallback_queries(parsed.claim.text, parsed.product.productCategory, expansions,
                                                   narrow, self._llm_hypothesizer(),
                                                   recognized=self._recognized_functions(parsed))
-                narrow = frozenset(narrow) | {q.rule for q in expansions if is_llm_rule(q.rule)}
+                narrow = frozenset(narrow) | {q.rule for q in expansions
+                                              if is_llm_rule(q.rule) or q.rule == LLM_FUNCTIONAL_RULE}
         elif v14 and target == "LEGAL_PROVISION":
             expansions = medical_queries_v14(parsed.claim.text, parsed.product.productCategory, expansions)
         subset_rankings = {}
@@ -505,7 +507,9 @@ class EvidenceSearchService:
             # prefer a recorded clause to a page-only notice. Never invent one.
             hits = sorted(hits, key=lambda hit: _legal_citation(hit.source_span) is None)
             if self.legal_strategy in _GUARDED:
-                gate = r012_eligible_v17 if v17 else r012_eligible
+                said = any(q.rule == LLM_FUNCTIONAL_RULE for q in expansions)  # LLM이 효능을 말한다고 답함
+                gate = (partial(r012_eligible_llm, llm_functional=said) if self.legal_strategy == "guarded_v17_llm"
+                        else r012_eligible_v17 if v17 else r012_eligible)
                 def eligible(hit, source="original"):
                     if progress is not None:
                         progress.examining(hit.chunk_id)
@@ -564,8 +568,9 @@ class EvidenceSearchService:
             # 4-라·성 기능 5-자·5-아 규칙 → 그 행, '인정받은 + 질병' 5-자 → R032(1호 뒤, 팀 결정 2026-12-14).
             forced = forced_rule_names(parsed.claim.text, subset_rankings)
             must = {DIRECT_RULE_CHUNKS[name] for name in forced}
-            if FUNCTIONAL_RULES & set(subset_rankings) and r012_eligible_v17(
-                    SimpleNamespace(chunk_id=ANNEX1_R012), parsed.claim.text, parsed.product.productCategory):
+            if FUNCTIONAL_RULES & set(subset_rankings) and r012_eligible_llm(
+                    SimpleNamespace(chunk_id=ANNEX1_R012), parsed.claim.text, parsed.product.productCategory,
+                    llm_functional=LLM_FUNCTIONAL_RULE in subset_rankings):
                 must.add(ANNEX1_R012)
             present = {hit.chunk_id for hit in selected}
             for name, hits_ in subset_rankings.items():

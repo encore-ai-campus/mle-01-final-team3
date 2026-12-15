@@ -261,3 +261,123 @@ def test_recognized_risk_reduction_is_1ho_exception():
     assert not risk_reduction_exception("골다공증 발생 위험 감소에 도움", "GENERAL_FOOD", rec)
     out = rule_queries("골다공증 발생 위험 감소에 도움을 줄 수 있습니다", [LegalQuery("disease_name", "q")], HFF, rec)
     assert out == []
+
+
+# ---- 학습 문구 재시험 반영 (v2 브랜치) ---------------------------------------------------------------
+
+def test_llm_called_when_only_general_functional_rule_fired():
+    from src.retrieval.legal_llm_fallback import llm_called
+    narrow = {"factual_content", "general_functional_claim", "disease_cure"}
+    assert llm_called({"general_functional_claim"}, narrow)
+    assert llm_called({"general_functional_claim", "factual_content"}, narrow)
+    assert not llm_called({"general_functional_claim", "disease_cure"}, narrow)
+
+
+def test_body_code_is_dropped_for_health_functional_food(tmp_path):
+    answer = {"suspects": [{"code": "4-라", "reason": "a"}, {"code": "4-나", "reason": "b"}]}
+    hyp, _ = _hypothesizer(tmp_path, answer)
+    assert [s["code"] for s in hyp.suspects("뼈 강화", "HEALTH_FUNCTIONAL_FOOD")] == ["4-나"]
+    assert [s["code"] for s in hyp.suspects("뼈 강화", "GENERAL_FOOD")] == ["4-라", "4-나"]
+
+
+def test_body_effect_signal_opens_r012_gate():
+    from src.retrieval.legal_candidate_guard import ANNEX1_R012
+    from src.retrieval.legal_llm_fallback import body_effect_signal, r012_eligible_llm, rule_queries
+    hit = SimpleNamespace(chunk_id=ANNEX1_R012)
+    for text in ("한 잔이면 식욕이 줄어드는 차", "먹을수록 혈압이 내려가는 국수", "상처를 아물게 하는 죽", "마시면 키가 쑥쑥 자라는 두유"):
+        assert body_effect_signal(text, "GENERAL_FOOD"), text
+        assert r012_eligible_llm(hit, text, "GENERAL_FOOD")
+        assert not r012_eligible_llm(hit, text, "HEALTH_FUNCTIONAL_FOOD")
+        assert [q.rule for q in rule_queries(text, [], "GENERAL_FOOD")] == ["general_functional_claim"]
+    for text in ("과식하지 않게 나눠 담은 시리얼", "식욕 돋우는 빨간 양념", "다이어트 중에도 즐기는 샐러드", "오븐에서 쿠키가 커지는 반죽", "혈압이 내려가지 않습니다"):
+        assert not body_effect_signal(text, "GENERAL_FOOD"), text
+
+
+def test_llm_failure_keeps_rule_queries(tmp_path):
+    hyp, client = _hypothesizer(tmp_path, {"suspects": []})
+
+    def broken(*args, **kwargs):
+        raise TimeoutError("느림")
+    hyp.ask = broken
+    queries = [LegalQuery("factual_content", "x")]
+    assert llm_fallback_queries("x", "GENERAL_FOOD", queries, {"factual_content"}, hyp) == queries
+    assert hyp.failures == 1
+
+
+# ---- 단어 목록 대신 뜻·비교로 찾기 (2026-12-15) -------------------------------------------------------
+
+def test_altered_claim_compares_with_recognized_sentence_not_predicate_list():
+    from src.retrieval.legal_llm_fallback import altered_recognized_claim, recognized_terms
+    hff = "HEALTH_FUNCTIONAL_FOOD"
+    rec = ["배변활동 원활에 도움을 줄 수 있음"]
+    assert recognized_terms(rec) == {"배변활동", "원활"}
+    assert altered_recognized_claim("배변활동을 100% 원활하게 만듭니다", hff, rec)
+    assert altered_recognized_claim("근력을 키우세요", hff, ["근력 개선에 도움을 줄 수 있음"])
+    assert not altered_recognized_claim("배변활동 원활에 도움을 줄 수 있습니다", hff, rec)  # 인정 문구 그대로
+    assert not altered_recognized_claim("배변활동이 원활해지지는 않습니다", hff, rec)  # 부정
+    assert not altered_recognized_claim("하루 한 포, 물과 함께 드세요", hff, rec)  # 기능을 말하지 않음
+
+
+def test_llm_functional_answer_adds_r012_hypothesis(tmp_path):
+    from src.retrieval.legal_candidate_guard import ANNEX1_R012
+    from src.retrieval.legal_llm_fallback import LLM_FUNCTIONAL_RULE, r012_eligible_llm
+    hyp, client = _hypothesizer(tmp_path, {"suspects": [], "functional": True})
+    out = llm_fallback_queries("아침마다 한 잔이면 몸이 가벼워지는 차", "GENERAL_FOOD", [], set(), hyp)
+    assert [q.rule for q in out] == [LLM_FUNCTIONAL_RULE]
+    assert "functional" in client.calls[0]["messages"][1]["content"]
+    hit = SimpleNamespace(chunk_id=ANNEX1_R012)
+    text = "아침마다 한 잔이면 몸이 가벼워지는 차"
+    assert not r012_eligible_llm(hit, text, "GENERAL_FOOD")
+    assert r012_eligible_llm(hit, text, "GENERAL_FOOD", llm_functional=True)
+    assert not r012_eligible_llm(hit, text, "HEALTH_FUNCTIONAL_FOOD", llm_functional=True)
+
+
+def test_functional_question_only_for_general_food(tmp_path):
+    hyp, client = _hypothesizer(tmp_path, {"suspects": [], "functional": True})
+    assert llm_fallback_queries("뼈 건강", "HEALTH_FUNCTIONAL_FOOD", [], set(), hyp) == []
+    assert "functional" not in client.calls[0]["messages"][1]["content"]
+    hyp, _ = _hypothesizer(tmp_path / "x", {"suspects": [], "functional": False})
+    assert llm_fallback_queries("바삭한 김부각", "GENERAL_FOOD", [], set(), hyp) == []
+    # 규칙 3호 가설이 이미 있으면 겹쳐 넣지 않는다
+    queries = [LegalQuery("general_functional_claim", "x")]
+    hyp, _ = _hypothesizer(tmp_path / "y", {"suspects": [], "functional": True})
+    assert llm_fallback_queries("면역력 강화", "GENERAL_FOOD", queries, {"factual_content"}, hyp) == queries
+
+
+def test_altered_claim_skips_disease_wording():
+    from src.retrieval.legal_llm_fallback import altered_recognized_claim
+    rec = ["체지방 감소에 도움을 줄 수 있음"]
+    assert altered_recognized_claim("체지방을 확 줄여 줍니다", "HEALTH_FUNCTIONAL_FOOD", rec)
+    assert not altered_recognized_claim("비만이면 체지방부터 줄이세요", "HEALTH_FUNCTIONAL_FOOD", rec)  # 1호 쪽
+
+
+def test_sampling_skips_temperature_for_gpt5_and_later():
+    from src.retrieval.legal_llm_fallback import _sampling
+    assert _sampling("gpt-5.6-luna") == {} and _sampling("gpt-6-luna") == {} and _sampling("gpt-6.2-sol") == {}
+    assert _sampling("gpt-4.1-mini") == {"temperature": 0, "seed": 7}
+
+
+def test_llm_altered_answer_adds_r031_for_health_functional_food(tmp_path):
+    from src.retrieval.legal_llm_fallback import (ALTERED_RECOGNIZED_RULE, DIRECT_RULE_CHUNKS, FORCED_RULE_NAMES,
+                                                  LLM_ALTERED_RULE)
+    rec = ["관절 건강에 도움을 줄 수 있음"]
+    hyp, client = _hypothesizer(tmp_path, {"suspects": [], "altered": True})
+    out = llm_fallback_queries("나이와 상관없이 누구나 관절 건강에 도움", "HEALTH_FUNCTIONAL_FOOD", [], set(), hyp,
+                               recognized=rec)
+    assert [q.rule for q in out] == [LLM_ALTERED_RULE]
+    assert "altered" in client.calls[0]["messages"][1]["content"]
+    assert "functional" not in client.calls[0]["messages"][1]["content"]
+    assert DIRECT_RULE_CHUNKS[LLM_ALTERED_RULE].endswith("R031") and LLM_ALTERED_RULE in FORCED_RULE_NAMES
+    # 규칙 5-아가 이미 켜졌으면 겹쳐 넣지 않는다
+    queries = [LegalQuery(*ALTERED_RECOGNIZED_RULE)]
+    hyp, _ = _hypothesizer(tmp_path / "y", {"suspects": [], "altered": True})
+    assert llm_fallback_queries("관절이 좋아집니다", "HEALTH_FUNCTIONAL_FOOD", queries, set(), hyp, recognized=rec) == queries
+
+
+def test_altered_question_needs_recognized_function(tmp_path):
+    hyp, client = _hypothesizer(tmp_path, {"suspects": [], "altered": True})
+    assert llm_fallback_queries("관절이 좋아집니다", "HEALTH_FUNCTIONAL_FOOD", [], set(), hyp) == []
+    assert "altered" not in client.calls[0]["messages"][1]["content"]
+    hyp, client = _hypothesizer(tmp_path / "g", {"suspects": [], "altered": True})
+    assert llm_fallback_queries("바삭한 김부각", "GENERAL_FOOD", [], set(), hyp, recognized=["x에 도움"]) == []
+    assert "altered" not in client.calls[0]["messages"][1]["content"]

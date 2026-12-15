@@ -75,7 +75,7 @@ def test_new_job_prepares_search_by_default(worker):
     assert code == 0
     assert worker.calls["initialize"] == 1
     assert worker.calls["run_one"][0]["search"] is sys.modules["src.retrieval.search_evidence"].search_evidence
-    assert worker.calls["legal_strategy"] == ["guarded_v8"]
+    assert worker.calls["legal_strategy"] == ["guarded_v17_llm"]
     assert worker.calls["retriever"] == ["fused"]
 
 
@@ -93,6 +93,18 @@ def test_new_job_uses_updated_env_file_over_inherited_worker_settings(worker, mo
     assert worker(env_file=env_file) == 0
     assert os.environ["AGENT_MODEL_BASE_URL"] == "https://new-model.example/v1"
     assert os.environ["DENSE_VECTOR_BACKEND"] == "numpy"
+
+
+def test_legal_strategy_env_override_and_names_match_search_module(worker, monkeypatch):
+    import importlib.util
+    from pathlib import Path
+
+    monkeypatch.setenv("SEARCH_LEGAL_STRATEGY", "guarded_v17")
+    worker()
+    assert worker.calls["legal_strategy"] == ["guarded_v17"]
+    source = Path(importlib.util.find_spec("src.retrieval").submodule_search_locations[0]) / "search_evidence.py"
+    block = source.read_text(encoding="utf-8").split("LEGAL_STRATEGIES = (", 1)[1].split(")", 1)[0]
+    assert tuple(part.strip().strip('"') for part in block.split(",") if part.strip()) == review_worker.LEGAL_STRATEGIES
 
 
 def test_legal_strategy_can_roll_back_to_v7_1(worker):

@@ -66,8 +66,9 @@ DEFAULT_OUT = ROOT / "tmp" / "finetune"
 ID_TYPES = {"law": "LEGAL_PROVISION", "case": "REFERENCE_CASE"}
 HFF = "HEALTH_FUNCTIONAL_FOOD"
 # retrieved 변환의 검색 설정. 운영 워커(review_worker)와 같은 법령 검색 전략·그래프 확장으로 근거를 찾아야
-# 학습·서빙 입력이 어긋나지 않는다. 매니페스트에 그대로 남긴다
-SEARCH_SETTINGS = {"retriever": "fused", "graph_expansion": True, "legal_strategy": "guarded_v8"}
+# 학습·서빙 입력이 어긋나지 않는다. 매니페스트에 그대로 남긴다.
+# guarded_v17_llm은 광고 문구를 OpenAI로 보낸다. 보내도 되는 데이터인지 확인한 뒤 실행한다
+SEARCH_SETTINGS = {"retriever": "fused", "graph_expansion": True, "legal_strategy": "guarded_v17_llm"}
 # 검색기(search_evidence._legal_citation)와 같은 규칙: 조·별표·별지·부칙이 있는 위치만 citation으로 쓴다
 CITATION = re.compile(r"제\s*\d+(?:의\d+)?조|별표|별지|부칙")
 

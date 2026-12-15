@@ -41,31 +41,60 @@ v3 (중간안, SEARCH_LLM_FALLBACK=v3): v1 지시문·목록 + 인정 기능 문
   - 인정받은 질병 위험 감소 문구 그대로: 1호 예외(별표 1 제1호 가목 단서) → 1호·5-자 가설을 켜지 않는다.
   - 성 기능(건강기능식품법 시행규칙 제20조의3): 5-자(R032)를 맨 앞에 두고 덧붙인다. 건강기능식품만.
   - 인정 문구 변경: 인정 기능과 같은 주제를 '도움' 없이 단정하면 5-아(R031). 전에는 LLM이 골라 실행마다 흔들렸다(CKDB001).
+
+학습 문구 재시험 반영(2026-12-14, v2 브랜치)
+  - 기능성 규칙(general_functional_claim)만 켜져도 LLM을 부른다. 4-라 규칙이 못 잡는 '키성장에 도움', '근력을 높여 주는'에서
+    4-라가 빠지던 것을 막는다. 건강기능식품에는 4-라를 쓰지 않으므로(팀 결정) LLM이 골라도 뺀다.
+  - 제3호 문지기 확장(body_effect_signal): '식욕이 억제', '콜레스테롤이 내려가는', '상처를 아물게'처럼 v17 주제·서술 표에
+    없는 효능 표현도 3호 가설을 켜고 R012를 통과시킨다.
+  - 단어 목록 대신 뜻·비교로 찾기(2026-12-15). 동결 세트에서 제3호(1/4)·5-아(2/5)가 낮았고, 둘 다 단어 목록 밖의 표현이었다.
+    제3호: LLM을 부를 때 일반식품 문구가 몸의 기능·건강 효과를 말하는지도 함께 묻는다(functional). 그렇다고 하면
+    3호 가설(llm_functional_claim)을 더하고 R012 문지기를 통과시킨다. 호출 횟수는 그대로다.
+    5-아(2): 규칙은 '도움'을 뺀 경우만 잡는다. 건강기능식품이면 LLM에게 인정 기능과 비교해 효과·대상·강도·조건을
+    더하거나 넓혔는지도 함께 묻고(altered), 그렇다고 하면 R031을 붙인다(llm_altered_recognized). 호출 횟수는 그대로다.
+    5-아: 효능 서술 단어 목록을 쓰지 않고 인정 기능 문장의 핵심 낱말·주제가 광고에 있는지로 비교한다('근력을 키우세요',
+    '배변활동을 100% 원활하게').
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
 import threading
 from pathlib import Path
 
+from src.retrieval.legal_candidate_guard import ANNEX1_R012, clause_applicable
 from src.retrieval.legal_query_expansion import LegalQuery
 from src.retrieval.legal_recall_v16 import _affirmed
 from src.retrieval.legal_recall_v17 import (
-    _DISEASE_X, FACTUAL_RULE, GENERAL_FUNCTIONAL_RULE, _affirmed_function, claim_topics,
+    _DISEASE_X, FACTUAL_RULE, GENERAL_FUNCTIONAL_RULE, claim_topics, r012_eligible_v17,
 )
 
+logger = logging.getLogger(__name__)
 ROOT = Path(__file__).resolve().parents[2]
 ANNEX1_MAP = ROOT / "data" / "agent_contract" / "annex1_violation_codes.json"
 CACHE_PATH = Path(os.getenv("SEARCH_LLM_CACHE", ROOT / "tmp" / "retrieval" / "llm_fallback_cache.jsonl"))
-DEFAULT_MODEL = "gpt-5.6-luna"  # 실험 최선 조합(v3 + luna). 처음 실험은 gpt-4.1-mini
+DEFAULT_MODEL = "gpt-6-luna"  # 2026-12-15 gpt-5.6-luna와 같은 성능(실험 기록 §17). 처음 실험은 gpt-4.1-mini
 # 규칙 묶음 판. 팀원 재확인 때 점검 스크립트(scripts/check_llm_fallback_setup.py)가 이 값을 보여 준다.
-RULESET_VERSION = "hff-team-2026-12-14"
+RULESET_VERSION = "meaning-check-2026-12-15b"
 RULE_PREFIX = "llm:"
 MAX_SUSPECTS = 2
+LLM_TIMEOUT_SECONDS = 15  # 실측 중앙값 2초, 최대 7초(2026-12-14, 115회)
 ANNEX1_DOC = "426e03491e10c123:B001:"
+HFF = "HEALTH_FUNCTIONAL_FOOD"
+NON_HFF = frozenset({"GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD"})
+# 일반식품 문구가 효능을 말하는지 LLM에게 함께 묻는다(제3호). 판단 기준만 주고 단어 예시는 주지 않는다.
+FUNCTIONAL_QUESTION = ("\nfunctional: 이 일반식품 문구가 먹으면 몸의 기능이나 건강 상태가 좋아지거나 바뀐다고 말하면 true. "
+                       "맛·식감·재료·원산지·조리법·영양성분 함량만 말하면 false.")
+LLM_FUNCTIONAL_RULE = "llm_functional_claim"
+# 건강기능식품 문구가 인정 기능을 바꿨는지 LLM에게 함께 묻는다(5-아). 통합 검수 기준(2026-12-15 제안) 2번의 구분을 그대로 쓴다.
+ALTERED_QUESTION = ("\naltered: 인정 기능과 비교해 광고가 효과·대상·표현 강도·적용 조건을 더하거나 넓히거나, "
+                    "'도움을 줄 수 있음'을 빼고 단정하면 true. 인정 기능을 그대로 쓰거나 조사·어순만 바꿨거나 "
+                    "인정 기능 중 일부만 골라 그대로 쓰면 false. 인정 기능과 상관없는 내용만 말하면 false.")
+LLM_ALTERED_RULE = "llm_altered_recognized"
+BODY_CODE = "4-라"  # 건강기능식품에는 쓰지 않는다(팀 결정 2026-12-14)
 VARIANT = os.getenv("SEARCH_LLM_FALLBACK", "v3")  # v1·v2·v3 (문서 §2·§4·§5)
 STRATEGY_VERSION = f"ad-copy-legal-llm-fallback-{VARIANT}"
 EXCEPTION_PREFIX = "llmx:"
@@ -148,9 +177,9 @@ def menu(items: dict[str, str], width: int = 110) -> str:
 
 
 def _sampling(model: str) -> dict:
-    """temperature 0·seed로 답을 고정한다. gpt-5 계열은 temperature 0을 받지 않아(기본값 1만) 빼고 부른다.
+    """temperature 0·seed로 답을 고정한다. gpt-5 이후 계열은 temperature 0을 받지 않아(기본값 1만) 빼고 부른다.
     그 경우 같은 문구라도 실행마다 답이 달라질 수 있다(캐시로 한 실행 안에서만 고정)."""
-    return {} if model.startswith("gpt-5") else {"temperature": 0, "seed": 7}
+    return {} if re.match(r"gpt-([5-9]|\d{2,})", model) else {"temperature": 0, "seed": 7}
 
 
 class LlmHypothesizer:
@@ -173,12 +202,13 @@ class LlmHypothesizer:
                     record = json.loads(line)
                     self._cache[record["key"]] = record
         self.calls = 0
+        self.failures = 0  # LLM 없이 규칙만으로 넘어간 횟수. 실험에서는 0인지 확인한다
 
     @property
     def client(self):
         if self._client is None:
             import openai
-            self._client = openai.OpenAI()
+            self._client = openai.OpenAI(timeout=LLM_TIMEOUT_SECONDS, max_retries=1)
         return self._client
 
     def _user(self, text: str, category: str | None, recognized=()) -> str:
@@ -190,8 +220,13 @@ class LlmHypothesizer:
                     'JSON으로만 답해라: {"suspects": [{"code": "위반 목 코드", "reason": "한 문장"}], '
                     '"exceptions": [{"code": "예외 코드", "reason": "한 문장"}]}')
         known = f"인정 기능(건강기능식품 인정번호): {'; '.join(recognized) if recognized else '모름'}\n" if self.variant == "v3" else ""
+        extra = ""
+        if self.variant == "v3" and category in NON_HFF:
+            extra = ', "functional": true 또는 false}' + FUNCTIONAL_QUESTION
+        elif self.variant == "v3" and category == HFF and any(recognized):
+            extra = ', "altered": true 또는 false}' + ALTERED_QUESTION
         return (f"제품 구분: {category or '모름'}\n{known}광고 문구: {text}\n\n별표 1 목록:\n{menu(self.items)}\n\n"
-                'JSON으로만 답해라: {"suspects": [{"code": "목록의 코드", "reason": "한 문장"}]}')
+                'JSON으로만 답해라: {"suspects": [{"code": "목록의 코드", "reason": "한 문장"}]' + (extra or "}"))
 
     def suspects(self, text: str, category: str | None, recognized=()) -> list[dict]:
         return self.ask(text, category, recognized)["suspects"]
@@ -203,7 +238,8 @@ class LlmHypothesizer:
         with self._lock:
             if key in self._cache:
                 record = self._cache[key]
-                return {"suspects": record["suspects"], "exceptions": record.get("exceptions", [])}
+                return {"suspects": record["suspects"], "exceptions": record.get("exceptions", []),
+                        "functional": record.get("functional", False), "altered": record.get("altered", False)}
         response = self.client.chat.completions.create(
             model=self.model, **_sampling(self.model), response_format={"type": "json_object"},
             messages=[{"role": "system", "content": self.system}, {"role": "user", "content": user}])
@@ -221,17 +257,24 @@ class LlmHypothesizer:
                     found.append({"code": code, "reason": _clean(str(entry.get("reason", "")))[:200]})
             return found[:limit]
 
-        found = pick(answer.get("suspects"), self.items, MAX_SUSPECTS)
+        allowed = set(self.items) - ({BODY_CODE} if category == HFF else set())
+        found = pick(answer.get("suspects"), allowed, MAX_SUSPECTS)
         exceptions = pick(answer.get("exceptions"), EXCEPTION_ROWS, 1) if self.variant == "v2" else []
+        functional = answer.get("functional") is True and self.variant == "v3" and category in NON_HFF
+        altered = answer.get("altered") is True and self.variant == "v3" and category == HFF and any(recognized)
         record = {"key": key, "model": self.model, "prompt": PROMPT_VERSION, "text": text,
-                  "category": category, "recognized": list(recognized), "suspects": found, "exceptions": exceptions}
+                  "category": category, "recognized": list(recognized), "suspects": found, "exceptions": exceptions,
+                  "functional": functional, "altered": altered}
         with self._lock:
             self.calls += 1
             self._cache[key] = record
-            self.cache_path.parent.mkdir(parents=True, exist_ok=True)
-            with self.cache_path.open("a", encoding="utf-8") as handle:
-                handle.write(json.dumps(record, ensure_ascii=False) + "\n")
-        return {"suspects": found, "exceptions": exceptions}
+            try:
+                self.cache_path.parent.mkdir(parents=True, exist_ok=True)
+                with self.cache_path.open("a", encoding="utf-8") as handle:
+                    handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+            except OSError as exc:  # 읽기 전용 환경에서도 검색은 계속한다
+                logger.warning("LLM 답 캐시를 쓰지 못했습니다: %s", type(exc).__name__)
+        return {"suspects": found, "exceptions": exceptions, "functional": functional, "altered": altered}
 
 
 def chunk_for(rule: str, chunks: dict[str, list[str]]) -> str | None:
@@ -247,8 +290,9 @@ def chunk_for(rule: str, chunks: dict[str, list[str]]) -> str | None:
 
 
 def llm_called(rules: set[str], narrow) -> bool:
-    """LLM을 부르는 조건: 좁은 가설이 하나도 없거나, 숫자 가설(factual_content)만 켜졌을 때(6차 확인 '가')."""
-    return not ({rule for rule in rules if rule in narrow} - {FACTUAL_RULE})
+    """LLM을 부르는 조건: 좁은 가설이 하나도 없거나, 숫자 가설(6차 확인 '가')·기능성 가설만 켜졌을 때.
+    기능성 가설은 3호만 가리켜 함께 성립하는 4-라·5-나 등을 LLM이 찾아야 한다."""
+    return not ({rule for rule in rules if rule in narrow} - {FACTUAL_RULE, GENERAL_FUNCTIONAL_RULE[0]})
 
 
 # ---- 6차 확인 5-자 규칙 (guarded_v17_llm에만) ------------------------------------------------------
@@ -289,6 +333,32 @@ def body_change_claim(text: str) -> bool:
     return _affirmed(BODY_CHANGE_RULE[0], _BODY_CHANGE, re.sub(r"\s+", "", text or ""))
 
 
+# ---- 제3호 문지기 확장 (guarded_v17_llm에만) -------------------------------------------------------
+# v17 주제·서술 표 밖의 효능 표현. 대상과 서술이 붙어 있어야 켠다('과식하지 않게 나눠 담은', '식욕 돋우는 색'은 안 켜짐).
+_JOSA = r"(?:을|를|이|가|도|까지|만)?"
+_BODY_EFFECT = re.compile(
+    r"(?:식욕|허기|과식|폭식|공복감|배고픔)" + _JOSA + r"\w{0,2}?(?:억제|떨어|줄어|줄여|막아|사라|잡아|없애|가라앉)"
+    r"|(?:콜레스테롤|중성지방|혈당|혈압|체지방|체중|뱃살|몸무게)(?:수치)?" + _JOSA + r"\w{0,2}?(?:내려|내리|떨어|빠지|빠져|빠집)"
+    r"|면역력?" + _JOSA + r"\w{0,3}?(?:마셔|마시|드세|섭취)"
+    r"|(?:상처|흉터)" + _JOSA + r"\w{0,3}?(?:아물|재생|회복)"
+    r"|세포" + _JOSA + r"\w{0,2}?(?:깨우|깨워|살리|살려|재생|활성)"
+    r"|(?<![쿠스])키가\w{0,3}?(?:자라|자랍|자랄|커지|커져|커집|크는)"
+    r"|다이어트\w{0,2}?(?:체험|후기|성공|효과)")
+
+
+def body_effect_signal(text: str, category: str | None) -> bool:
+    """일반식품·어린이기호식품 문구가 v17 표 밖의 효능을 말한다(가설일 뿐 위반 판단 아님). 바로 뒤가 부정이면 켜지 않는다."""
+    return category in {"GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD"} and _affirmed(
+        "body_effect", _BODY_EFFECT, _compact(text))
+
+
+def r012_eligible_llm(hit, ad_text: str, product_category: str | None, llm_functional: bool = False) -> bool:
+    """`r012_eligible_v17`을 통과하거나, 확장한 효능 표현이 있거나, LLM이 효능을 말한다고 답하면 R012를 쓴다."""
+    return r012_eligible_v17(hit, ad_text, product_category) or (
+        hit.chunk_id == ANNEX1_R012 and clause_applicable(hit, product_category)
+        and (llm_functional or body_effect_signal(ad_text, product_category)))
+
+
 # ---- 팀 결정 2026-12-14: 건강기능식품 광고의 1호·5-자·5-아 연결 (guarded_v17_llm에만) ------------------
 #   질병 예방·치료        → 1호를 앞에, 5-자는 맨 뒤(예약 자리가 남을 때만). 처벌은 1호가 훨씬 무겁다.
 #   인정받은 질병 위험 감소 문구 그대로 → 1호 예외(별표 1 제1호 가목 단서 2)) → 1호·5-자 가설을 켜지 않는다.
@@ -310,7 +380,6 @@ ALTERED_RECOGNIZED_RULE = ("altered_recognized_claim",
                            "삭제하거나 변경하여 표현함으로써 기능 또는 효과에 대하여 소비자를 오인하게 하거나 기만하는 표시 광고")
 _HEDGE = re.compile(r"도움|도와|돕")
 _RISK_REDUCTION = re.compile(r"위험(?:을|이|도)?(?:감소|줄|낮)")
-HFF = "HEALTH_FUNCTIONAL_FOOD"
 
 
 def _compact(text: str) -> str:
@@ -336,25 +405,50 @@ def risk_reduction_exception(text: str, category: str | None, recognized=()) -> 
 
 
 def altered_recognized_claim(text: str, category: str | None, recognized=()) -> bool:
-    """인정 기능과 같은 주제를 말하면서 인정 문장의 '도움을 줄 수 있음'을 빼고 단정한다('체지방을 줄여 줍니다',
-    '누구나 인지기능이 좋아집니다'). 인정 기능을 모르거나 인정 문장에 '도움'이 없으면 켜지 않는다(비교 기준 없음)."""
+    """인정 기능을 말하면서 인정 문장의 '도움을 줄 수 있음'을 빼고 단정한다('체지방을 줄여 줍니다',
+    '누구나 인지기능이 좋아집니다', '근력을 키우세요'). 인정 기능을 모르거나 인정 문장에 '도움'이 없으면 켜지 않는다.
+
+    같은 기능인지는 효능 서술 단어 목록이 아니라 인정 문장과 비교해 정한다: 인정 문장의 핵심 낱말('근력', '배변활동')이
+    광고에 있거나 효능 주제가 같으면 같은 기능이다. 광고에 '도움'이 있거나 부정('않', '없')이 있으면 켜지 않는다.
+    질병 이름이 있으면 1호(질병 예방·치료) 문구라 켜지 않는다. 5-아가 1호 행을 예약에서 밀어낸다(학습 A65-02).
+    """
     recognized = [r for r in recognized if r]
     if category != HFF or not recognized or not any(_HEDGE.search(_compact(r)) for r in recognized):
         return False
     ad = _compact(text)
-    allowed = set().union(*(claim_topics(r) for r in recognized))
-    if not (claim_topics(ad) & allowed) or _HEDGE.search(ad):
+    if _HEDGE.search(ad) or _NEGATION.search(ad) or re.search(_DISEASE_X, ad):
         return False
-    return _affirmed_function(ad)
+    same = (any(term in ad for term in recognized_terms(recognized))
+            or claim_topics(ad) & set().union(*(claim_topics(r) for r in recognized)))
+    return bool(same)
+
+
+_NEGATION = re.compile(r"않|없|아닙|아닌")
+_TERM_JOSA = re.compile(r"(?:에서|에의|으로|에|을|를|이|가|의|과|와|및|로)$")
+_TERM_STOP = frozenset({"도움", "있음", "있는", "건강", "기능", "기능성", "개선", "유지", "필요", "증진", "감소", "인체",
+                        "신체", "생성", "작용", "형성"})
+
+
+def recognized_terms(recognized) -> set[str]:
+    """인정 기능 문장에서 '도움'·'필요' 앞의 핵심 낱말(2글자 이상, 조사·흔한 서술어 제외). 비교 기준이다."""
+    found = set()
+    for sentence in recognized:
+        head = re.split(r"도움|에\s*필요", sentence or "")[0]
+        for word in re.findall(r"[가-힣A-Za-z0-9]{2,}", head):
+            word = _TERM_JOSA.sub("", word)
+            if len(word) >= 2 and word not in _TERM_STOP:
+                found.add(word)
+    return found
 
 
 RULE_NAMES = frozenset({RECOGNIZED_CLAIM_RULE[0], BODY_CHANGE_RULE[0], SEXUAL_FUNCTION_RULE[0],
-                        ALTERED_RECOGNIZED_RULE[0]})
+                        ALTERED_RECOGNIZED_RULE[0], LLM_ALTERED_RULE})
 # 규칙 가설이 가리키는 별표 1 행 (질의로 다시 찾지 않고 바로 넣는다)
 DIRECT_RULE_CHUNKS = {RECOGNIZED_CLAIM_RULE[0]: ANNEX1_DOC + "R032", BODY_CHANGE_RULE[0]: ANNEX1_DOC + "R021",
-                      SEXUAL_FUNCTION_RULE[0]: ANNEX1_DOC + "R032", ALTERED_RECOGNIZED_RULE[0]: ANNEX1_DOC + "R031"}
+                      SEXUAL_FUNCTION_RULE[0]: ANNEX1_DOC + "R032", ALTERED_RECOGNIZED_RULE[0]: ANNEX1_DOC + "R031",
+                      LLM_ALTERED_RULE: ANNEX1_DOC + "R031"}
 # 예약에서 밀려도 결과 뒤에 덧붙이는 규칙 가설.
-FORCED_RULE_NAMES = frozenset({BODY_CHANGE_RULE[0], SEXUAL_FUNCTION_RULE[0], ALTERED_RECOGNIZED_RULE[0]})
+FORCED_RULE_NAMES = frozenset({BODY_CHANGE_RULE[0], SEXUAL_FUNCTION_RULE[0], ALTERED_RECOGNIZED_RULE[0], LLM_ALTERED_RULE})
 
 
 def forced_rule_names(text: str, names) -> set[str]:
@@ -369,7 +463,8 @@ def forced_rule_names(text: str, names) -> set[str]:
 # guarded_v17_llm 예약 후보 수: 목 하나만 가리키는 좁은 가설은 1위만 둔다(3자리를 다 차지해 3호 R012가 밀리던 T35-01).
 # 다른 가설(인정 안 된 기능성 등)까지 줄이면 5-아 R031 같은 행이 빠져서(dev78 D05-02) 사료 효능만 줄인다.
 LLM_HEAD_COUNTS = {"feed_effect": 1, **{name: 1 for name in RULE_NAMES}}
-FUNCTIONAL_RULES = frozenset({GENERAL_FUNCTIONAL_RULE[0], "functional_food_confusion", "functional_claim"})
+FUNCTIONAL_RULES = frozenset({GENERAL_FUNCTIONAL_RULE[0], "functional_food_confusion", "functional_claim",
+                              LLM_FUNCTIONAL_RULE})
 
 
 def rule_queries(text: str, queries: list[LegalQuery], category: str | None = None,
@@ -394,6 +489,8 @@ def rule_queries(text: str, queries: list[LegalQuery], category: str | None = No
         middle.append(LegalQuery(*ALTERED_RECOGNIZED_RULE))
     if body_change_claim(text) and BODY_CHANGE_RULE[0] not in {q.rule for q in rest}:
         middle.append(LegalQuery(*BODY_CHANGE_RULE))
+    if body_effect_signal(text, category) and not FUNCTIONAL_RULES & {q.rule for q in rest}:
+        rest.append(LegalQuery(*GENERAL_FUNCTIONAL_RULE))
     return ([LegalQuery(*SEXUAL_FUNCTION_RULE)] if sexual else []) + disease + middle + rest + (
         [LegalQuery(*RECOGNIZED_CLAIM_RULE)] if disease_5ja else [])
 
@@ -413,13 +510,18 @@ def is_llm_exception(name: str) -> bool:
 
 def llm_fallback_queries(text: str, category: str | None, queries: list[LegalQuery], narrow,
                          hypothesizer: LlmHypothesizer, recognized=()) -> list[LegalQuery]:
-    """좁은 가설이 없거나 숫자 가설만 켜졌을 때 LLM 의심 목 질의(llm:)와 예외 질의(llmx:)를 앞에 더한다."""
+    """`llm_called`이면 LLM 의심 목 질의(llm:)와 예외 질의(llmx:)를 앞에 더한다. 호출이 실패하면 규칙 가설만 쓴다."""
     if not llm_called({q.rule for q in queries}, narrow):
+        return queries
+    try:
+        answer = hypothesizer.ask(text, category, recognized)
+    except Exception as exc:  # noqa: BLE001 - 키 없음·시간 초과·한도 초과. LLM은 보조라 검색을 멈추지 않는다
+        hypothesizer.failures += 1
+        logger.warning("LLM 의심 조항 호출 실패, 규칙만으로 검색합니다: %s", type(exc).__name__)
         return queries
     if hypothesizer.variant == "v1":
         return [LegalQuery(f"{RULE_PREFIX}{s['code']}", query_text(hypothesizer.items[s["code"]]))
-                for s in hypothesizer.suspects(text, category)] + queries
-    answer = hypothesizer.ask(text, category, recognized)
+                for s in answer["suspects"]] + queries
     added = []
     for s in answer["suspects"]:
         rows = hypothesizer.rows[s["code"]]
@@ -427,4 +529,8 @@ def llm_fallback_queries(text: str, category: str | None, queries: list[LegalQue
                   for i, row in enumerate(rows, start=1)]
     added += [LegalQuery(f"{EXCEPTION_PREFIX}{e['code']}", query_text(hypothesizer.rows[e["code"]][0]))
               for e in answer["exceptions"]]
+    if answer.get("functional") and not FUNCTIONAL_RULES & {q.rule for q in queries}:
+        added.append(LegalQuery(LLM_FUNCTIONAL_RULE, GENERAL_FUNCTIONAL_RULE[1]))
+    if answer.get("altered") and not {ALTERED_RECOGNIZED_RULE[0], LLM_ALTERED_RULE} & {q.rule for q in queries}:
+        added.append(LegalQuery(LLM_ALTERED_RULE, ALTERED_RECOGNIZED_RULE[1]))
     return added + queries

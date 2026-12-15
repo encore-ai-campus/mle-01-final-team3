@@ -46,8 +46,8 @@ def step_code() -> None:
                           encoding="utf-8").stdout.strip()
     branch = subprocess.run(["git", "branch", "--show-current"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     print(f"     브랜치 {branch} / 최신 커밋 {head}")
-    report(RULESET_VERSION == "hff-team-2026-12-14", f"규칙 묶음 판 {RULESET_VERSION}",
-           "git switch feat/search-llm-fallback && git pull 로 최신 코드를 받는다")
+    report(RULESET_VERSION == "meaning-check-2026-12-15b", f"규칙 묶음 판 {RULESET_VERSION}",
+           "git switch feat/search-llm-fallback-v2 && git pull 로 최신 코드를 받는다")
     report(VARIANT == "v3", f"LLM 방식 SEARCH_LLM_FALLBACK={VARIANT}", "SEARCH_LLM_FALLBACK 환경변수를 지우거나 v3로 둔다")
 
 
@@ -55,7 +55,7 @@ def step_env() -> None:
     print("2. 실행 환경")
     from src.retrieval.legal_llm_fallback import CACHE_PATH, DEFAULT_MODEL
     model = os.getenv("SEARCH_LLM_MODEL", DEFAULT_MODEL)
-    report(model == "gpt-5.6-luna", f"LLM 모델 {model}", "SEARCH_LLM_MODEL 환경변수를 지우거나 gpt-5.6-luna로 둔다")
+    report(model == "gpt-6-luna", f"LLM 모델 {model}", "SEARCH_LLM_MODEL 환경변수를 지우거나 gpt-6-luna로 둔다")
     report(bool(os.getenv("OPENAI_API_KEY")), "OPENAI_API_KEY 있음", ".env에 OPENAI_API_KEY를 넣는다")
     backend = os.getenv("DENSE_VECTOR_BACKEND", "")
     report(backend == "numpy", f"DENSE_VECTOR_BACKEND={backend or '(없음)'}",
