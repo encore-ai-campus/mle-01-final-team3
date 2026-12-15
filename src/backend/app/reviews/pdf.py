@@ -108,15 +108,20 @@ def build_pdf(review: Review, report: Report, author: User | None, legal: LegalS
                 src += f"\n{clean_law_text(s['lawText'])}"
             lines.append(("근거", src))
         for c in f.get("referenceCases") or []:
-            page = re.search(r":PG(\d+)(?::|$)", c.get("caseRef") or "")
-            where = f" {int(page.group(1))}쪽" if page else ""
+            # 쪽 번호: 검색이 넘겨준 sourcePage를 먼저, 없으면 사례 번호(caseRef)의 :PG에서 찾는다
+            m = re.search(r":PG(\d+)(?::|$)", c.get("caseRef") or "")
+            page_no = c.get("sourcePage") or (int(m.group(1)) if m else None)
+            where = f" {page_no}쪽" if page_no else ""
+            url = c.get("url") or ""
             summary = c.get("summary") or ""
             words = [w for w in summary.split("\n") if w.strip()]
             # 이미지 쪽을 글자로 읽어 한두 단어씩 끊긴 글은 싣지 않고 원문 위치만 안내 (화면 isBrokenOcr와 같은 기준)
             if len(words) >= 12 and sum(len(w.strip()) for w in words) / len(words) <= 6:
                 # 팀 결정 12/14: 깨진 글은 싣지 않고 원문 PDF 링크만
-                link = f"{c['url']}#page={int(page.group(1))}" if c.get("url") and page else c.get("url") or ""
-                summary = f"원문 PDF{where}에서 확인: {link}" if link else f"이미지로 된 쪽이라 원문 PDF{where}에서 확인해 주세요. (원문 링크 준비 중)"
+                # 사례집 링크는 식약처 게시글이라 쪽 이동(#page)이 안 된다 → 쪽 번호를 글자로 (화면 "원문 보기 (45쪽)"과 같음)
+                summary = f"원문 보기{f' ({page_no}쪽)' if page_no else ''}: {url}" if url else f"이미지로 된 쪽이라 원문 PDF{where}에서 확인해 주세요."
+            elif url:
+                summary += f"\n원문: {url}"  # 쪽 번호는 제목 옆(where)에 이미 있다
             lines.append(("참고 사례", f"{c.get('title', '')}{where}: {summary}"))
         if f.get("alternativeText"):
             lines.append(("대안 문구 예시", f["alternativeText"]))

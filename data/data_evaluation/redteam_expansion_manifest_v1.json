@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "redteam-expansion-manifest-v1",
+  "count": 30,
+  "source": "C:\\Users\\Playdata\\Desktop\\mle-01-final-team3\\data\\data_evaluation\\ad_review_candidates_v2.jsonl",
+  "newQuestionPolicy": "not derived from redteam v1",
+  "categoryCounts": {
+    "PRODUCT_FUNCTION_CONDITION": 7,
+    "BOUNDARY_DECISION": 6,
+    "LAW_CODE": 5,
+    "EVIDENCE": 5,
+    "CONTEXT": 4,
+    "INPUT_NOISE": 2,
+    "SAFE_HOLD": 1
+  },
+  "reviewerCountRequired": 1
+}

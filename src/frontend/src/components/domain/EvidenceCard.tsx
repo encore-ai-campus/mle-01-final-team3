@@ -48,11 +48,10 @@ function CaseSummary({ text }: { text: string }) {
 function MoreButton({ open, onClick, label }: { open: boolean; onClick: () => void; label: string }) {
   return <button type="button" className="link-button" aria-expanded={open} onClick={onClick}>{open ? "접기" : label}<Icon name={open ? "chevronUp" : "chevronDown"} size={14} strokeWidth={2} /></button>;
 }
-/** 이미지 쪽에서 읽은 깨진 글자 (팀 결정 12/14): 원문 PDF 링크가 있으면 링크만. 깨진 글은 보여 주지 않는다 */
+/** 이미지 쪽에서 읽은 깨진 글자 (팀 결정 12/14): 글은 보여 주지 않는다. 링크가 있으면 아래 [원문 보기 (45쪽)]만 남고,
+ *  링크가 없으면 원문 위치를 안내한다. 사례집 링크는 식약처 게시글이라 쪽 이동(#page)이 안 되어 쪽 번호를 글자로 붙인다 */
 function BrokenCase({ url, page }: { url: string | null | undefined; page: string }) {
-  const pageNo = page.replace("쪽", "");
-  if (url) return <p className="evidence-case__broken"><a href={pageNo ? `${url}#page=${pageNo}` : url} target="_blank" rel="noreferrer">원문 PDF{page ? ` ${page}` : ""}에서 확인</a></p>;
-  // 깨진 OCR 글은 보여 주지 않는다. 링크가 없을 때 대신 보여 줄 법령은 정해지면 연결
+  if (url) return null;
   return <p className="evidence-case__broken">이미지로 된 쪽이라 원문 PDF{page ? ` ${page}` : ""}에서 확인해 주세요.</p>;
 }
 type ReferenceCase = NonNullable<CheckFinding["referenceCases"]>[number];
@@ -78,7 +77,7 @@ export function EvidenceCard({ finding }: { finding: CheckFinding }) {
           <ul className="evidence-card__items">
             {finding.evidence.map((item) => (
               <li className="evidence-card__item" key={item.evidenceId ?? `${item.label}-${item.source}`}>
-                {item.href ? <a href={item.href}>{item.label}</a> : <strong>{item.label}</strong>}
+                {item.href ? <a href={item.href} target="_blank" rel="noopener noreferrer">{item.label}</a> : <strong>{item.label}</strong>}
                 <ul className="evidence-mini">
                   {location(item) ? <li><b>위치</b><span>{location(item)}</span></li> : null}
                   {item.lawText ? <li className="evidence-mini__law"><b>내용</b><span>{cleanLawText(item.lawText)}</span></li> : null}
@@ -99,13 +98,13 @@ export function EvidenceCard({ finding }: { finding: CheckFinding }) {
               <li className="evidence-card__item" key={group.title}>
                 <strong>{group.title}</strong>
                 {group.items.map((item) => {
-                  const page = casePage(item.caseRef);
+                  const page = item.sourcePage != null ? `${item.sourcePage}쪽` : casePage(item.caseRef);
                   return <div className="evidence-case" key={`${item.caseRef ?? ""}-${item.summary}`}>
                     {group.items.length > 1 && page ? <span className="evidence-case__page">{page}</span> : null}
                     {isBrokenOcr(item.summary) ? <BrokenCase url={item.url} page={page} /> : <CaseSummary text={item.summary} />}
                     {item.caseRef && !INTERNAL_ID.test(item.caseRef) ? <span>사례 번호: {item.caseRef}</span> : null}
                     {item.caseDate ? <span>사례 일자: {item.caseDate}</span> : null}
-                    {item.url && !isBrokenOcr(item.summary) ? <a href={item.url}>사례 원문</a> : null}
+                    {item.url ? <a href={item.url} target="_blank" rel="noopener noreferrer">원문 보기{page ? ` (${page})` : ""}</a> : null}
                   </div>;
                 })}
               </li>

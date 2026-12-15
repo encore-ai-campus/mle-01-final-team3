@@ -36,6 +36,7 @@ from src.retrieval.evidence_hierarchy import build_hierarchy
 from src.retrieval.candidate_audit import CandidateAuditCollector
 from src.retrieval.audit_safety import audit_failure, optional_audit
 from src.retrieval.progress import CANDIDATE_KINDS, ProgressReporter
+from src.retrieval.source_links import source_url
 from src.retrieval.legal_query_expansion import STRATEGY_VERSION, legal_queries
 from src.retrieval.legal_candidate_guard import codes_conflict_with_product, r012_eligible
 from src.retrieval.legal_recall_v8 import (
@@ -413,7 +414,8 @@ class EvidenceSearchService:
                 documentTitle=registry.get("title") or hit.document_title,
                 documentVersion=registry.get("version") or None, citation=citation,
                 quote=text, quoteStartOffset=0, quoteEndOffset=len(text),
-                source={"url": None, "path": path, "page": chunk.get("source_page"), "span": span},
+                source={"url": source_url(chunk, self.source_root), "path": path,
+                        "page": chunk.get("source_page"), "span": span},
                 effectiveFrom=hit.effective_from, effectiveTo=hit.effective_to,
                 temporalStatus=hit.temporal_status, applicability="UNVERIFIED", conditions=scope_conditions(path),
                 score={"retrieval": float(hit.score), "rerank": None},
