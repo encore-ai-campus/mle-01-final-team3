@@ -1,8 +1,10 @@
 """지정된 Agent 심의 작업 한 건을 처리하고 완료 통지를 전송한다."""
 
 import argparse
+import contextlib
 import logging
 import os
+import time
 from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import quote
@@ -56,10 +58,18 @@ def _open_sink(progress, run_id: str) -> ProgressSink | None:
         return None
 
 
+def _expire(store: ReviewJobStore, run_id: str) -> bool:
+    """시간 제한이 지난 작업을 통지 없이 끝낸다. 보낼 통지가 없으므로(payload 없음) 큐가 다시 집지 않는다."""
+    if not store.mark_completed(run_id, "FAILED", None):
+        raise RuntimeError("심의 실행 결과를 저장하지 못했습니다.")
+    return True
+
+
 def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Judge,
             notify: Callable[[str, dict], None], search: Search | None = None,
             suggest: Suggester | None = None, supplement=None,
-            progress: Callable[[str], ProgressSink | None] | None = None, use_graph: bool = False) -> bool:
+            progress: Callable[[str], ProgressSink | None] | None = None, use_graph: bool = False,
+            checkpointer=None, run_timeout: float | None = None) -> bool:
     """작업 한 건을 단계별로 처리하고 완료 통지를 보낸다.
 
     - AI_SCREENING·RA_RECHECK: search(검색기 함수)를 주면 검색기로, 아니면 snapshot 고정 근거 파일로 판정 → report
@@ -68,6 +78,9 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
     progress(runId → ProgressSink)를 주면 AI_SCREENING·RA_RECHECK 검색 심의의 진행 기록을 보낸다.
     기록은 완료 통지 전에 모두 보낸다(최대 5초). 기록 전송 실패는 심의 결과에 영향을 주지 않는다.
     use_graph=True면 검색 심의를 LangGraph 그래프(review_graph.evaluate_with_graph)로 돌린다. 입력·결과는 같다.
+    checkpointer(그래프일 때만)를 주면 단계마다 State를 저장하고, 재시도면 이전 실행의 검색 결과를 이어 쓴다.
+    run_timeout(초)을 주면 백엔드 시간 제한에 맞춘다: 접수 뒤 그만큼 지난 작업은 시작하지 않고, 그래프는 도중에 멈춘다.
+    이때는 완료 통지를 보내지 않는다 (백엔드가 이미 시간 초과로 실패 처리했거나 곧 처리한다). 작업표에는 FAILED로 남긴다.
     """
     completion = store.pending_completion(run_id)
     if completion is None:
@@ -75,6 +88,11 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
         if job is None:
             return False
 
+        elapsed = store.elapsed_seconds(run_id) if run_timeout is not None else None
+        if elapsed is not None and elapsed >= run_timeout:
+            logger.warning("시간 제한이 지난 작업을 건너뜁니다 runId=%s 접수 후 %.0f초 (제한 %.0f초)",
+                           run_id, elapsed, run_timeout)
+            return _expire(store, run_id)
         if job.stage == "RA_SUGGEST":
             completion = evaluate_suggestion(job, suggest or _no_suggester)
         elif search:
@@ -83,11 +101,18 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
             flow = evaluate_with_search
             if use_graph:  # langgraph는 그래프를 켰을 때만 불러온다 (백엔드 CI 환경에는 없다)
                 from .review_graph import evaluate_with_graph as flow
+                if elapsed is not None:
+                    options["deadline"] = time.monotonic() + run_timeout - elapsed
+                if checkpointer is not None:
+                    options["checkpointer"] = checkpointer
+                    options["previous_run_id"] = store.previous_attempt(job)
             try:
                 completion = flow(job, search, judge, supplement=supplement, **options)
             finally:
                 if sink is not None:
                     sink.close()
+            if completion is None:  # 그래프가 시간 제한으로 멈췄다
+                return _expire(store, run_id)
         else:
             completion = evaluate(job, snapshot, judge)
         if not store.mark_completed(run_id, completion["runStatus"], completion):
@@ -116,6 +141,23 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
             notify(run_id, pending)
     store.mark_delivered(run_id)
     return True
+
+
+def _on(name: str) -> bool:
+    return os.environ.get(name, "off").strip().lower() == "on"
+
+
+def _run_timeout(parser: argparse.ArgumentParser) -> float | None:
+    value = os.environ.get("AGENT_RUN_TIMEOUT_SECONDS", "").strip()
+    if not value:
+        return None
+    try:
+        seconds = float(value)
+    except ValueError:
+        parser.error(f"AGENT_RUN_TIMEOUT_SECONDS는 초 단위 숫자여야 합니다: {value!r}")
+    if seconds <= 0:
+        parser.error("AGENT_RUN_TIMEOUT_SECONDS는 0보다 커야 합니다.")
+    return seconds
 
 
 def main() -> int:
@@ -222,11 +264,23 @@ def main() -> int:
             # 실험 옵션을 켰을 때만 supplement를 넘긴다 (기본 호출은 이전과 같다)
             options = {"supplement": supplement} if supplement is not None else {}
             # 그래프 전환도 켰을 때만 넘긴다 (AGENT_REVIEW_GRAPH=on, 기본 off)
-            if os.environ.get("AGENT_REVIEW_GRAPH", "off").strip().lower() == "on":
+            if _on("AGENT_REVIEW_GRAPH"):
                 logger.info("검색 심의를 LangGraph 그래프로 처리합니다 runId=%s", args.run_id)
                 options["use_graph"] = True
-            sent = run_one(store, args.run_id, args.snapshot, judge, notify, search, suggest=suggest,
-                           progress=progress, **options)
+            # 백엔드 시간 제한에 맞추기도 설정했을 때만 (AGENT_RUN_TIMEOUT_SECONDS, 백엔드 180초보다 조금 짧게)
+            if (timeout := _run_timeout(parser)) is not None:
+                options["run_timeout"] = timeout
+            with contextlib.ExitStack() as stack:
+                # 체크포인터는 그래프로 검색 심의할 때만 연다 (AGENT_CHECKPOINT=on). 열지 못해도 심의는 그대로 한다
+                if options.get("use_graph") and search is not None and _on("AGENT_CHECKPOINT"):
+                    try:
+                        from .checkpoints import open_checkpointer
+                        options["checkpointer"] = stack.enter_context(open_checkpointer(os.environ["AGENT_DATABASE_URL"]))
+                    except Exception as exc:  # noqa: BLE001 - 의존성 없음·DB 권한 부족 등
+                        logger.warning("체크포인터 없이 심의합니다 runId=%s error=%s: %s",
+                                       args.run_id, type(exc).__name__, exc)
+                sent = run_one(store, args.run_id, args.snapshot, judge, notify, search, suggest=suggest,
+                               progress=progress, **options)
         except (httpx.HTTPError, httpx.InvalidURL) as exc:
             status = f" HTTP {exc.response.status_code}" if isinstance(exc, httpx.HTTPStatusError) else ""
             print(f"완료 통지 전송에 실패했습니다.{status} 저장한 결과는 같은 runId로 다시 전송할 수 있습니다.")

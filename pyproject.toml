@@ -153,6 +153,9 @@ dependencies = [
     "alembic>=1.20.1",
     # 백엔드 [PDF 저장] (검토 보고서 PDF). 한글은 내장 CID 글꼴(HYGothic)을 써서 글꼴 파일이 필요 없다.
     "reportlab>=4.2",
+    # Agent 심의 그래프 체크포인터 (Agent DB 전용 스키마 agent_checkpoint). PostgresSaver는 psycopg 3이 필요하다
+    "langgraph-checkpoint-postgres>=3,<4",
+    "psycopg[binary]>=3.2,<4",
 ]
 
 [tool.uv]

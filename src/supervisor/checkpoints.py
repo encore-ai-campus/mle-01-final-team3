@@ -1,0 +1,93 @@
+"""심의 그래프 체크포인터(LangGraph PostgresSaver)를 Agent DB에 연결하고, 오래된 기록을 지운다.
+
+팀 합의 (2026-12-15)
+- 위치: Agent DB(AGENT_DATABASE_URL)의 전용 스키마 agent_checkpoint
+- 표: 프로그램이 처음 연결할 때 스키마와 표를 직접 만든다 (PostgresSaver.setup, 버전이 오르면 표 구조도 맞춘다)
+- 보관: 심의 완료 후 7일. 지우기는 예약 작업으로 `python -m src.supervisor.checkpoints --days 7`을 돌린다
+- thread_id(체크포인트를 묶는 번호)는 runId
+
+psycopg 3을 쓴다(기존 작업표는 psycopg2). 주소는 바꾸지 않고, SQLAlchemy 형식(postgresql+psycopg2://)이면 코드에서 맞춘다.
+psycopg·langgraph-checkpoint-postgres는 체크포인터를 켤 때만 불러온다.
+"""
+
+import argparse
+import logging
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+
+logger = logging.getLogger(__name__)
+
+SCHEMA = "agent_checkpoint"
+RETENTION_DAYS = 7
+_SETUP_LOCK = "agent.checkpoint.setup"
+
+
+def checkpoint_dsn(url: str) -> str:
+    """작업표(review_jobs)와 같은 주소를 psycopg 3이 읽는 형식으로."""
+    for prefix in ("postgresql+psycopg2://", "postgresql+psycopg://"):
+        if url.startswith(prefix):
+            return "postgresql://" + url[len(prefix):]
+    return url
+
+
+@contextmanager
+def open_checkpointer(url: str, *, schema: str = SCHEMA) -> Iterator["PostgresSaver"]:  # noqa: F821
+    """전용 스키마에 연결한 PostgresSaver. 스키마·표가 없으면 만든다 (여러 워커가 동시에 떠도 한 번만)."""
+    from langgraph.checkpoint.postgres import PostgresSaver
+    from psycopg import Connection, sql
+    from psycopg.rows import dict_row
+
+    # PostgresSaver가 요구하는 연결 설정: 자동 확정, 준비된 문장 끔, dict 행
+    conn = Connection.connect(checkpoint_dsn(url), autocommit=True, prepare_threshold=0, row_factory=dict_row,
+                              options=f"-c search_path={schema}")
+    try:
+        conn.execute("SELECT pg_advisory_lock(hashtext(%s))", (_SETUP_LOCK,))
+        try:
+            conn.execute(sql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(sql.Identifier(schema)))
+            saver = PostgresSaver(conn)
+            saver.setup()
+        finally:
+            conn.execute("SELECT pg_advisory_unlock(hashtext(%s))", (_SETUP_LOCK,))
+        yield saver
+    finally:
+        conn.close()
+
+
+def delete_runs(saver, run_ids: Iterable[str]) -> int:
+    """실행들의 체크포인트를 지운다. 없는 runId는 그냥 넘어간다."""
+    count = 0
+    for run_id in run_ids:
+        saver.delete_thread(run_id)
+        count += 1
+    return count
+
+
+def cleanup(store, saver, *, days: int = RETENTION_DAYS, now: datetime | None = None) -> int:
+    """완료(또는 멈춘 지) days일이 지난 실행의 체크포인트를 지운다. 작업표 행은 그대로 둔다."""
+    cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=days)
+    return delete_runs(saver, store.expired_run_ids(cutoff))
+
+
+def main() -> int:
+    from dotenv import load_dotenv
+
+    from .review_jobs import ReviewJobStore, job_database_url
+
+    parser = argparse.ArgumentParser(description="보관 기간이 지난 심의 그래프 체크포인트를 지운다 (예약 작업용).")
+    parser.add_argument("--days", type=int, default=RETENTION_DAYS, help=f"보관 일수 (기본 {RETENTION_DAYS})")
+    parser.add_argument("--env-file", default=".env")
+    args = parser.parse_args()
+    if args.days < 1:
+        parser.error("--days는 1 이상이어야 합니다.")
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    load_dotenv(args.env_file)
+    url = job_database_url()
+    with open_checkpointer(url) as saver:
+        deleted = cleanup(ReviewJobStore(url), saver, days=args.days)
+    print(f"체크포인트 {deleted}건(실행 단위)을 지웠습니다. 기준: {args.days}일")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

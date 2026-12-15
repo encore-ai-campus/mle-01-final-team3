@@ -1,6 +1,7 @@
 """LangGraph 심의 그래프 뼈대: 기존 evaluate_with_search()와 같은 결과를 내는지 확인한다."""
 
 import json
+import time
 from datetime import date
 from types import SimpleNamespace
 
@@ -163,3 +164,102 @@ def test_run_one_with_graph_switch_gives_same_completion():
     graph = _run_one_completion(use_graph=True)
     assert graph["runStatus"] == "SUCCEEDED"
     assert graph == _run_one_completion(use_graph=False)
+
+
+def test_passed_deadline_stops_before_any_step():
+    completion = evaluate_with_graph(make_job(), raise_error, unused_judge, AS_OF, deadline=time.monotonic() - 1)
+    assert completion is None  # 완료 통지 없이 멈춘다
+
+
+def test_deadline_during_search_keeps_payload_and_retry_reuses_it(monkeypatch):
+    from src.supervisor import review_graph
+
+    saver, stopped, retry = InMemorySaver(), make_job(), make_job(runId="run_ret_002")
+    clock = {"now": 0.0}
+    monkeypatch.setattr(review_graph, "time", SimpleNamespace(monotonic=lambda: clock["now"]))
+
+    def search_then_late(request):
+        clock["now"] = 100.0  # 검색하는 동안 시간 제한(50)이 지남
+        return recorded()
+
+    assert evaluate_with_graph(stopped, search_then_late, unused_judge, AS_OF, checkpointer=saver,
+                               deadline=50.0) is None
+    saved = saver.get_tuple(thread_config(stopped)).checkpoint["channel_values"]
+    assert "payload" in saved and "completion" not in saved
+
+    clock["now"] = 0.0
+    expected = evaluate_with_graph(retry, lambda request: recorded(), law_judge, AS_OF)
+    reused = evaluate_with_graph(retry, lambda request: pytest.fail("검색하면 안 됩니다."), law_judge, AS_OF,
+                                 checkpointer=saver, previous_run_id=stopped.run_id)
+    assert reused == expected
+
+
+def test_retry_does_not_reuse_search_from_another_day():
+    saver, first, retry = InMemorySaver(), make_job(), make_job(runId="run_ret_002")
+    evaluate_with_graph(first, lambda request: recorded(), law_judge, AS_OF, checkpointer=saver)
+    calls = []
+
+    def search(request):
+        calls.append(request["asOfDate"])
+        return recorded()
+
+    evaluate_with_graph(retry, search, law_judge, date(2026, 12, 2), checkpointer=saver, previous_run_id=first.run_id)
+    assert calls == ["2026-12-02"]
+
+
+def test_reused_search_skips_supplement():
+    saver, first, retry = InMemorySaver(), make_job(), make_job(runId="run_ret_002")
+    evaluate_with_graph(first, lambda request: recorded(), law_judge, AS_OF, checkpointer=saver)
+
+    def supplement(job, request, payload):
+        pytest.fail("이어 쓴 검색 결과에는 보완 검색을 다시 하지 않는다")
+
+    completion = evaluate_with_graph(retry, raise_error, law_judge, AS_OF, supplement=supplement, checkpointer=saver,
+                                     previous_run_id=first.run_id)
+    assert completion["runStatus"] == "SUCCEEDED"
+
+
+class _TimedStore:
+    def __init__(self, job, elapsed, previous=None):
+        self.job, self.elapsed, self.previous, self.completed = job, elapsed, previous, []
+
+    def pending_completion(self, run_id):
+        return None
+
+    def claim_review(self, run_id):
+        return self.job
+
+    def elapsed_seconds(self, run_id):
+        return self.elapsed
+
+    def previous_attempt(self, job):
+        return self.previous
+
+    def mark_completed(self, run_id, status, completion):
+        self.completed.append((status, completion))
+        return True
+
+    def mark_delivered(self, run_id):
+        pass
+
+
+def test_run_one_skips_job_past_backend_time_limit_without_notifying():
+    from src.supervisor.review_worker import run_one
+
+    store = _TimedStore(make_job(), elapsed=175)
+    assert run_one(store, "run_ret_001", None, unused_judge, lambda run_id, payload: pytest.fail("통지하면 안 됩니다."),
+                   lambda request: pytest.fail("검색하면 안 됩니다."), run_timeout=170, use_graph=True)
+    assert store.completed == [("FAILED", None)]
+
+
+def test_run_one_passes_previous_attempt_to_graph_and_reuses_search():
+    from src.supervisor.review_worker import run_one
+
+    saver, first = InMemorySaver(), make_job()
+    evaluate_with_graph(first, lambda request: recorded(), law_judge, checkpointer=saver)  # run_one처럼 오늘 기준일
+    retry = make_job(runId="run_ret_002")
+    store, sent = _TimedStore(retry, elapsed=1, previous=first.run_id), []
+    assert run_one(store, retry.run_id, None, law_judge, lambda run_id, payload: sent.append(payload),
+                   lambda request: pytest.fail("검색하면 안 됩니다."), use_graph=True, checkpointer=saver,
+                   run_timeout=170)
+    assert sent and sent[0]["runStatus"] == "SUCCEEDED"
