@@ -26,7 +26,8 @@ CHECKS_VERSION = "checks-v2"
 FLAG_RATE_LIMIT = 0.2
 RULES = ("CODE_NOT_IN_CITED_LAW", "QUOTE_NOT_IN_AD", "LAW_NOT_IN_FORCE", "UNSUITABLE_WITHOUT_LAW")
 
-_QUOTED = re.compile(r"[\"“”'‘’「『]([^\"“”'‘’「」『』]{2,80})[\"“”'‘’」』]")
+# 한 글자 인용('3')도 짝을 맞춰 읽어야 한다. 건너뛰면 그 닫는 따옴표와 다음 여는 따옴표 사이("에 해당하며")를 인용으로 읽는다
+_QUOTED = re.compile(r"[\"“”'‘’「『]([^\"“”'‘’「」『』]{1,80})[\"“”'‘’」』]")
 # 광고 표현이 아닌 따옴표: 위반 코드(1-나, 8, 5-아), 근거 번호(law:…, case:…, fact:…), 영문·숫자만 있는 낱말(fact, R030)
 # (중국어 같은 다른 글자는 빼지 않는다. 모델이 엉뚱한 문장을 인용한 경우라 잡아야 한다)
 _NOT_AD_TEXT = re.compile(r"\d{1,2}(-[가-힣])?|[a-z]+:\S+|[\x00-\x7f]+")
