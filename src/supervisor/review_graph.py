@@ -3,14 +3,16 @@
 retrieval_evidence.evaluate_with_search()가 한 함수 안에서 차례대로 하던 일을 노드로 나눴다.
 각 노드는 기존 함수를 그대로 부르므로 결과(완료 통지 본문)는 evaluate_with_search()와 같아야 한다.
 
-    START → search ─┬→ supplement ─┬→ to_evidence ─┬→ judge → END
-                    │  (옵션일 때)   │               │
-                    └───────────────┴───────────────┴→ END (실패 결과가 이미 정해졌을 때)
+    START → (plan) → search ─┬→ supplement ─┬→ (rescue) ─┬→ to_evidence ─┬→ judge → END
+                             │  (옵션일 때)   │  (근거 0건) │               │
+                             └───────────────┴────────────┴───────────────┴→ END (실패 결과가 이미 정해졌을 때)
 
 - search: 첨부 확인 → §11 검색 요청 → 검색기 호출 (retrieval_request, search)
 - supplement: 보완 검색 실험 옵션(R3bSupplement 등)을 줬을 때만 지나간다. 근거 부족 판단은 그 객체 안에서 한다
 - to_evidence: 검색기 응답 → 판정 입력(FixedSearchResult) 변환 (search_from_retrieval)
 - judge: 판정 모델 호출과 응답 검증 (fixed_review.evaluate_search). 검증 노드 분리는 자기성찰을 붙일 때 한다
+- plan(계획, "검토 방식 정하기"): planner를 줬을 때만. 고정 규칙으로 검색 전략·추가 근거 확인 여부를 정한다 (review_plan)
+- rescue(안전장치): 계획이 있고, LLM 없는 전략으로 찾았는데 법령 근거가 0건이면 LLM 전략으로 한 번 더 찾는다
 
 시간 제한(deadline)을 주면 노드에 들어가기 전마다 확인하고, 지났으면 완료 통지 없이 멈춘다(timed_out).
 그때까지 한 일(검색 응답 등)은 체크포인터에 남아 재시도가 이어 쓸 수 있다 (reusable_payload).
@@ -20,7 +22,7 @@ retrieval_evidence.evaluate_with_search()가 한 함수 안에서 차례대로 �
 
 State에는 체크포인터에 저장할 수 있는 값(JSON으로 바꿀 수 있는 dict·문자열)만 둔다.
 작업(job)·검색기·판정 모델·진행 기록 통로는 그래프를 만들 때 넘긴다.
-운영 워커(review_worker.run_one)는 아직 이 모듈을 쓰지 않는다. 전환은 결과가 같은지 확인한 뒤 따로 한다.
+운영 워커(review_worker.run_one)는 AGENT_REVIEW_GRAPH=on일 때 이 모듈을 쓴다. 계획 단계는 AGENT_REVIEW_PLAN=on일 때만.
 """
 
 import logging
@@ -36,13 +38,15 @@ from .fixed_review import FixedSearchResult, Judge, _attachments_unsupported, _f
 from .retrieval_evidence import (KST, Search, _emit_judged, _progress_judge, retrieval_request,
                                  search_from_retrieval)
 from .review_jobs import ReviewJob
+from .review_plan import LLM_STRATEGY, needs_rescue, search_openai_calls
 from src.retrieval.progress import now_iso
 from src.retrieval.search_snapshot import response_json
 
 logger = logging.getLogger(__name__)
 
 Supplement = Callable[[ReviewJob, dict, dict], dict]
-NODES = ("search", "supplement", "to_evidence", "judge")
+NODES = ("plan", "search", "supplement", "rescue", "to_evidence", "judge")
+SearchWith = Callable[[str], Search]  # 검색 전략 이름 → 그 전략으로 찾는 검색기
 
 
 class ReviewState(TypedDict, total=False):
@@ -54,6 +58,8 @@ class ReviewState(TypedDict, total=False):
     timed_out: bool            # 시간 제한이 지나 멈췄다 (완료 통지 없음)
     reused_from: str           # 검색 응답을 이어 쓴 이전 실행의 runId
     search_events: list[dict[str, Any]]  # 검색하는 동안 보낸 진행 기록 (재시도 때 다시 보낸다)
+    plan: dict[str, Any]       # 계획 (review_plan). 계획 단계를 켰을 때만
+    openai_calls: int          # 검색에서 쓸 수 있었던 OpenAI 호출 수의 합 (상한 확인용)
 
 
 def _search_failed(job: ReviewJob, exc: Exception) -> dict:
@@ -64,28 +70,56 @@ def _search_failed(job: ReviewJob, exc: Exception) -> dict:
 
 
 def build_review_graph(job: ReviewJob, search: Search, judge: Judge, *, supplement: Supplement | None = None,
-                       on_progress=None, checkpointer=None, deadline: float | None = None):
+                       on_progress=None, checkpointer=None, deadline: float | None = None,
+                       planner: Callable[[ReviewJob], dict] | None = None, search_with: SearchWith | None = None):
     """작업 한 건의 검색 심의 그래프를 만든다. checkpointer를 주면 노드마다 State를 저장한다.
 
     deadline은 time.monotonic() 기준 시각이다. 지나면 다음 노드를 시작하지 않고 timed_out으로 끝낸다.
+    planner(job → 계획)를 주면 맨 앞에 계획 단계를 둔다. search_with(전략 → 검색기)를 주면 계획이 고른 전략으로 찾는다.
+    planner가 없으면 그래프와 결과는 계획 단계를 넣기 전과 같다.
     """
 
-    def search_node(state: ReviewState) -> ReviewState:
-        if failed := _attachments_unsupported(job):
-            return {"completion": failed}
-        request = retrieval_request(job, date.fromisoformat(state["as_of"]))
+    def searcher(strategy: str | None) -> Search:
+        return search_with(strategy) if search_with is not None and strategy else search
+
+    def run_search(use: Search, request: dict) -> tuple[dict, list[dict]]:
         events: list[dict] = []
 
         def record(event: dict) -> None:
             events.append(event)
             on_progress(event)
 
+        response = use(request, on_progress=record) if on_progress is not None else use(request)
+        return response_json(response), events
+
+    def plan_node(state: ReviewState) -> ReviewState:
+        plan = planner(job)
+        logger.info("계획 runId=%s 규칙=%s 검색 전략=%s 추가 근거 확인=%s 기본 계획 대체=%s 이유=%s", job.run_id,
+                    plan.get("version"), plan.get("strategy"), plan.get("supplement"), plan.get("fallback"),
+                    " / ".join(plan.get("reasons") or []))
+        return {"plan": plan}
+
+    def search_node(state: ReviewState) -> ReviewState:
+        if failed := _attachments_unsupported(job):
+            return {"completion": failed}
+        request = retrieval_request(job, date.fromisoformat(state["as_of"]))
+        strategy = (state.get("plan") or {}).get("strategy")
         try:
-            response = search(request, on_progress=record) if on_progress is not None else search(request)
-            payload = response_json(response)
+            payload, events = run_search(searcher(strategy), request)
         except Exception as exc:  # noqa: BLE001 - 어댑터 밖 예외도 심의 실패로 알린다
             return {"request": request, "completion": _search_failed(job, exc)}
-        return {"request": request, "payload": payload, "search_events": events}
+        return {"request": request, "payload": payload, "search_events": events,
+                "openai_calls": search_openai_calls(strategy or "")}
+
+    def rescue_node(state: ReviewState) -> ReviewState:
+        logger.warning("법령 근거가 0건이라 %s 전략으로 한 번 더 찾습니다 runId=%s", LLM_STRATEGY, job.run_id)
+        try:
+            payload, events = run_search(searcher(LLM_STRATEGY), state["request"])
+        except Exception as exc:  # noqa: BLE001 - 다시 찾기 실패는 처음 결과로 계속한다
+            logger.warning("다시 찾기 실패 runId=%s 처음 결과로 계속합니다: %s: %s", job.run_id, type(exc).__name__, exc)
+            return {"openai_calls": state.get("openai_calls", 0) + 1}
+        return {"payload": payload, "search_events": [*state.get("search_events", []), *events],
+                "openai_calls": state.get("openai_calls", 0) + 1}
 
     def supplement_node(state: ReviewState) -> ReviewState:
         try:
@@ -121,20 +155,47 @@ def build_review_graph(job: ReviewJob, search: Search, judge: Judge, *, suppleme
             return END if "completion" in state or state.get("timed_out") else next_node
         return route
 
+    def stopped(state: ReviewState) -> bool:
+        return "completion" in state or bool(state.get("timed_out"))
+
+    def after_search(state: ReviewState) -> str:
+        if stopped(state):
+            return END
+        if supplement is not None and (state.get("plan") or {}).get("supplement", True):
+            return "supplement"  # 계획이 없으면 예전처럼 옵션을 준 대로 돈다
+        return after_supplement(state)
+
+    def after_supplement(state: ReviewState) -> str:
+        if stopped(state):
+            return END
+        if planner is not None and needs_rescue(state.get("plan"), state["payload"], state.get("openai_calls", 0)):
+            return "rescue"
+        return "to_evidence"
+
     def start(state: ReviewState) -> str:
-        return "to_evidence" if "payload" in state else "search"  # 재시도: 이전 검색 응답을 이어 쓴다
+        if "payload" in state:
+            return "to_evidence"  # 재시도: 이전 검색 응답을 이어 쓴다 (계획·검색을 건너뛴다)
+        return "plan" if planner is not None else "search"
 
     graph = StateGraph(ReviewState)
     graph.add_node("search", in_time(search_node))
     graph.add_node("to_evidence", in_time(to_evidence_node))
     graph.add_node("judge", in_time(judge_node))
-    graph.add_conditional_edges(START, start, ["search", "to_evidence"])
+    first = ["search", "to_evidence"]
+    if planner is not None:
+        graph.add_node("plan", in_time(plan_node))
+        graph.add_conditional_edges("plan", after("search"), ["search", END])
+        graph.add_node("rescue", in_time(rescue_node))
+        graph.add_conditional_edges("rescue", after("to_evidence"), ["to_evidence", END])
+        first.append("plan")
+    graph.add_conditional_edges(START, start, first)
+    nexts = ["to_evidence", END] + (["rescue"] if planner is not None else [])
     if supplement is not None:
         graph.add_node("supplement", in_time(supplement_node))
-        graph.add_conditional_edges("search", after("supplement"), ["supplement", END])
-        graph.add_conditional_edges("supplement", after("to_evidence"), ["to_evidence", END])
+        graph.add_conditional_edges("search", after_search, ["supplement", *nexts])
+        graph.add_conditional_edges("supplement", after_supplement, nexts)
     else:
-        graph.add_conditional_edges("search", after("to_evidence"), ["to_evidence", END])
+        graph.add_conditional_edges("search", after_search, nexts)
     graph.add_conditional_edges("to_evidence", after("judge"), ["judge", END])
     graph.add_edge("judge", END)
     return graph.compile(checkpointer=checkpointer)
@@ -177,17 +238,20 @@ def _replay(on_progress, events: list[dict]) -> None:
 
 def evaluate_with_graph(job: ReviewJob, search: Search, judge: Judge, as_of: date | None = None,
                         supplement: Supplement | None = None, on_progress=None, checkpointer=None,
-                        deadline: float | None = None, previous_run_id: str | None = None) -> dict | None:
+                        deadline: float | None = None, previous_run_id: str | None = None,
+                        planner: Callable[[ReviewJob], dict] | None = None,
+                        search_with: SearchWith | None = None) -> dict | None:
     """evaluate_with_search()와 같은 입력·출력. 흐름만 그래프로 돈다.
 
     on_progress를 주면 검색기에 넘기고 판정 기록(JUDGING·JUDGED)도 기존과 같은 순서로 남긴다.
     deadline이 지나 멈추면 None을 돌려준다 (완료 통지를 보내지 않는다. 백엔드가 시간 초과로 실패 처리한다).
     previous_run_id(재시도 전 실행)와 checkpointer를 주면 그 실행의 검색 응답을 이어 쓸 수 있을 때 검색을 건너뛴다.
+    planner·search_with는 build_review_graph 참고 (계획 단계, 기본 꺼짐).
     """
     seen: dict = {}
     wrapped = judge if on_progress is None else _progress_judge(judge, on_progress, seen)
     graph = build_review_graph(job, search, wrapped, supplement=supplement, on_progress=on_progress,
-                               checkpointer=checkpointer, deadline=deadline)
+                               checkpointer=checkpointer, deadline=deadline, planner=planner, search_with=search_with)
     config = thread_config(job) if checkpointer is not None else None
     day = as_of or datetime.now(KST).date()
     start: ReviewState = {"as_of": day.isoformat()}

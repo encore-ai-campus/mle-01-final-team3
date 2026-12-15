@@ -6,6 +6,7 @@ import logging
 import os
 import time
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from urllib.parse import quote
 
@@ -73,7 +74,7 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
             notify: Callable[[str, dict], None], search: Search | None = None,
             suggest: Suggester | None = None, supplement=None,
             progress: Callable[[str], ProgressSink | None] | None = None, use_graph: bool = False,
-            checkpointer=None, run_timeout: float | None = None) -> bool | str:
+            checkpointer=None, run_timeout: float | None = None, planner=None, search_with=None) -> bool | str:
     """작업 한 건을 단계별로 처리하고 완료 통지를 보낸다.
 
     - AI_SCREENING·RA_RECHECK: search(검색기 함수)를 주면 검색기로, 아니면 snapshot 고정 근거 파일로 판정 → report
@@ -85,6 +86,7 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
     checkpointer(그래프일 때만)를 주면 단계마다 State를 저장하고, 재시도면 이전 실행의 검색 결과를 이어 쓴다.
     run_timeout(초)을 주면 백엔드 시간 제한에 맞춘다: 접수 뒤 그만큼 지난 작업은 시작하지 않고, 그래프는 도중에 멈춘다.
     이때는 완료 통지를 보내지 않는다 (백엔드가 이미 시간 초과로 실패 처리했거나 곧 처리한다). 작업표에는 FAILED로 남긴다.
+    planner(job → 계획)·search_with(전략 → 검색기)는 그래프일 때만 쓴다 (계획 단계, review_plan).
     """
     completion = store.pending_completion(run_id)
     if completion is None:
@@ -110,6 +112,10 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
                 if checkpointer is not None:
                     options["checkpointer"] = checkpointer
                     options["previous_run_id"] = store.previous_attempt(job)
+                if planner is not None:
+                    options["planner"] = planner
+                    if search_with is not None:
+                        options["search_with"] = search_with
             try:
                 completion = flow(job, search, judge, supplement=supplement, **options)
             finally:
@@ -145,6 +151,24 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
             notify(run_id, pending)
     store.mark_delivered(run_id)
     return True
+
+
+def _strategy_switch(service, search, configured: str):
+    """계획이 고른 전략으로 찾는 검색기를 만든다. guarded_v17 ↔ guarded_v17_llm만 바꿀 수 있다 (같은 준비물을 쓴다)."""
+    from .review_plan import SWITCHABLE_STRATEGIES
+
+    def search_with(strategy: str):
+        if strategy == configured or configured not in SWITCHABLE_STRATEGIES or strategy not in SWITCHABLE_STRATEGIES:
+            return search
+
+        def switched(request, **kwargs):
+            service.legal_strategy = strategy
+            try:
+                return search(request, **kwargs)
+            finally:
+                service.legal_strategy = configured
+        return switched
+    return search_with
 
 
 def _on(name: str) -> bool:
@@ -199,6 +223,7 @@ def main() -> int:
     store = ReviewJobStore(job_database_url())
     search: Search | None = None
     supplement = None
+    planner = search_with = None
     if args.search == "live" and store.pending_completion(args.run_id) is not None:
         # 저장한 완료 통지를 다시 보내기만 하므로 검색기(모델·색인)를 준비하지 않는다
         logger.info("저장한 완료 통지를 재전송합니다 runId=%s. 검색기는 준비하지 않습니다.", args.run_id)
@@ -224,6 +249,13 @@ def main() -> int:
         search = search_evidence
         if args.supplement == "r3b":
             supplement = R3bSupplement(service.annex_items)
+        if _on("AGENT_REVIEW_PLAN") and _on("AGENT_REVIEW_GRAPH"):
+            # 계획 단계 (plan-v1: A. 추가 근거 확인). 계획이 켜면 쓸 수 있게 보완 검색을 준비한다
+            from .review_plan import plan_review
+            if supplement is None:
+                supplement = R3bSupplement(service.annex_items)
+            planner = partial(plan_review, configured_strategy=strategy, supplement_available=True)
+            search_with = _strategy_switch(service, search_evidence, strategy)
     backend_url = os.environ.get("AGENT_BACKEND_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
     model_url = os.environ.get("AGENT_MODEL_BASE_URL")
     model_name = os.environ.get("AGENT_MODEL_NAME")
@@ -271,6 +303,9 @@ def main() -> int:
             if _on("AGENT_REVIEW_GRAPH"):
                 logger.info("검색 심의를 LangGraph 그래프로 처리합니다 runId=%s", args.run_id)
                 options["use_graph"] = True
+                if planner is not None:  # 계획 단계 (AGENT_REVIEW_PLAN=on, 기본 off)
+                    options["planner"] = planner
+                    options["search_with"] = search_with
             # 백엔드 시간 제한에 맞추기도 설정했을 때만 (AGENT_RUN_TIMEOUT_SECONDS, 백엔드 180초보다 조금 짧게)
             if (timeout := _run_timeout(parser)) is not None:
                 options["run_timeout"] = timeout

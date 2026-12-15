@@ -131,8 +131,11 @@ def test_checkpointer_saves_state_under_run_id():
 
 
 def test_graph_has_expected_nodes():
-    nodes = build_review_graph(make_job(), raise_error, unused_judge, supplement=lambda *a: a[2]).get_graph().nodes
+    nodes = build_review_graph(make_job(), raise_error, unused_judge, supplement=lambda *a: a[2],
+                               planner=lambda job: {}).get_graph().nodes
     assert set(NODES) <= set(nodes)
+    plain = build_review_graph(make_job(), raise_error, unused_judge).get_graph().nodes
+    assert not {"plan", "rescue", "supplement"} & set(plain)  # 옵션을 안 주면 예전 그래프 그대로
 
 
 def _run_one_completion(use_graph: bool):
