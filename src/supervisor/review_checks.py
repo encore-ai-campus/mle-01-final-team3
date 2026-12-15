@@ -11,7 +11,8 @@
 1. CODE_NOT_IN_CITED_LAW: 인용한 법령 중 판정 위반 코드를 허용하지 않는 조항이 있다
    (기존 검증은 "하나라도 허용하면 통과"라서, 다른 호의 조항을 섞어 인용한 경우를 여기서 잡는다)
 2. QUOTE_NOT_IN_AD: 판정 이유가 따옴표로 짚은 표현이 광고 문구에 없다
-   (법령·사례 원문을 인용한 것은 뺀다. 띄어쓰기나 "ㆍ"/"또는" 같은 작은 차이는 같은 표현으로 본다)
+   (법령·사례 원문을 인용한 것은 뺀다. 띄어쓰기나 "ㆍ"/"또는" 같은 작은 차이는 같은 표현으로 본다.
+    위반 코드('1-나')·근거 번호('law:…')·영문 낱말('fact')을 따옴표로 쓴 것도 광고 표현이 아니므로 뺀다 — checks-v2)
 3. LAW_NOT_IN_FORCE: 인용한 법령의 시행일이 심의 기준일보다 뒤다
 4. UNSUITABLE_WITHOUT_LAW: 부적합 판정인데 인용한 법령 근거가 0건이다
    (지금은 기존 검증이 이 경우를 INVALID_MODEL_OUTPUT으로 실패시켜서 나오지 않는다. 검증이 바뀌어도 놓치지 않게 둔다)
@@ -21,11 +22,19 @@
 import re
 from difflib import SequenceMatcher
 
-CHECKS_VERSION = "checks-v1"
+CHECKS_VERSION = "checks-v2"
 FLAG_RATE_LIMIT = 0.2
 RULES = ("CODE_NOT_IN_CITED_LAW", "QUOTE_NOT_IN_AD", "LAW_NOT_IN_FORCE", "UNSUITABLE_WITHOUT_LAW")
 
-_QUOTED = re.compile(r"[\"“”'‘’「『]([^\"“”'‘’「」『』]{2,80})[\"“”'‘’」』]")
+# 한 글자 인용('3')도 짝을 맞춰 읽어야 한다. 건너뛰면 그 닫는 따옴표와 다음 여는 따옴표 사이("에 해당하며")를 인용으로 읽는다
+_QUOTED = re.compile(r"[\"“”'‘’「『]([^\"“”'‘’「」『』]{1,80})[\"“”'‘’」』]")
+# 광고 표현이 아닌 따옴표: 위반 코드(1-나, 8, 5-아), 근거 번호(law:…, case:…, fact:…), 영문·숫자만 있는 낱말(fact, R030)
+# (중국어 같은 다른 글자는 빼지 않는다. 모델이 엉뚱한 문장을 인용한 경우라 잡아야 한다)
+_NOT_AD_TEXT = re.compile(r"\d{1,2}(-[가-힣])?|[a-z]+:\S+|[\x00-\x7f]+")
+
+
+def _is_ad_quote(quote: str) -> bool:
+    return not _NOT_AD_TEXT.fullmatch(quote.strip())
 
 
 def _compact(text: str) -> str:
@@ -78,7 +87,7 @@ def check_report(completion: dict, evidence: dict, ad_text: str, as_of: str) -> 
         sources = [f"{item.get('citation') or ''} {item.get('quote') or ''} {item.get('factText') or ''}"
                    for item in results.values()]
         missing = [quote for quote in dict.fromkeys(_QUOTED.findall(finding.get("rationale") or ""))
-                   if not _appears(quote, ad_text) and not any(_appears(quote, source) for source in sources)]
+                   if _is_ad_quote(quote) and not _appears(quote, ad_text) and not any(_appears(quote, source) for source in sources)]
         if missing:
             flags.append(_flag("QUOTE_NOT_IN_AD",
                                "판정 이유가 짚은 표현이 광고 문구에 없습니다: " + ", ".join(f"'{q}'" for q in missing)))

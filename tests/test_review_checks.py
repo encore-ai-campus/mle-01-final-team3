@@ -58,6 +58,17 @@ def test_quote_not_in_ad_but_law_quotes_are_fine():
     assert check_report(completion(code="1-가", rationale=rationale), real, AD, AS_OF) == []
 
 
+
+def test_codes_and_evidence_ids_in_quotes_are_not_ad_text():
+    # 2026-12-15 dev78 운영 판정 모델: 위반 코드·근거 번호·'fact'를 따옴표로 써서 표시가 23%까지 늘었다
+    evidence = {"results": [law("law:a", ["3"])]}
+    for rationale in ("위반 유형 '3'에 해당하며 '면역력 강화'를 씁니다.", "근거 'law:426e03491e10c123:B001:R030'과 '5-사'를 봅니다.",
+                      "제품 사실 'fact'가 없습니다.", "조항 'R030' 참고."):
+        assert check_report(completion(rationale=rationale), evidence, AD, AS_OF) == [], rationale
+    # 한글이 아닌 엉뚱한 문장 인용은 계속 잡는다
+    odd = completion(rationale="'发酵温度影响微生物'에 따라 판단합니다.")
+    assert rules(check_report(odd, evidence, AD, AS_OF)) == ["QUOTE_NOT_IN_AD"]
+
 def test_law_not_in_force_on_review_date():
     evidence = {"results": [law("law:a", ["3"], effective="2027-01-01")]}
     flags = check_report(completion(), evidence, AD, AS_OF)
