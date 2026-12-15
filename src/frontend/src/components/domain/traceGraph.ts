@@ -1,159 +1,172 @@
 import { Position, type Edge, type Node } from "@xyflow/react";
-import { asObject, nodeLabel, rows, type RunEvent } from "../../api/runEvents";
-import type { EvidenceHierarchy } from "../../api/reviewFlowTypes";
+import { asObject, prettyLabel, rows, type RunEvent } from "../../api/runEvents";
+import { annexClause, HO_NAMES, violationNames, type AnnexClause } from "../../api/annex1Rows";
 
 /**
- * 진행 기록 → 지식 그래프(왼쪽 → 오른쪽).
- * 광고 문구 → 찾은 후보 → 그래프로 이어진 조항 → 위반 유형.
- * 최종 근거는 보고서의 hierarchy로 "법령 → 조 → 항 → 호" 사슬을 그린다(상위가 왼쪽).
+ * 진행 기록 → 조문 탐색 경로 그래프 (시안 Main: 법령 → 조·별표 → 호 → 목 → 위반 유형).
+ * 조문 위치를 알 수 있는 것만 그린다: 법 조문(제N조…)과 시행령 별표 1의 호·목.
+ * 쪽 단위 자료와 사례는 그래프에 넣지 않고 개수만 알려 준다 (추론 과정 목록에서 확인).
  * 기록에 없는 연결은 만들지 않는다.
  */
 const relationNames: Record<string, string> = { DEFINED_BY: "연결 조항", REFERENCES: "인용 조항", PART_OF: "상위 조항" };
-// 위반 유형 이름 (data/ontology_validation/law_violation_mapping.json, 백엔드 codes.py와 같은 코드)
-const violationNames: Record<string, string> = { "1-가": "질병·질병군 발생 예방 내용", "1-나": "질병·질병군 치료효과 내용", "1-다": "질병 징후·증상 예방·치료효과", "1-라": "질병정보 활용 질병 연관성 암시", "2-가": "의약품 전용 명칭(한약 처방명 포함) 사용", "2-나": "의약품에 포함된다는 내용", "2-다": "의약품 대체 가능 내용", "2-라": "의약품 효능·질병치료효과 증대 내용", "3": "건강기능식품 오인", "4-가": "허가·신고·보고 사항과 다른 표현", "4-나": "미인정 기능성 표현(건기식)", "4-다": "제2조 각 호 사항을 사실과 다르게 표현", "4-라": "신체 기능·작용·효과·효능 표현", "4-마": "수상·인증·보증·선정·특허 사실과 다른 표현", "5-가": "공인되지 않은 제조방법 연구·발견 인용", "5-나": "사료·원재료 효능을 식품 효능으로 오인", "5-다": "감사장·체험기·한방·특수제법 등 현혹", "5-라": "의사·약사·교수 등 보증·추천·사용 표현", "5-마": "외국어 남용 등 외국 제품·기술 제휴 혼동", "5-바": "조제유류 용기·포장 유아·여성 사진·그림", "5-사": "조제유류 모유 동등·우수 오인", "5-아": "인정사항 일부 삭제·변경으로 기능·효과 오인", "5-자": "미인정 기능성을 인정된 것처럼 표현", "5-차": "이온수·생명수·약수 등 추상적 용어", "5-카": "금지 식품첨가물 무첨가 강조로 오인", "6": "다른 업체·제품 비방", "7-가": "비교대상·기준·방법이 부적정한 비교", "7-나": "미사용 원재료·성분 강조로 간접 차별", "8": "사행심 조장·음란 표현", "법8-1-9": "타 물품 상호·상표·용기 오인·혼동", "법8-1-10": "심의 미이행 광고" };
 
-export const COLUMN_GAP = 270;
-export const ROW_GAP = 76;
-export type TraceNodeState = "candidate" | "active" | "visited" | "selected" | "dropped" | "ancestor" | "violation" | "ad";
+export const COLUMN_GAP = 240;
+export const ROW_GAP = 72;
+export type TraceNodeState = "candidate" | "active" | "visited" | "selected" | "dropped" | "ancestor" | "violation" | "suitable";
 export type TraceNodeData = { label: string; sub?: string; state: TraceNodeState; /** 이번에 처음 나타난 칸(등장 효과) */ fresh?: boolean };
 type TraceNode = Node<TraceNodeData>;
+type ChunkState = "candidate" | "visited" | "selected" | "dropped";
+type Chunk = { id: string; label: string; title: string; kind: string; state: ChunkState };
 
 export function violationName(code: string): string {
   return violationNames[code] ?? "";
 }
+/** 법 조문 번호만으로 된 chunkId (…:A008:P001:I005) */
+const isArticle = (chunkId: string) => /^[^:]+(:[API]\d+)+$/.test(chunkId);
+const articleLabel = (chunk: Chunk) => prettyLabel(chunk.label || chunk.id);
+const shortLaw = (title: string) => title.replace(/^식품 등의 표시ㆍ광고에 관한 법률$/, "식품표시광고법").replace(/^식품 등의 표시ㆍ광고에 관한 법률 시행령$/, "식품표시광고법 시행령");
 
-export function buildTraceGraph(events: RunEvent[], adCopy: string, hierarchies: EvidenceHierarchy[] = [], running = false, relationLabels: Record<string, string> = relationNames): { nodes: TraceNode[]; edges: Edge[]; rows: number } {
+export interface TraceGraph { nodes: TraceNode[]; edges: Edge[]; rows: number; /** 그래프에 그리지 않은 법령 자료·사례 수 */ hidden: { law: number; cases: number } }
+
+/** 기록이 한꺼번에 도착해도 차례로 보여 줄 때 한 칸을 띄우는 간격(ms) */
+export const REPLAY_STEP_MS = 450;
+
+/** 그래프 칸을 바꾸는 기록인지: 별표 1 행·법 조문을 보거나 고르거나 빼는 기록, 연결(HOP), 판정 */
+export function isGraphStep(event: RunEvent): boolean {
+  if (event.step === "JUDGED") return true;
+  if (event.step !== "LEGAL_TRACE") return false;
+  if (event.kind === "HOP") return true;
+  const id = asObject(asObject(event.data).node).chunkId;
+  if (typeof id !== "string") return false;
+  const clause = annexClause(id);
+  return Boolean(clause && !clause.note) || isArticle(id);
+}
+
+export function buildTraceGraph(events: RunEvent[], running = false, relationLabels: Record<string, string> = relationNames): TraceGraph {
   const sorted = [...events].sort((a, b) => a.seq - b.seq);
-  const info = new Map<string, { label: string; sub: string; searched: boolean; state: TraceNodeState; order: number }>();
-  const hops: { from: string; to: string; relation: string; seq: number }[] = [];
+  const chunks = new Map<string, Chunk>();
+  const hops: { from: string; to: string; relation: string }[] = [];
+  const cited = new Set<string>();
   let current = "";
-  const remember = (value: unknown, seq: number, searched = false) => {
+  let verdict: { decision: string; code: string } | null = null;
+  const remember = (value: unknown, kind = "") => {
     const node = asObject(value);
     const id = typeof node.chunkId === "string" ? node.chunkId : "";
     if (!id) return "";
-    const old = info.get(id);
-    const label = typeof node.label === "string" && node.label ? node.label : old?.label ?? nodeLabel(node);
-    const sub = typeof node.title === "string" && node.title && node.title !== label ? node.title : old?.sub ?? "";
-    info.set(id, { label, sub, searched: searched || Boolean(old?.searched), state: old?.state ?? "candidate", order: old?.order ?? seq });
+    const old = chunks.get(id);
+    chunks.set(id, {
+      id,
+      label: typeof node.label === "string" && node.label ? node.label : old?.label ?? "",
+      title: typeof node.title === "string" && node.title ? node.title : old?.title ?? "",
+      kind: kind || (typeof node.kind === "string" ? node.kind : "") || old?.kind || "",
+      state: old?.state ?? "candidate",
+    });
     return id;
   };
-  let violation: { code: string; cited: string[] } | null = null;
+  const mark = (id: string, state: ChunkState) => { const chunk = chunks.get(id); if (chunk) chunk.state = state; };
   for (const event of sorted) {
     const data = asObject(event.data);
-    if (event.step === "CANDIDATES_FOUND") rows(data.candidates).forEach((candidate) => remember(candidate, event.seq, true));
-    if (event.kind === "FOUND") rows(data.nodes).forEach((node) => remember(node, event.seq));
+    if (event.step === "CANDIDATES_FOUND") rows(data.candidates).forEach((candidate) => remember(candidate, data.target === "CASE" ? "CASE" : String(candidate.kind ?? "LAW")));
+    if (event.kind === "FOUND") rows(data.nodes).forEach((node) => remember(node));
     if (event.kind === "HOP") {
-      const from = remember(data.from, event.seq), to = remember(data.to, event.seq);
-      if (from && to) hops.push({ from, to, relation: String(data.relation || ""), seq: event.seq });
+      const from = remember(data.from), to = remember(data.to);
+      if (from && to) hops.push({ from, to, relation: String(data.relation || "") });
     }
     if (event.kind === "LOOKING" || event.kind === "EXAMINING") {
-      const id = remember(data.node, event.seq);
-      if (id) { const item = info.get(id)!; if (item.state !== "selected" && item.state !== "dropped") item.state = "visited"; current = id; }
+      const id = remember(data.node);
+      if (id) { const chunk = chunks.get(id)!; if (chunk.state === "candidate") chunk.state = "visited"; current = id; }
     }
     if (event.kind === "SELECTED" || event.kind === "DROPPED") {
-      const id = remember(data.node, event.seq);
-      if (id) { info.get(id)!.state = event.kind === "SELECTED" ? "selected" : "dropped"; if (current === id) current = ""; }
+      const id = remember(data.node);
+      if (id) { mark(id, event.kind === "SELECTED" ? "selected" : "dropped"); if (current === id) current = ""; }
     }
-    if (event.step === "EVIDENCE_SELECTED") rows(data.selected).forEach((candidate) => {
-      const id = remember(candidate, event.seq);
-      if (id) info.get(id)!.state = "selected";
-    });
-    if (event.step === "JUDGED" && data.decision === "UNSUITABLE" && typeof data.violationCode === "string" && data.violationCode) {
-      violation = { code: data.violationCode, cited: Array.isArray(data.citedIds) ? data.citedIds.filter((id): id is string => typeof id === "string") : [] };
+    if (event.step === "EVIDENCE_SELECTED") rows(data.selected).forEach((item) => { const id = remember(item); if (id) mark(id, "selected"); });
+    if (event.step === "JUDGED" && typeof data.decision === "string") {
+      verdict = { decision: data.decision, code: typeof data.violationCode === "string" ? data.violationCode : "" };
+      if (Array.isArray(data.citedIds)) data.citedIds.forEach((id) => { if (typeof id === "string") cited.add(id); });
     }
   }
-  if (running && current && info.has(current)) info.get(current)!.state = "active";
+  const active = running ? current : "";
+
+  // 1) 분류: 별표 1의 행 / 법 조문 / 그 밖의 자료
+  const annexRows: { chunk: Chunk; clause: AnnexClause }[] = [];
+  const articles: Chunk[] = [];
+  const hidden = { law: 0, cases: 0 };
+  const hopEnds = new Set(hops.flatMap((hop) => [hop.from, hop.to]));
+  for (const chunk of chunks.values()) {
+    const clause = annexClause(chunk.id);
+    if (clause && !clause.note) { annexRows.push({ chunk, clause }); continue; }
+    if (chunk.kind !== "CASE" && isArticle(chunk.id) && (chunk.state === "selected" || hopEnds.has(chunk.id) || chunk.id === active)) { articles.push(chunk); continue; }
+    if (chunk.state === "candidate") continue;
+    if (chunk.kind === "CASE") hidden.cases += 1; else hidden.law += 1;
+  }
 
   const nodes: TraceNode[] = [];
   const edges: Edge[] = [];
-  const placed = new Map<string, TraceNode>();
-  const taken = new Set<string>();
-  let nextRow = 0;
-  const free = (column: number, row: number) => { let r = row; while (taken.has(`${column}:${r}`)) r += 1; return r; };
-  const place = (id: string, data: TraceNodeData, column: number, row: number) => {
-    const r = free(column, row);
-    taken.add(`${column}:${r}`);
-    nextRow = Math.max(nextRow, r + 1);
-    const node: TraceNode = { id, position: { x: column * COLUMN_GAP, y: r * ROW_GAP }, data, type: "trace", draggable: false, sourcePosition: Position.Right, targetPosition: Position.Left };
-    nodes.push(node); placed.set(id, node);
-    return node;
+  const at = (id: string, data: TraceNodeData, column: number, row: number) => {
+    nodes.push({ id, position: { x: column * COLUMN_GAP, y: row * ROW_GAP }, data, type: "trace", draggable: false, sourcePosition: Position.Right, targetPosition: Position.Left });
   };
-  const edge = (source: string, target: string, kind: "search" | "hop" | "hierarchy" | "violation", label?: string) => {
+  const edge = (source: string, target: string, kind: "hop" | "hierarchy" | "violation", label?: string) => {
     const id = `${kind}:${source}:${target}`;
-    if (edges.some((item) => item.id === id)) return;
-    edges.push({ id, source, target, type: "smoothstep", label, className: `trace-flow-edge--${kind}`, animated: false });
+    if (!edges.some((item) => item.id === id)) edges.push({ id, source, target, type: "smoothstep", label, className: `trace-flow-edge--${kind}`, animated: false });
   };
+  const chosen = (chunk: Chunk) => chunk.state === "selected" || cited.has(chunk.id);
+  const stateOf = (chunk: Chunk): TraceNodeState => chunk.id === active ? "active" : chosen(chunk) ? "selected" : chunk.state === "dropped" ? "dropped" : "visited";
+  const verdictSources: string[] = [];
 
-  // 광고 문구는 첫 줄, 맨 왼쪽
-  place("ad-copy", { label: adCopy, state: "ad" }, 0, 0);
-  nextRow = 0;
+  // 2) 별표 1: 호마다 한 칸, 근거로 고른 목만 호 오른쪽에
+  let row = 0;
+  const hoRows: number[] = [];
+  const byHo = new Map<string, { chunk: Chunk; clause: AnnexClause }[]>();
+  for (const item of annexRows) byHo.set(item.clause.ho, [...(byHo.get(item.clause.ho) ?? []), item]);
+  const hoList = [...byHo.keys()].sort((a, b) => Number(a) - Number(b));
+  for (const ho of hoList) {
+    const items = byHo.get(ho)!;
+    const anyChosen = items.some(({ chunk }) => chosen(chunk));
+    const anyActive = items.some(({ chunk }) => chunk.id === active);
+    const allDropped = items.every(({ chunk }) => chunk.state === "dropped");
+    const hoId = `annex1:ho:${ho}`;
+    at(hoId, { label: `제${ho}호`, sub: HO_NAMES[ho], state: anyActive ? "active" : anyChosen ? "selected" : allDropped ? "dropped" : "visited" }, 2, row);
+    edge("annex1", hoId, "hierarchy");
+    hoRows.push(row);
+    const moks = items.filter(({ chunk, clause }) => clause.mok && (chosen(chunk) || chunk.id === active));
+    moks.forEach(({ chunk, clause }, index) => {
+      at(chunk.id, { label: `제${ho}호 ${clause.mok}목`, sub: violationName(clause.code), state: stateOf(chunk) }, 3, row + index);
+      edge(hoId, chunk.id, "hierarchy");
+      if (cited.has(chunk.id)) verdictSources.push(chunk.id);
+    });
+    // 목이 없는 호(제3호·제6호 등)가 인용되면 호에서 판정으로
+    if (items.some(({ chunk, clause }) => !clause.mok && cited.has(chunk.id))) verdictSources.push(hoId);
+    row += Math.max(1, moks.length);
+  }
+  const annexRow = hoRows.length ? (hoRows[0] + hoRows[hoRows.length - 1]) / 2 : 0;
+  if (hoList.length) at("annex1", { label: "시행령 별표 1", sub: "부당한 표시 및 광고 내용", state: hoList.some((ho) => byHo.get(ho)!.some(({ chunk }) => chosen(chunk))) ? "selected" : "ancestor" }, 1, annexRow);
 
-  // 최종 근거의 상위 사슬 (보고서 hierarchy)
-  const chains = new Map<string, { id: string; label: string }[]>();
-  for (const hierarchy of hierarchies) {
-    if (chains.has(hierarchy.targetChunkId)) continue;
-    const byId = new Map(hierarchy.nodes.map((node) => [node.id, node]));
-    const target = byId.get(hierarchy.targetChunkId);
-    if (!target) continue;
-    const chain = [{ id: target.id, label: target.label }];
-    const seen = new Set([target.id]);
-    let child = target.id;
-    for (;;) {
-      const up = hierarchy.edges.find((item) => item.fromId === child && byId.has(item.toId));
-      if (!up || seen.has(up.toId)) break;
-      const parent = byId.get(up.toId)!;
-      chain.unshift({ id: `hierarchy:${hierarchy.documentId}:${parent.id}`, label: parent.label });
-      seen.add(parent.id); child = parent.id;
-    }
-    chains.set(hierarchy.targetChunkId, chain);
+  // 3) 법 조문: 별표와 연결(HOP)된 조문은 별표 왼쪽, 나머지는 아래 줄
+  const annexIds = new Set(annexRows.map(({ chunk }) => chunk.id));
+  let articleRow = hoList.length ? annexRow : 0;
+  let lowRow = hoList.length ? row : 0;
+  for (const chunk of articles) {
+    const link = hops.find((hop) => (hop.from === chunk.id && annexIds.has(hop.to)) || (hop.to === chunk.id && annexIds.has(hop.from)));
+    const r = link && hoList.length ? articleRow : lowRow;
+    at(chunk.id, { label: articleLabel(chunk), sub: shortLaw(chunk.title), state: stateOf(chunk) }, 0, r);
+    if (link && hoList.length) { edge(chunk.id, "annex1", "hop", relationLabels[link.relation] ?? "연결"); articleRow += 1; } else lowRow += 1;
+    if (cited.has(chunk.id)) verdictSources.push(chunk.id);
   }
+  // 조문끼리의 연결
+  for (const hop of hops) if (nodes.some((node) => node.id === hop.from) && nodes.some((node) => node.id === hop.to) && !annexIds.has(hop.from) && !annexIds.has(hop.to)) edge(hop.from, hop.to, "hop", relationLabels[hop.relation] ?? "연결");
 
-  const ordered = [...info.entries()].sort((a, b) => a[1].order - b[1].order);
-  const hopTargets = new Set(hops.map((hop) => hop.to));
-  // 1) 검색으로 찾은 후보 (최종 근거면 상위 사슬과 함께 한 줄에)
-  for (const [id, item] of ordered) {
-    if (!item.searched && !(chains.has(id) && !hopTargets.has(id))) continue;
-    const chain = chains.get(id);
-    const row = nextRow;
-    if (chain && chain.length > 1) {
-      chain.slice(0, -1).forEach((ancestor, index) => {
-        if (!placed.has(ancestor.id)) place(ancestor.id, { label: ancestor.label, state: "ancestor" }, index + 1, row);
-        if (index > 0) edge(chain[index - 1].id, ancestor.id, "hierarchy");
-      });
-      edge("ad-copy", chain[0].id, "search");
-      place(id, { label: chain[chain.length - 1].label, sub: item.sub, state: item.state }, chain.length, row);
-      edge(chain[chain.length - 2].id, id, "hierarchy");
-    } else {
-      place(id, { label: item.label, sub: item.sub, state: item.state }, 1, row);
-      edge("ad-copy", id, "search");
-    }
+  // 4) 판정 결과: 부적합이면 위반 유형, 적합이면 "위반 유형 없음"
+  const decided = verdict as { decision: string; code: string } | null;
+  if (decided && nodes.length) {
+    const sources = verdictSources.length ? verdictSources : nodes.filter((node) => node.data.state === "selected" && node.id !== "annex1").slice(-1).map((node) => node.id);
+    const first = nodes.find((node) => node.id === sources[0]);
+    const r = first ? first.position.y / ROW_GAP : 0;
+    const column = Math.round(Math.max(...nodes.map((node) => node.position.x)) / COLUMN_GAP) + 1;
+    if (decided.decision === "UNSUITABLE") at("violation", { label: decided.code ? `위반 유형 ${decided.code}` : "위반 의심", sub: violationName(decided.code), state: "violation" }, column, r);
+    else at("violation", { label: "위반 유형 없음", sub: "판정: 적합", state: "suitable" }, column, r);
+    sources.forEach((id) => edge(id, "violation", "violation", decided.decision === "UNSUITABLE" ? "위반 유형" : undefined));
   }
-  // 2) 그래프로 이어진 조항: 출발 조항 오른쪽
-  for (const hop of hops) {
-    const from = placed.get(hop.from);
-    if (!from) {
-      const item = info.get(hop.from)!;
-      place(hop.from, { label: item.label, sub: item.sub, state: item.state }, 1, nextRow);
-    }
-    if (!placed.has(hop.to)) {
-      const item = info.get(hop.to)!;
-      const source = placed.get(hop.from)!;
-      place(hop.to, { label: item.label, sub: item.sub, state: item.state }, Math.round(source.position.x / COLUMN_GAP) + 1, Math.round(source.position.y / ROW_GAP));
-    }
-    edge(hop.from, hop.to, "hop", relationLabels[hop.relation] ?? "연결");
-  }
-  // 3) 나머지 (검토만 한 조항 등)
-  for (const [id, item] of ordered) {
-    if (!placed.has(id)) place(id, { label: item.label, sub: item.sub, state: item.state }, 1, nextRow);
-  }
-  // 4) 위반 유형 (부적합 판정일 때만)
-  if (violation) {
-    const maxColumn = Math.max(...nodes.map((node) => Math.round(node.position.x / COLUMN_GAP)));
-    const sources = (violation.cited.length ? violation.cited : [...info.entries()].filter(([, item]) => item.state === "selected").map(([id]) => id)).filter((id) => placed.has(id));
-    const firstRow = sources.length ? Math.round(placed.get(sources[0])!.position.y / ROW_GAP) : 0;
-    const name = violationName(violation.code);
-    place("violation", { label: `위반 유형 ${violation.code}`, sub: name, state: "violation" }, maxColumn + 1, firstRow);
-    sources.forEach((id) => edge(id, "violation", "violation", "위반 유형"));
-  }
-  return { nodes, edges, rows: Math.max(1, ...nodes.map((node) => Math.round(node.position.y / ROW_GAP) + 1)) };
+  const maxRow = nodes.reduce((max, node) => Math.max(max, node.position.y / ROW_GAP), 0);
+  return { nodes, edges, rows: nodes.length ? Math.ceil(maxRow) + 1 : 0, hidden };
 }

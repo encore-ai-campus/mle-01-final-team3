@@ -136,7 +136,8 @@ describe("CheckResultPage", () => {
     expect(await screen.findByText("근거 자료가 없습니다.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "근거자료.pdf" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("첨부 파일을 찾을 수 없습니다.");
-    expect(screen.getByText("적용할 대안 문구가 없습니다.")).toBeInTheDocument();
+    // 대안 문구는 AI 추천을 받았을 때만 보인다
+    expect(screen.queryByRole("heading", { name: "대안 문구" })).not.toBeInTheDocument();
   });
 
   it("displays the recorded marketing result without judgment controls", async () => {

@@ -42,7 +42,7 @@ def test_trace_sections_last_state_and_history():
     ]
     sections = dict(trace_sections(events))
     assert [title for title, _ in trace_sections(events)] == ['근거 검토표', '검토 접수', '검색어 정리', '관련 법령·사례 조사', '조문 검토', '적용 법조 확정', '판단']
-    assert sections['근거 검토표'] == ['[채택] 「법률」 제8조 — 채택 조문과 연결된 조문']
+    assert sections['근거 검토표'] == ['[연결 조문] 「법률」 제8조']
     assert '광고 문구: <광고> & 검색' in sections['검색어 정리']
     history = '\n'.join(sections['조문 검토'])
     assert '제8조의 대응 조문 시행령 제3조 확인' in history
@@ -58,11 +58,11 @@ def test_trace_sections_failed_step_and_evidence():
         ev(3, 'JUDGING', None),
     ]
     sections = dict(trace_sections(events))
-    assert sections['근거 검토표'] == ['[채택] 사례 1 — 적용 법조로 확정']
+    assert sections['근거 검토표'] == ['[직접 검색] 사례 1']
     assert sections['적용 법조 확정'] == ['사례: 사례 1']
     assert sections['판단'] == ['실패 (TIMEOUT)']
     judged = dict(trace_sections([ev(1, 'JUDGED', None, data={'decision': 'UNSUITABLE', 'violationCode': '1-가'})]))
-    assert judged['판단'] == ['부적합 의심 · 위반 유형 1-가(질병·질병군 발생 예방 내용)']
+    assert judged['판단'] == ['부적합 의심, 위반 유형 1-가(질병·질병군 발생 예방 내용)']
 
 
 def test_sparse_and_long_events_still_render(mkt, legal, agent_http):
@@ -98,3 +98,60 @@ def test_recheck_detail_events_and_pdf_stay_with_report(mkt, legal, agent_http):
         assert events['items'][0]['data']['queries'][0]['text'] == present
         text = pdf_text(legal.get(f'{API}/legal-submissions/{sub_id}/report.pdf'))
         assert present in text and absent not in text
+
+
+def test_trace_sections_groups_repeated_lines_with_readable_names():
+    from app.reviews.report_trace import trace_sections
+    doc = '건강기능식품의 기준 및 규격'
+    pages = [{'chunkId': f'kfs:{n}', 'label': f'page {n}, lines 1-9', 'title': doc} for n in (203, 117, 130)]
+    annex = {'chunkId': 'annex:17', 'label': '별표 1 / 원본 줄 17-17', 'title': '식품 등의 표시ㆍ광고에 관한 법률 시행령'}
+    events = [{'seq': 1, 'step': 'CANDIDATES_FOUND', 'status': 'DONE',
+               'data': {'target': 'LAW', 'candidates': [{'chunkId': p['chunkId'], 'label': p['label']} for p in pages]}}]
+    events += [{'seq': 2 + i, 'step': 'LEGAL_TRACE', 'kind': 'EXAMINING', 'status': 'DONE', 'data': {'node': p}} for i, p in enumerate(pages)]
+    events += [{'seq': 5 + i, 'step': 'LEGAL_TRACE', 'kind': 'DROPPED', 'status': 'DONE',
+                'data': {'node': p, 'reason': 'NOT_RETAINED'}} for i, p in enumerate(pages)]
+    events.append({'seq': 8, 'step': 'LEGAL_TRACE', 'kind': 'SELECTED', 'status': 'DONE', 'data': {'node': annex, 'reason': 'BEST_MATCH'}})
+    sections = dict(trace_sections(events))
+    assert sections['관련 법령·사례 조사'] == [f'법령 3건: 「{doc}」 3건']
+    assert sections['조문 검토'] == [
+        '후보 3건 적용 여부 검토',
+        '3건 배제 (최종 근거로 채택되지 않음, 구체 사유 미기록)',
+        '별표 1 17행 채택 (광고 표현과 관련도가 가장 높음)',
+    ]
+    assert not any('203쪽' in row for row in sections['근거 검토표'])  # 배제 후보는 검토표에 없음
+    assert not any('page ' in line for lines in sections.values() for line in lines)
+
+
+def test_clean_law_text_fixes_only_known_spacing_errors():
+    from app.reviews.report_trace import clean_law_text
+    assert clean_law_text('예방ㆍ치료 효과가 있다는 내용의 표 시ㆍ광고') == '예방ㆍ치료 효과가 있다는 내용의 표시ㆍ광고'
+    assert clean_law_text('제7조 및 제9조에 따라 할 수 있다') == '제7조 및 제9조에 따라 할 수 있다'
+
+
+def test_readable_reason_uses_evidence_names():
+    from app.reviews.report_trace import readable_reason
+    sources = [{'title': '식품 등의 표시ㆍ광고에 관한 법률 시행령', 'reference': '별표 1 / 원본 줄 18-19'}]
+    text = "이는 법령 '별표 1 / 원본 줄 18-19'에 따라 불법적입니다. 'page 3, lines 1-2'도 참고"
+    assert readable_reason(text, sources) == '이는 법령 「식품 등의 표시ㆍ광고에 관한 법률 시행령」 별표 1 18~19행에 따라 불법적입니다. \'3쪽\'도 참고'
+
+
+def test_annex_place_names_decree_annex_rows_by_clause():
+    from app.reviews.report_trace import annex_place, readable_reason
+    assert annex_place('426e03491e10c123:B001:R030') == '별표 1 제5호 사목'
+    assert annex_place('426e03491e10c123:B001:R030', topic=True) == '별표 1 제5호 사목 ‘조제유류 모유 동등·우수 오인’'
+    assert annex_place('426e03491e10c123:B001:R012', topic=True) == '별표 1 제3호 ‘건강기능식품으로 오인’'
+    assert annex_place('296150b7d07cdce2:B001:R052') == ''
+    source = {'reference': '별표 1 / 원본 줄 84-85', 'title': '시행령', 'chunkId': '426e03491e10c123:B001:R030'}
+    assert readable_reason("'별표 1 / 원본 줄 84-85'에 해당", [source]) == '「시행령」 별표 1 제5호 사목에 해당'
+
+
+def test_review_table_puts_judge_cited_evidence_first():
+    from app.reviews.report_trace import trace_sections
+    law = {'chunkId': 'law:8', 'label': '제8조', 'title': '법률'}
+    annex = {'chunkId': 'law:9', 'label': '제9조', 'title': '법률'}
+    events = [
+        ev(1, kind='SELECTED', data={'node': law, 'reason': 'BEST_MATCH'}),
+        ev(2, kind='SELECTED', data={'node': annex, 'reason': 'GRAPH_LINKED'}),
+        ev(3, 'JUDGED', None, data={'decision': 'SUITABLE', 'citedIds': ['law:9']}),
+    ]
+    assert dict(trace_sections(events))['근거 검토표'] == ['[판정 인용·연결 조문] 「법률」 제9조', '[직접 검색] 「법률」 제8조']

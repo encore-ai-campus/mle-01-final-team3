@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ReviewEvidencePanel } from "./ReviewEvidencePanel";
 import type { CheckFinding, ReviewDetail } from "../../types/domain";
@@ -41,10 +42,53 @@ describe("ReviewEvidencePanel", () => {
     expect(screen.getByText("위반 유형: 3")).toBeInTheDocument();
     expect(screen.getByText("법령 원문")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "고시" })).toHaveAttribute("href", "https://example.invalid/law");
-    expect(screen.getByText("페이지: 12")).toBeInTheDocument();
-    expect(screen.getByText("원문 위치: 3~5행")).toBeInTheDocument();
-    expect(screen.getByText("문서 버전: 2026-11판")).toBeInTheDocument();
+    expect(screen.getByText("별표 1, 3~5행, 12쪽")).toBeInTheDocument();
+    expect(screen.getByText("2026-11판")).toBeInTheDocument();
     expect(screen.getAllByText("참고 사례").length).toBeGreaterThanOrEqual(2);
-    expect(screen.queryByText("고시 번호")).not.toBeInTheDocument();
+    expect(screen.queryByText("고시", { selector: "b" })).not.toBeInTheDocument();
+  });
+  it("hides internal case IDs and folds long case summaries", async () => {
+    const finding = { id: "s2", severity: "violation-suspected", phrase: "광고", reason: "근거", allowedCopy: null, alternatives: [], evidence: [],
+      referenceCases: [{ title: "사례집", summary: "가".repeat(300), caseRef: "fdb75433e5ba9e14:PG020:S0085", caseDate: null, url: null }] } satisfies CheckFinding;
+    render(<ReviewEvidencePanel detail={{ findings: [finding] } as unknown as ReviewDetail} />);
+    expect(screen.queryByText(/fdb75433e5ba9e14/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "더보기" }));
+    expect(screen.getByText("가".repeat(300), { exact: false })).toBeInTheDocument();
+  });
+  it("splits casebook summaries into items and shows the first three", async () => {
+    const summary = "○ 치매예방 광고 (2024.11.04. 보도) ○ 탈모 예방 광고 ○ 다낭성 예방 광고 ○ 변비개선 광고 ○ 암예방 광고 - 14 -";
+    const finding = { id: "s3", severity: "violation-suspected", phrase: "광고", reason: "근거", allowedCopy: null, alternatives: [], evidence: [],
+      referenceCases: [{ title: "사례집", summary, caseRef: null, caseDate: null, url: null }] } satisfies CheckFinding;
+    render(<ReviewEvidencePanel detail={{ findings: [finding] } as unknown as ReviewDetail} />);
+    expect(screen.getByText("치매예방 광고")).toBeInTheDocument();
+    expect(screen.getByText("(2024.11.04)", { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText("암예방 광고")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "더보기 (2건)" }));
+    expect(screen.getByText("암예방 광고")).toBeInTheDocument();
+    expect(screen.queryByText(/- 14 -/)).not.toBeInTheDocument();
+  });
+  it("writes the evidence as a short list with the location from its hierarchy", () => {
+    const node = { documentId: "d", parentId: null, article: null, paragraph: null, item: null, subitem: null, sourcePage: null, sourceSpan: null, documentVersion: null };
+    const finding = { id: "s4", severity: "violation-suspected", phrase: "광고", reason: "근거", allowedCopy: null, alternatives: [],
+      evidence: [{ label: "시행령", source: "별표 1 / 원본 줄 18-19", href: null, lawText: "다. 질병 예방 내용의 표 시ㆍ광고", effectiveDate: "2025-09-19",
+        hierarchy: { documentId: "d", targetChunkId: "r", complete: true, issues: [], edges: [], nodes: [
+          { ...node, id: "d", nodeType: "DOCUMENT", label: "시행령" }, { ...node, id: "b", nodeType: "APPENDIX", label: "별표 1" },
+          { ...node, id: "r", nodeType: "APPENDIX", label: "별표 1 / 원본 줄 18-19" }] } }] } satisfies CheckFinding;
+    render(<ReviewEvidencePanel detail={{ findings: [finding] } as unknown as ReviewDetail} />);
+    expect(screen.getByText("위치").parentElement).toHaveTextContent("위치별표 1 › 18~19행");
+    expect(screen.getByText("내용").parentElement).toHaveTextContent("다. 질병 예방 내용의 표시ㆍ광고");
+    expect(screen.getByText("시행").parentElement).toHaveTextContent("2025-09-19");
+    expect(screen.queryByText("소속")).not.toBeInTheDocument();
+  });
+  it("shows only an 원문 보기 (쪽) link for OCR-broken cases, without #page", () => {
+    const broken = "사례\n녹차추출분말은체지방\n감소\n혈중\nI어희을\n'몽국\n칼슘은\n체중조절이나\n당뇨\nIo옮o\n효과\n초유는\n면역항체기";
+    const url = "https://www.mfds.go.kr/brd/m_1060/view.do?seq=14998";
+    const finding = { id: "s1", severity: "violation-suspected", phrase: "광고", reason: "근거", allowedCopy: null, alternatives: [], evidence: [],
+      referenceCases: [{ title: "사례집", summary: broken, caseRef: "fc1959b68d6d1e90:PG045:S0114", caseDate: null, url }] } satisfies CheckFinding;
+    const view = render(<ReviewEvidencePanel detail={{ findings: [finding] } as unknown as ReviewDetail} />);
+    expect(screen.getByRole("link", { name: "원문 보기 (45쪽)" })).toHaveAttribute("href", url);
+    expect(screen.queryByText(/녹차추출분말|이미지로 된 쪽/)).not.toBeInTheDocument();
+    view.rerender(<ReviewEvidencePanel detail={{ findings: [{ ...finding, referenceCases: [{ ...finding.referenceCases[0], url: null }] }] } as unknown as ReviewDetail} />);
+    expect(screen.getByText("이미지로 된 쪽이라 원문 PDF 45쪽에서 확인해 주세요.")).toBeInTheDocument();
   });
 });

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { withRouteContext } from "../utils/routeContext";
 import type { DataProvider } from "../types/api";
 import type { AllowedAction } from "../api/reviewFlowTypes";
 import { pollReviewRun } from "../api/runPolling";
@@ -132,7 +133,12 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
       } else {
         throw new Error("현재 화면에서 처리할 수 없는 작업입니다.");
       }
-      if (action === "RECHECK_SUGGESTION") setSuggestionOpen(false);
+      if (action === "RECHECK_SUGGESTION" || action === "RETRY_RUN") {
+        // 재심의·다시 검토는 첫 심의처럼 실시간 추론 경로 화면으로 보낸다.
+        if (action === "RECHECK_SUGGESTION") setSuggestionOpen(false);
+        navigate(withRouteContext(`/checks/${encodeURIComponent(reviewId)}`, search), { state: { reviewNoticePending: true } });
+        return;
+      }
       await refreshAfterRun(accepted.runId, action);
     } catch (error) {
       const message = error instanceof Error ? error.message : "검토 작업을 처리하지 못했습니다.";
