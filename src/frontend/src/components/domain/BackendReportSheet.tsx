@@ -1,14 +1,18 @@
+import { readableReason } from "./evidenceFormat";
 import { useState, type ReactNode } from "react";
 import type { DataProvider } from "../../types/api";
 import type { ReviewDetail, ReviewWorkflowRole } from "../../types/domain";
 import { Badge } from "../ui/Badge";
 import { EvidenceCard } from "./EvidenceCard";
+import { ChunkNamesContext, useRunChunkNames } from "./chunkNamesContext";
 import { ReviewAttachments } from "./ReviewAttachments";
 import { categoryLabel, decisionLabel, dotDate, legalStatusLabel } from "./reportFormat";
 
 /** 실제 API 보고서를 카드 한 장(머리글 → 문구 → 요약 → 근거 → 이전 문구·법무 의견 → 하단 버튼)으로 보여준다. */
 export function BackendReportSheet({ detail, reviewFlow, workflowRole, footer, legalView = false, trace }: { detail: ReviewDetail; reviewFlow?: DataProvider["reviewFlow"]; workflowRole: ReviewWorkflowRole; footer: ReactNode; trace?: ReactNode; /** 법무 검토 보고서(LG02) 모양 */ legalView?: boolean }) {
   const [tab, setTab] = useState<"report" | "trace">("report");
+  // 탈락 후보 기록에 조문 이름을 붙이려고, 이 보고서를 만든 심의의 진행 기록을 읽는다
+  const chunkNames = useRunChunkNames(reviewFlow, detail.backendReport?.runId);
   const report = detail.backendReport;
   if (!report) return null;
   const previous = detail.previousBackendReport;
@@ -17,15 +21,15 @@ export function BackendReportSheet({ detail, reviewFlow, workflowRole, footer, l
   const legalStatus = detail.legal?.legalStatus;
   // 법무팀이 검토 의견을 보낸 뒤(검토 완료)에만 "법무팀 검토 의견" 구역을 보여 준다
   const opinionSent = legalStatus === "OPINION_SENT";
-  const body = <>
-    <section className="ai-report-sheet__section ai-report-sheet__section--summary"><h3>검토 요약</h3><p>{report.summary || "요약이 없습니다."}</p></section>
+  const body = <ChunkNamesContext.Provider value={legalView ? { ...chunkNames, showPages: true } : chunkNames}>
+    <section className="ai-report-sheet__section ai-report-sheet__section--summary"><h3>검토 요약</h3><p>{report.summary ? readableReason(report.summary, findings.flatMap((finding) => finding.evidence)) : "요약이 없습니다."}</p></section>
     <section className="ai-report-sheet__section"><h3>판단 근거 및 개선 의견</h3>
       {report.improvementNote ? <p>{report.improvementNote}</p> : null}
-      {findings.length > 0 ? <div className="review-evidence__list">{findings.map((finding) => <article className="review-evidence__item" key={finding.id}><div className="finding-card__header"><Badge tone={finding.severity === "violation-suspected" ? "danger" : finding.severity === "ambiguous" ? "warning" : "success"}>{finding.severity === "violation-suspected" ? "위반 의심" : finding.severity === "ambiguous" ? "애매" : "안전"}</Badge><strong>{finding.phrase}</strong></div><p>{finding.reason}</p><EvidenceCard finding={finding} /></article>)}</div>
+      {findings.length > 0 ? <div className="review-evidence__list">{findings.map((finding) => <article className="review-evidence__item" key={finding.id}><div className="finding-card__header"><Badge tone={finding.severity === "violation-suspected" ? "danger" : finding.severity === "ambiguous" ? "warning" : "success"}>{finding.severity === "violation-suspected" ? "위반 의심" : finding.severity === "ambiguous" ? "애매" : "안전"}</Badge><strong>{finding.phrase}</strong></div><p>{readableReason(finding.reason, finding.evidence)}</p><EvidenceCard finding={finding} /></article>)}</div>
         : !report.improvementNote ? <p className="ai-report-muted">연결된 AI 근거가 없습니다. 원문과 담당자 검토 기준을 확인해 주세요.</p> : null}
     </section>
     {detail.attachments.length > 0 ? <section className="ai-report-sheet__section ai-report-sheet__attachments"><ReviewAttachments detail={detail} reviewFlow={reviewFlow} /></section> : null}
-  </>;
+  </ChunkNamesContext.Provider>;
   if (legalView) return <article className="card ai-report-sheet" aria-label="검토 보고서">
     <header className="ai-report-sheet__header">
       <div>

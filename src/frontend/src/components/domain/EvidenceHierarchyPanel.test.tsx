@@ -26,7 +26,8 @@ describe("hierarchy and observed paths", () => {
     ] };
     render(<><EvidenceHierarchyPanel hierarchy={hierarchy} /><EvidencePaths paths={[path]} /></>);
     const ownership = screen.getByRole("region", { name: "법령 소속 계층" });
-    expect(ownership).toHaveTextContent("상위 노드: doc");
+    expect(ownership).toHaveTextContent("식품법제8조 제1항");
+    expect(ownership).not.toHaveTextContent("상위 노드");
     expect(ownership).not.toHaveTextContent("DEFINED_BY");
     expect(screen.getByRole("region", { name: "실제 탐색 경로" })).toHaveTextContent("기능성 오인");
     expect(screen.getByText("3 → p")).toBeInTheDocument();
@@ -36,8 +37,16 @@ describe("hierarchy and observed paths", () => {
 
   it("marks missing ancestors and keeps old reports readable", () => {
     const view = render(<EvidenceHierarchyPanel hierarchy={{ ...hierarchy, complete: false, issues: ["MISSING_PARENT:a"] }} />);
-    expect(screen.getByText("일부 상위 노드를 확인하지 못했습니다.")).toBeInTheDocument();
+    expect(screen.getByText("일부 상위 조항을 확인하지 못했습니다.")).toBeInTheDocument();
     view.rerender(<EvidenceHierarchyPanel />);
     expect(screen.queryByRole("region", { name: "법령 소속 계층" })).not.toBeInTheDocument();
+  });
+  it("joins the trail once without repeating parent names", () => {
+    render(<EvidenceHierarchyPanel hierarchy={{ ...hierarchy, nodes: [
+      { ...hierarchy.nodes[0], label: "시행령" },
+      { ...hierarchy.nodes[1], id: "b", nodeType: "APPENDIX", label: "별표 1" },
+      { ...hierarchy.nodes[1], id: "r", nodeType: "APPENDIX", label: "별표 1 / 원본 줄 18-19" },
+    ] }} />);
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["시행령", "별표 1", "18~19행"]);
   });
 });

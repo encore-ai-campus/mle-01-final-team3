@@ -309,6 +309,7 @@ def test_report_preserves_source_location_and_document_version(mkt, agent_http):
     response = mkt.get(f"{API}/reviews/{rid}/report.pdf")
     assert response.status_code == 200
     text = pdf_text(response.content)
-    assert "페이지: 12" in text
-    assert "원문 위치: 3~5행" in text
-    assert "문서 버전: 2026-11판" in text
+    # 화면 근거 칸과 같은 한 줄 표기 (PDF 줄바꿈이 끼어들 수 있어 공백을 지우고 비교)
+    flat = text.replace("\n", "")
+    for part in ("3~5행", "12쪽", "버전 2026-11판"):
+        assert part in flat

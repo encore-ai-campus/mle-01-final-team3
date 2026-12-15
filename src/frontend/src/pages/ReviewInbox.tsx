@@ -219,7 +219,6 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
 
   if (mode === "marketing") return <div className="page-stack">
     <PageHeader title="검토함" description="심의 결과와 법무팀 검토 의견이 자동으로 저장됩니다." actions={<Link className="button" to="/checks/new">+ 새 검토</Link>} />
-    {state.status !== "ready" ? <StateView state={state} onRetry={load} /> : null}
     {state.status === "not-configured" ? <Link className="button button--secondary" to="/reviews?demo=true">데모 보고서 확인</Link> : null}
     <Card className="inbox-card">
       <h2 className="sr-only">보고서 목록</h2>
@@ -238,7 +237,7 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
         { key: "request", header: "검토 요청", render: (item) => isSent(item) ? <span className="inbox-plane inbox-plane--sent" role="img" aria-label="검토 요청됨" title="법무팀에 검토를 요청했습니다"><PlaneIcon /></span> : isRequestable(item) ? <span className="inbox-plane" role="img" aria-label="요청 전" title="아직 검토를 요청하지 않았습니다"><PlaneIcon /></span> : <span className="inbox-muted">–</span> },
         { key: "sent", header: "요청일", render: (item) => isSent(item) ? <span className="inbox-date">{item.sentAt.slice(0, 10).replaceAll("-", ".")}</span> : <span className="inbox-muted">–</span> },
         { key: "view", header: "", render: (item) => <Link className="button button--secondary" to={withRouteContext(item.detailPath, searchParams.toString())}>결과 보기</Link> },
-      ]} /> : <div className="table-empty">조회 후 표시됩니다.</div>}
+      ]} /> : <StateView state={state} onRetry={load} />}
       {pagination}
     </Card>
   </div>;
@@ -249,7 +248,6 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
   const dot = (value?: string | null) => value ? <span className="inbox-date">{value.slice(0, 10).replaceAll("-", ".")}</span> : <span className="inbox-muted">–</span>;
   return <div className="page-stack">
     <PageHeader title="검토함" description="마케팅팀이 검토를 요청한 적합 보고서를 확인하고 검토 의견을 보냅니다." />
-    {state.status !== "ready" ? <StateView state={state} onRetry={load} /> : null}
     <Card className="inbox-card">
       <h2 className="sr-only">보고서 목록</h2>
       <div className="inbox-toolbar">
@@ -269,7 +267,7 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
         { key: "sent", header: "접수일", render: (item) => dot(item.sentAt) },
         { key: "decided", header: "의견 전송일", render: (item) => dot(item.decidedAt) },
         { key: "view", header: "", render: (item) => <Link className="button button--secondary" to={withRouteContext(item.detailPath, searchParams.toString())}>결과 보기</Link> },
-      ]} /> : <div className="table-empty">조회 후 표시됩니다.</div>}
+      ]} /> : <StateView state={state} onRetry={load} />}
       {pagination}
     </Card>
     <p className="inbox-footnote">보고서를 열면 ‘검토 대기’가 ‘검토 중’으로 바뀌고, 연 사람이 담당자가 됩니다.</p>

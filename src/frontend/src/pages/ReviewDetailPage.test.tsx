@@ -15,7 +15,7 @@ describe("ReviewDetailPage", () => {
     report: { runId: "run_1", stage: "AI_SCREENING", version: 1, reviewedText: "광고 문구", decision: "UNSUITABLE", summary: "근거 부족", improvementNote: null, findings: [] },
     previousReport: null, suggestion: null, legal: null, closeType: null, closedAt: null, allowedActions: ["RUN_RA", "CANCEL"],
   };
-  const renderMarketing = (reviewFlow: ReviewFlowApi) => render(<ReviewToastProvider><MemoryRouter initialEntries={["/reviews/revw_marketing"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={new ApiProvider({ reviewFlow })} workflowRole="marketing" />} /><Route path="/reviews" element={<p>검토함 도착</p>} /></Routes></MemoryRouter></ReviewToastProvider>);
+  const renderMarketing = (reviewFlow: ReviewFlowApi) => render(<ReviewToastProvider><MemoryRouter initialEntries={["/reviews/revw_marketing"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={new ApiProvider({ reviewFlow })} workflowRole="marketing" />} /><Route path="/reviews" element={<p>검토함 도착</p>} /><Route path="/checks/:checkId" element={<p>추론 경로 도착</p>} /></Routes></MemoryRouter></ReviewToastProvider>);
 
   it("shows the immediately preceding report under the latest third review", async () => {
     const previous = { runId: "run_2", stage: "RA_RECHECK", version: 2, reviewedText: "2차 문구", decision: "UNSUITABLE", summary: "2차 판정 근거", improvementNote: "표현 수정", findings: [] };
@@ -119,6 +119,7 @@ describe("ReviewDetailPage", () => {
     expect(dialog).toHaveTextContent("수정된 광고 문구");
     await user.click(screen.getByRole("button", { name: "재심의" }));
     expect(recheckSuggestion).toHaveBeenCalledWith("revw_marketing", "run_ra");
+    expect(await screen.findByText("추론 경로 도착")).toBeInTheDocument();
   });
   afterEach(() => vi.unstubAllEnvs());
   it("renders report detail and read-only state", async () => {
@@ -184,5 +185,21 @@ describe("ReviewDetailPage", () => {
     render(<ReviewToastProvider><MemoryRouter initialEntries={["/reviews/revw_003"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={provider} workflowRole="marketing" />} /></Routes></MemoryRouter></ReviewToastProvider>);
     expect(await screen.findByRole("alert")).toHaveTextContent("검토 시간이 초과되었습니다.");
     expect(await screen.findByRole("button", { name: "다시 검토" })).toBeInTheDocument();
+  });
+
+  it("moves to the live trace page after a retry is accepted", async () => {
+    const user = userEvent.setup();
+    const detail = {
+      reviewId: "revw_004", title: "실패 광고", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "광고 문구",
+      author: { userId: "usr_001", name: "담당자" }, createdAt: "2026-12-07T10:00:00+09:00", latestRunId: "run_004", runStatus: "FAILED",
+      report: null, previousReport: null, suggestion: null, legal: null, closeType: null, closedAt: null, allowedActions: ["RETRY_RUN"],
+    };
+    const retryRun = vi.fn().mockResolvedValue({ runId: "run_005" });
+    const getRun = vi.fn().mockResolvedValue({ reviewId: "revw_004", runId: "run_004", runStatus: "FAILED", error: { code: "MODEL_FAILED", message: "AI 심의에 실패했습니다.", retryable: true } });
+    const provider = new ApiProvider({ reviewFlow: { getReview: vi.fn().mockResolvedValue(detail), getRun, retryRun } as unknown as ReviewFlowApi });
+    render(<ReviewToastProvider><MemoryRouter initialEntries={["/reviews/revw_004"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={provider} workflowRole="marketing" />} /><Route path="/checks/:checkId" element={<p>추론 경로 도착</p>} /></Routes></MemoryRouter></ReviewToastProvider>);
+    await user.click(await screen.findByRole("button", { name: "다시 검토" }));
+    expect(retryRun).toHaveBeenCalledWith("run_004");
+    expect(await screen.findByText("추론 경로 도착")).toBeInTheDocument();
   });
 });
