@@ -1,0 +1,126 @@
+[
+  {
+    "dataset": "val64_v8",
+    "samples": 64,
+    "same": 64,
+    "diff": [],
+    "misses": [],
+    "status": {
+      "UNSUITABLE": 64
+    },
+    "supplement": {}
+  },
+  {
+    "dataset": "val64_v8_r3b",
+    "samples": 64,
+    "same": 64,
+    "diff": [],
+    "misses": [],
+    "status": {
+      "UNSUITABLE": 64
+    },
+    "supplement": {
+      "NOT_TRIGGERED": 51,
+      "SUPPLEMENTED": 13
+    }
+  },
+  {
+    "dataset": "val64_v9",
+    "samples": 64,
+    "same": 64,
+    "diff": [],
+    "misses": [],
+    "status": {
+      "UNSUITABLE": 64
+    },
+    "supplement": {}
+  },
+  {
+    "dataset": "val64_v10",
+    "samples": 64,
+    "same": 64,
+    "diff": [],
+    "misses": [],
+    "status": {
+      "UNSUITABLE": 64
+    },
+    "supplement": {}
+  },
+  {
+    "dataset": "val64_v12",
+    "samples": 64,
+    "same": 64,
+    "diff": [],
+    "misses": [],
+    "status": {
+      "UNSUITABLE": 64
+    },
+    "supplement": {}
+  },
+  {
+    "dataset": "val64_v13",
+    "samples": 64,
+    "same": 64,
+    "diff": [],
+    "misses": [],
+    "status": {
+      "UNSUITABLE": 64
+    },
+    "supplement": {}
+  },
+  {
+    "dataset": "search126_v8",
+    "samples": 120,
+    "same": 120,
+    "diff": [],
+    "misses": [],
+    "status": {
+      "UNSUITABLE": 120
+    },
+    "supplement": {}
+  },
+  {
+    "dataset": "search126_v9",
+    "samples": 120,
+    "same": 120,
+    "diff": [],
+    "misses": [],
+    "status": {
+      "UNSUITABLE": 120
+    },
+    "supplement": {}
+  },
+  {
+    "dataset": "search126_v10",
+    "samples": 120,
+    "same": 120,
+    "diff": [],
+    "misses": [],
+    "status": {
+      "UNSUITABLE": 120
+    },
+    "supplement": {}
+  },
+  {
+    "dataset": "search126_v16",
+    "samples": 120,
+    "same": 120,
+    "diff": [],
+    "misses": [],
+    "status": {
+      "UNSUITABLE": 120
+    },
+    "supplement": {}
+  },
+  {
+    "dataset": "search126_v17",
+    "samples": 120,
+    "same": 120,
+    "diff": [],
+    "misses": [],
+    "status": {
+      "UNSUITABLE": 120
+    },
+    "supplement": {}
+  }
+]

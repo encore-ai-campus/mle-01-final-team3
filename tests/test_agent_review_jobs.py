@@ -195,3 +195,65 @@ def test_claim_review_takes_every_stage_once(agent_db, job, stage):
     assert claimed is not None and claimed.stage == stage
     assert store.queued_stage(job["runId"]) is None
     assert ReviewJobStore(agent_db).claim_review(job["runId"]) is None  # 다른 워커는 다시 가져가지 못한다
+
+
+def _time_columns(db, run_id):
+    conn = psycopg2.connect(ReviewJobStore(db).dsn)
+    with conn, conn.cursor() as cur:
+        cur.execute("SELECT accepted_at, completed_at, input_sha256 FROM review_jobs WHERE run_id = %s", (run_id,))
+        row = cur.fetchone()
+    conn.close()
+    return row
+
+
+def test_accept_records_time_and_input_fingerprint_and_completion_records_time(agent_db, job):
+    from src.supervisor.review_jobs import ReviewJob, input_fingerprint
+
+    store = ReviewJobStore(agent_db)
+    store.accept(ReviewJob.model_validate(job))
+    accepted_at, completed_at, fingerprint = _time_columns(agent_db, job["runId"])
+    assert accepted_at is not None and completed_at is None
+    assert fingerprint == input_fingerprint(ReviewJob.model_validate(job))
+    assert 0 <= store.elapsed_seconds(job["runId"]) < 60
+    assert store.elapsed_seconds("run_missing") is None
+
+    assert store.claim_review(job["runId"]) is not None
+    assert store.mark_completed(job["runId"], "FAILED", None)
+    assert _time_columns(agent_db, job["runId"])[1] is not None
+
+
+def test_previous_attempt_finds_retry_with_same_input_only(agent_db, job):
+    from src.supervisor.review_jobs import ReviewJob
+
+    store = ReviewJobStore(agent_db)
+    first = ReviewJob.model_validate(job)
+    retry = ReviewJob.model_validate({**job, "runId": "run_002"})  # 백엔드 재시도: 입력은 같고 runId만 새것
+    edited = ReviewJob.model_validate({**job, "runId": "run_003", "text": "고친 문구입니다."})
+    other = ReviewJob.model_validate({**job, "runId": "run_004", "reviewId": "revw_002"})
+    for item in (first, retry, edited, other):
+        store.accept(item)
+
+    assert store.previous_attempt(first) is None
+    assert store.previous_attempt(retry) == "run_001"
+    assert store.previous_attempt(edited) is None
+    assert store.previous_attempt(other) is None
+
+
+def test_expired_run_ids_pick_old_delivered_and_stuck_runs(agent_db, job):
+    from datetime import datetime, timedelta, timezone
+
+    from src.supervisor.review_jobs import ReviewJob
+
+    store = ReviewJobStore(agent_db)
+    ids = ["run_001", "run_002", "run_003", "run_004"]
+    for run_id in ids:
+        store.accept(ReviewJob.model_validate({**job, "runId": run_id}))
+    for run_id in ids[:3]:
+        assert store.claim_review(run_id) is not None
+    store.mark_completed("run_001", "SUCCEEDED", {"reviewId": "x"})
+    store.mark_delivered("run_001")  # 전송 끝
+    store.mark_completed("run_002", "FAILED", {"reviewId": "x"})  # 아직 전송 못 함 → 지우지 않는다
+    # run_003은 RUNNING인 채 멈춤, run_004는 대기 중
+
+    assert store.expired_run_ids(datetime.now(timezone.utc) - timedelta(days=1)) == []
+    assert store.expired_run_ids(datetime.now(timezone.utc) + timedelta(seconds=5)) == ["run_001", "run_003"]
