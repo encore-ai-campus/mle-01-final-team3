@@ -8,7 +8,8 @@ def is_openai_api(base_url: str) -> bool:
 
 
 def chat_payload(base_url: str, model: str, messages: list[dict], schema: dict,
-                 schema_name: str, token_limit: int) -> dict:
+                 schema_name: str, token_limit: int, frequency_penalty: float | None = None) -> dict:
+    """frequency_penalty: 로컬 모델(vLLM)에만 넣는 반복 억제 값. None이면 넣지 않는다 (OpenAI 요청에는 넣지 않는다)."""
     format_options = {"name": schema_name, "schema": schema}
     if is_openai_api(base_url):
         format_options["strict"] = True
@@ -18,8 +19,11 @@ def chat_payload(base_url: str, model: str, messages: list[dict], schema: dict,
             "reasoning_effort": "none",
             "response_format": {"type": "json_schema", "json_schema": format_options},
         }
-    return {
+    payload = {
         "model": model, "messages": messages,
         "temperature": 0, "max_tokens": token_limit,
         "response_format": {"type": "json_schema", "json_schema": format_options},
     }
+    if frequency_penalty is not None:
+        payload["frequency_penalty"] = frequency_penalty
+    return payload

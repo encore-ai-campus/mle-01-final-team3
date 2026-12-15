@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RunPod 팀 공통 판정 모델 서빙 (Qwen2.5-7B Base, alias qwen25-base). Pod 안에서 실행한다.
+# RunPod 팀 공통 판정 모델 서빙 (Qwen2.5-7B Base, alias qwen25-base + 판정 LoRA 어댑터). Pod 안에서 실행한다.
 #
 # run.sh와 run_cp08.sh는 바꾸지 않는다. 같은 모델·같은 vLLM 설정(max-model-len 8192, alias)으로 띄우되,
 #   - 외부 접속(0.0.0.0, RunPod HTTPS 프록시)을 기본으로 하고 API 키가 없으면 띄우지 않는다
@@ -19,7 +19,10 @@
 #   proxy-url           Agent .env에 넣을 AGENT_MODEL_BASE_URL
 #   lock                현재 가상환경의 pip freeze를 키 파일 폴더에 저장 (이미 있으면 건드리지 않는다)
 # 환경 변수: TEAM_SERVING_DIR (기본 /workspace/team-serving), VLLM_VENV (기본 /root/.vllm-venv-cp08),
-#           VLLM_HOST (기본 0.0.0.0), VLLM_API_KEY, BASE_MODEL_DIR (기본 보관된 Base 모델 폴더)
+#           VLLM_HOST (기본 0.0.0.0), VLLM_API_KEY, BASE_MODEL_DIR (기본 보관된 Base 모델 폴더),
+#           ADAPTER_NAME (기본 adguard-judge-v2), ADAPTER_DIR (기본 $TEAM_SERVING_DIR/adapters/<ADAPTER_NAME>),
+#           TEAM_SERVING_ADAPTER (on 기본 | off). 어댑터 폴더가 있으면 Base와 함께 올려 두 이름(qwen25-base, 어댑터 이름)을 함께 제공한다.
+#           어댑터 폴더에 SHA256SUMS가 있으면 start 전에 검사하고, 맞지 않으면 띄우지 않는다. 바꾼 뒤에는 restart가 필요하다
 set -euo pipefail
 
 ROOT="${TEAM_SERVING_DIR:-/workspace/team-serving}"
@@ -32,6 +35,9 @@ HOST="${VLLM_HOST:-0.0.0.0}"
 VLLM_VERSION="0.11.0"
 TRANSFORMERS_VERSION="4.57.3"
 TORCH_PREFIX="2.8.0"
+ADAPTER_NAME="${ADAPTER_NAME:-adguard-judge-v2}"
+ADAPTER_DIR="${ADAPTER_DIR:-$ROOT/adapters/$ADAPTER_NAME}"
+ADAPTER_SWITCH="${TEAM_SERVING_ADAPTER:-on}"
 KEY_FILE="$ROOT/serving.env"
 PID_FILE="$ROOT/vllm.pid"
 LOG_DIR="$ROOT/logs"
@@ -84,6 +90,21 @@ model_ok() {
   case "$BASE_DIR" in */"$REVISION") return 0 ;; *) return 1 ;; esac
 }
 
+adapter_wanted() {  # 어댑터를 올릴지: 켜져 있고 폴더가 있을 때만
+  [ "$ADAPTER_SWITCH" != off ] && [ -d "$ADAPTER_DIR" ]
+}
+
+adapter_ok() {  # 어댑터 파일·기본 모델·해시 확인. 실패 이유를 출력하고 1을 돌려준다
+  [ -s "$ADAPTER_DIR/adapter_config.json" ] && [ -s "$ADAPTER_DIR/adapter_model.safetensors" ] \
+    || { say "어댑터 파일이 없습니다: $ADAPTER_DIR (adapter_config.json, adapter_model.safetensors)"; return 1; }
+  # 같은 Base(Qwen2.5-7B, qwen25-7b 폴더)로 학습한 어댑터만 올린다
+  grep -q "qwen25-7b" "$ADAPTER_DIR/adapter_config.json" \
+    || { say "어댑터의 기본 모델이 qwen25-7b가 아닙니다: $ADAPTER_DIR/adapter_config.json"; return 1; }
+  if [ -s "$ADAPTER_DIR/SHA256SUMS" ]; then
+    ( cd "$ADAPTER_DIR" && sha256sum --quiet -c SHA256SUMS ) || { say "어댑터 해시가 SHA256SUMS와 다릅니다: $ADAPTER_DIR"; return 1; }
+  fi
+}
+
 pid_alive() {
   [ -s "$PID_FILE" ] || return 1
   local pid; pid="$(cat "$PID_FILE")"
@@ -110,6 +131,13 @@ PY
   fi
   if venv_ok; then say "가상환경 버전 검사: 통과 (vllm $VLLM_VERSION, transformers $TRANSFORMERS_VERSION, torch $TORCH_PREFIX.x)"; else say "가상환경 버전 검사: 실패 또는 없음"; fi
   if model_ok; then say "모델 폴더: 있음, revision $REVISION"; else say "모델 폴더: 없음 또는 revision 불일치 ($BASE_DIR). 다시 내려받지 않습니다"; fi
+  if [ "$ADAPTER_SWITCH" = off ]; then
+    say "어댑터: 끔 (TEAM_SERVING_ADAPTER=off). Base만 올립니다"
+  elif ! [ -d "$ADAPTER_DIR" ]; then
+    say "어댑터: 폴더 없음 ($ADAPTER_DIR). Base만 올립니다"
+  elif adapter_ok; then
+    say "어댑터: $ADAPTER_NAME 있음 ($ADAPTER_DIR), sha256 $(sha256sum "$ADAPTER_DIR/adapter_model.safetensors" | cut -c1-16)…$( [ -s "$ADAPTER_DIR/SHA256SUMS" ] && printf ', SHA256SUMS 일치' || printf ', SHA256SUMS 없음')"
+  fi
   say "API 키 출처: $(key_source) (값은 출력하지 않음)"
   say "서버 호스트 설정: $HOST, 포트 $PORT"
   if healthy; then say "서버 health: 응답함"; else say "서버 health: 응답 없음"; fi
@@ -122,9 +150,10 @@ cmd_status() {
   load_key
   if ! healthy; then say "서버: 응답 없음 (127.0.0.1:$PORT/health)"; exit 1; fi
   say "서버 health: 정상"
-  PORT="$PORT" ALIAS="$ALIAS" REVISION="$REVISION" python3 - <<'PY'
+  PORT="$PORT" ALIAS="$ALIAS" REVISION="$REVISION" ADAPTER_NAME="$ADAPTER_NAME" python3 - <<'PY'
 import json, os, urllib.error, urllib.request
 port, alias, revision = os.environ["PORT"], os.environ["ALIAS"], os.environ["REVISION"]
+adapter = os.environ["ADAPTER_NAME"]
 key = os.environ.get("VLLM_API_KEY", "")
 url = f"http://127.0.0.1:{port}/v1/models"
 try:
@@ -141,6 +170,11 @@ except urllib.error.HTTPError as exc:
     raise SystemExit(f"키를 붙인 요청이 HTTP {exc.code}로 거절됨: 서버의 키와 이 셸의 키가 다릅니다")
 for model in data:
     root = model.get("root") or ""
+    if model.get("parent"):  # LoRA 어댑터: 같은 서버의 Base 위에 얹힌 이름
+        print(f"어댑터: name={model['id']} parent={model['parent']} path={root}")
+        if model["id"] != adapter or model["parent"] != alias:
+            print(f"  경고: 어댑터는 {adapter}(parent {alias})여야 합니다")
+        continue
     print(f"모델: alias={model['id']} max_model_len={model.get('max_model_len')} revision={root.rstrip('/').rsplit('/', 1)[-1]}")
     if model["id"] != alias:
         print(f"  경고: alias가 {alias}가 아닙니다")
@@ -148,7 +182,11 @@ for model in data:
         print(f"  경고: revision이 {revision}가 아닙니다")
 PY
   say "프록시 주소: $(proxy_url)"
-  say "Agent .env: AGENT_MODEL_BASE_URL=$(proxy_url) / AGENT_MODEL_NAME=$ALIAS / AGENT_MODEL_API_KEY=<서버 키와 같은 값>"
+  if adapter_wanted; then
+    say "Agent .env: AGENT_MODEL_BASE_URL=$(proxy_url) / AGENT_MODEL_NAME=$ADAPTER_NAME / AGENT_SUGGEST_MODEL_NAME=$ALIAS / AGENT_MODEL_API_KEY=<서버 키와 같은 값>"
+  else
+    say "Agent .env: AGENT_MODEL_BASE_URL=$(proxy_url) / AGENT_MODEL_NAME=$ALIAS / AGENT_MODEL_API_KEY=<서버 키와 같은 값>"
+  fi
 }
 
 cmd_save_key() {
@@ -208,11 +246,19 @@ cmd_start() {
   fi
   model_ok || die "모델 폴더가 없거나 revision이 맞지 않습니다: $BASE_DIR. 다시 내려받지 않으므로 /workspace의 보관본을 확인하세요"
   venv_ok || die "vLLM 가상환경이 없거나 버전이 다릅니다. 먼저: bash $0 bootstrap"
+  local lora=()
+  if adapter_wanted; then
+    adapter_ok || die "어댑터를 올리지 않습니다. 고치거나 Base만 띄우려면: TEAM_SERVING_ADAPTER=off bash $0 start"
+    lora=(--enable-lora --max-lora-rank 16 --lora-modules "$ADAPTER_NAME=$ADAPTER_DIR")
+    say "어댑터를 함께 올립니다: $ADAPTER_NAME ($ADAPTER_DIR)"
+  else
+    say "어댑터 없이 Base만 올립니다 ($( [ "$ADAPTER_SWITCH" = off ] && printf 'TEAM_SERVING_ADAPTER=off' || printf '폴더 없음: %s' "$ADAPTER_DIR"))"
+  fi
   mkdir -p "$LOG_DIR"
   # 모델은 로컬에서만 읽는다 (Hugging Face 접속·재다운로드 금지). 키는 명령줄이 아니라 환경 변수로 넘긴다
   HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 VLLM_API_KEY="$VLLM_API_KEY" \
     nohup setsid "$VENV/bin/vllm" serve "$BASE_DIR" --host "$HOST" --port "$PORT" \
-    --max-model-len 8192 --served-model-name "$ALIAS" >> "$LOG_FILE" 2>&1 &
+    --max-model-len 8192 --served-model-name "$ALIAS" ${lora[@]+"${lora[@]}"} >> "$LOG_FILE" 2>&1 &
   echo $! > "$PID_FILE"
   say "vLLM 서버 시작 (pid $(cat "$PID_FILE"), 호스트 $HOST:$PORT). 로그: $LOG_FILE"
   local i
