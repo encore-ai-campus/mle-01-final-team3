@@ -80,4 +80,15 @@ describe("ReviewEvidencePanel", () => {
     expect(screen.getByText("시행").parentElement).toHaveTextContent("2025-09-19");
     expect(screen.queryByText("소속")).not.toBeInTheDocument();
   });
+  it("shows only an 원문 보기 (쪽) link for OCR-broken cases, without #page", () => {
+    const broken = "사례\n녹차추출분말은체지방\n감소\n혈중\nI어희을\n'몽국\n칼슘은\n체중조절이나\n당뇨\nIo옮o\n효과\n초유는\n면역항체기";
+    const url = "https://www.mfds.go.kr/brd/m_1060/view.do?seq=14998";
+    const finding = { id: "s1", severity: "violation-suspected", phrase: "광고", reason: "근거", allowedCopy: null, alternatives: [], evidence: [],
+      referenceCases: [{ title: "사례집", summary: broken, caseRef: "fc1959b68d6d1e90:PG045:S0114", caseDate: null, url }] } satisfies CheckFinding;
+    const view = render(<ReviewEvidencePanel detail={{ findings: [finding] } as unknown as ReviewDetail} />);
+    expect(screen.getByRole("link", { name: "원문 보기 (45쪽)" })).toHaveAttribute("href", url);
+    expect(screen.queryByText(/녹차추출분말|이미지로 된 쪽/)).not.toBeInTheDocument();
+    view.rerender(<ReviewEvidencePanel detail={{ findings: [{ ...finding, referenceCases: [{ ...finding.referenceCases[0], url: null }] }] } as unknown as ReviewDetail} />);
+    expect(screen.getByText("이미지로 된 쪽이라 원문 PDF 45쪽에서 확인해 주세요.")).toBeInTheDocument();
+  });
 });
