@@ -59,7 +59,7 @@ def _open_sink(progress, run_id: str) -> ProgressSink | None:
 def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Judge,
             notify: Callable[[str, dict], None], search: Search | None = None,
             suggest: Suggester | None = None, supplement=None,
-            progress: Callable[[str], ProgressSink | None] | None = None) -> bool:
+            progress: Callable[[str], ProgressSink | None] | None = None, use_graph: bool = False) -> bool:
     """작업 한 건을 단계별로 처리하고 완료 통지를 보낸다.
 
     - AI_SCREENING·RA_RECHECK: search(검색기 함수)를 주면 검색기로, 아니면 snapshot 고정 근거 파일로 판정 → report
@@ -67,6 +67,7 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
     저장해 둔 완료 통지가 있으면 모델을 부르지 않고 그 통지를 그대로 다시 보낸다.
     progress(runId → ProgressSink)를 주면 AI_SCREENING·RA_RECHECK 검색 심의의 진행 기록을 보낸다.
     기록은 완료 통지 전에 모두 보낸다(최대 5초). 기록 전송 실패는 심의 결과에 영향을 주지 않는다.
+    use_graph=True면 검색 심의를 LangGraph 그래프(review_graph.evaluate_with_graph)로 돌린다. 입력·결과는 같다.
     """
     completion = store.pending_completion(run_id)
     if completion is None:
@@ -79,8 +80,11 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
         elif search:
             sink = _open_sink(progress, run_id)
             options = {"on_progress": sink} if sink is not None else {}
+            flow = evaluate_with_search
+            if use_graph:  # langgraph는 그래프를 켰을 때만 불러온다 (백엔드 CI 환경에는 없다)
+                from .review_graph import evaluate_with_graph as flow
             try:
-                completion = evaluate_with_search(job, search, judge, supplement=supplement, **options)
+                completion = flow(job, search, judge, supplement=supplement, **options)
             finally:
                 if sink is not None:
                     sink.close()
@@ -217,6 +221,10 @@ def main() -> int:
         try:
             # 실험 옵션을 켰을 때만 supplement를 넘긴다 (기본 호출은 이전과 같다)
             options = {"supplement": supplement} if supplement is not None else {}
+            # 그래프 전환도 켰을 때만 넘긴다 (AGENT_REVIEW_GRAPH=on, 기본 off)
+            if os.environ.get("AGENT_REVIEW_GRAPH", "off").strip().lower() == "on":
+                logger.info("검색 심의를 LangGraph 그래프로 처리합니다 runId=%s", args.run_id)
+                options["use_graph"] = True
             sent = run_one(store, args.run_id, args.snapshot, judge, notify, search, suggest=suggest,
                            progress=progress, **options)
         except (httpx.HTTPError, httpx.InvalidURL) as exc:

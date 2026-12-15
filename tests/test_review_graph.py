@@ -132,3 +132,34 @@ def test_checkpointer_saves_state_under_run_id():
 def test_graph_has_expected_nodes():
     nodes = build_review_graph(make_job(), raise_error, unused_judge, supplement=lambda *a: a[2]).get_graph().nodes
     assert set(NODES) <= set(nodes)
+
+
+def _run_one_completion(use_graph: bool):
+    from src.supervisor.review_worker import run_one
+
+    job, saved = make_job(), []
+
+    class Store:
+        def pending_completion(self, run_id):
+            return None
+
+        def claim_review(self, run_id):
+            return job
+
+        def mark_completed(self, run_id, status, completion):
+            saved.append(completion)
+            return True
+
+        def mark_delivered(self, run_id):
+            pass
+
+    options = {"use_graph": True} if use_graph else {}
+    assert run_one(Store(), job.run_id, None, law_judge, lambda run_id, payload: None,
+                   lambda request: recorded(), **options)
+    return saved[0]
+
+
+def test_run_one_with_graph_switch_gives_same_completion():
+    graph = _run_one_completion(use_graph=True)
+    assert graph["runStatus"] == "SUCCEEDED"
+    assert graph == _run_one_completion(use_graph=False)
