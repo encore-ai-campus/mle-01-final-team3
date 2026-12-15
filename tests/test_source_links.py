@@ -89,3 +89,11 @@ def test_ingredient_files_link_to_foodsafetykorea_post(tmp_path):
                                            "?menu_no=2660&menu_grp=MENU_NEW01&bbs_no=bbs987&ntctxt_no=1048719")
     old = dict(chunk, source_path=base + "개별인정원료/21523_건강기능식품 기능성 원료 소비자 리포트_저분자콜라겐펩타이드.txt")
     assert source_url(old, tmp_path) is None                # 옛 다섯 자리 번호는 게시물이 열리지 않는다
+
+
+def test_casebooks_link_to_direct_pdf_download():
+    from src.retrieval.source_links import CASE_DIR, CASEBOOK_PAGES
+    for name in ("20220406_온라인_식품·건강기능식품·의약외품·화장품_분야_부당광고_사례집-웹게시용(표지수정).json",
+                 "합본_식품_등_온라인_부당광고_사례집.json"):
+        url = CASEBOOK_PAGES[CASE_DIR + name]
+        assert "/down.do?" in url and url.endswith("file_seq=1")   # 게시물 화면이 아니라 첨부 PDF
