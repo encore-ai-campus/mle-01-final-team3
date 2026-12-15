@@ -1,0 +1,99 @@
+"""판정 일관성 점검 (자기성찰 대안, 규칙 · 모델 호출 없음).
+
+팀 합의 (2026-12-15)
+- OpenAI로 판정을 다시 내리지 않는다. 법무팀 검토와 겹치고, 결과가 엇갈리면 일만 늘어난다.
+- 대신 "판정과 근거가 서로 맞는지"만 규칙으로 확인한다. 판정은 바꾸지 않고 "법무 확인 필요" 표시만 만든다.
+- 표시를 보고서·화면에 싣는 방법은 아직 합의 중이다. 그때까지는 워커 로그와 체크포인터(review_flags)에만 남긴다.
+- 표시가 너무 자주 붙으면 경보가 아니라 소음이 된다. 표시 비율이 FLAG_RATE_LIMIT(20%)를 넘으면 규칙을 다시 본다
+  (scripts/review_flag_rate.py).
+
+점검 규칙 (CHECKS_VERSION)
+1. CODE_NOT_IN_CITED_LAW: 인용한 법령 중 판정 위반 코드를 허용하지 않는 조항이 있다
+   (기존 검증은 "하나라도 허용하면 통과"라서, 다른 호의 조항을 섞어 인용한 경우를 여기서 잡는다)
+2. QUOTE_NOT_IN_AD: 판정 이유가 따옴표로 짚은 표현이 광고 문구에 없다
+   (법령·사례 원문을 인용한 것은 뺀다. 띄어쓰기나 "ㆍ"/"또는" 같은 작은 차이는 같은 표현으로 본다.
+    위반 코드('1-나')·근거 번호('law:…')·영문 낱말('fact')을 따옴표로 쓴 것도 광고 표현이 아니므로 뺀다 — checks-v2)
+3. LAW_NOT_IN_FORCE: 인용한 법령의 시행일이 심의 기준일보다 뒤다
+4. UNSUITABLE_WITHOUT_LAW: 부적합 판정인데 인용한 법령 근거가 0건이다
+   (지금은 기존 검증이 이 경우를 INVALID_MODEL_OUTPUT으로 실패시켜서 나오지 않는다. 검증이 바뀌어도 놓치지 않게 둔다)
+
+표시 한 건: {"rule": 규칙 이름, "message": 법무팀이 읽을 문장, "evidenceIds": 관련 근거}
+"""
+import re
+from difflib import SequenceMatcher
+
+CHECKS_VERSION = "checks-v2"
+FLAG_RATE_LIMIT = 0.2
+RULES = ("CODE_NOT_IN_CITED_LAW", "QUOTE_NOT_IN_AD", "LAW_NOT_IN_FORCE", "UNSUITABLE_WITHOUT_LAW")
+
+# 한 글자 인용('3')도 짝을 맞춰 읽어야 한다. 건너뛰면 그 닫는 따옴표와 다음 여는 따옴표 사이("에 해당하며")를 인용으로 읽는다
+_QUOTED = re.compile(r"[\"“”'‘’「『]([^\"“”'‘’「」『』]{1,80})[\"“”'‘’」』]")
+# 광고 표현이 아닌 따옴표: 위반 코드(1-나, 8, 5-아), 근거 번호(law:…, case:…, fact:…), 영문·숫자만 있는 낱말(fact, R030)
+# (중국어 같은 다른 글자는 빼지 않는다. 모델이 엉뚱한 문장을 인용한 경우라 잡아야 한다)
+_NOT_AD_TEXT = re.compile(r"\d{1,2}(-[가-힣])?|[a-z]+:\S+|[\x00-\x7f]+")
+
+
+def _is_ad_quote(quote: str) -> bool:
+    return not _NOT_AD_TEXT.fullmatch(quote.strip())
+
+
+def _compact(text: str) -> str:
+    return re.sub(r"\s+", "", text or "")
+
+
+def _appears(quote: str, text: str, threshold: float = 0.8) -> bool:
+    """quote가 text에 (거의) 그대로 있는지. 띄어쓰기는 무시하고, "예방ㆍ치료"/"예방 또는 치료"처럼 조금 바꿔 쓴 것도 인정한다.
+
+    quote 글자 중 text와 두 글자 이상 이어서 맞는 부분이 threshold 이상이면 있다고 본다 (8글자 이상일 때만).
+    """
+    quote, text = _compact(quote), _compact(text)
+    if not quote or quote in text:
+        return True
+    if len(quote) < 8:  # 짧은 표현은 글자 조각이 우연히 맞기 쉬워서 그대로 있을 때만 인정한다
+        return False
+    blocks = SequenceMatcher(None, quote, text, autojunk=False).get_matching_blocks()
+    return sum(block.size for block in blocks if block.size >= 2) / len(quote) >= threshold
+
+
+def _flag(rule: str, message: str, evidence_ids: list[str] | None = None) -> dict:
+    return {"rule": rule, "message": message, "evidenceIds": evidence_ids or []}
+
+
+def check_report(completion: dict, evidence: dict, ad_text: str, as_of: str) -> list[dict]:
+    """성공한 판정의 완료 통지(completion)를 판정 입력(evidence, FixedSearchResult camelCase JSON)과 맞춰 본다.
+
+    실패한 심의나 보고서가 없는 통지는 점검하지 않는다 (빈 목록).
+    """
+    report = completion.get("report") if completion.get("runStatus") == "SUCCEEDED" else None
+    if not report:
+        return []
+    results = {item.get("resultId"): item for item in evidence.get("results") or []}
+    flags: list[dict] = []
+    for finding in report.get("findings") or []:
+        code = finding.get("violationCode")
+        cited = [results.get(source.get("evidenceId")) or {} for source in finding.get("sources") or []]
+        cited_ids = [source.get("evidenceId") for source in finding.get("sources") or []]
+        laws = [(rid, item) for rid, item in zip(cited_ids, cited) if item.get("evidenceType") == "LEGAL_PROVISION"]
+
+        if finding.get("decision") == "UNSUITABLE":
+            if not laws:
+                flags.append(_flag("UNSUITABLE_WITHOUT_LAW", "부적합 판정인데 인용한 법령 근거가 없습니다."))
+            mismatched = [rid for rid, item in laws if item.get("allowedCodes") and code not in item["allowedCodes"]]
+            if code and mismatched:
+                flags.append(_flag("CODE_NOT_IN_CITED_LAW",
+                                   f"판정 위반 유형 {code}에 해당하지 않는 조항이 근거로 함께 인용되었습니다.", mismatched))
+
+        # 법령·사례 원문을 따옴표로 인용한 경우는 광고 표현이 아니므로 빼고 본다 (근거마다 따로 맞춰 본다)
+        sources = [f"{item.get('citation') or ''} {item.get('quote') or ''} {item.get('factText') or ''}"
+                   for item in results.values()]
+        missing = [quote for quote in dict.fromkeys(_QUOTED.findall(finding.get("rationale") or ""))
+                   if _is_ad_quote(quote) and not _appears(quote, ad_text) and not any(_appears(quote, source) for source in sources)]
+        if missing:
+            flags.append(_flag("QUOTE_NOT_IN_AD",
+                               "판정 이유가 짚은 표현이 광고 문구에 없습니다: " + ", ".join(f"'{q}'" for q in missing)))
+
+        future = [rid for rid, item in laws if (item.get("effectiveFrom") or "") > as_of]
+        if future:
+            flags.append(_flag("LAW_NOT_IN_FORCE", f"심의 기준일({as_of}) 뒤에 시행되는 법령이 근거로 인용되었습니다.",
+                               future))
+    return flags

@@ -45,8 +45,9 @@ def worker(monkeypatch, tmp_path):
     fake.initialize_search, fake.search_evidence = initialize_search, search_evidence
     monkeypatch.setitem(sys.modules, "src.retrieval.search_evidence", fake)
 
-    def run_one(store, run_id, snapshot, judge, notify, search=None, suggest=None, progress=None):
+    def run_one(store, run_id, snapshot, judge, notify, search=None, suggest=None, progress=None, **options):
         calls["run_one"].append({"run_id": run_id, "search": search})
+        calls.setdefault("options", []).append(options)
         calls.setdefault("suggest", []).append(suggest)
         return True
 
@@ -125,7 +126,8 @@ def test_fixed_mode_never_prepares_search(worker):
     assert worker.calls["run_one"][0]["search"] is None
 
 
-def test_suggest_job_skips_search_setup_even_if_it_would_fail(worker):
+def test_suggest_job_skips_search_setup_even_if_it_would_fail(worker, monkeypatch):
+    monkeypatch.delenv("AGENT_SUGGEST_CHECK_ATTEMPTS", raising=False)  # 기본은 추천 문구 미리 심의를 하지 않는다
     code = worker(stage="RA_SUGGEST", init_error=OSError("색인 없음"))
 
     assert code == 0
@@ -137,3 +139,26 @@ def test_suggest_job_skips_search_setup_even_if_it_would_fail(worker):
 def test_rechecks_still_prepare_search(worker):
     assert worker(stage="RA_RECHECK") == 0
     assert worker.calls["initialize"] == 1
+
+
+def test_suggest_job_prepares_search_when_suggestion_check_is_on(worker, monkeypatch):
+    monkeypatch.setenv("AGENT_SUGGEST_CHECK_ATTEMPTS", "3")
+    assert worker(stage="RA_SUGGEST") == 0
+    assert worker.calls["initialize"] == 1
+    extra = worker.calls["options"][0]
+    assert callable(extra["suggest_check"]) and extra["suggest_attempts"] == 3
+
+
+def test_judgment_jobs_get_no_suggestion_check(worker):
+    assert worker(stage="RA_RECHECK") == 0
+    assert worker.calls["options"] == [{}]
+
+
+def test_graph_switch_is_off_by_default_and_passed_only_when_on(worker, monkeypatch):
+    monkeypatch.delenv("AGENT_REVIEW_GRAPH", raising=False)
+    assert worker() == 0
+    assert worker.calls["options"][-1] == {}  # 기본 호출은 이전과 같다
+
+    monkeypatch.setenv("AGENT_REVIEW_GRAPH", "ON")
+    assert worker() == 0
+    assert worker.calls["options"][-1] == {"use_graph": True}

@@ -107,6 +107,26 @@ uv run python scripts/check_agent_model.py --live --text "당뇨 예방에 좋�
 
 통과 기준: 인증 단계에서 키 없는 요청이 401, 모델 목록에 `qwen25-base`, 판정이 SUCCEEDED이고 시간이 수 초 이내입니다. 실패했을 때는 아래 표를 보세요.
 
+## 4-1. 판정 어댑터 함께 띄우기 (2026-12-15 추가)
+
+LoRA v2 판정 어댑터(`adguard-judge-v2`)를 Base와 같은 서버에 함께 올립니다. 서버 하나가 두 이름을 제공하며, 판정은 어댑터, 추천 문구는 Base를 씁니다(판정 어댑터는 판정만 학습해 추천 문구는 Base가 더 낫습니다).
+
+1. 어댑터 폴더를 팀 Pod에 둡니다: `/workspace/team-serving/adapters/adguard-judge-v2/` 안에 `adapter_config.json`, `adapter_model.safetensors`
+2. 같은 폴더에서 해시 목록을 만듭니다: `sha256sum adapter_config.json adapter_model.safetensors > SHA256SUMS`
+3. `bash team_serving.sh check`에서 `어댑터: adguard-judge-v2 있음 … SHA256SUMS 일치`를 확인합니다
+4. `bash team_serving.sh restart` 후 `status`에서 `어댑터: name=adguard-judge-v2 parent=qwen25-base`가 보이면 됩니다
+5. Agent `.env`
+
+```
+AGENT_MODEL_NAME=adguard-judge-v2
+AGENT_SUGGEST_MODEL_NAME=qwen25-base
+AGENT_MODEL_FREQUENCY_PENALTY=0.5
+```
+
+- 어댑터 폴더가 없거나 `TEAM_SERVING_ADAPTER=off`이면 이전처럼 Base만 올립니다. `.env`의 `AGENT_MODEL_NAME`을 `qwen25-base`로 되돌리면 Base 판정으로 바로 돌아갑니다
+- `SHA256SUMS`가 맞지 않거나 어댑터의 기본 모델이 `qwen25-7b`가 아니면 서버를 띄우지 않습니다
+- `AGENT_MODEL_FREQUENCY_PENALTY=0.5`는 어댑터의 반복 출력(응답 잘림)을 막습니다. 210행 평가에서 형식 오류가 3건에서 0건이 됐고 판정은 나빠지지 않았습니다
+
 ## 5. 복구 절차
 
 | 증상 | 확인 | 조치 |

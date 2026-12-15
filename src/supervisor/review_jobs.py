@@ -2,9 +2,15 @@
 
 큐는 PostgreSQL에 둔다. 백엔드 DB와 섞지 않도록 Agent 전용 DB·계정(AGENT_DATABASE_URL)을 쓰고,
 테이블(review_jobs)도 Agent가 직접 만든다 (백엔드 Alembic 마이그레이션에 넣지 않는다).
+
+시각 칸(accepted_at·completed_at)과 입력 지문(input_sha256)은 나중에 붙였다. 이미 있는 표에는 ALTER TABLE로 더하고,
+그 전에 들어온 행의 accepted_at은 칸을 더한 시각, completed_at·input_sha256은 비어 있다.
 """
 
+import hashlib
+import json
 import os
+from datetime import datetime
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Annotated, Any, Literal, cast
@@ -105,6 +111,12 @@ class ReviewJobStore:
                     payload jsonb
                 )
             """)
+            cur.execute("""
+                ALTER TABLE review_jobs
+                    ADD COLUMN IF NOT EXISTS accepted_at timestamptz NOT NULL DEFAULT now(),
+                    ADD COLUMN IF NOT EXISTS completed_at timestamptz,
+                    ADD COLUMN IF NOT EXISTS input_sha256 text
+            """)
 
     @contextmanager
     def _tx(self) -> Iterator[Cursor]:
@@ -121,10 +133,11 @@ class ReviewJobStore:
         with self._tx() as cur:
             cur.execute(
                 """
-                INSERT INTO review_jobs (run_id, review_id, stage, status, payload)
-                VALUES (%s, %s, %s, 'QUEUED', %s) ON CONFLICT (run_id) DO NOTHING
+                INSERT INTO review_jobs (run_id, review_id, stage, status, payload, input_sha256)
+                VALUES (%s, %s, %s, 'QUEUED', %s, %s) ON CONFLICT (run_id) DO NOTHING
                 """,
-                (job.run_id, job.review_id, job.stage, Json(job.model_dump(mode="json", by_alias=True))),
+                (job.run_id, job.review_id, job.stage, Json(job.model_dump(mode="json", by_alias=True)),
+                 input_fingerprint(job)),
             )
             cur.execute("SELECT review_id, stage, status FROM review_jobs WHERE run_id = %s", (job.run_id,))
             review_id, stage, status = cur.fetchone()
@@ -186,7 +199,8 @@ class ReviewJobStore:
         payload = Json(completion) if completion is not None else None
         with self._tx() as cur:
             cur.execute(
-                "UPDATE review_jobs SET status = %s, payload = %s WHERE run_id = %s AND status = 'RUNNING'",
+                "UPDATE review_jobs SET status = %s, payload = %s, completed_at = now() "
+                "WHERE run_id = %s AND status = 'RUNNING'",
                 (status, payload, run_id),
             )
             return cur.rowcount == 1
@@ -213,3 +227,45 @@ class ReviewJobStore:
             cur.execute(
                 "UPDATE review_jobs SET payload = NULL WHERE run_id = %s AND status IN ('SUCCEEDED', 'FAILED')", (run_id,)
             )
+
+    def elapsed_seconds(self, run_id: str) -> float | None:
+        """접수한 뒤 지난 초. DB 시계로 잰다 (워커와 DB 서버의 시계가 달라도 같은 기준)."""
+        with self._tx() as cur:
+            cur.execute("SELECT EXTRACT(EPOCH FROM now() - accepted_at) FROM review_jobs WHERE run_id = %s", (run_id,))
+            row = cur.fetchone()
+            return float(row[0]) if row is not None else None
+
+    def previous_attempt(self, job: "ReviewJob") -> str | None:
+        """같은 검토 건·단계·입력으로 먼저 접수된 실행의 runId (백엔드 재시도는 입력을 그대로 복사해 새 runId로 보낸다)."""
+        with self._tx() as cur:
+            cur.execute("""
+                SELECT run_id FROM review_jobs
+                WHERE review_id = %s AND stage = %s AND input_sha256 = %s AND run_id <> %s
+                  AND seq < (SELECT seq FROM review_jobs WHERE run_id = %s)
+                ORDER BY seq DESC LIMIT 1
+            """, (job.review_id, job.stage, input_fingerprint(job), job.run_id, job.run_id))
+            row = cur.fetchone()
+            return row[0] if row is not None else None
+
+    def expired_run_ids(self, cutoff: datetime) -> list[str]:
+        """체크포인트를 지울 실행: 완료·전송을 마치고 cutoff 전에 끝났거나, RUNNING인 채 cutoff 전에 접수된 실행.
+
+        완료 시각이 없는 예전 행은 접수 시각(칸을 더한 시각)으로 본다. 작업표 행은 지우지 않는다.
+        """
+        with self._tx() as cur:
+            cur.execute("""
+                SELECT run_id FROM review_jobs
+                WHERE (status IN ('SUCCEEDED', 'FAILED') AND payload IS NULL AND COALESCE(completed_at, accepted_at) < %s)
+                   OR (status = 'RUNNING' AND accepted_at < %s)
+                ORDER BY seq
+            """, (cutoff, cutoff))
+            return [row[0] for row in cur.fetchall()]
+
+
+INPUT_FIELDS = ("stage", "title", "product_category", "channel", "main_ingredients", "recognition_no", "text")
+
+
+def input_fingerprint(job: "ReviewJob") -> str:
+    """재시도를 알아보는 입력 지문. 판정 결과를 바꾸는 입력만 넣는다 (runId·이전 보고서는 빼서 재시도와 같아지게 한다)."""
+    values = {name: getattr(job, name) for name in INPUT_FIELDS}
+    return hashlib.sha256(json.dumps(values, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()

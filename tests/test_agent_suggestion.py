@@ -352,3 +352,106 @@ def test_invalid_model_output_exception_type_is_shared():
     # 추천 경로도 판정 경로와 같은 InvalidModelOutput을 써서 실패 코드가 한 표에서 나온다
     with pytest.raises(InvalidModelOutput):
         http_suggester(lambda request: model_reply("x"))(make_job())
+
+
+# ── 추천 문구 미리 심의 (check) ──────────────────────────────────────────────
+
+FIRST = "하루 한 병으로 혈당 관리에 도움을 줍니다."
+SECOND = "깔끔한 맛의 여주 음료입니다."
+
+
+def checked_report(decision, code=None):
+    return {"schemaVersion": "1.0", "reviewId": "revw_001", "runStatus": "SUCCEEDED",
+            "report": {"decision": decision, "summary": "요약", "improvementNote": None,
+                       "findings": [{"sentenceId": "s1", "text": "x", "decision": decision,
+                                     "rationale": "혈당 관리 표현이 남았다", "violationCode": code, "sources": []}]}}
+
+
+def scripted_suggester(texts, calls):
+    replies = iter(texts)
+
+    def suggest(job, avoid=()):
+        calls.append((job, tuple(avoid)))
+        return SuggestionOutput(text=next(replies), rationale="바꾼 이유")
+    return suggest
+
+
+def test_unsuitable_suggestion_is_regenerated_with_the_check_report():
+    calls, checked = [], []
+
+    def check(job, text):
+        checked.append(text)
+        return checked_report("UNSUITABLE", "1-나")
+
+    completion = evaluate_suggestion(make_job(), scripted_suggester([FIRST, SECOND], calls), check=check, max_attempts=2)
+    assert completion["suggestion"]["text"] == SECOND
+    assert checked == [FIRST]  # 마지막 추천은 확인하지 않는다
+    retry_job, avoid = calls[1]
+    assert retry_job.base_report["reviewedText"] == FIRST
+    assert retry_job.base_report["findings"][0]["violationCode"] == "1-나"
+    assert avoid == (FIRST,)
+
+
+def test_suitable_suggestion_is_sent_without_regenerating():
+    calls = []
+    completion = evaluate_suggestion(make_job(), scripted_suggester([FIRST], calls),
+                                     check=lambda job, text: checked_report("SUITABLE"), max_attempts=3)
+    assert completion["suggestion"]["text"] == FIRST and len(calls) == 1
+
+
+@pytest.mark.parametrize("result", [
+    {"runStatus": "FAILED", "error": {"code": "SEARCH_FAILED"}},
+    RuntimeError("검색기 오류"),
+])
+def test_check_failure_keeps_the_suggestion(result):
+    def check(job, text):
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    calls = []
+    completion = evaluate_suggestion(make_job(), scripted_suggester([FIRST], calls), check=check, max_attempts=3)
+    assert completion["runStatus"] == "SUCCEEDED" and completion["suggestion"]["text"] == FIRST and len(calls) == 1
+
+
+def test_one_attempt_does_not_check():
+    completion = evaluate_suggestion(make_job(), scripted_suggester([FIRST], []),
+                                     check=lambda job, text: pytest.fail("확인하면 안 된다"), max_attempts=1)
+    assert completion["suggestion"]["text"] == FIRST
+
+
+def test_regenerated_text_equal_to_earlier_attempt_keeps_previous():
+    calls = []
+    completion = evaluate_suggestion(make_job(), scripted_suggester([FIRST, FIRST], calls),
+                                     check=lambda job, text: checked_report("UNSUITABLE", "1-나"), max_attempts=3)
+    assert completion["suggestion"]["text"] == FIRST and len(calls) == 2
+
+
+def test_regeneration_failure_keeps_previous_suggestion():
+    calls = []
+    replies = iter([FIRST])
+
+    def suggest(job, avoid=()):
+        calls.append(avoid)
+        try:
+            return SuggestionOutput(text=next(replies), rationale="이유")
+        except StopIteration:
+            raise InvalidModelOutput from None
+
+    completion = evaluate_suggestion(make_job(), suggest,
+                                     check=lambda job, text: checked_report("UNSUITABLE", "1-나"), max_attempts=3)
+    assert completion["suggestion"]["text"] == FIRST and len(calls) == 2
+
+
+def test_worker_passes_suggestion_check_to_suggest_job():
+    store = MemoryStore(make_job())
+    calls, checked, sent = [], [], []
+
+    def check(job, text):
+        checked.append((job.stage, text))
+        return checked_report("UNSUITABLE", "1-나")
+
+    assert run_one(store, "run_sug_001", None, unused_judge, lambda run_id, payload: sent.append(payload),
+                   suggest=scripted_suggester([FIRST, SECOND], calls), suggest_check=check, suggest_attempts=2)
+    assert checked == [("RA_SUGGEST", FIRST)]
+    assert sent[0]["suggestion"]["text"] == SECOND

@@ -1,9 +1,12 @@
 """지정된 Agent 심의 작업 한 건을 처리하고 완료 통지를 전송한다."""
 
 import argparse
+import contextlib
 import logging
 import os
+import time
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from urllib.parse import quote
 
@@ -15,7 +18,7 @@ from .experiment_options import PROMPT_VARIANTS, SUPPLEMENT_MODES, R3bSupplement
 from .fixed_review import Judge, ModelUnavailable, evaluate, failure, judge_with_http
 from .retrieval_evidence import Search, evaluate_with_search
 from .review_jobs import ReviewJob, ReviewJobStore, job_database_url
-from .suggestion import Suggester, evaluate_suggestion, suggest_with_http
+from .suggestion import Suggester, SuggestionCheck, evaluate_suggestion, suggest_with_http
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -56,17 +59,36 @@ def _open_sink(progress, run_id: str) -> ProgressSink | None:
         return None
 
 
+# 시간 제한으로 통지 없이 끝냈다는 표시. 참으로 평가되어 "처리함"으로 다룬다 (큐는 다음 작업으로 넘어간다)
+EXPIRED = "EXPIRED"
+
+
+def _expire(store: ReviewJobStore, run_id: str) -> str:
+    """시간 제한이 지난 작업을 통지 없이 끝낸다. 보낼 통지가 없으므로(payload 없음) 큐가 다시 집지 않는다."""
+    if not store.mark_completed(run_id, "FAILED", None):
+        raise RuntimeError("심의 실행 결과를 저장하지 못했습니다.")
+    return EXPIRED
+
+
 def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Judge,
             notify: Callable[[str, dict], None], search: Search | None = None,
             suggest: Suggester | None = None, supplement=None,
-            progress: Callable[[str], ProgressSink | None] | None = None) -> bool:
+            progress: Callable[[str], ProgressSink | None] | None = None, use_graph: bool = False,
+            checkpointer=None, run_timeout: float | None = None, planner=None, search_with=None,
+            suggest_check: SuggestionCheck | None = None, suggest_attempts: int = 1) -> bool | str:
     """작업 한 건을 단계별로 처리하고 완료 통지를 보낸다.
 
     - AI_SCREENING·RA_RECHECK: search(검색기 함수)를 주면 검색기로, 아니면 snapshot 고정 근거 파일로 판정 → report
-    - RA_SUGGEST: suggest(추천 모델)로 추천 문구 생성 → suggestion. 판정·검색은 하지 않는다
+    - RA_SUGGEST: suggest(추천 모델)로 추천 문구 생성 → suggestion. suggest_check를 주면 만든 추천 문구를 미리
+      검색·판정해 부적합이면 다시 만든다 (처음 생성 포함 최대 suggest_attempts번, suggestion.evaluate_suggestion)
     저장해 둔 완료 통지가 있으면 모델을 부르지 않고 그 통지를 그대로 다시 보낸다.
     progress(runId → ProgressSink)를 주면 AI_SCREENING·RA_RECHECK 검색 심의의 진행 기록을 보낸다.
     기록은 완료 통지 전에 모두 보낸다(최대 5초). 기록 전송 실패는 심의 결과에 영향을 주지 않는다.
+    use_graph=True면 검색 심의를 LangGraph 그래프(review_graph.evaluate_with_graph)로 돌린다. 입력·결과는 같다.
+    checkpointer(그래프일 때만)를 주면 단계마다 State를 저장하고, 재시도면 이전 실행의 검색 결과를 이어 쓴다.
+    run_timeout(초)을 주면 백엔드 시간 제한에 맞춘다: 접수 뒤 그만큼 지난 작업은 시작하지 않고, 그래프는 도중에 멈춘다.
+    이때는 완료 통지를 보내지 않는다 (백엔드가 이미 시간 초과로 실패 처리했거나 곧 처리한다). 작업표에는 FAILED로 남긴다.
+    planner(job → 계획)·search_with(전략 → 검색기)는 그래프일 때만 쓴다 (계획 단계, review_plan).
     """
     completion = store.pending_completion(run_id)
     if completion is None:
@@ -74,16 +96,36 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
         if job is None:
             return False
 
+        elapsed = store.elapsed_seconds(run_id) if run_timeout is not None else None
+        if elapsed is not None and elapsed >= run_timeout:
+            logger.warning("시간 제한이 지난 작업을 건너뜁니다 runId=%s 접수 후 %.0f초 (제한 %.0f초)",
+                           run_id, elapsed, run_timeout)
+            return _expire(store, run_id)
         if job.stage == "RA_SUGGEST":
-            completion = evaluate_suggestion(job, suggest or _no_suggester)
+            completion = evaluate_suggestion(job, suggest or _no_suggester, check=suggest_check,
+                                             max_attempts=suggest_attempts)
         elif search:
             sink = _open_sink(progress, run_id)
             options = {"on_progress": sink} if sink is not None else {}
+            flow = evaluate_with_search
+            if use_graph:  # langgraph는 그래프를 켰을 때만 불러온다 (백엔드 CI 환경에는 없다)
+                from .review_graph import evaluate_with_graph as flow
+                if elapsed is not None:
+                    options["deadline"] = time.monotonic() + run_timeout - elapsed
+                if checkpointer is not None:
+                    options["checkpointer"] = checkpointer
+                    options["previous_run_id"] = store.previous_attempt(job)
+                if planner is not None:
+                    options["planner"] = planner
+                    if search_with is not None:
+                        options["search_with"] = search_with
             try:
-                completion = evaluate_with_search(job, search, judge, supplement=supplement, **options)
+                completion = flow(job, search, judge, supplement=supplement, **options)
             finally:
                 if sink is not None:
                     sink.close()
+            if completion is None:  # 그래프가 시간 제한으로 멈췄다
+                return _expire(store, run_id)
         else:
             completion = evaluate(job, snapshot, judge)
         if not store.mark_completed(run_id, completion["runStatus"], completion):
@@ -112,6 +154,41 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
             notify(run_id, pending)
     store.mark_delivered(run_id)
     return True
+
+
+def _strategy_switch(service, search, configured: str):
+    """계획이 고른 전략으로 찾는 검색기를 만든다. guarded_v17 ↔ guarded_v17_llm만 바꿀 수 있다 (같은 준비물을 쓴다)."""
+    from .review_plan import SWITCHABLE_STRATEGIES
+
+    def search_with(strategy: str):
+        if strategy == configured or configured not in SWITCHABLE_STRATEGIES or strategy not in SWITCHABLE_STRATEGIES:
+            return search
+
+        def switched(request, **kwargs):
+            service.legal_strategy = strategy
+            try:
+                return search(request, **kwargs)
+            finally:
+                service.legal_strategy = configured
+        return switched
+    return search_with
+
+
+def _on(name: str) -> bool:
+    return os.environ.get(name, "off").strip().lower() == "on"
+
+
+def _run_timeout(parser: argparse.ArgumentParser) -> float | None:
+    value = os.environ.get("AGENT_RUN_TIMEOUT_SECONDS", "").strip()
+    if not value:
+        return None
+    try:
+        seconds = float(value)
+    except ValueError:
+        parser.error(f"AGENT_RUN_TIMEOUT_SECONDS는 초 단위 숫자여야 합니다: {value!r}")
+    if seconds <= 0:
+        parser.error("AGENT_RUN_TIMEOUT_SECONDS는 0보다 커야 합니다.")
+    return seconds
 
 
 def main() -> int:
@@ -147,13 +224,18 @@ def main() -> int:
         parser.error("AGENT_DATABASE_URL이 필요합니다. 접수 서버와 같은 Agent 전용 DB를 지정하세요.")
 
     store = ReviewJobStore(job_database_url())
+    # 추천 문구 미리 심의: 처음 생성 포함 최대 횟수. 기본 1 = 확인하지 않는다 (켜면 추천 문구가 검색의 OpenAI 질문으로 나간다)
+    suggest_attempts = int(os.environ.get("AGENT_SUGGEST_CHECK_ATTEMPTS", "1"))
     search: Search | None = None
     supplement = None
-    if args.search == "live" and store.pending_completion(args.run_id) is not None:
+    planner = search_with = None
+    resend = args.search == "live" and store.pending_completion(args.run_id) is not None
+    queued_stage = store.queued_stage(args.run_id) if args.search == "live" and not resend else None
+    if resend:
         # 저장한 완료 통지를 다시 보내기만 하므로 검색기(모델·색인)를 준비하지 않는다
         logger.info("저장한 완료 통지를 재전송합니다 runId=%s. 검색기는 준비하지 않습니다.", args.run_id)
-    elif args.search == "live" and store.queued_stage(args.run_id) == "RA_SUGGEST":
-        # 추천 문구 생성은 검색하지 않는다 (최신 보고서·법무 의견만 쓴다)
+    elif queued_stage == "RA_SUGGEST" and suggest_attempts <= 1:
+        # 추천 문구를 미리 심의하지 않으면 검색하지 않는다 (최신 보고서·법무 의견만 쓴다)
         logger.info("추천 문구 생성 작업입니다 runId=%s. 검색기는 준비하지 않습니다.", args.run_id)
     elif args.search == "live":
         # 검색기는 모델·색인 의존성이 커서 live에서만 불러온다. 준비 실패는 작업을 건드리기 전에 알린다
@@ -174,23 +256,43 @@ def main() -> int:
         search = search_evidence
         if args.supplement == "r3b":
             supplement = R3bSupplement(service.annex_items)
+        if _on("AGENT_REVIEW_PLAN") and _on("AGENT_REVIEW_GRAPH"):
+            # 계획 단계 (plan-v1: A. 추가 근거 확인). 계획이 켜면 쓸 수 있게 보완 검색을 준비한다
+            from .review_plan import plan_review
+            if supplement is None:
+                supplement = R3bSupplement(service.annex_items)
+            planner = partial(plan_review, configured_strategy=strategy, supplement_available=True)
+            search_with = _strategy_switch(service, search_evidence, strategy)
     backend_url = os.environ.get("AGENT_BACKEND_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
     model_url = os.environ.get("AGENT_MODEL_BASE_URL")
     model_name = os.environ.get("AGENT_MODEL_NAME")
+    # 추천 문구는 판정 모델과 다른 이름(같은 서버의 기본 모델 등)을 쓸 수 있다. 없으면 판정 모델과 같다
+    suggest_model_name = os.environ.get("AGENT_SUGGEST_MODEL_NAME") or model_name
     model_key = os.environ.get("AGENT_MODEL_API_KEY", "")
+    # 판정 모델 반복 출력 억제 (vLLM frequency_penalty). 비우면 보내지 않는다
+    penalty = os.environ.get("AGENT_MODEL_FREQUENCY_PENALTY", "").strip()
+    frequency_penalty = float(penalty) if penalty else None
 
     with httpx.Client(timeout=60) as client, httpx.Client(timeout=3) as events_client:
         def judge(job, search):
             if not model_url or not model_name:
                 raise ModelUnavailable
             return judge_with_http(client, model_url, model_name, job, search, model_key,
-                                   prompt_variant=args.prompt_variant)
+                                   prompt_variant=args.prompt_variant, frequency_penalty=frequency_penalty)
 
         def suggest(job, avoid=()):
-            # 판정과 같은 AGENT_MODEL_* 연결을 쓰되, 프롬프트·출력 스키마는 추천 전용(suggestion.py)
-            if not model_url or not model_name:
+            # 판정과 같은 AGENT_MODEL_* 연결을 쓰되, 모델 이름은 AGENT_SUGGEST_MODEL_NAME, 프롬프트·출력 스키마는 추천 전용
+            if not model_url or not suggest_model_name:
                 raise ModelUnavailable
-            return suggest_with_http(client, model_url, model_name, job, model_key, avoid)
+            return suggest_with_http(client, model_url, suggest_model_name, job, model_key, avoid)
+
+        suggest_check = None
+        if search is not None and queued_stage == "RA_SUGGEST" and suggest_attempts > 1:
+            def suggest_check(job, text):
+                # 추천 문구를 재심의(RA_RECHECK)와 같은 경로로 검색·판정한다. 첨부는 원문 것이라 넘기지 않는다
+                probe = job.model_copy(update={"text": text, "stage": "RA_RECHECK", "attachments": []})
+                return evaluate_with_search(probe, search, judge,
+                                            **({"supplement": supplement} if supplement is not None else {}))
 
         def send_events(run_id: str, events: list[dict]) -> None:
             # 진행 기록 전용 연결 (보내기 스레드에서 쓴다). 늦어도 심의를 붙잡지 않게 짧게 기다린다
@@ -217,8 +319,30 @@ def main() -> int:
         try:
             # 실험 옵션을 켰을 때만 supplement를 넘긴다 (기본 호출은 이전과 같다)
             options = {"supplement": supplement} if supplement is not None else {}
-            sent = run_one(store, args.run_id, args.snapshot, judge, notify, search, suggest=suggest,
-                           progress=progress, **options)
+            # 추천 문구 미리 심의는 검색기를 준비했을 때만 넘긴다
+            if suggest_check is not None:
+                options |= {"suggest_check": suggest_check, "suggest_attempts": suggest_attempts}
+            # 그래프 전환도 켰을 때만 넘긴다 (AGENT_REVIEW_GRAPH=on, 기본 off)
+            if _on("AGENT_REVIEW_GRAPH"):
+                logger.info("검색 심의를 LangGraph 그래프로 처리합니다 runId=%s", args.run_id)
+                options["use_graph"] = True
+                if planner is not None:  # 계획 단계 (AGENT_REVIEW_PLAN=on, 기본 off)
+                    options["planner"] = planner
+                    options["search_with"] = search_with
+            # 백엔드 시간 제한에 맞추기도 설정했을 때만 (AGENT_RUN_TIMEOUT_SECONDS, 백엔드 180초보다 조금 짧게)
+            if (timeout := _run_timeout(parser)) is not None:
+                options["run_timeout"] = timeout
+            with contextlib.ExitStack() as stack:
+                # 체크포인터는 그래프로 검색 심의할 때만 연다 (AGENT_CHECKPOINT=on). 열지 못해도 심의는 그대로 한다
+                if options.get("use_graph") and search is not None and _on("AGENT_CHECKPOINT"):
+                    try:
+                        from .checkpoints import open_checkpointer
+                        options["checkpointer"] = stack.enter_context(open_checkpointer(os.environ["AGENT_DATABASE_URL"]))
+                    except Exception as exc:  # noqa: BLE001 - 의존성 없음·DB 권한 부족 등
+                        logger.warning("체크포인터 없이 심의합니다 runId=%s error=%s: %s",
+                                       args.run_id, type(exc).__name__, exc)
+                sent = run_one(store, args.run_id, args.snapshot, judge, notify, search, suggest=suggest,
+                               progress=progress, **options)
         except (httpx.HTTPError, httpx.InvalidURL) as exc:
             status = f" HTTP {exc.response.status_code}" if isinstance(exc, httpx.HTTPStatusError) else ""
             print(f"완료 통지 전송에 실패했습니다.{status} 저장한 결과는 같은 runId로 다시 전송할 수 있습니다.")
@@ -226,7 +350,10 @@ def main() -> int:
 
     if supplement is not None:
         logger.info("보완 검색 기록 runId=%s %s", args.run_id, supplement.traces)
-    print("완료 통지를 전송했습니다." if sent else "처리할 심의 작업이나 보류 중인 완료 통지가 없습니다.")
+    if sent == EXPIRED:
+        print("시간 제한이 지나 결과를 보내지 않고 끝냈습니다(백엔드가 시간 초과로 처리).")
+    else:
+        print("완료 통지를 전송했습니다." if sent else "처리할 심의 작업이나 보류 중인 완료 통지가 없습니다.")
     return 0 if sent else 1
 
 

@@ -249,6 +249,7 @@ def judge_with_http(
     search: FixedSearchResult,
     api_key: str = "",
     prompt_variant: str = "baseline",
+    frequency_penalty: float | None = None,
 ) -> Prediction:
     messages = model_messages(job.text, job.product_category, search)
     if prompt_variant != "baseline":  # 실험 옵션(experiment_options). 기본은 운영 프롬프트 그대로
@@ -259,7 +260,7 @@ def judge_with_http(
     response = client.post(
         f"{base_url.rstrip('/')}/chat/completions",
         headers={"Authorization": f"Bearer {api_key}"} if api_key else {},
-        json=chat_payload(base_url, model, messages, schema, "ad_review", 512),
+        json=chat_payload(base_url, model, messages, schema, "ad_review", 512, frequency_penalty),
     )
     response.raise_for_status()
     try:
