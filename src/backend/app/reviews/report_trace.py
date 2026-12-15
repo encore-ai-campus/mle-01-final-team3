@@ -209,7 +209,7 @@ def _group_key(event: dict) -> str:
 
 
 def _group_lines(run: list[dict], titles: dict[str, str]) -> list[str]:
-    """연달아 나온 같은 종류 기록 → 요약 한 줄. 채택은 이름도 적고, 검토·배제 후보 이름은 근거 검토표에 있다."""
+    """연달아 나온 같은 종류 기록 → 요약 한 줄. 채택은 이름도 적고, 검토·배제 후보는 건수만 남긴다 (근거 검토표에는 채택만)."""
     first = _dict(run[0].get('data'))
     count = len(run)
     kind = run[0].get('kind')
@@ -233,7 +233,8 @@ def _judged(data: dict) -> str:
 
 def trace_sections(events: list[dict]) -> list[tuple[str, list[str]]]:
     """event_view 형식 → 법무 화면과 같은 순서: 근거 검토표, 단계별 검토 과정."""
-    states: dict[str, tuple[bool, str, str]] = {}
+    states: dict[str, tuple[bool, str, str]] = {}  # chunkId → (채택, 이름, 사유 코드)
+    cited: set[str] = set()
     lines: dict[str, list[str]] = {step: [] for step, _ in STEPS}
     titles = _titles(events)
     pending: list[dict] = []  # 묶기를 기다리는 같은 종류 탐색 기록
@@ -282,7 +283,7 @@ def trace_sections(events: list[dict]) -> list[tuple[str, list[str]]]:
                 chunk_id = _text(node.get('chunkId'))
                 if chunk_id:
                     adopted = kind == 'SELECTED'
-                    states[chunk_id] = (adopted, _node(node, titles), _reason(data, '최종 근거' if adopted else '사유 기록 없음'))
+                    states[chunk_id] = (adopted, _node(node, titles), _text(data.get('reason')))
             if pending and _group_key(event) != _group_key(pending[0]):
                 flush()
             if _group_key(event):
@@ -298,10 +299,14 @@ def trace_sections(events: list[dict]) -> list[tuple[str, list[str]]]:
                 chunk_id = _text(candidate.get('chunkId'))
                 # 앞선 채택 기록의 구체 사유는 유지한다.
                 if chunk_id and not states.get(chunk_id, (False,))[0]:
-                    states[chunk_id] = (True, _node(candidate, titles), '적용 법조로 확정')
+                    states[chunk_id] = (True, _node(candidate, titles), '')
         elif event.get('step') == 'JUDGED':
             out.append(_judged(data))
+            cited.update(_text(item) for item in data.get('citedIds') or [] if _text(item))
     flush()
-    table = [f"[{'채택' if adopted else '배제'}] {label} — {reason}"
-             for adopted, label, reason in sorted(states.values(), key=lambda row: not row[0])]
+    # 근거 검토표에는 채택한 근거만, 화면 뱃지와 같은 표시로 (배제 후보는 검토 과정에 건수로 남는다)
+    rows = [(chunk_id in cited, reason == 'GRAPH_LINKED', label)
+            for chunk_id, (adopted, label, reason) in states.items() if adopted]
+    table = [f"[{'판정 인용·' if is_cited else ''}{'연결 조문' if linked else '직접 검색'}] {label}"
+             for is_cited, linked, label in sorted(rows, key=lambda row: (not row[0], row[1]))]
     return [('근거 검토표', table)] + [(title, lines[step]) for step, title in STEPS]

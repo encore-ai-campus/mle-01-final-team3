@@ -28,6 +28,20 @@ const shortLaw = (title: string) => title.replace(/^식품 등의 표시ㆍ광�
 
 export interface TraceGraph { nodes: TraceNode[]; edges: Edge[]; rows: number; /** 그래프에 그리지 않은 법령 자료·사례 수 */ hidden: { law: number; cases: number } }
 
+/** 기록이 한꺼번에 도착해도 차례로 보여 줄 때 한 칸을 띄우는 간격(ms) */
+export const REPLAY_STEP_MS = 450;
+
+/** 그래프 칸을 바꾸는 기록인지: 별표 1 행·법 조문을 보거나 고르거나 빼는 기록, 연결(HOP), 판정 */
+export function isGraphStep(event: RunEvent): boolean {
+  if (event.step === "JUDGED") return true;
+  if (event.step !== "LEGAL_TRACE") return false;
+  if (event.kind === "HOP") return true;
+  const id = asObject(asObject(event.data).node).chunkId;
+  if (typeof id !== "string") return false;
+  const clause = annexClause(id);
+  return Boolean(clause && !clause.note) || isArticle(id);
+}
+
 export function buildTraceGraph(events: RunEvent[], running = false, relationLabels: Record<string, string> = relationNames): TraceGraph {
   const sorted = [...events].sort((a, b) => a.seq - b.seq);
   const chunks = new Map<string, Chunk>();

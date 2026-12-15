@@ -42,7 +42,7 @@ def test_trace_sections_last_state_and_history():
     ]
     sections = dict(trace_sections(events))
     assert [title for title, _ in trace_sections(events)] == ['근거 검토표', '검토 접수', '검색어 정리', '관련 법령·사례 조사', '조문 검토', '적용 법조 확정', '판단']
-    assert sections['근거 검토표'] == ['[채택] 「법률」 제8조 — 채택 조문과 연결된 조문']
+    assert sections['근거 검토표'] == ['[연결 조문] 「법률」 제8조']
     assert '광고 문구: <광고> & 검색' in sections['검색어 정리']
     history = '\n'.join(sections['조문 검토'])
     assert '제8조의 대응 조문 시행령 제3조 확인' in history
@@ -58,7 +58,7 @@ def test_trace_sections_failed_step_and_evidence():
         ev(3, 'JUDGING', None),
     ]
     sections = dict(trace_sections(events))
-    assert sections['근거 검토표'] == ['[채택] 사례 1 — 적용 법조로 확정']
+    assert sections['근거 검토표'] == ['[직접 검색] 사례 1']
     assert sections['적용 법조 확정'] == ['사례: 사례 1']
     assert sections['판단'] == ['실패 (TIMEOUT)']
     judged = dict(trace_sections([ev(1, 'JUDGED', None, data={'decision': 'UNSUITABLE', 'violationCode': '1-가'})]))
@@ -118,7 +118,7 @@ def test_trace_sections_groups_repeated_lines_with_readable_names():
         '3건 배제 (최종 근거로 채택되지 않음, 구체 사유 미기록)',
         '별표 1 17행 채택 (광고 표현과 관련도가 가장 높음)',
     ]
-    assert f'[배제] 「{doc}」 203쪽 — 최종 근거로 채택되지 않음, 구체 사유 미기록' in sections['근거 검토표']
+    assert not any('203쪽' in row for row in sections['근거 검토표'])  # 배제 후보는 검토표에 없음
     assert not any('page ' in line for lines in sections.values() for line in lines)
 
 
@@ -143,3 +143,15 @@ def test_annex_place_names_decree_annex_rows_by_clause():
     assert annex_place('296150b7d07cdce2:B001:R052') == ''
     source = {'reference': '별표 1 / 원본 줄 84-85', 'title': '시행령', 'chunkId': '426e03491e10c123:B001:R030'}
     assert readable_reason("'별표 1 / 원본 줄 84-85'에 해당", [source]) == '「시행령」 별표 1 제5호 사목에 해당'
+
+
+def test_review_table_puts_judge_cited_evidence_first():
+    from app.reviews.report_trace import trace_sections
+    law = {'chunkId': 'law:8', 'label': '제8조', 'title': '법률'}
+    annex = {'chunkId': 'law:9', 'label': '제9조', 'title': '법률'}
+    events = [
+        ev(1, kind='SELECTED', data={'node': law, 'reason': 'BEST_MATCH'}),
+        ev(2, kind='SELECTED', data={'node': annex, 'reason': 'GRAPH_LINKED'}),
+        ev(3, 'JUDGED', None, data={'decision': 'SUITABLE', 'citedIds': ['law:9']}),
+    ]
+    assert dict(trace_sections(events))['근거 검토표'] == ['[판정 인용·연결 조문] 「법률」 제9조', '[직접 검색] 「법률」 제8조']

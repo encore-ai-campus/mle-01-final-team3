@@ -37,13 +37,45 @@ describe("InferenceTrace", () => {
       .mockResolvedValueOnce({ runId: "run_1", runStatus: "SUCCEEDED", items: [events[1]], lastSeq: 2 });
     try {
       render(<InferenceTrace reviewFlow={{ getRunEvents } as unknown as ReviewFlowApi} runId="run_1" mode="marketing" />);
-      await act(async () => { await Promise.resolve(); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
       expect(screen.getByText("접수 완료")).toBeInTheDocument();
       expect(screen.getAllByText("대기").length).toBeGreaterThan(0);
-      await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
       expect(screen.getByText("확장 없음, 광고 문구 그대로 검색")).toBeInTheDocument();
       expect(getRunEvents).toHaveBeenNthCalledWith(2, "run_1", 1);
     } finally { vi.useRealTimers(); }
+  });
+  it("replays a burst of graph steps one by one while the run is live", async () => {
+    vi.useFakeTimers();
+    const row = (code: string) => ({ chunkId: `426e03491e10c123:B001:${code}`, label: code });
+    const burst: RunEvent[] = [
+      events[0],
+      { seq: 2, step: "LEGAL_TRACE", kind: "LOOKING", status: "DONE", occurredAt: at, data: { node: row("R030") } },
+      { seq: 3, step: "LEGAL_TRACE", kind: "SELECTED", status: "DONE", occurredAt: at, data: { node: row("R030") } },
+    ];
+    const getRunEvents = vi.fn().mockResolvedValue({ runId: "run_1", runStatus: "RUNNING", items: burst, lastSeq: 3 });
+    try {
+      const { container } = render(<InferenceTrace reviewFlow={{ getRunEvents } as unknown as ReviewFlowApi} runId="run_1" mode="marketing" />);
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+      expect(container.querySelector(".trace-flow-node--active")).toBeNull();
+      await act(async () => { await vi.advanceTimersByTimeAsync(450); });
+      expect(container.querySelector(".trace-flow-node--active")).not.toBeNull();
+      expect(screen.getByText("지금 보는 곳")).toBeInTheDocument();
+      await act(async () => { await vi.advanceTimersByTimeAsync(450); });
+      expect(container.querySelector(".trace-flow-node--active")).toBeNull();
+      expect(container.querySelector(".trace-flow-node--selected")).not.toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
+  it("shows only the legend entries that appear in a finished graph", async () => {
+    const row = { chunkId: "426e03491e10c123:B001:R030", label: "R030" };
+    render(<InferenceTrace reviewFlow={api([events[0], { seq: 2, step: "LEGAL_TRACE", kind: "SELECTED", status: "DONE", occurredAt: at, data: { node: row } }])} runId="run_1" mode="marketing" />);
+    expect(await screen.findByText("선택한 근거 경로")).toBeInTheDocument();
+    expect(screen.queryByText("지금 보는 곳")).not.toBeInTheDocument();
+    expect(screen.queryByText("제외한 후보")).not.toBeInTheDocument();
+    expect(screen.queryByText("위반 유형")).not.toBeInTheDocument();
   });
   it.each([401, 403, 404])("stops polling on HTTP %i", async (statusCode) => {
     vi.useFakeTimers();
@@ -69,8 +101,9 @@ describe("InferenceTrace", () => {
     expect(screen.getByRole("heading", { name: "조문 탐색 경로" })).toBeInTheDocument();
     expect(screen.getByText("조문 검토")).toBeInTheDocument();
     const table = screen.getByRole("table");
-    expect(within(table).getByText("채택")).toBeInTheDocument();
-    expect(within(table).getByText("광고 표현과 관련도가 가장 높음")).toBeInTheDocument();
+    expect(within(table).getByText("채택한 근거")).toBeInTheDocument();
+    expect(within(table).queryByText("배제")).not.toBeInTheDocument();
+    expect(within(table).getByText("직접 검색")).toBeInTheDocument();
   });
   it("groups repeated trace lines and shows document names instead of page positions", async () => {
     const doc = "건강기능식품의 기준 및 규격";

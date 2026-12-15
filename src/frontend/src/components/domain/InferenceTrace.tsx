@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ReactFlow, Background, Controls, Handle, Position, type NodeProps, type Node } from "@xyflow/react";
+import { ReactFlow, Background, Controls, Handle, Position, type NodeProps, type Node, type ReactFlowInstance } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { buildTraceGraph, ROW_GAP, violationName, type TraceNodeData } from "./traceGraph";
+import { Icon } from "../ui/Icon";
+import { buildTraceGraph, isGraphStep, REPLAY_STEP_MS, ROW_GAP, violationName, type TraceNodeData } from "./traceGraph";
 import type { ReviewFlowApi } from "../../api/reviewFlowApi";
 import { asObject, countNames, legalReasonLabel, marketingName, nodeName, prettyText, reasonLabel, rows, titleIndex, type RunEvent } from "../../api/runEvents";
 import type { EvidenceHierarchy } from "../../api/reviewFlowTypes";
@@ -117,22 +118,25 @@ const topCandidates = (items: Record<string, unknown>[], titles: Titles, legal: 
   }
   return names;
 };
-/** 근거 검토표: 후보별 마지막 판단 (채택 먼저) */
+/** 근거 검토표: 최종 채택한 근거만, 판정 인용 → 직접 검색 → 연결 조문 순 (배제 후보는 검토 과정에 건수로 남는다) */
 const reviewTable = (events: RunEvent[], titles: Titles) => {
-  const states = new Map<string, { label: string; adopted: boolean; reason: string }>();
+  const states = new Map<string, { label: string; adopted: boolean; linked: boolean }>();
+  const cited = new Set<string>();
   for (const event of events) {
     const data = asObject(event.data);
     if (event.step === "LEGAL_TRACE" && (event.kind === "SELECTED" || event.kind === "DROPPED")) {
       const node = asObject(data.node), id = String(node.chunkId || "");
-      const detail = detailOf(data);
-      if (id) states.set(id, { label: nodeName(node, titles, true), adopted: event.kind === "SELECTED", reason: `${legalReasonLabel[String(data.reason)] ?? (event.kind === "SELECTED" ? "최종 근거" : "사유 기록 없음")}${detail}` });
+      if (id) states.set(id, { label: nodeName(node, titles, true), adopted: event.kind === "SELECTED", linked: data.reason === "GRAPH_LINKED" });
     }
     if (event.step === "EVIDENCE_SELECTED") for (const item of rows(data.selected)) {
       const id = String(item.chunkId || "");
-      if (id && !states.get(id)?.adopted) states.set(id, { label: nodeName(item, titles, true), adopted: true, reason: "적용 법조로 확정" });
+      if (id && !states.get(id)?.adopted) states.set(id, { label: nodeName(item, titles, true), adopted: true, linked: false });
     }
+    if (event.step === "JUDGED" && Array.isArray(data.citedIds)) data.citedIds.forEach((id) => { if (typeof id === "string") cited.add(id); });
   }
-  return [...states.values()].sort((a, b) => Number(b.adopted) - Number(a.adopted));
+  return [...states.entries()].filter(([, row]) => row.adopted)
+    .map(([id, row]) => ({ ...row, cited: cited.has(id) }))
+    .sort((a, b) => Number(b.cited) - Number(a.cited) || Number(a.linked) - Number(b.linked));
 };
 /** 후보 목록 요약: 문서별 건수 ("「건강기능식품의 기준 및 규격」 24건, 「시행령」 3건") */
 const candidateSummary = (items: Record<string, unknown>[], titles: Titles): string => {
@@ -155,23 +159,28 @@ const phaseOf = (index: number) => index < 3 ? "근거 검색" : index === 3 ? "
 const toTime = (value: string) => { const time = Date.parse(value); return Number.isNaN(time) ? null : time; };
 
 export function InferenceTrace({ reviewFlow, runId, mode, adCopy = "광고 문구", finished = false }: { reviewFlow: ReviewFlowApi; runId: string; mode: "marketing" | "legal"; adCopy?: string; /** 예전 호출 호환용 (그래프는 진행 기록만 씀) */ hierarchies?: EvidenceHierarchy[]; /** 화면이 실행 종료(성공·실패)를 이미 알면 true */ finished?: boolean }) {
-  const [events, setEvents] = useState<RunEvent[]>([]);
+  const [received, setReceived] = useState<RunEvent[]>([]);
+  // 에이전트는 탐색 기록을 끝난 뒤 한꺼번에 보내므로, 심의 중에 연 화면은 한 칸씩 차례로 재생한다
+  const [shown, setShown] = useState(0);
+  const [live, setLive] = useState(false);
   const [runStatus, setRunStatus] = useState<string>("");
   const [error, setError] = useState("");
   const [stopped, setStopped] = useState(false);
   useEffect(() => {
-    let active = true, afterSeq = 0, attempt = 0;
+    let active = true, afterSeq = 0, first = true;
     let timer: number | undefined;
-    setEvents([]); setError(""); setStopped(false); setRunStatus("");
+    setReceived([]); setShown(0); setLive(false); setError(""); setStopped(false); setRunStatus("");
     const poll = async () => {
       try {
         const response = await reviewFlow.getRunEvents(runId, afterSeq);
         if (!active) return;
         afterSeq = response.lastSeq;
+        const running = response.runStatus === "QUEUED" || response.runStatus === "RUNNING";
+        if (first) { first = false; setLive(running && !finished); }
         setRunStatus(response.runStatus);
-        setEvents((current) => [...current, ...response.items].sort((a, b) => a.seq - b.seq));
+        setReceived((current) => [...current, ...response.items].sort((a, b) => a.seq - b.seq));
         setError("");
-        if (response.runStatus === "QUEUED" || response.runStatus === "RUNNING") timer = window.setTimeout(poll, [2000, 4000, 5000][Math.min(attempt++, 2)]);
+        if (running) timer = window.setTimeout(poll, 1000);
       } catch (reason) {
         if (!active) return;
         const failure = reason && typeof reason === "object" ? reason as { statusCode?: number; status?: number; message?: string } : {};
@@ -183,9 +192,22 @@ export function InferenceTrace({ reviewFlow, runId, mode, adCopy = "광고 문�
     };
     void poll();
     return () => { active = false; window.clearTimeout(timer); };
+    // finished는 처음 열 때 재생 여부만 정하므로 다시 조회할 이유가 아니다
   }, [reviewFlow, runId]);
+  useEffect(() => {
+    if (shown >= received.length) return;
+    // 그래프와 상관없는 기록은 바로, 그래프 칸을 바꾸는 기록은 하나씩 간격을 두고
+    let next = shown;
+    while (next < received.length && !isGraphStep(received[next])) next += 1;
+    const timer = !live ? window.setTimeout(() => setShown(received.length), 0)
+      : next > shown ? window.setTimeout(() => setShown(next), 0)
+      : window.setTimeout(() => setShown(shown + 1), REPLAY_STEP_MS);
+    return () => window.clearTimeout(timer);
+  }, [live, received, shown]);
+  const events = useMemo(() => received.slice(0, shown), [received, shown]);
+  const caughtUp = shown >= received.length;
   const errorBox = error ? <p className="trace-error" role="alert">{stopped ? "진행 기록 조회가 중단되었습니다." : "진행 기록을 다시 연결하는 중입니다."} {error}</p> : null;
-  const done = finished || runStatus === "SUCCEEDED" || runStatus === "FAILED";
+  const done = (finished || runStatus === "SUCCEEDED" || runStatus === "FAILED") && caughtUp;
   const view = <MarketingTrace events={events} adCopy={adCopy} done={done} failed={runStatus === "FAILED"} legal={mode === "legal"} />;
   if (mode === "marketing") return <div className="trace">{errorBox}{view}</div>;
   // 법무: 마케팅팀이 심의 중에 본 화면을 그대로 다시 보여 준다
@@ -219,6 +241,7 @@ function MarketingTrace({ events, adCopy, done, failed, legal = false }: { event
     graph.nodes.forEach((node) => seenNodes.current.add(node.id));
     graph.edges.forEach((edge) => seenEdges.current.add(edge.id));
   }, [graph]);
+  const has = (state: TraceNodeData["state"]) => graph.nodes.some((node) => node.data.state === state);
   const toggle = (key: string) => setOpen((current) => ({ ...current, [key]: !current[key] }));
   const byStep = (code: string) => events.filter((event) => event.step === code);
   const queries = byStep("QUERY_EXPANDED").flatMap((event) => rows(asObject(event.data).queries));
@@ -263,17 +286,21 @@ function MarketingTrace({ events, adCopy, done, failed, legal = false }: { event
         <TraceFlowCanvas nodes={flow.nodes} edges={flow.edges} rows={graph.rows} />
       </div> : <p className="trace-empty">{finished ? "이번 검토에서는 조문 단위로 거쳐 간 경로가 없습니다." : "조문을 찾는 중입니다."}</p>}
       <ul className="sr-only" aria-label="지식 그래프 연결">{graph.edges.filter((edge) => edge.source !== "ad-copy").map((edge) => <li key={edge.id}>{graph.nodes.find((node) => node.id === edge.source)?.data.label} → {graph.nodes.find((node) => node.id === edge.target)?.data.label}</li>)}</ul>
-      <div className="trace-legend">
-        <span><i className="trace-swatch trace-swatch--active" />지금 보는 곳</span>
-        <span><i className="trace-swatch trace-swatch--selected" />{legal ? "채택한 근거" : "선택한 근거 경로"}</span>
-        <span><i className="trace-swatch trace-swatch--dropped" />{legal ? "배제한 후보" : "제외한 후보"}</span>
-        <span><i className="trace-swatch trace-swatch--violation" />위반 유형</span>
-        {graph.nodes.some((node) => node.data.state === "suitable") ? <span><i className="trace-swatch trace-swatch--suitable" />판정 결과</span> : null}
-      </div>
+      {graph.nodes.length ? <div className="trace-legend">
+        {/* 그래프에 실제로 있는 칸만 범례에 (지금 보는 곳은 심의 중에만) */}
+        {!finished ? <span><i className="trace-swatch trace-swatch--active" />지금 보는 곳</span> : null}
+        {has("selected") ? <span><i className="trace-swatch trace-swatch--selected" />{legal ? "채택한 근거" : "선택한 근거 경로"}</span> : null}
+        {has("dropped") ? <span><i className="trace-swatch trace-swatch--dropped" />{legal ? "배제한 후보" : "제외한 후보"}</span> : null}
+        {has("violation") ? <span><i className="trace-swatch trace-swatch--violation" />위반 유형</span> : null}
+        {has("suitable") ? <span><i className="trace-swatch trace-swatch--suitable" />판정 결과</span> : null}
+      </div> : null}
     </section>
     {legal ? <section className="trace-table" aria-labelledby="trace-table-title">
       <h3 id="trace-table-title">근거 검토표</h3>
-      {table.length ? <table><thead><tr><th scope="col">조문</th><th scope="col">판단</th><th scope="col">사유</th></tr></thead><tbody>{table.map((row, index) => <tr key={index}><td>{row.label}</td><td><span className={row.adopted ? "trace-verdict trace-verdict--adopted" : "trace-verdict"}>{row.adopted ? "채택" : "배제"}</span></td><td>{row.reason}</td></tr>)}</tbody></table> : <p className="trace-empty">기록된 항목이 없습니다.</p>}
+      {table.length ? <table><thead><tr><th scope="col">채택한 근거</th><th scope="col">구분</th></tr></thead><tbody>{table.map((row, index) => <tr key={index}><td>{row.label}</td><td><span className="trace-badges">{row.cited ? <span className="trace-verdict trace-verdict--adopted">판정 인용</span> : null}{row.linked
+        ? <span className="trace-verdict trace-verdict--linked"><Icon name="link" size={12} strokeWidth={2} />연결 조문</span>
+        : <span className="trace-verdict trace-verdict--direct"><Icon name="search" size={12} strokeWidth={2} />직접 검색</span>}</span></td></tr>)}</tbody></table> : <p className="trace-empty">채택한 근거가 없습니다.</p>}
+      {table.length ? <p className="trace-table__note">판정 인용: AI가 판정에 인용한 근거 · 직접 검색: 광고 문구로 찾은 근거 · 연결 조문: 채택 조문에서 이어 확인한 조문</p> : null}
     </section> : null}
     <section className="trace-process" aria-labelledby="trace-process-title">
       <h3 id="trace-process-title">{legal ? "검토 과정" : "추론 과정"}</h3>
@@ -318,7 +345,13 @@ function TraceNodeView({ data }: NodeProps<Node<TraceNodeData>>) {
 }
 const nodeTypes = { trace: TraceNodeView };
 
+const FIT_VIEW = { padding: 0.12, minZoom: 0.8, maxZoom: 1 };
 function TraceFlowCanvas({ nodes, edges, rows }: { nodes: ReturnType<typeof buildTraceGraph>["nodes"]; edges: ReturnType<typeof buildTraceGraph>["edges"]; rows: number }) {
-  // 노드 수·높이가 바뀌면 다시 그려서 처음 화면 맞춤(fitView)이 매번 적용되게 함
-  return <ReactFlow key={`${nodes.length}:${edges.length}:${rows}`} nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView fitViewOptions={{ padding: 0.12, minZoom: 0.8, maxZoom: 1 }} minZoom={0.5} maxZoom={1.5} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} zoomOnScroll={false} panOnScroll preventScrolling={false} aria-label="지식 그래프 탐색 경로"><Background color="#dce3ee" gap={20} /><Controls showInteractive={false} /></ReactFlow>;
+  // 칸이 늘면 다시 그리지 않고 화면 맞춤만 부드럽게 옮긴다 (다시 그리면 화면이 깜빡이며 끊겨 보임)
+  const flow = useRef<ReactFlowInstance<Node<TraceNodeData>> | null>(null);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void flow.current?.fitView({ ...FIT_VIEW, duration: 400 }); }, 60);
+    return () => window.clearTimeout(timer);
+  }, [nodes.length, rows]);
+  return <ReactFlow onInit={(instance) => { flow.current = instance; }} nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView fitViewOptions={FIT_VIEW} minZoom={0.5} maxZoom={1.5} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} zoomOnScroll={false} panOnScroll preventScrolling={false} aria-label="지식 그래프 탐색 경로"><Background color="#dce3ee" gap={20} /><Controls showInteractive={false} /></ReactFlow>;
 }

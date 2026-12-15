@@ -384,7 +384,7 @@ button.nitem:hover { background: #F5F7FA; }
 .trace-process { background: #fbfcfe; }
 .trace-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
 .trace-heading span { font-size: 12px; color: var(--color-muted); }
-.trace-flow { width: 100%; margin-top: 12px; border-radius: 10px; background: #fbfcfe; }
+.trace-flow { width: 100%; margin-top: 12px; border-radius: 10px; background: #fbfcfe; transition: height .3s ease; }
 .trace-flow-node { box-sizing: border-box; width: 168px; min-height: 52px; padding: 7px 10px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; text-align: center; border-radius: 10px; border: 1px solid #c3cddb; background: #fff; color: var(--color-text); font-size: 13px; line-height: 18px; }
 .trace-flow-node b { font-weight: 700; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .trace-flow-node small { font-size: 11px; line-height: 15px; color: inherit; opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
@@ -446,9 +446,14 @@ button.nitem:hover { background: #F5F7FA; }
 .trace-table table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .trace-table th { padding: 10px 12px; text-align: left; font-size: 13px; color: var(--color-muted); background: #f4f7fb; border-bottom: 1px solid var(--color-border); }
 .trace-table td { padding: 12px; vertical-align: top; border-bottom: 1px solid #e6ecf4; line-height: 1.5; }
-.trace-table th:nth-child(2), .trace-table td:nth-child(2) { width: 64px; white-space: nowrap; }
+.trace-table th:nth-child(2), .trace-table td:nth-child(2) { width: 1%; white-space: nowrap; }
+.trace-badges { display: inline-flex; gap: 6px; }
+.trace-table__note { margin: 10px 0 0; font-size: 12px; color: var(--color-muted); }
 .trace-verdict { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; color: #5b6b84; background: #eef2f8; }
 .trace-verdict--adopted { color: #fff; background: #172d54; }
+.trace-verdict--direct, .trace-verdict--linked { display: inline-flex; align-items: center; gap: 4px; }
+.trace-verdict--direct { color: #172d54; background: #dfe7f3; }
+.trace-verdict--linked { color: #172d54; background: #fff; box-shadow: inset 0 0 0 1px #172d54; }
 .trace-empty { margin: 0; color: var(--color-muted); font-size: 14px; }
 
 /* ── 모션 (모션 시안에서 고른 9개: 화면 진입·숫자 올라가기·불러오는 중 반짝임·버튼 눌림·알림 들어오기·조항 칸 등장·선 그리기·위반 유형 번쩍·탐색 줄 추가) ── */

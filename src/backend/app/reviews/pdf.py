@@ -140,7 +140,7 @@ def build_pdf(review: Review, report: Report, author: User | None, legal: LegalS
 
     if trace_events is not None:
         story += [_p("AI 탐색 과정", H2), _p(
-            "조문 탐색 그래프는 화면에서 확인할 수 있습니다. 배제 후보는 기록된 후보 중 마지막 판단이 배제인 항목입니다. 검토 과정에서 연달아 나온 같은 종류 기록은 건수로 묶었으며, 개별 후보는 근거 검토표에 있습니다.", SMALL)]
+            "조문 탐색 그래프는 화면에서 확인할 수 있습니다. 근거 검토표에는 최종 채택한 근거만 적었습니다. [판정 인용]은 AI가 판정에 인용한 근거, [직접 검색]은 광고 문구로 찾은 근거, [연결 조문]은 채택 조문에서 이어 확인한 조문입니다. 검토 과정에서 연달아 나온 같은 종류 기록은 건수로 묶었습니다.", SMALL)]
         if not trace_events:
             story.append(_p("이 보고서에 저장된 진행 기록이 없습니다."))
         else:
