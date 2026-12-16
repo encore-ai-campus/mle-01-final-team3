@@ -2,7 +2,8 @@
 
 검색기와 모델 설정을 점검한 뒤 별도 프로세스로 실행한다. 각 작업은 기존
 review_worker가 처리하며 완료 통지 재전송도 같은 경로를 쓴다.
---resident를 주면 작업마다 새로 띄우지 않고 review_worker 하나를 계속 켜 둔다 (검색 모델을 한 번만 불러온다).
+review_worker 하나를 계속 켜 두고 작업을 넘긴다 (검색 모델을 한 번만 불러온다).
+--no-resident나 --once를 주면 작업마다 새로 띄운다.
 AGENT_CHECKPOINT=on이면 쉬는 동안 하루 한 번 보관 기간(7일)이 지난 체크포인트를 지운다.
 """
 
@@ -120,8 +121,9 @@ def main() -> int:
     parser.add_argument("--snapshot", type=Path)
     parser.add_argument("--poll-seconds", type=float, default=2)
     parser.add_argument("--once", action="store_true", help="대기 작업 한 건만 처리하고 종료")
-    parser.add_argument("--resident", action="store_true",
-                        help="시험 옵션. 검색기를 한 번만 준비해 계속 쓴다 (메모리 약 1.6GB 유지, 코드·색인을 바꾸면 다시 켜야 한다)")
+    parser.add_argument("--resident", action=argparse.BooleanOptionalAction, default=True,
+                        help="검색기를 한 번만 준비해 계속 쓴다 (기본. 메모리 약 1.6GB 유지, 코드·색인을 바꾸면 다시 켜야 한다). "
+                             "--no-resident: 작업마다 새로 준비한다 (느리지만 쉴 때 메모리를 쓰지 않는다)")
     args = parser.parse_args()
     if args.poll_seconds <= 0:
         parser.error("--poll-seconds는 0보다 커야 합니다.")
@@ -144,7 +146,7 @@ def main() -> int:
     def run(run_id: str) -> int:
         return subprocess.run(command(run_id), cwd=ROOT, check=False).returncode
 
-    resident = ResidentWorker(command("--serve"), args.env_file) if args.resident else None
+    resident = ResidentWorker(command("--serve"), args.env_file) if args.resident and not args.once else None
     if resident is not None:
         resident.start()  # 첫 작업이 오기 전에 준비를 시작한다
         run = resident

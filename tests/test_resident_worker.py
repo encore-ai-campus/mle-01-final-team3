@@ -106,3 +106,36 @@ def test_kept_checkpointer_reuses_and_reopens():
     assert kept() is opened[1]
     kept.close()
     assert len(opened) == len(closed) == 2
+
+
+@pytest.mark.parametrize("flags, resident", [([], True), (["--no-resident"], False), (["--once"], False)])
+def test_resident_is_default(monkeypatch, flags, resident):
+    started, ran = [], []
+
+    class Fake:
+        def __init__(self, command, env_file):
+            assert "--serve" in command
+
+        def start(self):
+            started.append(1)
+
+        def __call__(self, run_id):
+            return 0
+
+        def close(self):
+            started.append("closed")
+
+    def handle(store, run):
+        ran.append(isinstance(run, Fake))
+        raise KeyboardInterrupt
+
+    monkeypatch.delenv("AGENT_CHECKPOINT", raising=False)
+    monkeypatch.setattr(queue_worker, "load_dotenv", lambda *a: None)
+    monkeypatch.setattr(queue_worker, "job_database_url", lambda: "unused")
+    monkeypatch.setattr(queue_worker, "ReviewJobStore", lambda url: None)
+    monkeypatch.setattr(queue_worker, "ResidentWorker", Fake)
+    monkeypatch.setattr(queue_worker, "process_next", handle)
+    monkeypatch.setattr(sys, "argv", ["queue_worker", *flags])
+    assert queue_worker.main() == 0
+    assert ran == [resident]
+    assert started == ([1, "closed"] if resident else [])
