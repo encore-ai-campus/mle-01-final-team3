@@ -1,0 +1,110 @@
+"""심의 한 건의 단계별 걸린 시간을 재서 Langfuse로 보낸다 (기획보고서 FR-013의 첫 단계).
+
+- 보내는 것: runId, 작업 단계(stage), 단계 이름·시작·끝 시각, 오류 종류 이름. 광고 문구·검색 결과·판정 내용은 보내지 않는다
+- 심의 중에는 시간을 메모리에만 적고, 완료 통지까지 끝난 뒤 한꺼번에 보낸다. Langfuse가 느리거나 멈춰도 심의는 그대로다
+- 켜기: .env에 LANGFUSE_PUBLIC_KEY·LANGFUSE_SECRET_KEY·LANGFUSE_BASE_URL. 키가 없으면 보내지 않는다
+- 잠시 끄기: LANGFUSE_TRACING_ENABLED=false
+- trace ID는 runId로 만들어 같은 실행을 서비스 기록과 맞춰 볼 수 있다
+"""
+import functools
+import logging
+import os
+import time
+from contextlib import contextmanager
+
+logger = logging.getLogger(__name__)
+SEND_TIMEOUT_SECONDS = 5
+
+
+def enabled() -> bool:
+    return (os.environ.get("LANGFUSE_TRACING_ENABLED", "true").strip().lower() != "false"
+            and bool(os.environ.get("LANGFUSE_PUBLIC_KEY")) and bool(os.environ.get("LANGFUSE_SECRET_KEY")))
+
+
+class StepTimer:
+    """worker_mode: 워커 실행 방식 이름. Langfuse에서 이 태그로 걸러 방식별 시간을 비교한다."""
+
+    def __init__(self, run_id: str, worker_mode: str):
+        self.run_id, self.worker_mode = run_id, worker_mode
+        self.stage: str | None = None
+        self.skip = False  # True면 보내지 않는다
+        self.started = time.time_ns()
+        self.steps: list[dict] = []  # 시작한 순서. parent는 감싼 단계의 위치(없으면 None)
+        self._open: list[int] = []
+
+    @contextmanager
+    def step(self, name: str):
+        index = len(self.steps)
+        entry = {"name": name, "parent": self._open[-1] if self._open else None,
+                 "start": time.time_ns(), "end": None, "error": None}
+        self.steps.append(entry)
+        self._open.append(index)
+        try:
+            yield
+        except BaseException as exc:
+            entry["error"] = type(exc).__name__  # 오류 문장에는 광고 문구가 섞일 수 있어 종류만 남긴다
+            raise
+        finally:
+            entry["end"] = time.time_ns()
+            self._open.remove(index)
+
+    def wrap(self, name: str, func):
+        """func를 부를 때마다 단계로 기록한다. 기록을 켜지 않았으면 func를 그대로 돌려준다."""
+        if not enabled():
+            return func
+
+        @functools.wraps(func)
+        def timed(*args, **kwargs):
+            with self.step(name):
+                return func(*args, **kwargs)
+        return timed
+
+    def finish(self, elapsed_seconds) -> None:
+        """기록을 보낸다. elapsed_seconds(runId → 접수 뒤 지난 초)로 접수 시각을 구한다. 어떤 오류도 밖으로 내지 않는다."""
+        end = time.time_ns()
+        try:
+            if self.skip or not self.steps or not enabled():
+                return
+            elapsed = elapsed_seconds(self.run_id)
+            accepted = time.time_ns() - int(elapsed * 1e9) if elapsed is not None else self.started
+            self._send(min(accepted, self.started), end)
+        except Exception as exc:  # noqa: BLE001 - 기록 실패는 기록만 잃는다
+            logger.warning("Langfuse 기록을 보내지 못했습니다 runId=%s error_type=%s", self.run_id, type(exc).__name__)
+
+    def _send(self, accepted: int, end: int, exporter=None) -> None:
+        from langfuse import Langfuse
+        from opentelemetry import trace
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.id_generator import RandomIdGenerator
+
+        trace_id = int(Langfuse.create_trace_id(seed=self.run_id), 16)
+
+        class RunIdGenerator(RandomIdGenerator):
+            def generate_trace_id(self) -> int:
+                return trace_id
+
+        provider = TracerProvider(id_generator=RunIdGenerator(), shutdown_on_exit=False)
+        # 이미 끝난 단계를 실제 시각으로 남기려고 OpenTelemetry span을 직접 만든다 (Langfuse SDK는 현재 시각만 쓴다)
+        client = Langfuse(tracer_provider=provider, timeout=SEND_TIMEOUT_SECONDS, should_export_span=lambda span: True,
+                          span_exporter=exporter)
+        tracer = provider.get_tracer("cosafy.step_timing")
+        common = {"langfuse.trace.name": f"심의 {self.stage or ''}".strip(), "langfuse.trace.tags": [self.worker_mode],
+                  "langfuse.trace.metadata.runId": self.run_id, "langfuse.trace.metadata.workerMode": self.worker_mode}
+
+        def span(name, start, parent=None):
+            context = trace.set_span_in_context(parent) if parent is not None else None
+            return tracer.start_span(name, context=context, start_time=start, attributes=common)
+
+        root = span("심의 전체 (접수→완료 통지)", accepted)
+        span("워커 시작 대기", accepted, root).end(end_time=self.started)
+        spans = []
+        for entry in self.steps:
+            item = span(entry["name"], entry["start"], root if entry["parent"] is None else spans[entry["parent"]])
+            if entry["error"]:
+                item.set_attributes({"langfuse.observation.level": "ERROR",
+                                     "langfuse.observation.status_message": entry["error"]})
+            spans.append(item)
+        for item, entry in zip(reversed(spans), reversed(self.steps)):
+            item.end(end_time=entry["end"] or end)
+        root.end(end_time=end)
+        client.shutdown()  # 짧게 끝나는 프로세스라 남은 기록을 보내고 닫는다

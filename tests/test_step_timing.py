@@ -1,0 +1,67 @@
+"""단계별 시간 기록: 시간과 실행 번호만 보내고, 실패해도 심의에 영향을 주지 않는다."""
+import pytest
+
+from src.supervisor import step_timing
+from src.supervisor.step_timing import StepTimer
+
+
+@pytest.fixture
+def keys(monkeypatch):
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-test")
+    monkeypatch.setenv("LANGFUSE_BASE_URL", "http://127.0.0.1:9")
+
+
+def test_nested_steps_and_error_type_only(keys):
+    timer = StepTimer("run-1", "worker:per-job")
+    judge = timer.wrap("판정 모델 호출", lambda text: 1 / 0)
+    with pytest.raises(ZeroDivisionError), timer.step("심의 실행"):
+        judge("비밀 광고 문구")
+    assert [(s["name"], s["parent"], s["error"]) for s in timer.steps] == [
+        ("심의 실행", None, "ZeroDivisionError"), ("판정 모델 호출", 0, "ZeroDivisionError")]
+    assert "비밀" not in str(timer.steps)
+
+
+def test_does_nothing_without_keys(monkeypatch):
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
+    monkeypatch.delenv("LANGFUSE_PUBLIC_KEY", raising=False)
+    timer = StepTimer("run-1", "worker:per-job")
+    assert timer.wrap("근거 검색", len) is len
+    with timer.step("a"):
+        pass
+    timer.finish(lambda run_id: pytest.fail("키가 없으면 DB도 조회하지 않는다"))
+
+
+def test_send_failure_never_escapes(keys, monkeypatch):
+    timer = StepTimer("run-1", "worker:per-job")
+    with timer.step("a"):
+        pass
+    monkeypatch.setattr(timer, "_send", lambda *a: 1 / 0)
+    timer.finish(lambda run_id: 3.0)
+
+
+def test_exported_spans_keep_real_times_and_parents(keys):
+    exporting = pytest.importorskip("opentelemetry.sdk.trace.export.in_memory_span_exporter")
+    pytest.importorskip("langfuse")
+    exporter = exporting.InMemorySpanExporter()
+    timer = StepTimer("run-1", "worker:per-job")
+    timer.stage = "AI_SCREENING"
+    with timer.step("심의 실행"), timer.step("근거 검색"):
+        pass
+    accepted = timer.started - 5_000_000_000
+    timer._send(accepted, timer.steps[0]["end"] + 1, exporter=exporter)
+    spans = {s.name: s for s in exporter.get_finished_spans()}
+    root = spans["심의 전체 (접수→완료 통지)"]
+    assert root.start_time == accepted and root.parent is None
+    assert spans["워커 시작 대기"].end_time == timer.started
+    assert spans["근거 검색"].parent.span_id == spans["심의 실행"].context.span_id
+    assert spans["근거 검색"].start_time == timer.steps[1]["start"]
+    from langfuse import Langfuse
+    assert f"{root.context.trace_id:032x}" == Langfuse.create_trace_id(seed="run-1")
+
+
+def test_enabled_switch(keys, monkeypatch):
+    assert step_timing.enabled()
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "false")
+    assert not step_timing.enabled()

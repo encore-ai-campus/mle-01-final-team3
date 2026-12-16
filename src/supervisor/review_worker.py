@@ -18,12 +18,14 @@ from .experiment_options import PROMPT_VARIANTS, SUPPLEMENT_MODES, R3bSupplement
 from .fixed_review import Judge, ModelUnavailable, evaluate, failure, judge_with_http
 from .retrieval_evidence import Search, evaluate_with_search
 from .review_jobs import ReviewJob, ReviewJobStore, job_database_url
+from .step_timing import StepTimer
 from .suggestion import Suggester, SuggestionCheck, evaluate_suggestion, suggest_with_http
 
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SNAPSHOT = ROOT / "data" / "agent_contract" / "natural_honey_fixed_evidence.json"
 logger = logging.getLogger(__name__)
+WORKER_MODE = "worker:per-job"  # 작업마다 프로세스를 새로 띄우는 방식. Langfuse에서 방식별 시간을 비교할 때 쓴다
 # 검색기 모듈은 무거워 live에서만 불러오므로 이름만 여기 둔다 (search_evidence.LEGAL_STRATEGIES와 같음을 테스트로 확인)
 LEGAL_STRATEGIES = ("v7.1", "guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13",
                     "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm")
@@ -223,16 +225,29 @@ def main() -> int:
     if not os.environ.get("AGENT_DATABASE_URL"):
         parser.error("AGENT_DATABASE_URL이 필요합니다. 접수 서버와 같은 Agent 전용 DB를 지정하세요.")
 
-    store = ReviewJobStore(job_database_url())
+    timer = StepTimer(args.run_id, WORKER_MODE)
+    with timer.step("작업표 연결"):
+        store = ReviewJobStore(job_database_url())
+    try:
+        return _process(parser, args, token, store, timer)
+    finally:
+        timer.finish(lambda run_id: store.elapsed_seconds(run_id))  # 완료 통지가 끝난 뒤라 심의 시간에 들어가지 않는다
+
+
+def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: str, store: ReviewJobStore,
+             timer: StepTimer) -> int:
     # 추천 문구 미리 심의: 처음 생성 포함 최대 횟수. 기본 1 = 확인하지 않는다 (켜면 추천 문구가 검색의 OpenAI 질문으로 나간다)
     suggest_attempts = int(os.environ.get("AGENT_SUGGEST_CHECK_ATTEMPTS", "1"))
     search: Search | None = None
     supplement = None
     planner = search_with = None
-    resend = args.search == "live" and store.pending_completion(args.run_id) is not None
-    queued_stage = store.queued_stage(args.run_id) if args.search == "live" and not resend else None
+    with timer.step("작업 상태 확인"):
+        resend = args.search == "live" and store.pending_completion(args.run_id) is not None
+        queued_stage = store.queued_stage(args.run_id) if args.search == "live" and not resend else None
+    timer.stage = queued_stage
     if resend:
         # 저장한 완료 통지를 다시 보내기만 하므로 검색기(모델·색인)를 준비하지 않는다
+        timer.skip = True  # 심의가 아니라서 걸린 시간 비교에 섞지 않는다
         logger.info("저장한 완료 통지를 재전송합니다 runId=%s. 검색기는 준비하지 않습니다.", args.run_id)
     elif queued_stage == "RA_SUGGEST" and suggest_attempts <= 1:
         # 추천 문구를 미리 심의하지 않으면 검색하지 않는다 (최신 보고서·법무 의견만 쓴다)
@@ -240,20 +255,22 @@ def main() -> int:
     elif args.search == "live":
         # 검색기는 모델·색인 의존성이 커서 live에서만 불러온다. 준비 실패는 작업을 건드리기 전에 알린다
         try:
-            from src.retrieval.search_evidence import initialize_search, search_evidence
+            with timer.step("검색 코드 불러오기"):
+                from src.retrieval.search_evidence import initialize_search, search_evidence
         except ImportError as exc:
             parser.error(f"검색기 의존성이 없습니다({exc.name}). 루트 환경에서 `uv run python -m src.supervisor.review_worker`로 실행하세요.")
         strategy = args.legal_strategy or os.environ.get("SEARCH_LEGAL_STRATEGY") or DEFAULT_LEGAL_STRATEGY
         if strategy == "guarded_v17_llm" and not os.environ.get("OPENAI_API_KEY"):
             logger.warning("OPENAI_API_KEY가 없어 LLM 의심 조항 없이 규칙만으로 검색합니다.")
         try:
-            service = initialize_search(args.index_version, graph_expansion=True, legal_strategy=strategy,
-                                        retriever=args.retriever or os.environ.get("SEARCH_RETRIEVER", "fused"))
+            with timer.step("검색기 준비 (모델·색인)"):
+                service = initialize_search(args.index_version, graph_expansion=True, legal_strategy=strategy,
+                                            retriever=args.retriever or os.environ.get("SEARCH_RETRIEVER", "fused"))
         except Exception as exc:  # noqa: BLE001 - SearchFailure, 모델 미설치(OSError) 등
             code = getattr(getattr(exc, "error", None), "code", type(exc).__name__)
             print(f"검색기를 준비하지 못했습니다 ({code}): {exc}. 작업은 처리하지 않았습니다.")
             return 1
-        search = search_evidence
+        search = search_evidence = timer.wrap("근거 검색", search_evidence)
         if args.supplement == "r3b":
             supplement = R3bSupplement(service.annex_items)
         if _on("AGENT_REVIEW_PLAN") and _on("AGENT_REVIEW_GRAPH"):
@@ -286,6 +303,8 @@ def main() -> int:
                 raise ModelUnavailable
             return suggest_with_http(client, model_url, suggest_model_name, job, model_key, avoid)
 
+        judge = timer.wrap("판정 모델 호출", judge)
+        suggest = timer.wrap("추천 문구 모델 호출", suggest)
         suggest_check = None
         if search is not None and queued_stage == "RA_SUGGEST" and suggest_attempts > 1:
             def suggest_check(job, text):
@@ -337,12 +356,15 @@ def main() -> int:
                 if options.get("use_graph") and search is not None and _on("AGENT_CHECKPOINT"):
                     try:
                         from .checkpoints import open_checkpointer
-                        options["checkpointer"] = stack.enter_context(open_checkpointer(os.environ["AGENT_DATABASE_URL"]))
+                        with timer.step("체크포인터 연결"):
+                            options["checkpointer"] = stack.enter_context(
+                                open_checkpointer(os.environ["AGENT_DATABASE_URL"]))
                     except Exception as exc:  # noqa: BLE001 - 의존성 없음·DB 권한 부족 등
                         logger.warning("체크포인터 없이 심의합니다 runId=%s error=%s: %s",
                                        args.run_id, type(exc).__name__, exc)
-                sent = run_one(store, args.run_id, args.snapshot, judge, notify, search, suggest=suggest,
-                               progress=progress, **options)
+                with timer.step("심의 실행"):
+                    sent = run_one(store, args.run_id, args.snapshot, judge, timer.wrap("완료 통지 전송", notify), search,
+                                   suggest=suggest, progress=progress, **options)
         except (httpx.HTTPError, httpx.InvalidURL) as exc:
             status = f" HTTP {exc.response.status_code}" if isinstance(exc, httpx.HTTPStatusError) else ""
             print(f"완료 통지 전송에 실패했습니다.{status} 저장한 결과는 같은 runId로 다시 전송할 수 있습니다.")
