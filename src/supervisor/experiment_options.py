@@ -1,6 +1,8 @@
 """CoT·ReAct 실험 옵션 (기본 운영 동작에는 쓰이지 않는다).
 
-- 판정 프롬프트 변형: baseline(기본, 운영 그대로)과 cot(실험 계약의 단계별 근거 검토 지시를 시스템 프롬프트 뒤에 붙임)
+- 판정 프롬프트 변형: baseline(기본, 운영 그대로)과 cot(실험 계약의 단계별 근거 검토 지시를 시스템 프롬프트 뒤에 붙임),
+  grouped(근거를 위반 코드별로 묶은 요약 codeCandidates·broadOnly를 덧붙임, evidence_grouping 참고),
+  linked(grouped + 코드마다 예외·인용 조항 고리)
 - R3b 근거 부족 판단과 최대 1회 보완 검색(annex_item_search): 최초 검색 응답의 필드만 읽는다. 정답 라벨은 입력에 없다
   (이 모듈의 함수는 ReviewJob·검색 응답·검색 함수만 받는다)
 - 보완 검색이 실패해도 최초 근거로 판정을 계속한다. R3b는 최초 법령 근거가 이미 있을 때만 발동하므로(호 머리행이 있어야 함)
@@ -10,16 +12,19 @@
 R3b 규칙은 scripts/cp07_evidence_gap_rules.py의 R3b와 같다 (tests/test_agent_experiment_options.py가 고정 스냅샷 64건에서 같은 결과를 확인한다).
 """
 import copy
+import json
 import logging
 import time
 from collections.abc import Callable
 from typing import Any
 
 from src.retrieval.search_snapshot import annex_item_search, response_json
+from src.supervisor.evidence_grouping import (GROUPED_HEADER, GROUPED_INSTRUCTION, LINKED_INSTRUCTION, ChunkMeta,
+                                              corpus_chunk_meta, group_by_code)
 
 logger = logging.getLogger(__name__)
 
-PROMPT_VARIANTS = ("baseline", "cot")
+PROMPT_VARIANTS = ("baseline", "cot", "grouped", "linked")
 SUPPLEMENT_MODES = ("off", "r3b")
 COT_HEADER = "\n\n[단계별 근거 검토 지시]\n"
 COT_INSTRUCTION = (
@@ -30,14 +35,28 @@ COT_INSTRUCTION = (
 )
 
 
-def apply_prompt_variant(messages: list[dict], variant: str) -> list[dict]:
-    """baseline은 messages를 그대로 돌려준다. cot은 복사본의 시스템 프롬프트 뒤에 지시를 붙인다."""
+def apply_prompt_variant(messages: list[dict], variant: str, chunk_meta: ChunkMeta | None = None) -> list[dict]:
+    """baseline은 messages를 그대로 돌려준다. 나머지는 복사본을 바꾼다.
+
+    cot: 시스템 프롬프트 뒤에 단계별 검토 지시를 붙인다.
+    grouped: 사용자 JSON의 evidence는 그대로 두고 codeCandidates·broadOnly를 덧붙이며, 시스템 프롬프트 뒤에 읽는 법을 붙인다.
+    linked: grouped에 코드마다 예외·인용 고리를 더한다. chunk_meta가 없으면 고정 말뭉치에서 읽는다.
+    evidence가 그대로라 응답 스키마(narrow_schema)는 baseline과 같다.
+    """
     if variant == "baseline":
         return messages
-    if variant != "cot":
+    if variant not in PROMPT_VARIANTS:
         raise ValueError(f"알 수 없는 프롬프트 변형: {variant}")
     changed = copy.deepcopy(messages)
-    changed[0]["content"] += COT_HEADER + COT_INSTRUCTION
+    if variant == "cot":
+        changed[0]["content"] += COT_HEADER + COT_INSTRUCTION
+        return changed
+    request = json.loads(changed[-1]["content"])
+    linked = variant == "linked"
+    request.update(group_by_code(request.get("evidence") or [],
+                                 (chunk_meta or corpus_chunk_meta) if linked else None))
+    changed[-1]["content"] = json.dumps(request, ensure_ascii=False)
+    changed[0]["content"] += GROUPED_HEADER + (LINKED_INSTRUCTION if linked else GROUPED_INSTRUCTION)
     return changed
 
 
