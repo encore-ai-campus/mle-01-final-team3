@@ -89,8 +89,9 @@ class Neo4jGraphExpander:
     @staticmethod
     def _connect(uri, user, password, timeout):
         from neo4j import GraphDatabase  # 그래프를 쓰는 환경에서만 불러온다
+        # liveness: 1분 넘게 쉰 연결은 쓰기 전에 확인한다. 워커가 계속 떠 있으면 쉬는 사이 서버가 연결을 끊을 수 있다
         return GraphDatabase.driver(uri, auth=(user, password), connection_timeout=timeout,
-                                    connection_acquisition_timeout=timeout)
+                                    connection_acquisition_timeout=timeout, liveness_check_timeout=60)
 
     def paired_provisions(self, chunk_ids: Sequence[str]) -> list[GraphLink]:
         return self._links(PAIR_QUERY, chunk_ids)

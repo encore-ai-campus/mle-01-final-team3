@@ -59,13 +59,14 @@ from src.retrieval.legal_recall_v16 import (
 )
 from src.retrieval.legal_llm_fallback import (
     STRATEGY_VERSION as LLM_STRATEGY_VERSION, LlmHypothesizer, chunk_for, is_llm_exception, is_llm_rule,
-    DIRECT_RULE_CHUNKS, FUNCTIONAL_RULES, forced_rule_names, LLM_FUNCTIONAL_RULE, LLM_HEAD_COUNTS, RULE_NAMES, direct_chunk, r012_eligible_llm, llm_fallback_queries, rule_queries,
+    DIRECT_RULE_CHUNKS, FUNCTIONAL_RULES, disease_context, forced_rule_names, LLM_FUNCTIONAL_RULE, LLM_HEAD_COUNTS, RULE_NAMES, direct_chunk, r012_eligible_llm, llm_fallback_queries, rule_queries,
 )
 from src.retrieval.legal_recall_v17 import (
     NARROW_RULES as V17_NARROW_RULES, STRATEGY_VERSION as V17_STRATEGY_VERSION, narrow_head_ids_v17,
     RESTAURANT_RULE, attach_exception_rows, herbal_match_v17, narrow_query_heads_v17, queries_v17, r012_eligible_v17,
 )
 from src.retrieval.legal_reference_v11 import select_cited_item
+from src.retrieval.notice_ingredients import build_notice_table, match_notice
 from src.retrieval.legal_standard_v12 import (
     STRATEGY_VERSION as V12_STRATEGY_VERSION, nutrient_claim_target, nutrient_exception_target, nutrient_requirements,
     prioritize_scoped_v12,
@@ -246,6 +247,7 @@ class _Bundle:
     item_headings: dict[str, str] = field(default_factory=dict)  # guarded_v9 기준규격 항목 제목
     nutrients: dict[str, str] = field(default_factory=dict)  # guarded_v12 공전 영양성분 이름 → 요건 청크
     herbal: dict[str, str] = field(default_factory=dict)  # guarded_v16 한약 처방명 → 고시 별표 1 표 행 청크
+    notice: dict = field(default_factory=dict)  # guarded_v17_llm 공전 원료 번호 → 고시형 원료 기능성(notice_ingredients)
     ownership_chunks: dict[str, dict] = field(default_factory=dict)
 
 
@@ -381,6 +383,7 @@ class EvidenceSearchService:
                                  item_headings(dense.chunks) if self.legal_strategy in _V9_SELECTION else {},
                                  nutrient_requirements(dense.chunks) if self.legal_strategy in _V12_NUTRIENTS else {},
                                  herbal_names(dense.chunks) if self.legal_strategy in _V16_RULES else {},
+                                 build_notice_table(dense.chunks) if self.legal_strategy == "guarded_v17_llm" else {},
                                  {c["chunk_id"]: c for c in CS.iter_chunks(source=self.chunk_path)})
             except SearchFailure:
                 raise
@@ -466,12 +469,17 @@ class EvidenceSearchService:
             expansions = medical_queries_v16(parsed.claim.text, parsed.product.productCategory, expansions,
                                              bundle.herbal, limit=limit)
         if v17 and legal:
+            recognized = self._recognized_functions(parsed)
+            notice = None
+            if self.legal_strategy == "guarded_v17_llm" and not recognized:
+                notice = self._notice_functions(bundle, parsed)
             expansions = queries_v17(parsed.claim.text, parsed.product.productCategory, expansions,
                                      nutrient_claim=nutrient_target is not None,
-                                     recognized=self._recognized_functions(parsed), herbal=bundle.herbal)
+                                     recognized=recognized or (notice.firm if notice else ()), herbal=bundle.herbal)
             if self.legal_strategy == "guarded_v17_llm":
                 expansions = rule_queries(parsed.claim.text, expansions, parsed.product.productCategory,
-                                          self._recognized_functions(parsed))
+                                          recognized or (notice.firm if notice else ()),
+                                          conditional=notice.conditional if notice else ())
                 narrow = frozenset(narrow) | RULE_NAMES
                 expansions = llm_fallback_queries(parsed.claim.text, parsed.product.productCategory, expansions,
                                                   narrow, self._llm_hypothesizer(),
@@ -561,6 +569,8 @@ class EvidenceSearchService:
                                               progress=progress)
         if target == "LEGAL_PROVISION" and self.legal_strategy in _V12_NUTRIENTS:
             selected = self._attach_nutrient_standard(bundle, parsed, selected)
+        if target == "LEGAL_PROVISION" and self.legal_strategy == "guarded_v17_llm":
+            selected = self._attach_notice_standard(bundle, parsed, selected)
         if target == "LEGAL_PROVISION" and v14:
             selected = self._attach_hff_term(bundle, parsed, options, selected)
         if target == "LEGAL_PROVISION" and v16:
@@ -663,6 +673,42 @@ class EvidenceSearchService:
                                    extra={"request_id": parsed.requestId})
                     return []
             return [fact.factText for fact in self._product_facts.lookup(recognition_no) if fact.factText]
+
+    def _notice_functions(self, bundle, parsed):
+        """guarded_v17_llm: 인정번호로 인정 기능을 못 찾은 건강기능식품의 고시형 원료 기능성(notice_ingredients).
+
+        주원료 목록으로 찾고, 목록이 비면 제품명·광고 문구에서 엄격하게 찾는다. 못 찾으면 None(가설 끔).
+        질병 문구에는 쓰지 않는다(1호가 우선, legal_llm_fallback.disease_context).
+        """
+        if (parsed.product.productCategory != "HEALTH_FUNCTIONAL_FOOD" or not bundle.notice
+                or disease_context(parsed.claim.text)):
+            return None
+        return match_notice(bundle.notice, parsed.product.mainIngredients, parsed.product.title, parsed.claim.text)
+
+    def _attach_notice_standard(self, bundle, parsed, selected):
+        """고시형 원료 기능성으로 비교했으면 그 원료의 공전 요건 청크를 근거로 덧붙인다(최대 2개, 순위 뒤).
+
+        판정 단계·사람이 어떤 기능 문장으로 4-나·5-아를 비교했는지 확인하게 한다. 인정번호 기능이 있으면 하지 않는다.
+        """
+        if self._recognized_functions(parsed):
+            return selected
+        notice = self._notice_functions(bundle, parsed)
+        if notice is None:
+            return selected
+        have = {hit.chunk_id for hit in selected}
+        added = []
+        for chunk_id in notice.chunk_ids:
+            if len(added) == 2:
+                break
+            if chunk_id in have:
+                continue
+            made = self._structural_hit(bundle, parsed, chunk_id, len(selected) + len(added) + 1)
+            if made is not None:
+                added.append(made)
+        if added:
+            logger.info("notice ingredient standard attached",
+                        extra={"request_id": parsed.requestId, "chunk_ids": [h.chunk_id for h in added]})
+        return [*selected, *added]
 
     def _product_conflict(self, hit, parsed) -> bool:
         """건강기능식품 건에 제3호(건강기능식품이 아닌 것…)만 가리키는 근거인지."""

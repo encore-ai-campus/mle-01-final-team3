@@ -78,7 +78,8 @@ class LazyNemo:
         self._factory, self._check, self._broken = factory, None, False
         self.calls = self.failures = 0
 
-    def blocked(self, text: str) -> bool:
+    def get(self):
+        """검사기를 만들어 돌려준다 (상주 워커 예열용). 만들지 못하면 다시 시도하지 않는다."""
         if self._broken:
             raise RuntimeError("NeMo를 만들지 못했습니다")
         if self._check is None:
@@ -87,8 +88,12 @@ class LazyNemo:
             except Exception:
                 self._broken = True
                 raise
+        return self._check
+
+    def blocked(self, text: str) -> bool:
+        check = self.get()
         self.calls += 1
-        return self._check.blocked(text)
+        return check.blocked(text)
 
 
 def run_input_rail(text: str, nemo: NemoInputCheck | LazyNemo | None = None) -> RailResult:

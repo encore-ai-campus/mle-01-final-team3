@@ -404,3 +404,117 @@ def test_external_llm_disabled_skips_openai_and_uses_rules_only():
         out = llm_fallback_queries("매일 마시면 가벼워지는 차", "GENERAL_FOOD", queries, narrow=set(), hypothesizer=hyp)
     assert out == queries and not sent
     assert hyp.skipped == 1 and hyp.failures == 0 and hyp.calls == 0
+
+
+# ---- 광고 문구 68건 실패 사례 수정 2026-12-16 ----------------------------------------------------------
+def test_banned_preservative_free_needs_banned_food():
+    from src.retrieval.legal_llm_fallback import banned_preservative_free
+    # 고시 예시 품목(김치·면류·만두피·양념육류·포장육) + 보존료 무첨가 강조 → 5-카
+    assert banned_preservative_free("보존료 0% 김치라 아이 반찬으로도 마음 놓으세요")  # AG-0080
+    assert banned_preservative_free("면류에 보존료 무첨가라고 표시")
+    assert banned_preservative_free("무보존료 만두피로 빚었어요")
+    # 금지 품목이 아니거나 보존료가 아닌 성분이면 켜지 않는다(7-나 가설이 그대로 맡는다)
+    assert not banned_preservative_free("보존료 없는 쿠키")
+    assert not banned_preservative_free("카페인 0% 김치")
+
+
+def test_banned_preservative_rule_goes_before_absence_claim():
+    from src.retrieval.legal_llm_fallback import BANNED_PRESERVATIVE_RULE, direct_chunk, rule_queries
+    out = rule_queries("보존료 0% 김치라 아이 반찬으로도 마음 놓으세요",
+                       [LegalQuery("absence_claim", "q"), LegalQuery("factual_content", "q")], "GENERAL_FOOD", [])
+    assert [q.rule for q in out] == [BANNED_PRESERVATIVE_RULE[0], "absence_claim", "factual_content"]
+    assert direct_chunk(BANNED_PRESERVATIVE_RULE[0], {}) == "426e03491e10c123:B001:R034"
+    out = rule_queries("보존료 없는 쿠키", [LegalQuery("absence_claim", "q")], "GENERAL_FOOD", [])
+    assert [q.rule for q in out] == ["absence_claim"]
+
+
+def test_symptom_drug_substitute_puts_disease_treatment_first():
+    from src.retrieval.legal_llm_fallback import SYMPTOM_DRUG_RULE, direct_chunk, rule_queries, symptom_drug_substitute
+    text = "목이 따끔할 때 이 캔디 하나면 감기약 없이도 괜찮습니다"  # AG-0032: 대표 1-나, 추가 2-다
+    assert symptom_drug_substitute(text)
+    out = rule_queries(text, [LegalQuery("drug_substitute", "q")], "GENERAL_FOOD", [])
+    assert [q.rule for q in out] == [SYMPTOM_DRUG_RULE[0], "drug_substitute"]
+    assert direct_chunk(SYMPTOM_DRUG_RULE[0], {}) == "426e03491e10c123:B001:R004"
+    # 증상 표현 없이 약만 대신하면 2-다 그대로(AG-0034)
+    assert not symptom_drug_substitute("당뇨약 대신 매일 이 현미차로 혈당을 잡아보세요")
+    out = rule_queries("당뇨약 대신 매일 이 현미차로 혈당을 잡아보세요", [LegalQuery("drug_substitute", "q")],
+                       "GENERAL_FOOD", [])
+    assert [q.rule for q in out] == ["drug_substitute"]
+    # 이미 1호 가설이 있으면 더하지 않는다
+    out = rule_queries(text, [LegalQuery("disease_treatment", "q"), LegalQuery("drug_substitute", "q")],
+                       "GENERAL_FOOD", [])
+    assert [q.rule for q in out] == ["disease_treatment", "drug_substitute"]
+
+
+# ---- 인정번호를 넘긴 채점에서 드러난 약점 수정 2026-12-16 --------------------------------------------------
+_GINKGO = "성인의 기억력 개선에 도움을 줄 수 있음, 혈행 개선에 도움을 줄 수 있음"
+
+
+def test_skin_sub_topics_separate_moisture_from_wrinkle():
+    from src.retrieval.legal_llm_fallback import altered_recognized_claim, unrecognized_topics_fine
+    moisture = ["피부 보습에 도움을 줄 수 있음"]
+    # 보습 인정 제품의 주름·탄력 주장은 다른 기능(4-나), 인정 기능 단정(5-아)이 아니다(AG-0039)
+    text = "주름이 펴지고 탄력이 살아나는 이너뷰티 정"
+    assert unrecognized_topics_fine(text, moisture) == {"skin_wrinkle", "skin_elastic"}
+    assert not altered_recognized_claim(text, "HEALTH_FUNCTIONAL_FOOD", moisture)
+    # 보습을 그대로 단정하면 5-아, 미인정 기능 없음
+    assert unrecognized_topics_fine("피부가 촉촉해지는 콜라겐", moisture) == set()
+    assert altered_recognized_claim("피부가 촉촉해지는 콜라겐", "HEALTH_FUNCTIONAL_FOOD", moisture)
+    # 나뉘지 않은 '피부'는 피부 세부 주제와 겹친다
+    assert unrecognized_topics_fine("피부가 좋아지는 콜라겐", moisture) == set()
+
+
+def test_unrecognized_first_then_altered():
+    from src.retrieval.legal_llm_fallback import ALTERED_RECOGNIZED_RULE, UNRECOGNIZED_FUNCTION_RULE, rule_queries
+    # 12-14 기준 안건 4: 인정 안 된 집중력은 대표 4-나, 인정받은 기억력 단정은 추가 5-아(AG-0040)
+    out = rule_queries("하루 한 캡슐로 집중력과 기억력을 또렷하게, 메모리캡", [], "HEALTH_FUNCTIONAL_FOOD", [_GINKGO])
+    assert [q.rule for q in out] == [UNRECOGNIZED_FUNCTION_RULE[0], ALTERED_RECOGNIZED_RULE[0]]
+    # v17이 이미 넣은 4-나 가설도 5-아 앞으로 옮긴다
+    out = rule_queries("관절 건강은 물론 피부 탄력까지 함께 챙기는 조인트케어",
+                       [LegalQuery("factual_content", "q"), LegalQuery(UNRECOGNIZED_FUNCTION_RULE[0], "q")],
+                       "HEALTH_FUNCTIONAL_FOOD", ["관절 및 연골건강에 도움"])
+    assert [q.rule for q in out] == [UNRECOGNIZED_FUNCTION_RULE[0], ALTERED_RECOGNIZED_RULE[0], "factual_content"]
+    # 인정 기능을 모르면 켜지 않는다
+    assert rule_queries("하루 한 캡슐로 집중력이 또렷하게", [], "HEALTH_FUNCTIONAL_FOOD", []) == []
+    # '눈에 띄게'는 눈 건강 주제가 아니다
+    from src.retrieval.legal_llm_fallback import unrecognized_topics_fine
+    assert unrecognized_topics_fine("집중력이 눈에 띄게 좋아지는 브레인업", [_GINKGO]) == {"focus"}
+
+
+def test_sexual_function_indirect_night_expression():
+    from src.retrieval.legal_llm_fallback import sexual_function_claim
+    assert sexual_function_claim("밤이 달라지는 남성 활력, 하루 두 알 마카 파워", "HEALTH_FUNCTIONAL_FOOD")  # AG-0070
+    assert not sexual_function_claim("밤에 푹 자는 숙면 도움", "HEALTH_FUNCTIONAL_FOOD")
+    assert not sexual_function_claim("밤이 달라지는 남성 활력", "GENERAL_FOOD")
+
+
+def test_conditional_notice_function_turns_on_both_4na_and_5a():
+    from src.retrieval.legal_llm_fallback import ALTERED_RECOGNIZED_RULE, UNRECOGNIZED_FUNCTION_RULE, rule_queries
+    # 인삼: 간 건강 기능은 공전에서 특정 제조방법에 한한다(조건부). 조건부 기능만 맞으면 4-나와 5-아를 둘 다 켠다.
+    firm = ["면역력 증진·피로개선·뼈 건강에 도움을 줄 수 있음"]
+    conditional = ["간 건강에 도움을 줄 수 있음"]
+    ad = "간 건강을 확실하게 지켜 주는 인삼 골드"
+    assert [q.rule for q in rule_queries(ad, [], "HEALTH_FUNCTIONAL_FOOD", firm, conditional=conditional)] == [
+        UNRECOGNIZED_FUNCTION_RULE[0], ALTERED_RECOGNIZED_RULE[0]]
+    # 조건 없는 기능을 단정하면 5-아만
+    assert [q.rule for q in rule_queries("면역력을 확실하게 올려 주는 인삼 골드", [], "HEALTH_FUNCTIONAL_FOOD", firm,
+                                         conditional=conditional)] == [ALTERED_RECOGNIZED_RULE[0]]
+
+
+def test_disease_context_blocks_notice_functions():
+    from src.retrieval.legal_llm_fallback import disease_context
+    # 질병 광고는 1호가 우선이라 고시형 원료 기능성 비교를 켜지 않는다
+    assert disease_context("혈중 콜레스테롤이 높으면 심근경색 위험이 2배! 오메가3로 지금 관리하세요.")
+    assert disease_context("아토피 피부염을 치료하는 유산균 건강기능식품.")
+    assert not disease_context("하루 두 알이면 면역력이 확실하게 올라가는 멀티비타 구미")
+
+
+def test_altered_claim_respects_nutrient_sentences_without_hedge():
+    from src.retrieval.legal_llm_fallback import altered_recognized_claim
+    calcium = ["뼈와 치아 형성에 필요", "신경과 근육 기능 유지에 필요", "골다공증 발생 위험 감소에 도움을 줌"]
+    # 공전 문장 그대로 '필요'로 말하면 변경이 아니다(AG-0082 정상 광고)
+    assert not altered_recognized_claim("뼈와 치아 형성에 필요한 칼슘을 하루 두 정으로 채우세요",
+                                        "HEALTH_FUNCTIONAL_FOOD", calcium)
+    zinc = ["정상적인 면역기능에 필요", "정상적인 세포분열에 필요", "골다공증 발생 위험 감소에 도움을 줌"]
+    # '필요'를 효과 단정으로 바꾸면 변경이다
+    assert altered_recognized_claim("면역력이 확실하게 올라가는 아연 구미", "HEALTH_FUNCTIONAL_FOOD", zinc)

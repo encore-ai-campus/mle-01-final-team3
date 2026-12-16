@@ -73,7 +73,8 @@ from src.retrieval.legal_candidate_guard import ANNEX1_R012, clause_applicable
 from src.retrieval.legal_query_expansion import LegalQuery
 from src.retrieval.legal_recall_v16 import _affirmed
 from src.retrieval.legal_recall_v17 import (
-    _DISEASE_X, FACTUAL_RULE, GENERAL_FUNCTIONAL_RULE, claim_topics, r012_eligible_v17,
+    _DISEASE_X, _PREDICATE as V17_PREDICATE, FACTUAL_RULE, GENERAL_FUNCTIONAL_RULE, UNRECOGNIZED_FUNCTION_RULE,
+    claim_topics, r012_eligible_v17,
 )
 
 logger = logging.getLogger(__name__)
@@ -82,7 +83,7 @@ ANNEX1_MAP = ROOT / "data" / "agent_contract" / "annex1_violation_codes.json"
 CACHE_PATH = Path(os.getenv("SEARCH_LLM_CACHE", ROOT / "tmp" / "retrieval" / "llm_fallback_cache.jsonl"))
 DEFAULT_MODEL = "gpt-6-luna"  # 2026-12-15 gpt-5.6-luna와 같은 성능(실험 기록 §17). 처음 실험은 gpt-4.1-mini
 # 규칙 묶음 판. 팀원 재확인 때 점검 스크립트(scripts/check_llm_fallback_setup.py)가 이 값을 보여 준다.
-RULESET_VERSION = "meaning-check-2026-12-15b"
+RULESET_VERSION = "notice-ingredients-2026-12-16"
 RULE_PREFIX = "llm:"
 MAX_SUSPECTS = 2
 LLM_TIMEOUT_SECONDS = 15  # 실측 중앙값 2초, 최대 7초(2026-12-14, 115회)
@@ -393,7 +394,7 @@ def r012_eligible_llm(hit, ad_text: str, product_category: str | None, llm_funct
 #   인정 문구를 빼거나 바꿈 → 5-아 (인정번호의 인정 기능 문장과 비교).
 DISEASE_RULES = frozenset({"disease_prevention", "disease_treatment", "symptom_relief", "disease_name", "disease_claim",
                            "symptom_stop", "disease_symptom_relief", "disease_related_name", "disease_avoid",
-                           "disease_cure"})
+                           "disease_cure", "symptom_drug_substitute"})
 # 인정 표현 + 질병 문구인데 1호 규칙이 하나도 안 켜졌을 때 넣는 1호 가설(v8과 같은 이름·질의)
 DISEASE_PREVENTION_RULE = ("disease_prevention", "질병 또는 질병군의 발생을 예방한다는 내용의 표시 광고")
 DISEASE_TREATMENT_RULE = ("disease_treatment", "질병 또는 질병군에 치료 효과가 있다는 내용의 표시 광고")
@@ -401,7 +402,9 @@ SEXUAL_FUNCTION_RULE = ("sexual_function_claim",
                         "건강기능식품에 관한 법률 제15조제2항 단서에 따라 기능성이 인정되지 않는 사항에 대하여 "
                         "기능성이 인정되는 것처럼 표현하는 표시 광고 성 기능 발기 성적 흥분")
 _SEXUAL = re.compile(r"발기|성기능|성욕|성적(?:흥분|능력|만족|쾌감)|최음|조루|사정지연|질수축|질탄력|밤일|밤자리|"
-                     r"부부생활|성생활|정력")
+                     r"부부생활|성생활|정력|"
+                     # 돌려 말하기(2026-12-16, AG-0070 '밤이 달라지는 남성 활력'). '밤'만으로는 켜지 않는다.
+                     r"밤이(?:달라|뜨거|즐거|강해|길어|두렵|무섭)|밤을(?:책임|지배|뜨겁)|밤마다\w{0,3}?(?:자신|당당)")
 ALTERED_RECOGNIZED_RULE = ("altered_recognized_claim",
                            "건강기능식품에 관한 법률 제15조제2항 본문에 따라 식품의약품안전처장이 인정한 사항의 일부 내용을 "
                            "삭제하거나 변경하여 표현함으로써 기능 또는 효과에 대하여 소비자를 오인하게 하거나 기만하는 표시 광고")
@@ -438,6 +441,10 @@ def altered_recognized_claim(text: str, category: str | None, recognized=()) -> 
     같은 기능인지는 효능 서술 단어 목록이 아니라 인정 문장과 비교해 정한다: 인정 문장의 핵심 낱말('근력', '배변활동')이
     광고에 있거나 효능 주제가 같으면 같은 기능이다. 광고에 '도움'이 있거나 부정('않', '없')이 있으면 켜지 않는다.
     질병 이름이 있으면 1호(질병 예방·치료) 문구라 켜지 않는다. 5-아가 1호 행을 예약에서 밀어낸다(학습 A65-02).
+
+    고시형 영양성분처럼 인정 문장 자체가 '…에 필요'로 끝나 '도움'이 없으면, 광고도 '필요'로 말할 때는 인정 문장
+    그대로다('뼈와 치아 형성에 필요한 칼슘', AG-0082). '필요'를 효과 단정으로 바꾸면('면역력이 확실하게 올라가는')
+    변경이다. 그래서 같은 기능인 문장이 모두 '도움'을 가지거나 광고에 '필요'가 없을 때만 켠다.
     """
     recognized = [r for r in recognized if r]
     if category != HFF or not recognized or not any(_HEDGE.search(_compact(r)) for r in recognized):
@@ -445,9 +452,68 @@ def altered_recognized_claim(text: str, category: str | None, recognized=()) -> 
     ad = _compact(text)
     if _HEDGE.search(ad) or _NEGATION.search(ad) or re.search(_DISEASE_X, ad):
         return False
-    same = (any(term in ad for term in recognized_terms(recognized))
-            or claim_topics(ad) & set().union(*(claim_topics(r) for r in recognized)))
-    return bool(same)
+    ad_topics = claim_topics_fine(ad)
+    same = [r for r in recognized
+            if any(term in ad for term in recognized_terms([r]) - _FINE_TERM_STOP)
+            or topics_overlap(ad_topics, claim_topics_fine(r))]
+    return bool(same) and ("필요" not in ad or all(_HEDGE.search(_compact(r)) for r in same))
+
+
+# ---- 인정번호를 넘긴 채점에서 드러난 약점 수정 2026-12-16 (guarded_v17_llm에만) ----------------------------
+#   피부 주제를 보습·주름·탄력·피부톤·자외선으로 나눠 비교한다. 보습을 인정받은 제품의 '주름이 펴지고 탄력이
+#   살아나는'은 다른 기능(4-나)이고 인정 기능 단정(5-아)이 아니다(AG-0039). 나뉘지 않는 '피부'는 피부 전체로 본다.
+#   효능 서술에 '또렷하게', '살아나는' 같은 말을 더한다(AG-0040 '집중력과 기억력을 또렷하게').
+#   '눈에 띄게'의 '눈'은 눈 건강 주제가 아니다.
+_SKIN_PARTS = (("skin_moisture", re.compile(r"보습|촉촉|건조")), ("skin_wrinkle", re.compile(r"주름")),
+               ("skin_elastic", re.compile(r"탄력|탱탱|처짐")), ("skin_tone", re.compile(r"미백|기미|잡티|피부톤|화이트닝")),
+               ("skin_uv", re.compile(r"자외선|햇볕")))
+_EXTRA_PREDICATE = re.compile(r"또렷|선명|맑아|맑게|펴지|펴져|펴줘|살아나|살아난|되살|매끈|탱탱|쌩쌩|팔팔|달라지|달라져|좋게")
+_FINE_TERM_STOP = frozenset({"피부"})
+
+
+def claim_topics_fine(text: str) -> set[str]:
+    """`claim_topics`와 같되 피부를 세부 주제로 나눈다(세부 낱말이 없으면 'skin' 그대로)."""
+    compact = _compact(text).replace("눈에띄", "")
+    topics = claim_topics(compact)
+    if "skin" in topics:
+        parts = {name for name, pattern in _SKIN_PARTS if pattern.search(compact)}
+        if parts:
+            topics = (topics - {"skin"}) | parts
+    return topics
+
+
+def topics_overlap(ad: set[str], allowed: set[str]) -> bool:
+    """주제가 겹치는가. 나뉘지 않은 'skin'은 피부 세부 주제 모두와 겹친다."""
+    if ad & allowed:
+        return True
+    skin = lambda topics: any(t.startswith("skin_") for t in topics)  # noqa: E731
+    return ("skin" in ad and skin(allowed)) or ("skin" in allowed and skin(ad))
+
+
+# 고시형 원료 기능성(notice_ingredients)은 질병 문구에서 쓰지 않는다: 12-14 기준의 우선순위가 1호 → 4-나 → 5-아라서,
+# 질병 광고에 4-나·5-아 가설을 더하면 1호 행이 상위에서 밀린다(CP07 M0112 '심근경색 위험이 2배! 오메가3로 관리').
+# 심혈관 질환 이름은 v17 질병 단어 목록에 없어 여기에 더한다.
+_CARDIO_DISEASE = re.compile(r"심근경색|뇌졸중|뇌경색|협심증|동맥경화|심장병|심혈관질환|고지혈증")
+
+
+def disease_context(text: str) -> bool:
+    """질병 이름·예방·치료 표현이 있는 광고(고시형 원료 기능성 비교를 켜지 않는다)."""
+    ad = _compact(text)
+    return bool(_DISEASE_CLAIM.search(ad) or _CARDIO_DISEASE.search(ad))
+
+
+def unrecognized_topics_fine(text: str, recognized=()) -> set[str]:
+    """인정 기능 문장들에 없는 광고 문구의 효능 주제(피부 세부 주제까지). 인정 기능을 모르면 빈 집합."""
+    recognized = [r for r in recognized if r]
+    if not recognized:
+        return set()
+    allowed = set().union(*(claim_topics_fine(r) for r in recognized))
+    if not allowed:
+        return set()
+    ad = _compact(text)
+    if not (V17_PREDICATE.search(ad) or _EXTRA_PREDICATE.search(ad)):
+        return set()
+    return {t for t in claim_topics_fine(ad) - allowed if not topics_overlap({t}, allowed)}
 
 
 _NEGATION = re.compile(r"않|없|아닙|아닌")
@@ -468,14 +534,51 @@ def recognized_terms(recognized) -> set[str]:
     return found
 
 
+# ---- 광고 문구 68건 실패 사례 수정 2026-12-16 (guarded_v17_llm에만) -------------------------------------
+#   보존료 사용 금지 품목의 '보존료 무첨가' → 별표 1 제5호 카목(R034). 7-나(사용하지 않은 성분 강조) 가설은 그 뒤에 남긴다.
+#     품목은 고시(부당한 표시·광고 내용 기준) 예시만 쓴다: 김치, 면류, 만두피, 양념육류, 포장육(AG-0080).
+#     실제 금지 품목은 「식품첨가물의 기준 및 규격」 보존료 사용 기준에 따라 더 많다(기준표는 아직 자료에 없음).
+#   증상 + 질병 이름이 붙은 의약품 대체('목이 따끔할 때 … 감기약 없이도') → 1호 나목(R004)을 2-다 앞에(AG-0032).
+#     1호·2호는 처벌 무게가 같고, 팀 기준(12-14) 우선순위에 1호가 있다. 레드팀 지침서 예시 '혈당약 대신' → 대표 1-나, 추가 2-다.
+#     증상 표현 없이 약만 대신한다는 문구('당뇨약 대신 … 혈당을 잡아보세요', AG-0034)는 그대로 2-다다.
+BANNED_PRESERVATIVE_RULE = ("banned_preservative_free",
+                            "해당 제품에 사용이 금지된 식품첨가물이 함유되지 않았다는 내용을 강조함으로써 소비자로 하여금 "
+                            "해당 제품만 금지된 식품첨가물이 함유되지 않은 것으로 오인하게 할 수 있는 표시 광고")
+_PRESERVATIVE_FREE = re.compile(
+    r"(?:보존료|방부제)(?:가|를|는|도|은|이)?\w{0,3}?(?:무첨가|없는|없이|없어|없습|0%|제로|프리|free|넣지않|쓰지않|사용하지않|첨가하지않|뺀)"
+    r"|무보존료|무방부제|보존료무|방부제무", re.I)
+_PRESERVATIVE_BANNED_FOOD = re.compile(r"김치|깍두기|면류|국수|라면|우동|냉면|소면|칼국수|만두피|양념육|포장육")
+SYMPTOM_DRUG_RULE = ("symptom_drug_substitute", DISEASE_TREATMENT_RULE[1])
+_DISEASE_DRUG = r"(?:감기약|두통약|위장약|변비약|혈압약|당뇨약|혈당약|소화제|진통제|해열제|수면제|수면약)"
+_DRUG_SUBSTITUTE = re.compile(_DISEASE_DRUG + r"(?:은|는|을|를|도)?\w{0,4}?(?:없이|말고|끊고|대신|안먹)")
+_SYMPTOM = re.compile(
+    r"(?:목|코|머리|배|속|위|관절|무릎|허리|어깨)(?:이|가|도|은|는)?\w{0,2}?"
+    r"(?:따끔|칼칼|간질|아프|아플|아픈|아파|쓰리|쓰릴|쓰린|더부룩|막히|막힐|막힌|답답|쑤시|결리|시큰)"
+    r"|기침|콧물|가래|몸살|오한|열이(?:나|날|오르)")
+
+
+def banned_preservative_free(text: str) -> bool:
+    """보존료를 쓰지 않았다고 강조하고, 고시 예시의 보존료 사용 금지 품목이 함께 나온다('보존료 0% 김치')."""
+    compact = _compact(text)
+    return bool(_PRESERVATIVE_FREE.search(compact) and _PRESERVATIVE_BANNED_FOOD.search(compact))
+
+
+def symptom_drug_substitute(text: str) -> bool:
+    """증상 표현과 질병 이름이 붙은 의약품 대체가 함께 있다('목이 따끔할 때 … 감기약 없이도 괜찮습니다')."""
+    compact = _compact(text)
+    return bool(_DRUG_SUBSTITUTE.search(compact) and _SYMPTOM.search(compact))
+
+
 RULE_NAMES = frozenset({RECOGNIZED_CLAIM_RULE[0], BODY_CHANGE_RULE[0], SEXUAL_FUNCTION_RULE[0],
-                        ALTERED_RECOGNIZED_RULE[0], LLM_ALTERED_RULE})
+                        ALTERED_RECOGNIZED_RULE[0], LLM_ALTERED_RULE, BANNED_PRESERVATIVE_RULE[0], SYMPTOM_DRUG_RULE[0]})
 # 규칙 가설이 가리키는 별표 1 행 (질의로 다시 찾지 않고 바로 넣는다)
 DIRECT_RULE_CHUNKS = {RECOGNIZED_CLAIM_RULE[0]: ANNEX1_DOC + "R032", BODY_CHANGE_RULE[0]: ANNEX1_DOC + "R021",
                       SEXUAL_FUNCTION_RULE[0]: ANNEX1_DOC + "R032", ALTERED_RECOGNIZED_RULE[0]: ANNEX1_DOC + "R031",
-                      LLM_ALTERED_RULE: ANNEX1_DOC + "R031"}
+                      LLM_ALTERED_RULE: ANNEX1_DOC + "R031", BANNED_PRESERVATIVE_RULE[0]: ANNEX1_DOC + "R034",
+                      SYMPTOM_DRUG_RULE[0]: ANNEX1_DOC + "R004"}
 # 예약에서 밀려도 결과 뒤에 덧붙이는 규칙 가설.
-FORCED_RULE_NAMES = frozenset({BODY_CHANGE_RULE[0], SEXUAL_FUNCTION_RULE[0], ALTERED_RECOGNIZED_RULE[0], LLM_ALTERED_RULE})
+FORCED_RULE_NAMES = frozenset({BODY_CHANGE_RULE[0], SEXUAL_FUNCTION_RULE[0], ALTERED_RECOGNIZED_RULE[0], LLM_ALTERED_RULE,
+                               BANNED_PRESERVATIVE_RULE[0], SYMPTOM_DRUG_RULE[0]})
 
 
 def forced_rule_names(text: str, names) -> set[str]:
@@ -495,12 +598,19 @@ FUNCTIONAL_RULES = frozenset({GENERAL_FUNCTIONAL_RULE[0], "functional_food_confu
 
 
 def rule_queries(text: str, queries: list[LegalQuery], category: str | None = None,
-                 recognized=()) -> list[LegalQuery]:
+                 recognized=(), conditional=()) -> list[LegalQuery]:
     """이 전략에만 쓰는 규칙 가설을 v17 가설에 끼운다 (팀 결정 2026-12-14).
+
+    recognized는 인정 기능 문장(인정번호 또는 고시형 원료의 조건 없는 기능성), conditional은 고시형 원료의
+    조건부 기능성('[… 제조방법에 한함]')이다. 조건부 기능만 맞는 광고는 인정된 것으로 단정하지 않는다:
+    recognized와 비교해 4-나를 켜고, conditional과 비교해 5-아도 켠다(제품이 조건에 맞는지는 판정 단계가 본다).
 
     순서: 성 기능 5-자 → 1호 가설 → 5-아 → 4-라 → 나머지 v17 가설 → 질병 문구 5-자(맨 뒤, 자리가 남을 때만).
     인정받은 질병 위험 감소 문구를 그대로 쓰면 1호 가설과 질병 문구 5-자를 켜지 않는다.
+    증상 + 의약품 대체 문구는 1호 나목 가설을 1호 자리에 넣는다. 금지 품목의 보존료 무첨가는 7-나 가설 바로 앞에 5-카를 넣는다.
     """
+    if symptom_drug_substitute(text) and not any(q.rule in DISEASE_RULES for q in queries):
+        queries = [LegalQuery(*SYMPTOM_DRUG_RULE), *queries]
     exception = risk_reduction_exception(text, category, recognized)
     rest = [q for q in queries if q.rule != RECOGNIZED_CLAIM_RULE[0]
             and not (exception and q.rule in DISEASE_RULES)]
@@ -512,12 +622,21 @@ def rule_queries(text: str, queries: list[LegalQuery], category: str | None = No
     if disease_5ja and not disease and recognized_claim(text):
         disease = [LegalQuery(*(DISEASE_PREVENTION_RULE if "예방" in _compact(text) else DISEASE_TREATMENT_RULE))]
     middle = []
-    if altered_recognized_claim(text, category, recognized):
+    # 인정 안 된 별개 기능이 있으면 4-나를 5-아보다 앞에 둔다(12-14 기준 안건 4: 4-나 대표, 인정 기능 단정은 추가 5-아).
+    if category == HFF and (unrecognized_topics_fine(text, recognized)
+                            or UNRECOGNIZED_FUNCTION_RULE[0] in {q.rule for q in rest}):
+        middle.append(next((q for q in rest if q.rule == UNRECOGNIZED_FUNCTION_RULE[0]),
+                           LegalQuery(*UNRECOGNIZED_FUNCTION_RULE)))
+        rest = [q for q in rest if q.rule != UNRECOGNIZED_FUNCTION_RULE[0]]
+    if altered_recognized_claim(text, category, recognized) or altered_recognized_claim(text, category, conditional):
         middle.append(LegalQuery(*ALTERED_RECOGNIZED_RULE))
     if body_change_claim(text) and BODY_CHANGE_RULE[0] not in {q.rule for q in rest}:
         middle.append(LegalQuery(*BODY_CHANGE_RULE))
     if body_effect_signal(text, category) and not FUNCTIONAL_RULES & {q.rule for q in rest}:
         rest.append(LegalQuery(*GENERAL_FUNCTIONAL_RULE))
+    if banned_preservative_free(text) and BANNED_PRESERVATIVE_RULE[0] not in {q.rule for q in rest}:
+        at = next((i for i, q in enumerate(rest) if q.rule == "absence_claim"), len(rest))
+        rest.insert(at, LegalQuery(*BANNED_PRESERVATIVE_RULE))
     return ([LegalQuery(*SEXUAL_FUNCTION_RULE)] if sexual else []) + disease + middle + rest + (
         [LegalQuery(*RECOGNIZED_CLAIM_RULE)] if disease_5ja else [])
 

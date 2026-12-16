@@ -2,9 +2,12 @@
 import csv
 import hashlib
 import json
+import os
 
 import numpy as np
 import pytest
+
+os.environ["LANGFUSE_TRACING_ENABLED"] = "false"  # 테스트 실행이 실제 Langfuse 프로젝트에 기록되지 않게 한다
 
 
 class FakeEmbedder:
