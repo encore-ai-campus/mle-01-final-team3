@@ -347,7 +347,8 @@ function TraceNodeView({ data }: NodeProps<Node<TraceNodeData>>) {
 }
 const nodeTypes = { trace: TraceNodeView };
 
-const FIT_VIEW = { padding: 0.12, minZoom: 0.8, maxZoom: 1 };
+// 화면이 좁으면 작게 줄여서라도 그래프 전체(왼쪽 끝 조문~위반 유형)를 보여 준다
+const FIT_VIEW = { padding: 0.12, minZoom: 0.2, maxZoom: 1 };
 const NODE_WIDTH = 168;
 const NODE_HEIGHT = 56;
 /** 법 조문 → 별표 1 → 호 → 목 → 판정 */
@@ -356,7 +357,18 @@ type FlowNodes = ReturnType<typeof buildTraceGraph>["nodes"];
 function TraceFlowCanvas({ nodes, edges, height, running }: { nodes: FlowNodes; edges: ReturnType<typeof buildTraceGraph>["edges"]; height: number; running: boolean }) {
   const [flow, setFlow] = useState<ReactFlowInstance<Node<TraceNodeData>> | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  const placed = useRef(false);
+  const placedWidth = useRef(0);
+  // 창 크기가 바뀌면 다시 맞춘다
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    if (!box.current) return;
+    const element = box.current;
+    const measure = () => setWidth(element.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   // 잰 칸 크기를 보관했다가 다시 넘긴다. 안 넘기면 그래프가 바뀔 때마다 React Flow가 크기를 잊어 칸이 숨고 선이 사라진다
   const [sizes, setSizes] = useState<Record<string, { width: number; height: number }>>({});
   const onNodesChange = useCallback<OnNodesChange<Node<TraceNodeData>>>((changes) => {
@@ -369,10 +381,10 @@ function TraceFlowCanvas({ nodes, edges, height, running }: { nodes: FlowNodes; 
   const bottom = Math.max(...nodes.map((node) => node.position.y)) + NODE_HEIGHT;
   const left = running ? 0 : Math.min(...nodes.map((node) => node.position.x));
   useEffect(() => {
-    if (!flow || !box.current) return;
-    const view = getViewportForBounds({ x: left, y: 0, width: right - left, height: bottom }, box.current.clientWidth, height, FIT_VIEW.minZoom, FIT_VIEW.maxZoom, FIT_VIEW.padding);
-    void flow.setViewport(view, { duration: placed.current ? 400 : 0 });
-    placed.current = true;
-  }, [flow, left, right, bottom, height]);
-  return <div ref={box} style={{ height: "100%" }}><ReactFlow onInit={setFlow} nodes={sized} edges={edges} onNodesChange={onNodesChange} nodeTypes={nodeTypes} fitViewOptions={FIT_VIEW} minZoom={0.5} maxZoom={1.5} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} zoomOnScroll={false} panOnScroll preventScrolling={false} aria-label="지식 그래프 탐색 경로"><Background color="#dce3ee" gap={20} /><Controls showInteractive={false} fitViewOptions={FIT_VIEW} /></ReactFlow></div>;
+    if (!flow || !width) return;
+    const view = getViewportForBounds({ x: left, y: 0, width: right - left, height: bottom }, width, height, FIT_VIEW.minZoom, FIT_VIEW.maxZoom, FIT_VIEW.padding);
+    void flow.setViewport(view, { duration: placedWidth.current === width ? 400 : 0 });
+    placedWidth.current = width;
+  }, [flow, left, right, bottom, height, width]);
+  return <div ref={box} style={{ height: "100%" }}><ReactFlow onInit={setFlow} nodes={sized} edges={edges} onNodesChange={onNodesChange} nodeTypes={nodeTypes} fitViewOptions={FIT_VIEW} minZoom={FIT_VIEW.minZoom} maxZoom={1.5} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} zoomOnScroll={false} preventScrolling={false} aria-label="지식 그래프 탐색 경로"><Background color="#dce3ee" gap={20} /><Controls showInteractive={false} fitViewOptions={FIT_VIEW} /></ReactFlow></div>;
 }
