@@ -4,10 +4,12 @@
 정상 광고는 반드시 찾아야 할 근거(relevant_chunk_ids)가 없어 검색 지표에서 뺀다.
 정답 청크(법 제8조 해당 호 + 시행령 별표1 행)는 각각 필수 근거 단위로 둔다 (build_search_eval_v2와 같은 방식).
 
-  uv run python -m scripts.build_search_eval_ad
+  uv run python -m scripts.build_search_eval_ad            # search_eval_ad_<건수>.jsonl
+  uv run python -m scripts.build_search_eval_ad --tag v2   # search_eval_ad_<건수>_v2.jsonl (골든셋을 고친 뒤 새 판)
 """
 from __future__ import annotations
 
+import argparse
 import json
 
 from src.retrieval.bm25_retriever import ROOT, file_sha256
@@ -18,6 +20,9 @@ AD_QUERY_TYPE = "광고 문구"
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--tag", help="파일 이름 뒤에 붙일 판 이름 (기존 결과가 가리키는 파일을 덮어쓰지 않게)")
+    args = parser.parse_args()
     gold = [json.loads(line) for line in AD_GOLD.open(encoding="utf-8") if line.strip()]
     ads, normal = [], []
     for row in gold:
@@ -37,7 +42,7 @@ def main() -> int:
             "required_evidence_units": [{"evidence_id": f"{row['case_id']}-E{i:02d}", "relevant_chunk_ids": [cid],
                                          "allowed_answer_chunk_ids": []} for i, cid in enumerate(ids, 1)],
         })
-    out = EVAL_DIR / f"search_eval_ad_{len(ads)}.jsonl"
+    out = EVAL_DIR / f"search_eval_ad_{len(ads)}{'_' + args.tag if args.tag else ''}.jsonl"
     if out.exists():
         raise FileExistsError(out)
     meta = {"record_type": "metadata", "name": out.stem, "caseCount": len(ads),

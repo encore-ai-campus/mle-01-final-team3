@@ -1,0 +1,493 @@
+{
+  "metric": "R-Precision (strict, 대상별 순서)",
+  "summary": {
+    "전체": {
+      "n": 68,
+      "before": 0.0,
+      "after": 0.3897
+    },
+    "광고 문구": {
+      "n": 68,
+      "before": 0.0,
+      "after": 0.3897
+    }
+  },
+  "cases": [
+    {
+      "caseId": "AG-0001",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0002",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0003",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0004",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0005",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0006",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0007",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0008",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0009",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0010",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0011",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0012",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0013",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0014",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0015",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0016",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0017",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0021",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0022",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0023",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0024",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0025",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0029",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0030",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0031",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0032",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0033",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0034",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0035",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0036",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0037",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0038",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0039",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0040",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0041",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0042",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0043",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0044",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0045",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0046",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0047",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0051",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0052",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0053",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0054",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0058",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0059",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0060",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0061",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0062",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0063",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0064",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0065",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0066",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0067",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0068",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0069",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0070",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0071",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0072",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0073",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0074",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0075",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0076",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0077",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0078",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0079",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0080",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    }
+  ]
+}
