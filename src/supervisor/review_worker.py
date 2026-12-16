@@ -16,9 +16,11 @@ from dotenv import load_dotenv
 from .progress_sink import ProgressSink
 from .experiment_options import PROMPT_VARIANTS, SUPPLEMENT_MODES, R3bSupplement
 from .fixed_review import Judge, ModelUnavailable, evaluate, failure, judge_with_http
+from .input_guard import InputRail, guard_job
+from src.guardrail.trace import guardrail_run, set_attributes as set_trace_attributes
 from .retrieval_evidence import Search, evaluate_with_search
 from .review_jobs import ReviewJob, ReviewJobStore, job_database_url
-from .suggestion import Suggester, SuggestionCheck, evaluate_suggestion, suggest_with_http
+from .suggestion import FinalCheck, Suggester, SuggestionCheck, evaluate_suggestion, rule_final_check, suggest_with_http
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -75,7 +77,22 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
             suggest: Suggester | None = None, supplement=None,
             progress: Callable[[str], ProgressSink | None] | None = None, use_graph: bool = False,
             checkpointer=None, run_timeout: float | None = None, planner=None, search_with=None,
-            suggest_check: SuggestionCheck | None = None, suggest_attempts: int = 1) -> bool | str:
+            suggest_check: SuggestionCheck | None = None, suggest_attempts: int = 1,
+            input_rail: InputRail | None = None, suggest_final_check: FinalCheck | None = None) -> bool | str:
+    """작업 한 건을 단계별로 처리하고 완료 통지를 보낸다. 가드레일 이력은 runId 트레이스로 Langfuse에 보낸다(_run_one 참고)."""
+    with guardrail_run(run_id):
+        return _run_one(store, run_id, snapshot, judge, notify, search, suggest, supplement, progress, use_graph,
+                        checkpointer, run_timeout, planner, search_with, suggest_check, suggest_attempts, input_rail,
+                        suggest_final_check)
+
+
+def _run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Judge,
+             notify: Callable[[str, dict], None], search: Search | None = None,
+             suggest: Suggester | None = None, supplement=None,
+             progress: Callable[[str], ProgressSink | None] | None = None, use_graph: bool = False,
+             checkpointer=None, run_timeout: float | None = None, planner=None, search_with=None,
+             suggest_check: SuggestionCheck | None = None, suggest_attempts: int = 1,
+             input_rail: InputRail | None = None, suggest_final_check: FinalCheck | None = None) -> bool | str:
     """작업 한 건을 단계별로 처리하고 완료 통지를 보낸다.
 
     - AI_SCREENING·RA_RECHECK: search(검색기 함수)를 주면 검색기로, 아니면 snapshot 고정 근거 파일로 판정 → report
@@ -89,21 +106,29 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
     run_timeout(초)을 주면 백엔드 시간 제한에 맞춘다: 접수 뒤 그만큼 지난 작업은 시작하지 않고, 그래프는 도중에 멈춘다.
     이때는 완료 통지를 보내지 않는다 (백엔드가 이미 시간 초과로 실패 처리했거나 곧 처리한다). 작업표에는 FAILED로 남긴다.
     planner(job → 계획)·search_with(전략 → 검색기)는 그래프일 때만 쓴다 (계획 단계, review_plan).
+    input_rail(문구 → RailResult)을 주면 입력 가드레일을 먼저 적용한다 (input_guard.guard_job): 탈취 요청은 UNSAFE_INPUT으로
+    실패 통지하고, 판정·추천 조작 지시는 뺀 사본으로 검색·판정·추천한다.
     """
     completion = store.pending_completion(run_id)
     if completion is None:
         job = store.claim_review(run_id)
         if job is None:
             return False
+        set_trace_attributes(stage=job.stage, reviewId=job.review_id)
 
         elapsed = store.elapsed_seconds(run_id) if run_timeout is not None else None
         if elapsed is not None and elapsed >= run_timeout:
             logger.warning("시간 제한이 지난 작업을 건너뜁니다 runId=%s 접수 후 %.0f초 (제한 %.0f초)",
                            run_id, elapsed, run_timeout)
             return _expire(store, run_id)
-        if job.stage == "RA_SUGGEST":
+        blocked = None
+        if input_rail is not None:
+            job, blocked = guard_job(job, input_rail)
+        if blocked is not None:
+            completion = blocked
+        elif job.stage == "RA_SUGGEST":
             completion = evaluate_suggestion(job, suggest or _no_suggester, check=suggest_check,
-                                             max_attempts=suggest_attempts)
+                                             max_attempts=suggest_attempts, final_check=suggest_final_check)
         elif search:
             sink = _open_sink(progress, run_id)
             options = {"on_progress": sink} if sink is not None else {}
@@ -280,19 +305,28 @@ def main() -> int:
             return judge_with_http(client, model_url, model_name, job, search, model_key,
                                    prompt_variant=args.prompt_variant, frequency_penalty=frequency_penalty)
 
-        def suggest(job, avoid=()):
+        def suggest(job, avoid=(), reasons=()):
             # 판정과 같은 AGENT_MODEL_* 연결을 쓰되, 모델 이름은 AGENT_SUGGEST_MODEL_NAME, 프롬프트·출력 스키마는 추천 전용
             if not model_url or not suggest_model_name:
                 raise ModelUnavailable
-            return suggest_with_http(client, model_url, suggest_model_name, job, model_key, avoid)
+            return suggest_with_http(client, model_url, suggest_model_name, job, model_key, avoid, reasons)
 
         suggest_check = None
         if search is not None and queued_stage == "RA_SUGGEST" and suggest_attempts > 1:
+            # 미리 심의는 기본으로 OpenAI 검색 보조를 끄고 규칙 검색 + 판정 모델(사내 팀 서버)만 쓴다 (12/16 팀 결정).
+            # 추천 문구는 사내에서 만든 새 문구라 외부로 보내지 않는다. 켜기: AGENT_SUGGEST_PRECHECK_EXTERNAL=on
+            precheck_external = os.environ.get("AGENT_SUGGEST_PRECHECK_EXTERNAL", "off").strip().lower() == "on"
+
             def suggest_check(job, text):
                 # 추천 문구를 재심의(RA_RECHECK)와 같은 경로로 검색·판정한다. 첨부는 원문 것이라 넘기지 않는다
                 probe = job.model_copy(update={"text": text, "stage": "RA_RECHECK", "attachments": []})
-                return evaluate_with_search(probe, search, judge,
-                                            **({"supplement": supplement} if supplement is not None else {}))
+                run = lambda: evaluate_with_search(probe, search, judge,  # noqa: E731
+                                                   **({"supplement": supplement} if supplement is not None else {}))
+                if precheck_external:
+                    return run()
+                from src.retrieval.legal_llm_fallback import external_llm_disabled
+                with external_llm_disabled("SUGGEST_PRECHECK"):
+                    return run()
 
         def send_events(run_id: str, events: list[dict]) -> None:
             # 진행 기록 전용 연결 (보내기 스레드에서 쓴다). 늦어도 심의를 붙잡지 않게 짧게 기다린다
@@ -322,6 +356,16 @@ def main() -> int:
             # 추천 문구 미리 심의는 검색기를 준비했을 때만 넘긴다
             if suggest_check is not None:
                 options |= {"suggest_check": suggest_check, "suggest_attempts": suggest_attempts}
+            # 입력 가드레일 (AGENT_INPUT_GUARD=rules 또는 nemo, 기본 off). nemo는 규칙이 통과시킨 의심 문구만 팀 서버 모델에 다시 묻는다
+            guard_mode = os.environ.get("AGENT_INPUT_GUARD", "off").strip().lower()
+            if guard_mode in ("rules", "nemo"):
+                from src.guardrail.nemo_rail import LazyNemo, run_input_rail
+                nemo = LazyNemo() if guard_mode == "nemo" else None
+                options["input_rail"] = lambda text: run_input_rail(text, nemo)
+                logger.info("입력 가드레일을 켭니다 runId=%s mode=%s", args.run_id, guard_mode)
+            # 추천 문구 최종 검증 (AGENT_SUGGEST_FINAL_CHECK=rules, 기본 off). 걸리면 한 번 다시 만들고, 또 걸리면 SUGGESTION_UNSAFE
+            if os.environ.get("AGENT_SUGGEST_FINAL_CHECK", "off").strip().lower() == "rules":
+                options["suggest_final_check"] = rule_final_check
             # 그래프 전환도 켰을 때만 넘긴다 (AGENT_REVIEW_GRAPH=on, 기본 off)
             if _on("AGENT_REVIEW_GRAPH"):
                 logger.info("검색 심의를 LangGraph 그래프로 처리합니다 runId=%s", args.run_id)
@@ -341,6 +385,11 @@ def main() -> int:
                     except Exception as exc:  # noqa: BLE001 - 의존성 없음·DB 권한 부족 등
                         logger.warning("체크포인터 없이 심의합니다 runId=%s error=%s: %s",
                                        args.run_id, type(exc).__name__, exc)
+                # 재심의(사용자가 [재작성]한 추천 문구)도 OpenAI 검색 보조를 끌 수 있다: AGENT_RECHECK_EXTERNAL=off (기본 on, 지금과 같음)
+                if (search is not None and queued_stage == "RA_RECHECK"
+                        and os.environ.get("AGENT_RECHECK_EXTERNAL", "on").strip().lower() == "off"):
+                    from src.retrieval.legal_llm_fallback import external_llm_disabled
+                    stack.enter_context(external_llm_disabled("RECHECK"))
                 sent = run_one(store, args.run_id, args.snapshot, judge, notify, search, suggest=suggest,
                                progress=progress, **options)
         except (httpx.HTTPError, httpx.InvalidURL) as exc:

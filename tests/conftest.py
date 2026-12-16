@@ -61,3 +61,13 @@ def _default_vector_backend(monkeypatch):
     """.env의 DENSE_VECTOR_BACKEND가 검사에 섞이지 않게 한다(deepeval 플러그인이 .env를 읽는다).
     pgvector 검사는 테스트 안에서 직접 켠다."""
     monkeypatch.delenv("DENSE_VECTOR_BACKEND", raising=False)
+
+
+@pytest.fixture(autouse=True)
+def _no_guardrail_trace(monkeypatch):
+    """테스트는 실제 Langfuse로 가드레일 이력을 보내지 않는다 (워커 테스트가 .env를 읽어도)."""
+    from src.guardrail import trace
+    monkeypatch.setenv("AGENT_GUARDRAIL_TRACE", "off")
+    trace._reset_for_tests()
+    yield
+    trace._reset_for_tests()

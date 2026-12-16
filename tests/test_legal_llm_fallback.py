@@ -381,3 +381,26 @@ def test_altered_question_needs_recognized_function(tmp_path):
     hyp, client = _hypothesizer(tmp_path / "g", {"suspects": [], "altered": True})
     assert llm_fallback_queries("바삭한 김부각", "GENERAL_FOOD", [], set(), hyp, recognized=["x에 도움"]) == []
     assert "altered" not in client.calls[0]["messages"][1]["content"]
+
+
+def test_external_llm_disabled_skips_openai_and_uses_rules_only():
+    """미리 심의처럼 외부 호출을 끈 단계에서는 OpenAI를 부르지 않고 규칙 가설만 쓴다 (실패로 세지 않는다)."""
+    from src.retrieval.legal_llm_fallback import external_llm_disabled
+    from src.retrieval.legal_query_expansion import LegalQuery
+
+    sent = []
+
+    class Client:
+        class chat:
+            class completions:
+                @staticmethod
+                def create(**kwargs):
+                    sent.append(kwargs)
+                    raise AssertionError("외부 호출이 나가면 안 된다")
+
+    hyp = LlmHypothesizer(client=Client())
+    queries = [LegalQuery("broad_only", "식품 표시 광고")]
+    with external_llm_disabled("SUGGEST_PRECHECK"):
+        out = llm_fallback_queries("매일 마시면 가벼워지는 차", "GENERAL_FOOD", queries, narrow=set(), hypothesizer=hyp)
+    assert out == queries and not sent
+    assert hyp.skipped == 1 and hyp.failures == 0 and hyp.calls == 0

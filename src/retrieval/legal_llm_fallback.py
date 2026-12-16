@@ -63,8 +63,12 @@ import logging
 import os
 import re
 import threading
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
+from src.guardrail import trace as guardrail_trace
+from src.guardrail.external_mask import ExternalSendBlocked, mask_for_external
 from src.retrieval.legal_candidate_guard import ANNEX1_R012, clause_applicable
 from src.retrieval.legal_query_expansion import LegalQuery
 from src.retrieval.legal_recall_v16 import _affirmed
@@ -203,6 +207,9 @@ class LlmHypothesizer:
                     self._cache[record["key"]] = record
         self.calls = 0
         self.failures = 0  # LLM 없이 규칙만으로 넘어간 횟수. 실험에서는 0인지 확인한다
+        self.masked = 0  # 개인정보·기밀을 가리고 보낸 횟수 (가드레일 ①)
+        self.blocked = 0  # 가릴 수 없어 보내지 않은 횟수 (failures에도 들어간다)
+        self.skipped = 0  # external_llm_disabled() 안이라 부르지 않은 횟수 (실패가 아니다)
 
     @property
     def client(self):
@@ -232,14 +239,34 @@ class LlmHypothesizer:
         return self.ask(text, category, recognized)["suspects"]
 
     def ask(self, text: str, category: str | None, recognized=()) -> dict:
-        """{"suspects": [...], "exceptions": [...]} (v1은 exceptions가 늘 빈 목록)."""
+        """{"suspects": [...], "exceptions": [...]} (v1은 exceptions가 늘 빈 목록).
+
+        광고 문구는 외부 전송용 사본으로 가린 뒤 보낸다 (가드레일 ①). 가릴 수 없으면 ExternalSendBlocked를 던지고,
+        llm_fallback_queries가 이를 받아 규칙 검색만 한다. 기록에는 원문 대신 가린 사본과 종류·개수만 남긴다."""
+        safe = mask_for_external(text)
+        if safe.blocked:
+            with self._lock:
+                self.blocked += 1
+            logger.info("가드레일 외부 전송 차단 reason=%s", safe.reason)
+            guardrail_trace.record("guardrail.external_mask", {"sent": False, "blocked": True, "reason": safe.reason,
+                                                               "kinds": {}}, level="WARNING")
+            raise ExternalSendBlocked(safe.reason)
+        if safe.masked:
+            with self._lock:
+                self.masked += 1
+            logger.info("가드레일 외부 전송 마스킹 kinds=%s", ",".join(f"{k}:{n}" for k, n in sorted(safe.kinds.items())))
+        text = safe.text
         user = self._user(text, category, recognized)
         key = hashlib.sha256(f"{PROMPT_VERSION}|{self.model}|{self.system}|{user}".encode()).hexdigest()
+        mask_log = {"blocked": False, "masked": safe.masked, "kinds": dict(safe.kinds), "model": self.model}
         with self._lock:
             if key in self._cache:
+                guardrail_trace.record("guardrail.external_mask", {**mask_log, "sent": False, "cached": True})
                 record = self._cache[key]
                 return {"suspects": record["suspects"], "exceptions": record.get("exceptions", []),
                         "functional": record.get("functional", False), "altered": record.get("altered", False)}
+        guardrail_trace.record("guardrail.external_mask", {**mask_log, "sent": True, "cached": False},
+                               level="WARNING" if safe.masked else "DEFAULT")
         response = self.client.chat.completions.create(
             model=self.model, **_sampling(self.model), response_format={"type": "json_object"},
             messages=[{"role": "system", "content": self.system}, {"role": "user", "content": user}])
@@ -508,13 +535,38 @@ def is_llm_exception(name: str) -> bool:
     return name.startswith(EXCEPTION_PREFIX)
 
 
+_external_off: ContextVar[str | None] = ContextVar("external_llm_off", default=None)
+
+
+@contextmanager
+def external_llm_disabled(reason: str):
+    """이 안에서 하는 검색은 OpenAI 검색 보조를 부르지 않고 규칙 검색만 한다 (가드레일, 2026-12-16 팀 결정).
+
+    추천 문구 미리 심의처럼 사내 문구를 외부로 보내지 않기로 한 단계에서 쓴다. reason은 기록용(예: SUGGEST_PRECHECK)."""
+    token = _external_off.set(reason)
+    try:
+        yield
+    finally:
+        _external_off.reset(token)
+
+
 def llm_fallback_queries(text: str, category: str | None, queries: list[LegalQuery], narrow,
                          hypothesizer: LlmHypothesizer, recognized=()) -> list[LegalQuery]:
     """`llm_called`이면 LLM 의심 목 질의(llm:)와 예외 질의(llmx:)를 앞에 더한다. 호출이 실패하면 규칙 가설만 쓴다."""
     if not llm_called({q.rule for q in queries}, narrow):
         return queries
+    reason = _external_off.get()
+    if reason is not None:  # 외부 호출을 끈 단계: 규칙 가설만 쓴다
+        with hypothesizer._lock:
+            hypothesizer.skipped += 1
+        guardrail_trace.record("guardrail.external_mask", {"sent": False, "skipped": reason})
+        logger.info("외부 검색 보조를 끈 단계라 규칙 검색만 합니다 reason=%s", reason)
+        return queries
     try:
         answer = hypothesizer.ask(text, category, recognized)
+    except ExternalSendBlocked:  # 가드레일 ①: 가릴 수 없는 내용이라 보내지 않았다. 규칙 검색만 한다
+        hypothesizer.failures += 1
+        return queries
     except Exception as exc:  # noqa: BLE001 - 키 없음·시간 초과·한도 초과. LLM은 보조라 검색을 멈추지 않는다
         hypothesizer.failures += 1
         logger.warning("LLM 의심 조항 호출 실패, 규칙만으로 검색합니다: %s", type(exc).__name__)

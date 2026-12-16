@@ -154,6 +154,10 @@ def build_review_graph(job: ReviewJob, search: Search, judge: Judge, *, suppleme
         except Exception as exc:  # noqa: BLE001 - 점검 오류는 심의 결과에 영향을 주지 않는다
             logger.warning("판정 일관성 점검을 건너뜁니다 runId=%s error=%s: %s", job.run_id, type(exc).__name__, exc)
             return {"review_flags": []}
+        from src.guardrail import trace as guardrail_trace  # 판정 일관성 점검 결과 → Langfuse (협의 ③: 우선 기록만)
+        guardrail_trace.record("guardrail.consistency", {"checksVersion": CHECKS_VERSION, "count": len(flags),
+                                                         "rules": [f["rule"] for f in flags]},
+                               level="WARNING" if flags else "DEFAULT")
         if flags:
             logger.warning("법무 확인 필요 runId=%s 점검=%s 표시=%s", job.run_id, CHECKS_VERSION,
                            " / ".join(f"{f['rule']}: {f['message']}" for f in flags))
