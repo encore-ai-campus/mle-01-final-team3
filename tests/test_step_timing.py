@@ -65,3 +65,30 @@ def test_enabled_switch(keys, monkeypatch):
     assert step_timing.enabled()
     monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "false")
     assert not step_timing.enabled()
+
+
+def test_consecutive_jobs_in_one_process_are_all_sent_over_http(keys, monkeypatch):
+    """워커가 계속 떠 있어도 두 번째 심의부터 기록이 사라지지 않는다. 다른 기능의 Langfuse 클라이언트도 건드리지 않는다."""
+    trace_exporter = pytest.importorskip("opentelemetry.exporter.otlp.proto.http.trace_exporter")
+    langfuse = pytest.importorskip("langfuse")
+    sent = []
+
+    class Exporter:
+        def __init__(self, endpoint, headers, timeout):
+            assert endpoint == "http://127.0.0.1:9/api/public/otel/v1/traces"
+            assert headers["Authorization"].startswith("Basic ")
+
+        def export(self, spans):
+            sent.extend(span.attributes["langfuse.trace.metadata.runId"] for span in spans)
+
+        def shutdown(self):
+            pass
+
+    monkeypatch.setattr(trace_exporter, "OTLPSpanExporter", Exporter)
+    monkeypatch.setattr(langfuse.Langfuse, "__init__", lambda *a, **k: pytest.fail("클라이언트를 만들지 않는다"))
+    for run_id in ("run-1", "run-2"):
+        timer = StepTimer(run_id, "worker:resident")
+        with timer.step("a"):
+            pass
+        timer.finish(lambda run_id: 1.0)
+    assert sent.count("run-1") == sent.count("run-2") == 3

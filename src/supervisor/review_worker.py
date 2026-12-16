@@ -1,9 +1,15 @@
-"""지정된 Agent 심의 작업 한 건을 처리하고 완료 통지를 전송한다."""
+"""지정된 Agent 심의 작업 한 건을 처리하고 완료 통지를 전송한다.
+
+--serve를 주면 끝나지 않고, 검색기를 한 번만 준비한 뒤 표준 입력으로 받은 runId를 차례로 처리한다
+(queue_worker --resident가 쓴다. 한 건의 처리 과정은 같다).
+"""
 
 import argparse
 import contextlib
+import json
 import logging
 import os
+import sys
 import time
 from collections.abc import Callable
 from functools import partial
@@ -25,7 +31,10 @@ from .suggestion import Suggester, SuggestionCheck, evaluate_suggestion, suggest
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SNAPSHOT = ROOT / "data" / "agent_contract" / "natural_honey_fixed_evidence.json"
 logger = logging.getLogger(__name__)
-WORKER_MODE = "worker:per-job"  # 작업마다 프로세스를 새로 띄우는 방식. Langfuse에서 방식별 시간을 비교할 때 쓴다
+# 워커 실행 방식 이름. Langfuse에서 방식별 시간을 비교할 때 쓴다
+PER_JOB = "worker:per-job"    # 작업마다 프로세스를 새로 띄운다
+RESIDENT = "worker:resident"  # 프로세스 하나가 계속 처리한다 (--serve)
+REPLY = "@@review-worker "    # --serve가 표준 출력에 결과를 알리는 줄의 앞부분. 뒤에 [runId, 종료 코드] JSON이 온다
 # 검색기 모듈은 무거워 live에서만 불러오므로 이름만 여기 둔다 (search_evidence.LEGAL_STRATEGIES와 같음을 테스트로 확인)
 LEGAL_STRATEGIES = ("v7.1", "guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13",
                     "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm")
@@ -195,7 +204,8 @@ def _run_timeout(parser: argparse.ArgumentParser) -> float | None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("run_id")
+    parser.add_argument("run_id", nargs="?")
+    parser.add_argument("--serve", action="store_true", help="계속 떠서 표준 입력의 runId를 처리한다 (queue_worker --resident용)")
     parser.add_argument("--search", choices=("fixed", "live"), default="live",
                         help="fixed: --snapshot 고정 근거 파일로 판정, live: 검색기 search_evidence()로 근거를 찾아 판정")
     parser.add_argument("--snapshot", type=Path, default=DEFAULT_SNAPSHOT)
@@ -213,6 +223,8 @@ def main() -> int:
                         help="실험 옵션(live 검색에서만). off(기본): 보완 검색 없음, "
                              "r3b: 최초 근거에서 R3b 근거 부족이면 annex_item_search를 최대 1회 호출해 병합")
     args = parser.parse_args()
+    if args.serve == bool(args.run_id):
+        parser.error("run_id와 --serve 중 하나만 지정하세요.")
     if args.supplement != "off" and args.search != "live":
         parser.error("--supplement는 --search live에서만 쓸 수 있습니다.")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -225,7 +237,9 @@ def main() -> int:
     if not os.environ.get("AGENT_DATABASE_URL"):
         parser.error("AGENT_DATABASE_URL이 필요합니다. 접수 서버와 같은 Agent 전용 DB를 지정하세요.")
 
-    timer = StepTimer(args.run_id, WORKER_MODE)
+    if args.serve:
+        return _serve(parser, args, token)
+    timer = StepTimer(args.run_id, PER_JOB)
     with timer.step("작업표 연결"):
         store = ReviewJobStore(job_database_url())
     try:
@@ -234,8 +248,65 @@ def main() -> int:
         timer.finish(lambda run_id: store.elapsed_seconds(run_id))  # 완료 통지가 끝난 뒤라 심의 시간에 들어가지 않는다
 
 
+def _strategy(args: argparse.Namespace) -> str:
+    return args.legal_strategy or os.environ.get("SEARCH_LEGAL_STRATEGY") or DEFAULT_LEGAL_STRATEGY
+
+
+def _retriever(args: argparse.Namespace) -> str:
+    return args.retriever or os.environ.get("SEARCH_RETRIEVER", "fused")
+
+
+def _prewarm(args: argparse.Namespace, checkpointer: Callable) -> None:
+    """첫 심의가 기다리지 않게 미리 준비한다. 실패하면 심의할 때 다시 준비하고, 그때도 안 되면 그 작업이 실패한다."""
+    started = time.monotonic()
+    try:
+        if args.search == "live":
+            from src.retrieval.search_evidence import initialize_search
+
+            initialize_search(args.index_version, graph_expansion=True, legal_strategy=_strategy(args),
+                              retriever=_retriever(args))
+            if _on("AGENT_REVIEW_GRAPH"):
+                from . import review_graph  # noqa: F401 - langgraph를 미리 불러온다
+                if _on("AGENT_CHECKPOINT"):
+                    checkpointer()
+        logger.info("심의 준비를 마쳤습니다 %.1f초", time.monotonic() - started)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("심의를 미리 준비하지 못했습니다 error=%s: %s", type(exc).__name__, exc)
+
+
+def _serve(parser: argparse.ArgumentParser, args: argparse.Namespace, token: str) -> int:
+    """표준 입력에서 runId(JSON 문자열)를 한 줄씩 받아 처리한다. 입력이 닫히면 끝낸다."""
+    from .checkpoints import KeptCheckpointer
+
+    reply, sys.stdout = sys.stdout, sys.stderr  # 안내 문구가 결과 줄과 섞이지 않게 한다
+    checkpointer = KeptCheckpointer(os.environ["AGENT_DATABASE_URL"])
+    try:
+        store = ReviewJobStore(job_database_url())
+        _prewarm(args, checkpointer)
+        for line in sys.stdin:
+            args.run_id = json.loads(line)
+            timer = StepTimer(args.run_id, RESIDENT)
+            try:
+                code = _process(parser, args, token, store, timer, checkpointer)
+            except SystemExit as exc:  # parser.error
+                code = exc.code if isinstance(exc.code, int) else 1
+            except Exception:  # noqa: BLE001 - 작업마다 띄울 때처럼 실패로 알리고, 멈출지는 queue_worker가 정한다
+                logger.exception("심의 처리 중 오류 runId=%s", args.run_id)
+                code = 1
+            finally:
+                timer.finish(store.elapsed_seconds)
+            print(REPLY + json.dumps([args.run_id, code]), file=reply, flush=True)
+    except KeyboardInterrupt:
+        return 130
+    finally:
+        checkpointer.close()
+        sys.stdout = reply
+    return 0
+
+
 def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: str, store: ReviewJobStore,
-             timer: StepTimer) -> int:
+             timer: StepTimer, checkpointer: Callable | None = None) -> int:
+    """작업 한 건. checkpointer(계속 떠 있을 때)를 주면 그 연결을 다시 쓰고, 없으면 새로 열었다 닫는다."""
     # 추천 문구 미리 심의: 처음 생성 포함 최대 횟수. 기본 1 = 확인하지 않는다 (켜면 추천 문구가 검색의 OpenAI 질문으로 나간다)
     suggest_attempts = int(os.environ.get("AGENT_SUGGEST_CHECK_ATTEMPTS", "1"))
     search: Search | None = None
@@ -259,13 +330,13 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
                 from src.retrieval.search_evidence import initialize_search, search_evidence
         except ImportError as exc:
             parser.error(f"검색기 의존성이 없습니다({exc.name}). 루트 환경에서 `uv run python -m src.supervisor.review_worker`로 실행하세요.")
-        strategy = args.legal_strategy or os.environ.get("SEARCH_LEGAL_STRATEGY") or DEFAULT_LEGAL_STRATEGY
+        strategy = _strategy(args)
         if strategy == "guarded_v17_llm" and not os.environ.get("OPENAI_API_KEY"):
             logger.warning("OPENAI_API_KEY가 없어 LLM 의심 조항 없이 규칙만으로 검색합니다.")
         try:
             with timer.step("검색기 준비 (모델·색인)"):
                 service = initialize_search(args.index_version, graph_expansion=True, legal_strategy=strategy,
-                                            retriever=args.retriever or os.environ.get("SEARCH_RETRIEVER", "fused"))
+                                            retriever=_retriever(args))
         except Exception as exc:  # noqa: BLE001 - SearchFailure, 모델 미설치(OSError) 등
             code = getattr(getattr(exc, "error", None), "code", type(exc).__name__)
             print(f"검색기를 준비하지 못했습니다 ({code}): {exc}. 작업은 처리하지 않았습니다.")
@@ -357,7 +428,7 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
                     try:
                         from .checkpoints import open_checkpointer
                         with timer.step("체크포인터 연결"):
-                            options["checkpointer"] = stack.enter_context(
+                            options["checkpointer"] = checkpointer() if checkpointer else stack.enter_context(
                                 open_checkpointer(os.environ["AGENT_DATABASE_URL"]))
                     except Exception as exc:  # noqa: BLE001 - 의존성 없음·DB 권한 부족 등
                         logger.warning("체크포인터 없이 심의합니다 runId=%s error=%s: %s",

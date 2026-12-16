@@ -6,6 +6,7 @@
 - 잠시 끄기: LANGFUSE_TRACING_ENABLED=false
 - trace ID는 runId로 만들어 같은 실행을 서비스 기록과 맞춰 볼 수 있다
 """
+import base64
 import functools
 import logging
 import os
@@ -74,7 +75,9 @@ class StepTimer:
     def _send(self, accepted: int, end: int, exporter=None) -> None:
         from langfuse import Langfuse
         from opentelemetry import trace
+        from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
         from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.export import BatchSpanProcessor
         from opentelemetry.sdk.trace.id_generator import RandomIdGenerator
 
         trace_id = int(Langfuse.create_trace_id(seed=self.run_id), 16)
@@ -84,9 +87,15 @@ class StepTimer:
                 return trace_id
 
         provider = TracerProvider(id_generator=RunIdGenerator(), shutdown_on_exit=False)
-        # 이미 끝난 단계를 실제 시각으로 남기려고 OpenTelemetry span을 직접 만든다 (Langfuse SDK는 현재 시각만 쓴다)
-        client = Langfuse(tracer_provider=provider, timeout=SEND_TIMEOUT_SECONDS, should_export_span=lambda span: True,
-                          span_exporter=exporter)
+        # 이미 끝난 단계를 실제 시각으로 남기려고 OpenTelemetry span을 직접 만든다 (Langfuse SDK는 현재 시각만 쓴다).
+        # Langfuse 클라이언트는 키마다 프로세스에 하나뿐이라, 만들거나 닫으면 다른 기능의 기록과 다음 심의 기록이 사라진다.
+        # 그래서 클라이언트 없이 Langfuse의 OpenTelemetry 주소로 바로 보낸다
+        if exporter is None:
+            base_url = os.environ.get("LANGFUSE_BASE_URL", "https://cloud.langfuse.com").rstrip("/")
+            login = f"{os.environ['LANGFUSE_PUBLIC_KEY']}:{os.environ['LANGFUSE_SECRET_KEY']}".encode()
+            exporter = OTLPSpanExporter(endpoint=f"{base_url}/api/public/otel/v1/traces", timeout=SEND_TIMEOUT_SECONDS,
+                                        headers={"Authorization": f"Basic {base64.b64encode(login).decode()}"})
+        provider.add_span_processor(BatchSpanProcessor(exporter))
         tracer = provider.get_tracer("cosafy.step_timing")
         common = {"langfuse.trace.name": f"심의 {self.stage or ''}".strip(), "langfuse.trace.tags": [self.worker_mode],
                   "langfuse.trace.metadata.runId": self.run_id, "langfuse.trace.metadata.workerMode": self.worker_mode}
@@ -107,4 +116,4 @@ class StepTimer:
         for item, entry in zip(reversed(spans), reversed(self.steps)):
             item.end(end_time=entry["end"] or end)
         root.end(end_time=end)
-        client.shutdown()  # 짧게 끝나는 프로세스라 남은 기록을 보내고 닫는다
+        provider.shutdown()  # 남은 기록을 보내고 닫는다
