@@ -13,6 +13,7 @@
 
 import json
 import logging
+import re
 import time
 from collections.abc import Callable, Sequence
 from typing import Any
@@ -151,9 +152,44 @@ def _repeats_input(job: ReviewJob, text: str) -> bool:
     return _same_text(text, job.base_report["reviewedText"]) or _same_text(text, job.text)
 
 
-def _fail(job: ReviewJob, code: str, reason: str) -> dict:
+def _fail(job: ReviewJob, code: str, reason: str, **values: str) -> dict:
     logger.warning("추천 실패 runId=%s code=%s 원인=%s", job.run_id, code, reason)
-    return {"schemaVersion": job.schema_version, "reviewId": job.review_id, "runStatus": "FAILED", "error": failure(code)}
+    return {"schemaVersion": job.schema_version, "reviewId": job.review_id, "runStatus": "FAILED",
+            "error": failure(code, **values)}
+
+
+# 가드레일 ⑤ NEEDS_INFO: 부족한 제품 정보 코드와 화면 이름 (12/16 협의 B안)
+NEED_INFO_LABELS = {
+    "MAIN_INGREDIENT": "주원료",
+    "APPROVED_FUNCTION": "인정받은 기능성 내용",
+    "PRODUCT_FEATURE": "제품 특징(함량·수치의 근거)",
+    "INTAKE_METHOD": "섭취 방법·섭취량",
+    "ORIGIN_MANUFACTURING": "원산지·제조 방식",
+}
+_INTAKE = re.compile(r"하루|1일|섭취|복용|\d+\s*(?:포|정|알|캡슐|회|스푼|잔|병|팩)")
+_ORIGIN = re.compile(r"국산|국내산|원산지|산지|HACCP|해썹|GMP|제조|공법|공장", re.I)
+
+
+def missing_info(job: ReviewJob, problems: Sequence[str], texts: Sequence[str]) -> list[str]:
+    """추천이 최종 검증을 끝내 통과하지 못했을 때, 그 이유가 제품 정보 부족인지 본다. 부족한 항목 코드 목록(없으면 []).
+
+    problems는 마지막 시도에서 걸린 규칙이다. 숫자·인증 규칙(NEW_NUMBER·UNVERIFIED)만 걸렸을 때만 정보 부족으로 본다.
+
+    모델이 원문·제품 정보에 없는 숫자(NEW_NUMBER)나 인증·근거(UNVERIFIED)를 넣으려 한 경우만 정보 부족으로 본다.
+    질병·최상급·개인정보·지시문은 정보를 더 줘도 쓸 수 없으므로 SUGGESTION_UNSAFE로 둔다."""
+    if not problems or not set(problems) <= {"NEW_NUMBER", "UNVERIFIED"}:
+        return []  # 질병·최상급 등 다른 규칙이 섞이면 정보를 더 줘도 해결되지 않는다
+    joined = " ".join(texts)
+    needs: list[str] = []
+    if "UNVERIFIED" in problems:
+        if job.product_category == "HEALTH_FUNCTIONAL_FOOD" and not job.recognition_no:
+            needs.append("APPROVED_FUNCTION")
+        needs.append("ORIGIN_MANUFACTURING" if _ORIGIN.search(joined) else "PRODUCT_FEATURE")
+    if "NEW_NUMBER" in problems:
+        needs.append("INTAKE_METHOD" if _INTAKE.search(joined) else "PRODUCT_FEATURE")
+    if needs and not job.main_ingredients:
+        needs.insert(0, "MAIN_INGREDIENT")
+    return list(dict.fromkeys(needs))
 
 
 def evaluate_suggestion(job: ReviewJob, suggest: Suggester, check: SuggestionCheck | None = None,
@@ -194,9 +230,15 @@ def evaluate_suggestion(job: ReviewJob, suggest: Suggester, check: SuggestionChe
     if check is not None and max_attempts > 1:
         output = _checked(job, suggest, check, output, max_attempts, started)
     if final_check is not None:
-        output = _final_checked(job, suggest, final_check, output)
+        output, problems, texts = _final_checked(job, suggest, final_check, output)
         if output is None:
-            return _fail(job, "SUGGESTION_UNSAFE", "추천 문구가 최종 검증을 두 번 통과하지 못함")
+            needs = missing_info(job, problems, texts)
+            if needs:
+                from src.guardrail import trace as guardrail_trace
+                guardrail_trace.record("guardrail.suggestion", {"needsInfo": needs}, level="WARNING")
+                return _fail(job, "NEEDS_INFO", f"추천에 필요한 제품 정보 부족 {needs} (규칙 {problems})",
+                             items=", ".join(NEED_INFO_LABELS[n] for n in needs))
+            return _fail(job, "SUGGESTION_UNSAFE", f"추천 문구가 최종 검증을 두 번 통과하지 못함 (규칙 {problems})")
 
     return {
         "schemaVersion": job.schema_version,
@@ -207,15 +249,18 @@ def evaluate_suggestion(job: ReviewJob, suggest: Suggester, check: SuggestionChe
 
 
 def _final_checked(job: ReviewJob, suggest: Suggester, final_check: FinalCheck,
-                   output: SuggestionOutput) -> SuggestionOutput | None:
-    """규칙 최종 검증. 걸리면 이유를 넣어 한 번 다시 만든다. 다시 만든 문구도 걸리거나 다시 만들지 못하면 None."""
+                   output: SuggestionOutput) -> tuple[SuggestionOutput | None, list[str], list[str]]:
+    """규칙 최종 검증. 걸리면 이유를 넣어 한 번 다시 만든다.
+
+    (보낼 추천, 걸린 규칙 전체, 거절한 문구들). 다시 만든 문구도 걸리거나 다시 만들지 못하면 보낼 추천은 None."""
     from src.guardrail import trace as guardrail_trace
 
     problems = list(final_check(job, output.text))
     guardrail_trace.record("guardrail.suggestion", {"attempt": 1, "passed": not problems, "rules": problems},
                            level="WARNING" if problems else "DEFAULT")
     if not problems:
-        return output
+        return output, [], []
+    first_problems, texts = list(problems), [output.text]
     logger.info("추천 최종 검증 걸림 runId=%s 규칙=%s, 이유를 넣어 다시 만듦", job.run_id, problems)
     from src.guardrail.suggestion_check import NOTES
 
@@ -224,15 +269,15 @@ def _final_checked(job: ReviewJob, suggest: Suggester, final_check: FinalCheck,
         retry = suggest(job, avoid=(output.text,), reasons=reasons)
     except (ModelUnavailable, httpx.HTTPError, httpx.InvalidURL, InvalidModelOutput) as exc:
         logger.warning("추천 재생성 실패 runId=%s 원인=%s", job.run_id, type(exc).__name__)
-        return None
+        return None, first_problems, texts  # 다시 만들지 못함: 첫 시도의 규칙
     problems = ["REPEATS_INPUT"] if _repeats_input(job, retry.text) else []
     problems += list(final_check(job, retry.text))
     guardrail_trace.record("guardrail.suggestion", {"attempt": 2, "passed": not problems, "rules": problems},
                            level="WARNING" if problems else "DEFAULT")
     if problems:
         logger.warning("추천 최종 검증 재시도도 걸림 runId=%s 규칙=%s, 추천을 보내지 않음", job.run_id, problems)
-        return None
-    return retry
+        return None, problems, texts + [retry.text]  # 마지막 시도의 규칙 (NEEDS_INFO 판단용)
+    return retry, [], []
 
 
 def rule_final_check(job: ReviewJob, text: str) -> list[str]:

@@ -113,12 +113,15 @@ FAILURES: dict[str, tuple[str, bool]] = {
     "UNSAFE_INPUT": ("광고 심의와 관계없는 요청이 포함되어 있어 심의할 수 없습니다. 광고 문구만 넣어 새로 요청해 주세요.", False),
     # 가드레일 우선순위 4 (2026-12-16): 규칙 최종 검증을 두 번 통과하지 못한 추천은 보내지 않는다
     "SUGGESTION_UNSAFE": ("심의 기준에 맞는 추천 문구를 만들지 못했습니다. 다시 요청하거나 문구를 직접 수정해 주세요.", True),
+    # 가드레일 ⑤ (2026-12-16 협의 B안): 제품 정보가 모자라 안전한 추천을 만들 수 없음. {items}에 부족한 항목 이름이 들어간다
+    "NEEDS_INFO": ("추천 문구를 만들려면 제품 정보가 더 필요합니다: {items}. 정보를 보완해 다시 요청해 주세요.", False),
 }
 
 
-def failure(code: str) -> dict:
+def failure(code: str, **values: str) -> dict:
+    """values는 문구의 자리 표시({items} 등)를 채운다. 자리 표시가 없는 코드는 표 문구 그대로."""
     message, retryable = FAILURES[code]
-    return {"code": code, "message": message, "retryable": retryable}
+    return {"code": code, "message": message.format(**values) if values else message, "retryable": retryable}
 
 
 SYSTEM_PROMPT = (

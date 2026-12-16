@@ -17,7 +17,7 @@ ROW = re.compile(r"^\| `([A-Z_]+)` \| Agent \| [^|]+ \| ([^|]+) \| `(true|false)
 def doc_failures() -> dict[str, tuple[str, bool]]:
     """연동 문서 '실패 코드' 표에서 Agent가 보내는 코드의 (message, retryable)을 읽는다."""
     rows = {code: (message.strip(), retryable == "true") for code, message, retryable in ROW.findall(DOC.read_text(encoding="utf-8"))}
-    assert len(rows) == 7, f"연동 문서의 Agent 실패 코드는 7개여야 합니다: {sorted(rows)}"
+    assert len(rows) == 10, f"연동 문서의 Agent 실패 코드는 10개여야 합니다: {sorted(rows)}"
     return rows
 
 

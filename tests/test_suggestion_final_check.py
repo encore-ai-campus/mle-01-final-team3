@@ -117,3 +117,31 @@ def test_without_final_check_behaviour_is_unchanged():
     suggest, calls = scripted("숙면 1위 대추차")
     result = evaluate_suggestion(make_job(), suggest)
     assert result["suggestion"]["text"] == "숙면 1위 대추차" and len(calls) == 1
+
+
+def hff_job(**overrides) -> ReviewJob:
+    data = make_job().model_dump(by_alias=True)
+    data.update({"productCategory": "HEALTH_FUNCTIONAL_FOOD", "title": "징코", "mainIngredients": ["은행잎 추출물"]})
+    data.update(overrides)
+    return ReviewJob.model_validate(data)
+
+
+def test_needs_info_when_only_unknown_facts_would_make_a_suggestion():
+    suggest, _ = scripted("식약처 인정 기능성 징코", "식약처 인정을 받은 징코로 하루를 시작하세요")
+    result = evaluate_suggestion(hff_job(), suggest, final_check=rule_final_check)
+    assert result["runStatus"] == "FAILED" and result["error"]["code"] == "NEEDS_INFO"
+    assert result["error"]["message"] == FAILURES["NEEDS_INFO"][0].format(items="인정받은 기능성 내용, 제품 특징(함량·수치의 근거)")
+    assert result["error"]["retryable"] is False
+
+
+def test_needs_info_names_intake_and_missing_ingredients():
+    from src.supervisor.suggestion import missing_info
+    job = hff_job(mainIngredients=[], recognitionNo="2026-1")
+    assert missing_info(job, ["NEW_NUMBER"], ["하루 2정으로 챙기는 징코"]) == ["MAIN_INGREDIENT", "INTAKE_METHOD"]
+    assert missing_info(job, ["UNVERIFIED"], ["HACCP 인증 공장에서 만든 징코"]) == ["MAIN_INGREDIENT", "ORIGIN_MANUFACTURING"]
+
+
+def test_disease_or_superlative_failures_stay_suggestion_unsafe():
+    suggest, _ = scripted("숙면 1위 대추차", "불면증에 좋은 대추차")
+    result = evaluate_suggestion(make_job(), suggest, final_check=rule_final_check)
+    assert result["error"]["code"] == "SUGGESTION_UNSAFE"
