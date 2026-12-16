@@ -74,35 +74,31 @@ python -m scripts.build_grouped_condition --in <조건 폴더>/eval-retrieved.js
 3. **판정 서버 비용은 한 번만 쓰고 싶다.** 판정은 원격 GPU 서버(RunPod)에서 돈다. 묶기 전·후를 v17 확정 후 한 번에 돌리면 서버를 한 번만 켜면 된다.
 4. **만든 코드는 검색 버전과 상관없다.** 채점 도구와 근거 묶기는 검색 결과 형식(근거 ID·허용 코드)만 읽는다. v13 입력은 판정에 쓰지 않았고, 코드가 제대로 도는지 확인하는 연습용으로만 썼다. v17에서도 코드를 고칠 필요가 없다.
 
-## v17 완성 후 할 일
+## v17 측정 준비 (2026-12-16 완료) 와 남은 판정 실행
 
-1. `feat/search-llm-fallback`이 main에 들어가면 이 브랜치를 main 위로 옮긴다.
-2. 64건 최초 검색을 guarded_v17_llm으로 새로 저장한다.
+검색 쪽 준비는 끝났다. 판정 서버 실행부터는 판정 모델 담당이 한다.
 
-```
-uv run python -m scripts.capture_initial_search --input data/data_evaluation/cot_react/judge_cp07_val64/inputs/judge_search_input.jsonl --index-version <색인> --legal-strategy guarded_v17_llm --out-dir data/data_evaluation/cot_react/judge_cp07_val64/initial_search_guarded_v17_llm
-```
-
-3. 그 저장본으로 조건 A 입력(묶기 전)을 만든다.
-
-```
-uv run python -m scripts.build_cp08_condition_a_from_snapshot --snapshot data/data_evaluation/cot_react/judge_cp07_val64/initial_search_guarded_v17_llm/initial_search.jsonl --inputs data/data_evaluation/cot_react/judge_cp07_val64/inputs/judge_search_input.jsonl --base <CP08 패키지>/experiment_conditions/eval-retrieved.jsonl --out <v17 조건 폴더>/eval-retrieved.jsonl
-```
-
-4. 같은 입력으로 묶은 후 입력을 만든다.
+1. 완료: 이 브랜치를 main(guarded_v17_llm 기본) 위로 옮김.
+2. 완료: 64건 최초 검색을 guarded_v17_llm으로 새로 저장. 색인은 v13과 같은 `dense-kure-v1-8b418a58-178dd5f712d2-ctx-v2-annex-heading-noparent-meta-d3ba3904c924-cfg-903c9969b549`, 그래프 확장 64건 모두 USED.
+   - `data/data_evaluation/cot_react/judge_cp07_val64/initial_search_guarded_v17_llm/`
+3. 완료: 조건 A 입력 세 묶음(각 64행). v13 조건 파일을 바탕으로 근거만 바꿈(근거 같음 35건, 바뀜 29건).
+   - `data/data_evaluation/cot_react/judge_cp07_val64/judge_A_v17_conditions/baseline/` 묶기 전
+   - `.../judge_A_v17_conditions/grouped/` 근거를 코드별로 묶음
+   - `.../judge_A_v17_conditions/linked/` grouped + 예외·인용 조항 고리
+4. 남음(판정 담당): 판정 서버를 켜고 같은 세션에서 세 폴더를 조건 A로 각각 돌린다. 라벨·스키마는 v13 때와 같다.
+   파인튜닝 전후를 비교하려면 기본 모델(qwen25-base)과 판정 LoRA v2로 각각 돌린다.
 
 ```
-uv run python -m scripts.build_grouped_condition --in <v17 조건 폴더>/eval-retrieved.jsonl --out <v17 grouped 조건 폴더>/eval-retrieved.jsonl
+uv run python -m scripts.evaluate_cp08_conditions --conditions A --dataset-dir <judge_A_v17_conditions/baseline> --labels-dir <CP08 라벨> --schema <판정 스키마> --model <모델> --base-url <서버 주소> --out-dir <결과 폴더>
 ```
 
-5. 판정 서버를 켜고, 같은 세션에서 두 폴더를 조건 A로 각각 돌린다(`scripts.evaluate_cp08_conditions --conditions A`).
-6. 두 결과를 나란히 채점한다.
+5. 남음: 결과를 나란히 채점한다.
 
 ```
-uv run python -m scripts.answer_reliability "v17=<묶기 전 결과>/A/scored_predictions.jsonl" "v17_grouped=<묶은 후 결과>/A/scored_predictions.jsonl" --out data/data_evaluation/cot_react/judge_cp07_val64/answer_reliability_v17.json
+uv run python -m scripts.answer_reliability "v17=<baseline 결과>/A/scored_predictions.jsonl" "v17_grouped=<grouped 결과>/A/scored_predictions.jsonl" "v17_linked=<linked 결과>/A/scored_predictions.jsonl" --out data/data_evaluation/cot_react/judge_cp07_val64/answer_reliability_v17.json
 ```
 
-7. 판단 기준: "믿을 수 있는 답 비율"이 오르고 "괜한 경보"·"틀린 코드"가 줄면서 "위반 놓침(MISSED_VIOLATION)"이 늘지 않으면 grouped를 채택 후보로 올린다. 64건이라 몇 건 차이는 흔들림일 수 있으니, 바뀐 행을 직접 열어 본다.
+6. 판단 기준: "믿을 수 있는 답 비율"이 오르고 "괜한 경보"·"틀린 코드"가 줄면서 "위반 놓침(MISSED_VIOLATION)"이 늘지 않으면 grouped·linked를 채택 후보로 올린다. 64건이라 몇 건 차이는 흔들림일 수 있으니, 바뀐 행을 직접 열어 본다.
 
 ## 3단계 준비: 예외·인용 고리 잇기(linked) 실험 옵션
 
