@@ -1,0 +1,796 @@
+{
+  "metric": "R-Precision (strict, 대상별 순서)",
+  "summary": {
+    "전체": {
+      "n": 107,
+      "before": 0.1682,
+      "after": 0.4112
+    },
+    "법령 조문": {
+      "n": 16,
+      "before": 0.375,
+      "after": 0.25
+    },
+    "고시·별표": {
+      "n": 8,
+      "before": 0.0,
+      "after": 0.125
+    },
+    "해설서·사례집": {
+      "n": 8,
+      "before": 0.625,
+      "after": 0.625
+    },
+    "처분 사례": {
+      "n": 8,
+      "before": 0.875,
+      "after": 0.875
+    },
+    "제품 사실": {
+      "n": 10,
+      "before": 0.0,
+      "after": 0.7
+    },
+    "복수 근거 검색": {
+      "n": 9,
+      "before": 0.0,
+      "after": 0.0
+    },
+    "광고 문구": {
+      "n": 48,
+      "before": 0.0,
+      "after": 0.4167
+    }
+  },
+  "cases": [
+    {
+      "caseId": "S0001",
+      "group": "법령 조문",
+      "R": 1,
+      "before": 1.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0002",
+      "group": "법령 조문",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0003",
+      "group": "법령 조문",
+      "R": 1,
+      "before": 0.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0004",
+      "group": "법령 조문",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0005",
+      "group": "법령 조문",
+      "R": 1,
+      "before": 1.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0006",
+      "group": "법령 조문",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0007",
+      "group": "법령 조문",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0008",
+      "group": "법령 조문",
+      "R": 1,
+      "before": 0.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0009",
+      "group": "법령 조문",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0010",
+      "group": "법령 조문",
+      "R": 1,
+      "before": 1.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0011",
+      "group": "법령 조문",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0012",
+      "group": "법령 조문",
+      "R": 1,
+      "before": 1.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0013",
+      "group": "법령 조문",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0014",
+      "group": "법령 조문",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0015",
+      "group": "법령 조문",
+      "R": 1,
+      "before": 1.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0016",
+      "group": "법령 조문",
+      "R": 1,
+      "before": 1.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0017",
+      "group": "고시·별표",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0018",
+      "group": "고시·별표",
+      "R": 1,
+      "before": 0.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0019",
+      "group": "고시·별표",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0020",
+      "group": "고시·별표",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0021",
+      "group": "고시·별표",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0022",
+      "group": "고시·별표",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0023",
+      "group": "고시·별표",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0024",
+      "group": "고시·별표",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0025",
+      "group": "해설서·사례집",
+      "R": 1,
+      "before": 1.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0026",
+      "group": "해설서·사례집",
+      "R": 1,
+      "before": 1.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0027",
+      "group": "해설서·사례집",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0028",
+      "group": "해설서·사례집",
+      "R": 1,
+      "before": 1.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0029",
+      "group": "해설서·사례집",
+      "R": 1,
+      "before": 1.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0030",
+      "group": "해설서·사례집",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0031",
+      "group": "해설서·사례집",
+      "R": 1,
+      "before": 1.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0032",
+      "group": "해설서·사례집",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0033",
+      "group": "처분 사례",
+      "R": 1,
+      "before": 1.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0034",
+      "group": "처분 사례",
+      "R": 1,
+      "before": 1.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0035",
+      "group": "처분 사례",
+      "R": 1,
+      "before": 1.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0036",
+      "group": "처분 사례",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0037",
+      "group": "처분 사례",
+      "R": 1,
+      "before": 1.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0038",
+      "group": "처분 사례",
+      "R": 1,
+      "before": 1.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0039",
+      "group": "처분 사례",
+      "R": 1,
+      "before": 1.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0040",
+      "group": "처분 사례",
+      "R": 1,
+      "before": 1.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0081",
+      "group": "제품 사실",
+      "R": 1,
+      "before": 0.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0082",
+      "group": "복수 근거 검색",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0083",
+      "group": "제품 사실",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0084",
+      "group": "복수 근거 검색",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0085",
+      "group": "제품 사실",
+      "R": 1,
+      "before": 0.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0086",
+      "group": "복수 근거 검색",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0087",
+      "group": "제품 사실",
+      "R": 1,
+      "before": 0.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0088",
+      "group": "복수 근거 검색",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0089",
+      "group": "제품 사실",
+      "R": 1,
+      "before": 0.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0090",
+      "group": "복수 근거 검색",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0091",
+      "group": "제품 사실",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0092",
+      "group": "복수 근거 검색",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0093",
+      "group": "제품 사실",
+      "R": 1,
+      "before": 0.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0094",
+      "group": "복수 근거 검색",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0095",
+      "group": "제품 사실",
+      "R": 1,
+      "before": 0.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0096",
+      "group": "복수 근거 검색",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0097",
+      "group": "제품 사실",
+      "R": 1,
+      "before": 0.0,
+      "after": 1.0
+    },
+    {
+      "caseId": "S0099",
+      "group": "제품 사실",
+      "R": 1,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "S0100",
+      "group": "복수 근거 검색",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0001",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0002",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0003",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0004",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0005",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0006",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0007",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0008",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0009",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0010",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0011",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0012",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0013",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0014",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0015",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0016",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0017",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0021",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0022",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0023",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0024",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0025",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0029",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0030",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0031",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0032",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0033",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0034",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0035",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0036",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0037",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0038",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0039",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0040",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0041",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0042",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0043",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0044",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0045",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "caseId": "AG-0046",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0047",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0051",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0052",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0053",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0054",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0058",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0059",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    },
+    {
+      "caseId": "AG-0060",
+      "group": "광고 문구",
+      "R": 2,
+      "before": 0.0,
+      "after": 0.5
+    }
+  ]
+}

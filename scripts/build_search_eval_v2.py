@@ -19,7 +19,7 @@ from src.retrieval.bm25_retriever import ROOT, file_sha256
 EVAL_DIR = ROOT / "data" / "data_evaluation"
 BASE = EVAL_DIR / "search_candidates_100_approved.jsonl"
 AD_GOLD = EVAL_DIR / "광고문구_검색골든셋_v1.jsonl"
-OUT = EVAL_DIR / "search_eval_v2_83.jsonl"
+OUT = EVAL_DIR / "search_eval_v3_107.jsonl"
 AD_QUERY_TYPE = "광고 문구"
 
 
@@ -47,11 +47,11 @@ def main() -> int:
                                          "allowed_answer_chunk_ids": []} for i, cid in enumerate(ids, 1)],
         })
     rows = [*kept, *ads]
-    meta = {"record_type": "metadata", "name": "search_eval_v2_83", "caseCount": len(rows),
+    meta = {"record_type": "metadata", "name": "search_eval_v3_107", "caseCount": len(rows),
             "sources": {BASE.name: {"sha256": file_sha256(BASE), "kept": len(kept),
                                     "dropped": "S0041–S0080 (질의로 정답 특정 불가)"},
                         AD_GOLD.name: {"sha256": file_sha256(AD_GOLD), "kept": len(ads),
-                                       "dropped": "정상 광고 6건 (정답 근거 없음)"}}}
+                                       "dropped": "정상 광고 12건 (정답 근거 없음)"}}}
     OUT.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in [meta, *rows]), encoding="utf-8")
     print(OUT, len(kept), "+", len(ads), "=", len(rows))
     return 0
