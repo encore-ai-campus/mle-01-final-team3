@@ -58,6 +58,31 @@ def open_checkpointer(url: str, *, schema: str = SCHEMA) -> Iterator["PostgresSa
         conn.close()
 
 
+class KeptCheckpointer:
+    """계속 떠 있는 워커용. 연결 하나를 심의마다 다시 쓰고, 끊겼으면 새로 연다."""
+
+    def __init__(self, url: str, opener: Callable = open_checkpointer):
+        self.url, self.opener = url, opener
+        self._context = self._saver = None
+
+    def __call__(self):
+        if self._saver is not None:
+            try:
+                self._saver.conn.execute("SELECT 1")
+                return self._saver
+            except Exception:  # noqa: BLE001 - 쉬는 사이 끊긴 연결
+                self.close()
+        context = self.opener(self.url)
+        self._saver = context.__enter__()
+        self._context = context
+        return self._saver
+
+    def close(self) -> None:
+        context, self._context, self._saver = self._context, None, None
+        if context is not None:
+            context.__exit__(None, None, None)
+
+
 def delete_runs(saver, run_ids: Iterable[str]) -> int:
     """실행들의 체크포인트를 지운다. 없는 runId는 그냥 넘어간다."""
     count = 0
