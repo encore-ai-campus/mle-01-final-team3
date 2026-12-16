@@ -260,16 +260,17 @@ class DenseRetriever:
     @classmethod
     def from_pgvector(cls, index_version: str | None = None, *, embedder: Embedder | None = None,
                       chunk_path: Path = CS.TEXT_PATH, registry_path: Path = REGISTRY_PATH,
-                      status_path: Path = STATUS_PATH, url: str | None = None) -> "DenseRetriever":
+                      status_path: Path = STATUS_PATH, url: str | None = None,
+                      manifest: dict | None = None) -> "DenseRetriever":
         """로컬 색인 폴더(embeddings.npy) 없이 Agent DB pgvector의 적재본으로 검색기를 만든다.
 
-        manifest는 dense_index_versions에서 읽는다. 청크 파일과 data/의 문서 목록·상태 파일이
+        manifest는 dense_index_versions에서 읽는다(이미 읽었으면 넘겨받아 다시 조회하지 않는다). 청크 파일과 data/의 문서 목록·상태 파일이
         적재 당시와 같은지(SHA-256, 줄바꿈 차이는 허용) 확인한 뒤 그 파일을 메타데이터로 쓴다.
         """
         from src.retrieval.vector_backend import PgvectorBackend, agent_database_url, fetch_manifest
 
         url = url or agent_database_url()
-        manifest = fetch_manifest(index_version, url)
+        manifest = manifest or fetch_manifest(index_version, url)
         version = manifest["index_version"]
         try:
             if manifest["corpus"]["sha256"] != file_sha256(chunk_path):

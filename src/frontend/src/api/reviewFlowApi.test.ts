@@ -245,6 +245,17 @@ describe("backend review flow contract", () => {
     expect(fetchImpl).toHaveBeenNthCalledWith(2, "http://localhost:8000/api/v1/notifications/menu-seen", expect.objectContaining({ method: "POST", body: JSON.stringify({ menu: "INBOX" }) }));
   });
 
+  it("shares one in-flight notification summary request and asks again afterwards", async () => {
+    const summary = { unreadCount: 1, menuBadges: { inbox: true, sentList: false } };
+    const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () => new Response(JSON.stringify(summary), { headers: { "Content-Type": "application/json" } }));
+    const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl }));
+
+    await expect(Promise.all([api.getNotificationSummary(), api.getNotificationSummary()])).resolves.toEqual([summary, summary]);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    await api.getNotificationSummary();
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
   it("rejects malformed notification payloads", async () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ items: [{ notificationId: "ntf_001", type: "SUBMISSION_RECEIVED" }], nextCursor: null }), { status: 200, headers: { "Content-Type": "application/json" } }));
     const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl }));

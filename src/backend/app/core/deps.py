@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import Depends, Header, Request
+from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
 from app.core.config import settings
@@ -44,11 +45,16 @@ class Auth:
 def get_auth(request: Request, db: DbSession = Depends(get_db)) -> Auth:
     """쿠키의 세션 토큰으로 로그인 사용자를 찾는다. 없거나 만료되면 401 UNAUTHENTICATED."""
     token = request.cookies.get(SESSION_COOKIE)
-    session = db.get(Session, hash_token(token)) if token else None
-    if session is None or session.expires_at <= utcnow():
+    # 모든 요청이 거치는 길이라 세션과 사용자를 쿼리 한 번으로 읽는다.
+    found = None
+    if token:
+        found = db.execute(
+            select(Session, User).join(User, User.id == Session.user_id).where(Session.token_hash == hash_token(token))
+        ).first()
+    if found is None:
         raise ApiError(401, "UNAUTHENTICATED", "로그인이 필요합니다.")
-    user = db.get(User, session.user_id)
-    if user is None or user.status != "ACTIVE":
+    session, user = found
+    if session.expires_at <= utcnow() or user.status != "ACTIVE":
         raise ApiError(401, "UNAUTHENTICATED", "로그인이 필요합니다.")
     return Auth(user=user, session=session)
 
