@@ -41,6 +41,7 @@ from scripts.capture_initial_search import capture, search_config, start_service
 from scripts.eval_provenance import run_provenance
 from scripts.run_retrieval_poc import load_cases
 from src.retrieval.bm25_retriever import ROOT, file_sha256
+from src.retrieval.product_fact_lookup import canonical_recognition_no
 from src.retrieval.search_snapshot import write_jsonl
 from src.supervisor.retrieval_evidence import retrieval_request
 from src.supervisor.review_jobs import ReviewJob
@@ -154,6 +155,10 @@ def main(argv=None) -> int:
     parser.add_argument("--env-file", type=Path, default=ROOT / ".env")
     parser.add_argument("--out-dir", type=Path, required=True)
     parser.add_argument("--limit", type=int, help="앞에서부터 이 수만 (시험 실행)")
+    parser.add_argument("--use-product-facts", action="store_true",
+                        help="서비스 입력처럼 평가셋 제품 정보를 검색 요청에 넘긴다: 질의에 인정번호가 없으면 "
+                             "product_facts.recognition_no, 제품명 product_facts.name, 주원료 product_facts.ingredients, "
+                             "제품 종류 product_category. 기본은 끔: 기존 결과와 같은 조건")
     args = parser.parse_args(argv)
     args.eval_path = args.eval_path.resolve()
     logging.basicConfig(level=logging.WARNING)
@@ -182,13 +187,19 @@ def main(argv=None) -> int:
     for case in cases:
         text = case["query"]
         recognition = _RECOGNITION.search(text)
-        category = ("HEALTH_FUNCTIONAL_FOOD" if recognition
-                    else case.get("productCategory") or "GENERAL_FOOD")
+        recognition_no = recognition.group(1) if recognition else None
+        if recognition_no is None and args.use_product_facts:
+            recognition_no = canonical_recognition_no((case.get("product_facts") or {}).get("recognition_no"))
+        facts = (case.get("product_facts") or {}) if args.use_product_facts else {}
+        category = ("HEALTH_FUNCTIONAL_FOOD" if recognition_no
+                    else case.get("productCategory")
+                    or (case.get("product_category") if args.use_product_facts else None) or "GENERAL_FOOD")
+        ingredients = [str(i) for i in facts.get("ingredients") or [] if str(i).strip()]
         job = ReviewJob.model_validate({
             "schemaVersion": "1.0", "runId": f"search100-{case['case_id']}", "reviewId": "search100",
-            "stage": "AI_SCREENING", "title": "검색 평가셋 100건", "productCategory": category,
-            "channel": "DETAIL_PAGE", "mainIngredients": [], "text": text, "attachments": [],
-            "recognitionNo": recognition.group(1) if recognition else None})
+            "stage": "AI_SCREENING", "title": facts.get("name") or "검색 평가셋 100건", "productCategory": category,
+            "channel": "DETAIL_PAGE", "mainIngredients": ingredients, "text": text, "attachments": [],
+            "recognitionNo": recognition_no})
         request = retrieval_request(job, as_of)
 
         started = time.perf_counter()
@@ -217,7 +228,7 @@ def main(argv=None) -> int:
         record["before"] = {"chunkIds": [c for c, _ in before_ranking], "elapsedMs": before_ms,
                             "targetChunkIds": [c for c, _ in before_target]}
         row = {"caseId": case["case_id"], "queryType": case.get("query_type"), "productCategory": category,
-               "recognitionNo": recognition.group(1) if recognition else None, "target": target,
+               "recognitionNo": recognition_no, "mainIngredients": ingredients, "target": target,
                "status": record["response"]["status"], "graph": record["trace"]["graph"]["status"],
                "beforeMs": before_ms, "afterMs": record["elapsedMs"],
                "before": score_ranking(case, before_ranking), "after": score_ranking(case, after_ranking),
@@ -247,7 +258,11 @@ def main(argv=None) -> int:
         "evalSet": {"path": str(args.eval_path.relative_to(ROOT)), "sha256": file_sha256(args.eval_path),
                     "caseCount": len(cases), "caseIds": [c["case_id"] for c in cases]},
         "request": {"asOfDate": args.as_of_date, "datePolicy": "IN_FORCE", "input": "query",
-                    "productCategory": "평가셋 productCategory, 없으면 GENERAL_FOOD, 인정번호 질의는 HEALTH_FUNCTIONAL_FOOD"},
+                    "productCategory": "평가셋 productCategory, 없으면 GENERAL_FOOD, 인정번호 질의는 HEALTH_FUNCTIONAL_FOOD",
+                    "recognitionNo": ("질의의 인정번호, 없으면 product_facts.recognition_no" if args.use_product_facts
+                                      else "질의의 인정번호만"),
+                    "productFacts": ("제품명·주원료·product_category를 넘김" if args.use_product_facts
+                                     else "넘기지 않음 (제품명 고정, 주원료 빈 목록)")},
         "search": {**config, "vectorBackend": args.vector_backend},
         "comparison": {"before": f"BM25+벡터 RRF 결합 상위 {BEFORE_DEPTH} (scope=all, IN_FORCE)",
                        "after": "search_evidence() 운영 응답 results 순서",
