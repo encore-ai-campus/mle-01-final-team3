@@ -19,6 +19,6 @@ def new_id(db: Session, prefix: str) -> str:
         raise ValueError(f"잘못된 ID 접두어: {prefix}")
     # 접두어마다 PostgreSQL 시퀀스(번호표 기계)를 하나씩 둔다. 동시에 요청해도 번호가 겹치지 않는다.
     seq = f"id_seq_{prefix}"
-    db.execute(text(f"CREATE SEQUENCE IF NOT EXISTS {seq}"))
-    n = db.execute(text(f"SELECT nextval('{seq}')")).scalar_one()
+    # 두 문장을 한 번에 보내 DB 왕복을 1번으로 줄인다 (psycopg2는 마지막 문장의 결과를 준다).
+    n = db.execute(text(f"CREATE SEQUENCE IF NOT EXISTS {seq}; SELECT nextval('{seq}')")).scalar_one()
     return f"{prefix}_{n:03d}"

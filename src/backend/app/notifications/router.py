@@ -13,7 +13,7 @@ POST /notifications/menu-seen   '검토함'·'법무팀 전송 내역' 진입 (M
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import exists, func, select, update
+from sqlalchemy import exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session as DbSession
 
@@ -33,28 +33,30 @@ class MenuSeenRequest(CamelModel):
     menu: Menu
 
 
-def _unread_count(db: DbSession, user_id: str) -> int:
-    return db.scalar(
-        select(func.count()).select_from(Notification).where(Notification.user_id == user_id, Notification.read_at.is_(None))
+def _menu_badge(user_id: str, menu: str):
+    """마지막으로 그 메뉴에 들어간 뒤(처음이면 언제든) 그 메뉴 알림이 왔으면 true인 조건식."""
+    seen_at = select(MenuSeen.seen_at).where(MenuSeen.user_id == user_id, MenuSeen.menu == menu).scalar_subquery()
+    return exists().where(
+        Notification.user_id == user_id,
+        Notification.menu == menu,
+        or_(seen_at.is_(None), Notification.created_at > seen_at),
     )
 
 
-def _menu_badge(db: DbSession, user_id: str, menu: str) -> bool:
-    """마지막으로 그 메뉴에 들어간 뒤(처음이면 언제든) 그 메뉴 알림이 왔으면 true."""
-    seen_at = db.scalar(select(MenuSeen.seen_at).where(MenuSeen.user_id == user_id, MenuSeen.menu == menu))
-    cond = [Notification.user_id == user_id, Notification.menu == menu]
-    if seen_at is not None:
-        cond.append(Notification.created_at > seen_at)
-    return bool(db.scalar(select(exists().where(*cond))))
-
-
 def summary_view(db: DbSession, user: User) -> dict:
+    """안 읽은 알림 수와 메뉴 파란 불을 쿼리 한 번으로 읽는다."""
+    unread = (
+        select(func.count())
+        .select_from(Notification)
+        .where(Notification.user_id == user.id, Notification.read_at.is_(None))
+        .scalar_subquery()
+    )
+    unread_count, inbox, sent_list = db.execute(
+        select(unread, _menu_badge(user.id, "INBOX"), _menu_badge(user.id, "SENT_LIST"))
+    ).one()
     return {
-        "unreadCount": _unread_count(db, user.id),
-        "menuBadges": {
-            "inbox": _menu_badge(db, user.id, "INBOX"),
-            "sentList": _menu_badge(db, user.id, "SENT_LIST") if user.role == "MARKETING" else False,
-        },
+        "unreadCount": unread_count,
+        "menuBadges": {"inbox": inbox, "sentList": sent_list if user.role == "MARKETING" else False},
     }
 
 

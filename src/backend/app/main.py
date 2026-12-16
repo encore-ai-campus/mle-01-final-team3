@@ -4,6 +4,8 @@
 """
 
 import logging
+import threading
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,6 +16,7 @@ from app.agent.run_events import internal_router as agent_events_router
 from app.agent.run_events import router as run_events_router
 from app.auth.router import router as auth_router
 from app.core.config import settings
+from app.core.db import warm_pool
 from app.core.errors import register_error_handlers
 from app.core.origin import add_origin_check
 from app.legal.router import router as legal_router
@@ -30,7 +33,14 @@ from app.reviews.router import router as reviews_router
 API_PREFIX = "/api/v1"
 INTERNAL_PREFIX = "/internal/v1"  # Agent 연동 (서비스 인증)
 
-app = FastAPI(title="AdGuard AI 백엔드", version="5.0")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    threading.Thread(target=warm_pool, name="db-warm-pool", daemon=True).start()  # 서버 시작을 막지 않는다
+    yield
+
+
+app = FastAPI(title="AdGuard AI 백엔드", version="5.0", lifespan=lifespan)
 # 순서 주의: 나중에 등록한 미들웨어가 먼저 실행된다. CORS → 요청 ID → Origin 검사 순으로 돈다.
 add_origin_check(app)  # 허용되지 않은 주소에서 온 POST·PATCH·DELETE는 403 (CSRF 보완)
 register_error_handlers(app)

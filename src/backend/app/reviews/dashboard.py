@@ -94,5 +94,6 @@ def dashboard(
 ) -> dict:
     snap = load_snapshot(db)
     body = marketing_dashboard(snap, user, recentLimit) if user.role == "MARKETING" else legal_dashboard(snap, user, recentLimit)
+    result = {"role": user.role, "asOf": to_kst(utcnow()), **body}  # commit 뒤에 user를 읽으면 다시 조회한다
     db.commit()  # 시간 초과 확정 저장
-    return {"role": user.role, "asOf": to_kst(utcnow()), **body}
+    return result
