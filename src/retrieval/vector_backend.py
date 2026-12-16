@@ -57,6 +57,10 @@ def agent_database_url(env: Mapping[str, str] | None = None) -> str:
     return url.replace("postgresql+psycopg2://", "postgresql://", 1)
 
 
+# fetch_manifest()가 쓴 연결. PgvectorBackend가 이어받아 같은 DB에 두 번 연결하지 않는다 (공유 DB는 연결에만 1초쯤 걸린다)
+_spare: dict[str, object] = {}
+
+
 class PgvectorBackend:
     """Agent DB의 한 적재 버전에서 모든 청크의 코사인 점수를 받아 온다(전수 검색, numpy와 같은 결과)."""
     name = "pgvector"
@@ -70,14 +74,12 @@ class PgvectorBackend:
         self.positions = {cid: i for i, cid in enumerate(self.chunk_ids)}
         self.url = url or agent_database_url()
         self._lock = threading.Lock()
-        self._conn = None
-        with self._lock, self._cursor() as cur:
-            cur.execute("SELECT 1 FROM dense_index_versions WHERE index_version = %s", (index_version,))
-            if cur.fetchone() is None:
-                raise ValueError(f"pgvector에 적재되지 않은 색인입니다: {index_version}. "
-                                 "scripts/load_pgvector_index.py로 먼저 적재하세요.")
-            cur.execute("SELECT chunk_id FROM chunk_embeddings WHERE index_version = %s", (index_version,))
-            stored = {row[0] for row in cur.fetchall()}
+        self._conn = _spare.pop(self.url, None)
+        if not self._fetch("SELECT 1 FROM dense_index_versions WHERE index_version = %s", (index_version,)):
+            raise ValueError(f"pgvector에 적재되지 않은 색인입니다: {index_version}. "
+                             "scripts/load_pgvector_index.py로 먼저 적재하세요.")
+        rows = self._fetch("SELECT chunk_id FROM chunk_embeddings WHERE index_version = %s", (index_version,))
+        stored = {row[0] for row in rows}
         if stored != set(self.positions):
             raise ValueError(f"pgvector 적재 내용이 색인 청크와 다릅니다: 저장 {len(stored)}개, 색인 {len(self.positions)}개")
 
@@ -105,7 +107,7 @@ class PgvectorBackend:
                 with self._cursor() as cur:
                     cur.execute(sql, params)
                     return cur.fetchall()
-            except self._psycopg2.OperationalError:
+            except (self._psycopg2.OperationalError, self._psycopg2.InterfaceError):
                 self._conn = None  # 끊긴 연결은 한 번만 다시 연결한다.
                 with self._cursor() as cur:
                     cur.execute(sql, params)
@@ -149,9 +151,11 @@ def fetch_manifest(index_version: str | None = None, url: str | None = None) -> 
     """Agent DB에 적재된 색인의 manifest. 버전을 주지 않으면 가장 최근에 적재한 것."""
     import psycopg2
 
-    conn = psycopg2.connect(url or agent_database_url())
+    url = url or agent_database_url()
+    conn = psycopg2.connect(url)
+    conn.autocommit = True
     try:
-        with conn, conn.cursor() as cur:
+        with conn.cursor() as cur:
             if index_version is None:
                 cur.execute("SELECT index_version, manifest FROM dense_index_versions "
                             "ORDER BY loaded_at DESC, index_version DESC LIMIT 1")
@@ -159,8 +163,13 @@ def fetch_manifest(index_version: str | None = None, url: str | None = None) -> 
                 cur.execute("SELECT index_version, manifest FROM dense_index_versions WHERE index_version = %s",
                             (index_version,))
             row = cur.fetchone()
-    finally:
+    except Exception:
         conn.close()
+        raise
+    old = _spare.pop(url, None)
+    if old is not None:
+        old.close()
+    _spare[url] = conn
     if row is None:
         raise FileNotFoundError(f"INDEX_NOT_FOUND: pgvector에 적재된 색인이 없습니다: {index_version or '(최신)'}")
     version, manifest = row

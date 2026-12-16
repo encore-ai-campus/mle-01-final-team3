@@ -10,6 +10,8 @@
 import hashlib
 import json
 import os
+import threading
+import time
 from datetime import datetime
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -27,6 +29,7 @@ Text = Annotated[str, StringConstraints(pattern=r"\S")]
 JobStatus = Literal["QUEUED", "RUNNING", "SUCCEEDED", "FAILED"]
 CompletedStatus = Literal["SUCCEEDED", "FAILED"]
 COMPLETED_STATUSES = ("SUCCEEDED", "FAILED")
+PING_AFTER_SECONDS = 1  # 이만큼 쉰 연결은 쓰기 전에 살아 있는지 확인한다 (SSH 터널이 끊겼을 수 있다)
 
 
 def job_database_url() -> str:
@@ -98,10 +101,14 @@ class ReviewJobStore:
     def __init__(self, url: str) -> None:
         # 백엔드 .env처럼 SQLAlchemy 형식(postgresql+psycopg2://)으로 적어도 받는다
         self.dsn = url.replace("postgresql+psycopg2://", "postgresql://", 1)
-        with self._tx() as cur:
-            # 접수 서버와 워커가 동시에 떠도 테이블은 한 번만 만든다
-            cur.execute("SELECT pg_advisory_xact_lock(hashtext('agent.review_jobs'))")
+        self._lock = threading.Lock()  # 접수 서버는 여러 스레드가 같은 store를 쓴다
+        self._conn = None
+        self._used_at = 0.0
+        with self._statement() as cur:
+            # 접수 서버와 워커가 동시에 떠도 테이블은 한 번만 만든다.
+            # 한 번에 보낸 문장들은 PostgreSQL이 트랜잭션 하나로 묶으므로 잠금이 끝까지 유지된다
             cur.execute("""
+                SELECT pg_advisory_xact_lock(hashtext('agent.review_jobs'));
                 CREATE TABLE IF NOT EXISTS review_jobs (
                     seq bigint GENERATED ALWAYS AS IDENTITY UNIQUE,
                     run_id text PRIMARY KEY,
@@ -109,9 +116,7 @@ class ReviewJobStore:
                     stage text NOT NULL,
                     status text NOT NULL CHECK (status IN ('QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED')),
                     payload jsonb
-                )
-            """)
-            cur.execute("""
+                );
                 ALTER TABLE review_jobs
                     ADD COLUMN IF NOT EXISTS accepted_at timestamptz NOT NULL DEFAULT now(),
                     ADD COLUMN IF NOT EXISTS completed_at timestamptz,
@@ -120,13 +125,44 @@ class ReviewJobStore:
 
     @contextmanager
     def _tx(self) -> Iterator[Cursor]:
-        """연결 하나로 트랜잭션 하나를 실행한다. 정상 종료면 commit, 오류면 rollback."""
-        conn = psycopg2.connect(self.dsn)
-        try:
+        """여러 문장을 트랜잭션 하나로 실행한다. 정상 종료면 commit, 오류면 rollback. 연결은 닫지 않고 다시 쓴다."""
+        with self._connection() as conn:
+            conn.autocommit = False
             with conn, conn.cursor() as cur:
                 yield cur
-        finally:
-            conn.close()
+
+    @contextmanager
+    def _statement(self) -> Iterator[Cursor]:
+        """문장 하나만 실행한다. 바로 확정되므로 트랜잭션 시작·확정을 따로 보내지 않아 DB 왕복이 1번이다."""
+        with self._connection() as conn:
+            conn.autocommit = True
+            with conn.cursor() as cur:
+                yield cur
+
+    @contextmanager
+    def _connection(self):
+        """연결 하나를 계속 쓴다. 공유 DB가 멀어 새로 연결하는 데만 1초쯤 걸린다. 끊겼으면 버리고 다시 연결한다."""
+        with self._lock:
+            if self._conn is not None and time.monotonic() - self._used_at > PING_AFTER_SECONDS:
+                try:
+                    self._conn.autocommit = True
+                    with self._conn.cursor() as cur:
+                        cur.execute("SELECT 1")
+                except (psycopg2.OperationalError, psycopg2.InterfaceError):
+                    self._discard()
+            if self._conn is None:
+                self._conn = psycopg2.connect(self.dsn)
+            try:
+                yield self._conn
+            except (psycopg2.OperationalError, psycopg2.InterfaceError):
+                self._discard()
+                raise
+            finally:
+                self._used_at = time.monotonic()
+
+    def _discard(self) -> None:
+        conn, self._conn = self._conn, None
+        conn.close()
 
     def accept(self, job: ReviewJob) -> JobStatus:
         """처음 받은 본문을 한 번 저장하고 현재 상태를 반환한다."""
@@ -147,7 +183,7 @@ class ReviewJobStore:
 
     def claim_next(self) -> ReviewJob | None:
         """가장 먼저 접수된 작업을 실행 중으로 전환해 워커 하나에 전달한다. 다른 워커가 잡은 행은 건너뛴다."""
-        with self._tx() as cur:
+        with self._statement() as cur:
             cur.execute("""
                 UPDATE review_jobs SET status = 'RUNNING'
                 WHERE run_id = (
@@ -161,7 +197,7 @@ class ReviewJobStore:
 
     def claim_review(self, run_id: str) -> ReviewJob | None:
         """지정된 작업(심의·재심의·추천 문구 생성)을 한 번만 가져온다."""
-        with self._tx() as cur:
+        with self._statement() as cur:
             cur.execute("""
                 UPDATE review_jobs SET status = 'RUNNING'
                 WHERE run_id = %s AND status = 'QUEUED' AND stage IN ('AI_SCREENING', 'RA_SUGGEST', 'RA_RECHECK')
@@ -172,7 +208,7 @@ class ReviewJobStore:
 
     def queued_stage(self, run_id: str) -> str | None:
         """아직 아무도 가져가지 않은 작업의 단계. 워커가 검색기를 준비할지 정할 때만 쓴다 (상태는 바꾸지 않는다)."""
-        with self._tx() as cur:
+        with self._statement() as cur:
             cur.execute("SELECT stage FROM review_jobs WHERE run_id = %s AND status = 'QUEUED'", (run_id,))
             row = cur.fetchone()
             return row[0] if row is not None else None
@@ -182,7 +218,7 @@ class ReviewJobStore:
 
         실행 상태 전환은 run_one의 claim_review가 원자적으로 처리한다.
         """
-        with self._tx() as cur:
+        with self._statement() as cur:
             cur.execute("""
                 SELECT run_id FROM review_jobs
                 WHERE status = 'QUEUED'
@@ -197,7 +233,7 @@ class ReviewJobStore:
         if status not in COMPLETED_STATUSES:
             raise ValueError("완료 상태는 SUCCEEDED 또는 FAILED여야 합니다.")
         payload = Json(completion) if completion is not None else None
-        with self._tx() as cur:
+        with self._statement() as cur:
             cur.execute(
                 "UPDATE review_jobs SET status = %s, payload = %s, completed_at = now() "
                 "WHERE run_id = %s AND status = 'RUNNING'",
@@ -206,7 +242,7 @@ class ReviewJobStore:
             return cur.rowcount == 1
 
     def pending_completion(self, run_id: str) -> dict | None:
-        with self._tx() as cur:
+        with self._statement() as cur:
             cur.execute(
                 "SELECT payload FROM review_jobs WHERE run_id = %s AND status IN ('SUCCEEDED', 'FAILED')", (run_id,)
             )
@@ -215,7 +251,7 @@ class ReviewJobStore:
 
     def replace_rejected_report(self, run_id: str, report: dict, failure: dict) -> None:
         """백엔드가 거부한 보고서가 여전히 미전송 상태라면 실패 통지로 바꾼다."""
-        with self._tx() as cur:
+        with self._statement() as cur:
             cur.execute(
                 "UPDATE review_jobs SET status = 'FAILED', payload = %s "
                 "WHERE run_id = %s AND status = 'SUCCEEDED' AND payload = %s",
@@ -223,21 +259,21 @@ class ReviewJobStore:
             )
 
     def mark_delivered(self, run_id: str) -> None:
-        with self._tx() as cur:
+        with self._statement() as cur:
             cur.execute(
                 "UPDATE review_jobs SET payload = NULL WHERE run_id = %s AND status IN ('SUCCEEDED', 'FAILED')", (run_id,)
             )
 
     def elapsed_seconds(self, run_id: str) -> float | None:
         """접수한 뒤 지난 초. DB 시계로 잰다 (워커와 DB 서버의 시계가 달라도 같은 기준)."""
-        with self._tx() as cur:
+        with self._statement() as cur:
             cur.execute("SELECT EXTRACT(EPOCH FROM now() - accepted_at) FROM review_jobs WHERE run_id = %s", (run_id,))
             row = cur.fetchone()
             return float(row[0]) if row is not None else None
 
     def previous_attempt(self, job: "ReviewJob") -> str | None:
         """같은 검토 건·단계·입력으로 먼저 접수된 실행의 runId (백엔드 재시도는 입력을 그대로 복사해 새 runId로 보낸다)."""
-        with self._tx() as cur:
+        with self._statement() as cur:
             cur.execute("""
                 SELECT run_id FROM review_jobs
                 WHERE review_id = %s AND stage = %s AND input_sha256 = %s AND run_id <> %s
@@ -252,7 +288,7 @@ class ReviewJobStore:
 
         완료 시각이 없는 예전 행은 접수 시각(칸을 더한 시각)으로 본다. 작업표 행은 지우지 않는다.
         """
-        with self._tx() as cur:
+        with self._statement() as cur:
             cur.execute("""
                 SELECT run_id FROM review_jobs
                 WHERE (status IN ('SUCCEEDED', 'FAILED') AND payload IS NULL AND COALESCE(completed_at, accepted_at) < %s)

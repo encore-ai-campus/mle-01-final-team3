@@ -272,6 +272,7 @@ class EvidenceSearchService:
         self._bundles: dict[str, _Bundle] = {}
         self._encoders: dict[str, tuple[object, threading.RLock]] = {}
         self._default_version: str | None = None
+        self._manifests: dict[str, dict] = {}  # 버전을 고를 때 읽은 pgvector manifest. 색인을 준비할 때 다시 조회하지 않는다
         self._product_facts: ProductFactIndex | None = None
         self._annex1_codes = load_annex1_codes()
         self.graph = graph
@@ -294,7 +295,9 @@ class EvidenceSearchService:
                 return self._default_version
             if self.use_pgvector:
                 try:
-                    version = fetch_manifest()["index_version"]  # 가장 최근에 적재한 색인
+                    manifest = fetch_manifest()  # 가장 최근에 적재한 색인
+                    version = manifest["index_version"]
+                    self._manifests[version] = manifest
                 except FileNotFoundError as exc:
                     raise SearchFailure("INDEX_NOT_FOUND", str(exc)) from exc
                 except Exception as exc:
@@ -337,7 +340,7 @@ class EvidenceSearchService:
             try:
                 if self.use_pgvector:
                     try:
-                        manifest = fetch_manifest(version)
+                        manifest = self._manifests.pop(version, None) or fetch_manifest(version)
                     except FileNotFoundError as exc:
                         raise SearchFailure("INDEX_NOT_FOUND", str(exc)) from exc
                 else:
@@ -347,7 +350,8 @@ class EvidenceSearchService:
                 model_key = json.dumps(manifest["model"], sort_keys=True)
                 encoder, encoder_lock = self._encoders.get(model_key, (None, threading.RLock()))
                 if self.use_pgvector:  # 문서 목록은 적재 당시와 같은지 확인된 data/ 파일을 쓴다.
-                    dense = DenseRetriever.from_pgvector(version, embedder=encoder, chunk_path=self.chunk_path)
+                    dense = DenseRetriever.from_pgvector(version, embedder=encoder, chunk_path=self.chunk_path,
+                                                          manifest=manifest)
                     registry_path = REGISTRY_PATH
                 else:
                     dense = DenseRetriever.load(directory, embedder=encoder, chunk_path=self.chunk_path)
