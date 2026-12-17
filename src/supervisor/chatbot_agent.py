@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import logging
 import threading
 import time
 import json
@@ -28,10 +29,15 @@ try:  # 패키지 실행: python -m src.supervisor.chatbot_agent
     from .chatbot_agent_schema import (  # type: ignore[import-not-found]
         ChatbotRequest, ChatbotResponse, Citation, ReviewSnapshot, SuggestionItem, SuggestionResult,
     )
+    from .fixed_review import ModelUnavailable, failure
 except ImportError:  # 직접 파일 실행
     from src.supervisor.chatbot_agent_schema import (  # noqa: E402
         ChatbotRequest, ChatbotResponse, Citation, ReviewSnapshot, SuggestionItem, SuggestionResult,
     )
+    from src.supervisor.fixed_review import ModelUnavailable, failure  # noqa: E402
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -104,6 +110,29 @@ class OpenAIRecommendationGenerator:
         return [Candidate(str(item["text"]), str(item["reason"]))
                 for item in data.get("suggestions", [])[:3]
                 if item.get("text") and item.get("reason")]
+
+
+def openai_generator(model: str = "gpt-4o-mini", timeout_seconds: float = 60.0) -> Generator:
+    """처음 쓸 때 OpenAI에 연결하는 생성기.
+
+    패키지·키가 없거나 호출이 실패하면 ModelUnavailable을 낸다. 그러면 작업이 RUNNING에 멈추지 않고 MODEL_FAILED로 끝난다.
+    """
+    client: OpenAIRecommendationGenerator | None = None
+
+    def generate(request: ChatbotRequest, context: AgentContext, avoid: tuple[str, ...]) -> Iterable[Candidate]:
+        nonlocal client
+        try:
+            from openai import OpenAIError
+        except ImportError as exc:
+            raise ModelUnavailable("openai 패키지 없음") from exc
+        try:
+            if client is None:
+                client = OpenAIRecommendationGenerator(model=model, timeout_seconds=timeout_seconds)
+            return client(request, context, avoid)
+        except OpenAIError as exc:
+            raise ModelUnavailable(type(exc).__name__) from exc
+
+    return generate
 
 
 class SupervisorVerifier:
@@ -252,6 +281,9 @@ class ChatbotAgent:
             raise
         except TimeoutError:
             return self._failed(request, "RUN_TIMEOUT", "Agent 작업이 180초 제한을 초과했습니다.", retryable=True)
+        except ModelUnavailable as exc:
+            logger.warning("추천 실패 runId=%s code=MODEL_FAILED 원인=%s", run_id, exc)
+            return {**self._failed(request, "MODEL_FAILED", "", retryable=True), "error": failure("MODEL_FAILED")}
         except Exception as exc:  # noqa: BLE001 - Agent 완료 계약으로 변환
             return self._failed(request, "AGENT_FAILED", "추천 문구 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.", retryable=True)
 

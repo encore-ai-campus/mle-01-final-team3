@@ -6,10 +6,12 @@ DB 없이 돈다. 큐는 ReviewJobStore와 같은 상태 전이를 흉내 내는
 
 import json
 import logging
+import sys
 
 import httpx
 import pytest
 
+from src.supervisor.chatbot_agent import Candidate, openai_generator
 from src.supervisor.fixed_review import FAILURES, InvalidModelOutput, ModelUnavailable
 from src.supervisor.review_jobs import ReviewJob
 from src.supervisor.review_worker import run_one
@@ -455,3 +457,49 @@ def test_worker_passes_suggestion_check_to_suggest_job():
                    suggest=scripted_suggester([FIRST, SECOND], calls), suggest_check=check, suggest_attempts=2)
     assert checked == [("RA_SUGGEST", FIRST)]
     assert sent[0]["suggestion"]["text"] == SECOND
+
+
+# ── 챗봇 Agent 추천 (AGENT_CHATBOT_ADAPTER=on일 때만) ─────────────────────────
+
+
+def unused_suggest(job, avoid=()):
+    pytest.fail("챗봇 Agent를 켜면 기존 추천 모델을 부르지 않는다")
+
+
+def run_chatbot(generator, **job_fields):
+    store, sent = MemoryStore(make_job(**job_fields)), []
+    assert run_one(store, "run_sug_001", None, unused_judge, lambda run_id, payload: sent.append(payload),
+                   suggest=unused_suggest, chatbot_generator=generator)
+    return store, sent[0]
+
+
+def test_chatbot_sends_up_to_three_items_using_submitted_ingredients():
+    requests = []
+
+    def generator(request, context, avoid):
+        requests.append(request)
+        return [Candidate(f"여주 음료 문구 {i}", "이유") for i in range(3)]
+
+    _, completion = run_chatbot(generator)
+    assert requests[0].main_ingredients == ["여주"]  # 제출한 주원료가 있으면 다시 묻지 않는다
+    assert completion["suggestion"]["outcome"] == "SUGGESTED" and len(completion["suggestion"]["items"]) == 3
+
+
+def test_chatbot_asks_for_ingredients_only_when_missing():
+    _, completion = run_chatbot(lambda *a: pytest.fail("정보가 없으면 만들지 않는다"), mainIngredients=[])
+    assert [x["code"] for x in completion["suggestion"]["neededInfo"]] == ["MAIN_INGREDIENT"]
+
+
+@pytest.mark.parametrize("missing", ["package", "key"])
+def test_chatbot_without_openai_finishes_as_model_failed(monkeypatch, missing):
+    """OpenAI를 쓸 수 없어도 작업이 RUNNING에 멈추지 않고 실패로 통지된다."""
+    if missing == "package":
+        monkeypatch.setitem(sys.modules, "openai", None)
+    else:
+        pytest.importorskip("openai")  # CI에는 openai가 없다
+        for name in ("OPENAI_API_KEY", "OPENAI_ADMIN_KEY"):
+            monkeypatch.delenv(name, raising=False)
+    store, completion = run_chatbot(openai_generator())
+    assert completion["runStatus"] == "FAILED"
+    assert completion["error"] == {"code": "MODEL_FAILED", "message": FAILURES["MODEL_FAILED"][0], "retryable": True}
+    assert store.rows["run_sug_001"]["status"] == "FAILED"
