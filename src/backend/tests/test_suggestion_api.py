@@ -232,7 +232,9 @@ def test_events_polling_sees_timeout(mkt, rev):
         db.get(ReviewRun, run).created_at = utcnow() - timedelta(seconds=181)
         db.commit()
     assert mkt.get(f"{API}/review-runs/{run}/events").json()["runStatus"] == "FAILED"
-    assert mkt.get(f"{API}/review-runs/{run}").json()["error"]["code"] == "RUN_TIMEOUT"
+    assert mkt.get(f"{API}/review-runs/{run}").json()["error"] == {
+        "code": "RUN_TIMEOUT", "message": "추천 문구 생성 시간이 초과되었습니다. 다시 시도해 주세요.", "retryable": True,
+    }  # fmt: skip
 
 
 @pytest.mark.parametrize(("step", "data", "ok_"), [
