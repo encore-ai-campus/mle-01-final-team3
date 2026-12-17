@@ -17,7 +17,7 @@
 | 프론트 → 백엔드 | `GET /api/v1/reviews/{reviewId}` | AI 검토 보고서 | 200 |
 | 프론트 → 백엔드 | `GET /api/v1/legal-submissions/{submissionId}` | 법무 상세·검토 건 첨부 목록 | 200 |
 | 프론트 → 백엔드 | `POST /api/v1/reviews/{reviewId}/ra-runs` | AI 추천 요청 (RA_SUGGEST) | 202 |
-| 프론트 → 백엔드 | `POST /api/v1/reviews/{reviewId}/ra-runs/{runId}/recheck` | 추천 문구 [재작성] (RA_RECHECK) | 202 |
+| 프론트 → 백엔드 | `POST /api/v1/reviews/{reviewId}/ra-runs/{runId}/recheck` | 추천 문구 [재작성] (RA_RECHECK). 본문 `{"text": "..."}`(선택)로 직접 수정한 문구를 보낼 수 있다 | 202 |
 | 프론트 → 백엔드 | `POST /api/v1/reviews/{reviewId}/ra-runs/{runId}/dismiss` | 추천 문구 [닫기] | 200 |
 | 프론트 → 백엔드 | `GET /api/v1/review-runs/{runId}` | 실행 상태 (폴링) | 200 |
 | 프론트 → 백엔드 | `POST /api/v1/review-runs/{runId}/retry` | 실패한 실행 [다시 검토] | 202 |
@@ -29,6 +29,7 @@
 - 실행을 만드는 API(reviews, ra-runs, recheck, retry)는 `Idempotency-Key`를 받는다. 같은 키로 다시 보내면 처음 응답을 그대로 돌려주고 Agent에도 한 번만 보낸다.
 - 백엔드 ↔ Agent 사이 인증은 양쪽 모두 `Authorization: Bearer {AGENT_TOKEN}`이다. 토큰을 바꾸는 동안에는 `AGENT_TOKEN_EXTRA`도 받는다 (7장 '서비스 토큰 교체').
 - 길이 제한(DB 칼럼 길이): 제목 200자, 첨부 파일 이름 255자, 완료 통지 `error.code` 50자. 넘으면 422 VALIDATION_ERROR (`title`·`filename`·`error.code` INVALID).
+- 재심의할 문구(`recheck`의 `text`)는 앞뒤 공백을 뺀 1~2,000자다. 빈칸이거나 넘으면 422. 본문이나 `text`를 보내지 않으면 AI 추천 문구 그대로 재심의한다.
 - 응답 시각은 한국시간 ISO 8601, 초 단위다 (예: `2026-11-27T09:45:16+09:00`). 모든 API 공통 규칙으로, `app/core/times.py`의 `to_kst()`로 바꾼다. 저장은 UTC 그대로이고, 오프셋 없이 받은 요청 시각은 한국시간으로 본다.
 
 ## 2. 실행 상태
@@ -47,7 +48,7 @@ POST /reviews · ra-runs · recheck · retry
 |---|---|---|
 | AI_SCREENING (AI 심의) | 보고서. 적합이면 법무 검토 요청(검토 대기)도 자동 생성 | v1 |
 | RA_SUGGEST (추천 문구 생성) | `review_runs.suggestion` {text, rationale, status=PENDING}. 판정 없음 | 그대로 |
-| RA_RECHECK (재심의) | 보고서. 심의한 문구 = 확인한 추천 문구. 적합이면 법무 검토 요청도 자동 생성 | +1 |
+| RA_RECHECK (재심의) | 보고서. 심의한 문구 = 확인한 추천 문구 또는 사용자가 직접 수정한 문구. 적합이면 법무 검토 요청도 자동 생성 | +1 |
 
 **적합이면 법무 검토로 자동 전환**: AI 심의·재심의 보고서가 적합이면, 완료 통지를 저장하는 같은 트랜잭션에서 그 보고서로 법무 검토 요청(검토 대기, 보낸 사람 = 작성자)을 만들고 활성 법무 담당자 전원에게 `SUBMISSION_RECEIVED` 알림을 보낸다 (`app/reviews/legal_handoff.py`). 마케팅 담당자가 [법무 검토 요청]·[요청 안 함]을 고르던 단계는 없다. 알림은 법무팀에만 보내고 작성자에게는 보내지 않는다(팀 결정). 자동 요청의 활동 로그(`LEGAL_SENT`)는 보낸 사람과 같은 작성자 이름으로 남긴다. 예전 값은 PR #33에서 삭제했다: 수동 요청 API `POST /reviews/{reviewId}/legal-submissions`(호출하면 404), `closeType=ENDED`(422), 목록 필터 `legalStatus=NOT_SENT`·`result=ENDED`(400 `INVALID_QUERY`), 버튼 값 `SEND_TO_LEGAL`·`END`, 할 일 카드 `sendToLegal`.
 

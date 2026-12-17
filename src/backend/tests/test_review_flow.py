@@ -1,11 +1,12 @@
 """정상 흐름: 검토 요청 → Agent 작업 요청 → 완료 통지 → 보고서 조회, AI 추천 요청 → 재심의 → 버전 +1."""
 
+import pytest
 from sqlalchemy import select
 
 from app.core.db import SessionLocal
 from app.core.security import utcnow
-from app.models import ActivityLog, LegalSubmission, Notification, Report
-from tests.helpers import API, SUGGESTION, complete, detail, finish, new_review, report, run_of, suggest
+from app.models import ActivityLog, LegalSubmission, Notification, Report, ReviewRun
+from tests.helpers import API, SUGGESTION, complete, detail, fail, finish, new_review, report, run_of, suggest
 
 
 def test_create_review_returns_202_and_dispatches_job(mkt, agent):
@@ -225,6 +226,71 @@ def test_suggest_after_recheck_sends_initial_report(mkt, agent, agent_http):
     linked = [row for row in rows if row["reviewId"] == rev]
     assert len(linked) == 1
     assert linked[0]["version"] == 3 and linked[0]["reportRunId"] == third_run
+
+
+EDITED = "여주를 원료로 만든 여주즙, 하루 한 포"
+
+
+def _ready_suggestion(mkt, agent_http) -> tuple[str, str]:
+    rev, run = new_review(mkt)
+    finish(agent_http, run, rev, "UNSUITABLE")
+    return rev, suggest(mkt, agent_http, rev)
+
+
+def test_recheck_with_edited_text_reviews_that_text(mkt, agent, agent_http):
+    """직접 수정한 문구로 심의하고, 실패 후 재시도와 새 보고서에도 그 문구를 쓴다. AI 추천 원문은 남긴다."""
+    rev, sug_run = _ready_suggestion(mkt, agent_http)
+    r = mkt.post(f"{API}/reviews/{rev}/ra-runs/{sug_run}/recheck", json={"text": f"  {EDITED}\n"})
+    assert r.status_code == 202 and r.json()["stage"] == "RA_RECHECK"
+    recheck_run = r.json()["runId"]
+    assert agent.last()["text"] == EDITED
+
+    with SessionLocal() as db:
+        assert db.get(ReviewRun, recheck_run).input_text == EDITED
+        assert db.get(ReviewRun, sug_run).suggestion["text"] == SUGGESTION["text"]
+        assert db.get(ReviewRun, sug_run).suggestion["status"] == "RECHECKED"
+
+    fail(agent_http, recheck_run, rev)
+    retry_run = mkt.post(f"{API}/review-runs/{recheck_run}/retry").json()["runId"]
+    assert agent.last()["text"] == EDITED
+    finish(agent_http, retry_run, rev, "SUITABLE")
+    d = detail(mkt, rev)
+    assert d["report"]["version"] == 2 and d["report"]["reviewedText"] == EDITED
+    assert d["previousReport"]["reviewedText"] == d["text"]
+
+
+@pytest.mark.parametrize("body", [{}, {"text": None}])
+def test_recheck_without_edited_text_uses_suggestion(mkt, agent, agent_http, body):
+    rev, sug_run = _ready_suggestion(mkt, agent_http)
+    assert mkt.post(f"{API}/reviews/{rev}/ra-runs/{sug_run}/recheck", json=body).status_code == 202
+    assert agent.last()["text"] == SUGGESTION["text"]
+
+
+@pytest.mark.parametrize("text", ["", "  \n ", "가" * 2001])
+def test_recheck_rejects_blank_or_too_long_text(mkt, agent_http, text):
+    """잘못된 문구는 422이고, 추천 문구는 확인 대기로 남아 고쳐서 다시 보낼 수 있다."""
+    rev, sug_run = _ready_suggestion(mkt, agent_http)
+    url = f"{API}/reviews/{rev}/ra-runs/{sug_run}/recheck"
+    r = mkt.post(url, json={"text": text})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert detail(mkt, rev)["allowedActions"] == ["RECHECK_SUGGESTION", "DISMISS_SUGGESTION"]
+    assert mkt.post(url, json={"text": "가" * 2000}).status_code == 202
+
+
+def test_recheck_edited_text_is_author_only(mkt, mkt_b, agent_http):
+    rev, sug_run = _ready_suggestion(mkt, agent_http)
+    r = mkt_b.post(f"{API}/reviews/{rev}/ra-runs/{sug_run}/recheck", json={"text": EDITED})
+    assert r.status_code == 403
+    assert detail(mkt, rev)["suggestion"]["text"] == SUGGESTION["text"]
+
+
+def test_recheck_edited_text_idempotency(mkt, agent_http):
+    rev, sug_run = _ready_suggestion(mkt, agent_http)
+    url, headers = f"{API}/reviews/{rev}/ra-runs/{sug_run}/recheck", {"Idempotency-Key": f"edit-{sug_run}"}
+    first = mkt.post(url, json={"text": EDITED}, headers=headers)
+    again = mkt.post(url, json={"text": EDITED}, headers=headers)
+    assert first.status_code == again.status_code == 202 and first.json()["runId"] == again.json()["runId"]
+    assert mkt.post(url, json={"text": "다른 문구"}, headers=headers).status_code == 409
 
 
 def test_recheck_twice_is_409(mkt, agent_http):
