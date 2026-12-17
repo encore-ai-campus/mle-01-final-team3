@@ -217,6 +217,9 @@ p { color: var(--color-muted); }
 
 /* ── 광고 문구 검토하기 (시안 .form) ── */
 .check-form-card { max-width: 880px; padding: 28px; }
+/* 검토하기 화면도 AI 심의 보고서와 같은 폭(1080px)으로 가운데에 둔다 */
+.check-create-page { width: 100%; max-width: 1080px; margin-inline: auto; }
+.check-create-page .check-form-card { max-width: none; }
 .check-form { display: block; }
 .check-form > .field,
 .check-form__selects .field,
@@ -260,6 +263,11 @@ p { color: var(--color-muted); }
 
 /* 표 안 버튼은 작은 버튼(36px) */
 .data-table .button { min-height: 36px; height: 36px; padding: 0 14px; font-size: 13px; }
+
+/* ── 목록 페이지 넘김 (이전 · 쪽 번호 · 다음) ── */
+.list-pagination { display: flex; align-items: center; gap: 16px; padding: 16px 0; }
+.list-pagination .button { width: auto; min-width: 0; min-height: 34px; height: 34px; padding: 0 16px; font-size: 13px; }
+.list-pagination > span { color: var(--color-muted); font-size: 13px; white-space: nowrap; }
 
 /* ── 검토함 (시안 .tools / .search / .flt) ── */
 .inbox-card { padding: 22px 24px 8px; }
