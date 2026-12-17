@@ -16,7 +16,9 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
+from sqlalchemy.orm import aliased, defer
 
+from app.core.config import settings
 from app.core.deps import Lawyer, Marketer, get_db
 from app.core.pagination import memory_page
 from app.core.security import utcnow
@@ -52,7 +54,7 @@ class Snapshot:
     """목록 계산에 필요한 행을 한 번에 읽어 둔 것 (검토 건마다 쿼리하지 않으려고)."""
 
     reviews: list[Review]
-    users: dict[str, User]
+    users: dict[str, User]  # 작성자와 법무 담당자만
     latest_run: dict[str, ReviewRun] = field(default_factory=dict)  # 검토 건별 가장 최근 실행
     current_report: dict[str, Report] = field(default_factory=dict)  # 검토 건별 최신 보고서
     reports: dict[str, Report] = field(default_factory=dict)  # run_id → 보고서
@@ -61,21 +63,52 @@ class Snapshot:
     ra_runs: list[ReviewRun] = field(default_factory=list)  # AI 추천 요청(RA_SUGGEST·RA_RECHECK) 실행 (대시보드 집계용)
 
 
+def _without(*columns):
+    """목록에 쓰지 않는 긴 본문은 DB에서 가져오지 않는다. 실수로 읽으면 행마다 다시 조회하는 대신 오류를 낸다."""
+    return [defer(column, raiseload=True) for column in columns]
+
+
+def _read_rows(db: DbSession) -> list:
+    """검토 건·실행·보고서·법무 요청·작성자·법무 담당자를 쿼리 한 번으로 읽는다 (DB가 멀어 왕복 1번이 약 0.18초).
+
+    실행 1건에 보고서는 최대 1개(reports PK), 보고서 1건에 법무 요청도 최대 1개(report_run_id UNIQUE)라 행이 불어나지 않는다.
+    """
+    author, reviewer = aliased(User), aliased(User)
+    return db.execute(
+        select(Review, ReviewRun, Report, LegalSubmission, author, reviewer)
+        .outerjoin(ReviewRun, ReviewRun.review_id == Review.id)
+        .outerjoin(Report, Report.run_id == ReviewRun.id)
+        .outerjoin(LegalSubmission, LegalSubmission.report_run_id == Report.run_id)
+        .outerjoin(author, author.id == Review.author_id)
+        .outerjoin(reviewer, reviewer.id == LegalSubmission.reviewer_id)
+        .options(*_without(
+            Review.text, Review.main_ingredients, ReviewRun.input_text, ReviewRun.error_message,
+            Report.findings, Report.reviewed_text, Report.summary, Report.improvement_note, LegalSubmission.reason,
+        ))
+    ).all()  # fmt: skip
+
+
 def load_snapshot(db: DbSession) -> Snapshot:
-    expire_overdue_runs(db)
-    db.flush()
+    rows = _read_rows(db)
+    # 시간 초과한 실행이 있을 때만 확정하고 다시 읽는다 (대부분의 조회는 쿼리 1번으로 끝난다)
+    deadline = utcnow() - timedelta(seconds=settings.run_timeout_seconds)
+    if any(row[1] and row[1].status in C.ACTIVE and row[1].created_at <= deadline for row in rows):
+        expire_overdue_runs(db)
+        db.flush()
+        rows = _read_rows(db)
     snap = Snapshot(
-        reviews=list(db.scalars(select(Review)).all()),
-        users={u.id: u for u in db.scalars(select(User)).all()},
+        reviews=list({row[0].id: row[0] for row in rows}.values()),  # 실행이 여러 개면 검토 건이 반복된다
+        users={user.id: user for row in rows for user in row[4:6] if user},
     )
-    for run in db.scalars(select(ReviewRun).order_by(ReviewRun.created_at, ReviewRun.id)).all():
-        snap.latest_run[run.review_id] = run  # 뒤에 온 것(최근)이 남는다
+    # 아래 세 반복은 뒤에 온 것(최근)이 남도록 오래된 순서로 돈다
+    for run in sorted((row[1] for row in rows if row[1]), key=lambda r: (r.created_at, r.id)):
+        snap.latest_run[run.review_id] = run
         if run.stage in (C.RA_SUGGEST, C.RA_RECHECK):
             snap.ra_runs.append(run)
-    for rep in db.scalars(select(Report).order_by(Report.version)).all():
+    for rep in sorted((row[2] for row in rows if row[2]), key=lambda r: r.version):
         snap.reports[rep.run_id] = rep
         snap.current_report[rep.review_id] = rep
-    snap.legal = list(db.scalars(select(LegalSubmission).order_by(LegalSubmission.sent_at, LegalSubmission.id)).all())
+    snap.legal = sorted((row[3] for row in rows if row[3]), key=lambda s: (s.sent_at, s.id))
     for sub in snap.legal:
         snap.latest_legal[sub.review_id] = sub
     return snap

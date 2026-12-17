@@ -77,6 +77,8 @@ def login(body: LoginRequest, response: Response, db: DbSession = Depends(get_db
     if user.must_change_password and not _has_unread_password_notice(db, user.id):
         notify(db, user.id, "PASSWORD_CHANGE_REQUIRED", PASSWORD_NOTICE)
 
+    # commit 뒤에 user를 읽으면 DB에서 다시 조회하므로 응답을 먼저 만든다.
+    result = {"user": user_body(user), "mustChangePassword": bool(user.must_change_password)}
     db.commit()
 
     response.set_cookie(
@@ -88,7 +90,7 @@ def login(body: LoginRequest, response: Response, db: DbSession = Depends(get_db
         secure=settings.cookie_secure,
         path="/",
     )
-    return {"user": user_body(user), "mustChangePassword": bool(user.must_change_password)}
+    return result
 
 
 @router.post("/auth/logout", status_code=204)

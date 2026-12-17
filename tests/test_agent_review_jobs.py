@@ -257,3 +257,34 @@ def test_expired_run_ids_pick_old_delivered_and_stuck_runs(agent_db, job):
 
     assert store.expired_run_ids(datetime.now(timezone.utc) - timedelta(days=1)) == []
     assert store.expired_run_ids(datetime.now(timezone.utc) + timedelta(seconds=5)) == ["run_001", "run_003"]
+
+
+def test_store_reuses_one_connection_and_reconnects_when_it_drops(agent_db, job, monkeypatch):
+    """작업마다 새로 연결하지 않는다. 쉬는 동안 연결이 끊기면 다음 작업에서 스스로 다시 연결한다."""
+    from src.supervisor import review_jobs
+
+    real_connect, opened = psycopg2.connect, []
+    monkeypatch.setattr(review_jobs.psycopg2, "connect", lambda dsn: opened.append(real_connect(dsn)) or opened[-1])
+    store = ReviewJobStore(agent_db)
+    run_id = store.accept(review_jobs.ReviewJob.model_validate(job)) and job["runId"]
+    assert store.next_actionable_run_id() == run_id
+    assert store.pending_completion(run_id) is None
+    assert len(opened) == 1
+
+    admin = real_connect(store.dsn)
+    with admin, admin.cursor() as cur:
+        cur.execute("SELECT pg_terminate_backend(%s)", (opened[0].get_backend_pid(),))
+    admin.close()
+    monkeypatch.setattr(review_jobs, "PING_AFTER_SECONDS", 0)
+    assert store.claim_review(run_id).run_id == run_id
+    assert len(opened) == 2
+
+
+def test_run_id_conflict_rolls_back_and_keeps_the_connection_usable(agent_db, job):
+    from src.supervisor.review_jobs import ReviewJob, RunIdConflict
+
+    store = ReviewJobStore(agent_db)
+    store.accept(ReviewJob.model_validate(job))
+    with pytest.raises(RunIdConflict):
+        store.accept(ReviewJob.model_validate({**job, "reviewId": "revw_999"}))
+    assert store.next_actionable_run_id() == job["runId"]

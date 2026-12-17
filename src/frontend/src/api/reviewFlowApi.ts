@@ -77,6 +77,8 @@ export interface ReviewFlowApi {
 }
 
 export class RestReviewFlowApi implements ReviewFlowApi {
+  private pendingSummary: Promise<NotificationSummary> | null = null;
+
   public constructor(private readonly client: RestClient) {}
 
   public async uploadAttachment(file: File, purpose = "AD_COPY"): Promise<AttachmentUploadResult> {
@@ -126,10 +128,17 @@ export class RestReviewFlowApi implements ReviewFlowApi {
 
   public async markNotificationsRead(): Promise<void> {
     parseNotificationReadAllResponse((await this.client.request<unknown>("notifications/read-all", { method: "POST" })).data);
+    this.pendingSummary = null; // 읽음 처리 전에 보낸 요청의 결과는 다시 쓰지 않는다
   }
 
-  public async getNotificationSummary(): Promise<NotificationSummary> {
-    return parseNotificationSummary((await this.client.request<unknown>("notifications/summary")).data);
+  /** 종과 사이드바가 같은 순간에 부르므로, 진행 중인 요청이 있으면 그 결과를 함께 쓴다 */
+  public getNotificationSummary(): Promise<NotificationSummary> {
+    if (this.pendingSummary) return this.pendingSummary;
+    const request = this.client.request<unknown>("notifications/summary")
+      .then((response) => parseNotificationSummary(response.data))
+      .finally(() => { if (this.pendingSummary === request) this.pendingSummary = null; });
+    this.pendingSummary = request;
+    return request;
   }
 
   public async markMenuSeen(menu: "INBOX" | "SENT_LIST"): Promise<NotificationSummary> {
