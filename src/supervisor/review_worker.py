@@ -27,6 +27,9 @@ from .review_jobs import ReviewJob, ReviewJobStore, job_database_url
 from .step_timing import StepTimer
 from .suggestion import Suggester, SuggestionCheck, evaluate_suggestion, suggest_with_http
 
+from scripts.chatbot_adapter import ChatbotAdapter
+from scripts.chatbot_agent import AgentContext, Candidate, ChatbotAgent
+
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SNAPSHOT = ROOT / "data" / "agent_contract" / "natural_honey_fixed_evidence.json"
@@ -113,8 +116,29 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
                            run_id, elapsed, run_timeout)
             return _expire(store, run_id)
         if job.stage == "RA_SUGGEST":
-            completion = evaluate_suggestion(job, suggest or _no_suggester, check=suggest_check,
-                                             max_attempts=suggest_attempts)
+            if os.environ.get("AGENT_CHATBOT_ADAPTER", "").lower() in {"1", "true", "on"} and suggest is not None:
+                def generate(request, context, avoid):
+                    output = suggest(job, avoid=avoid)
+                    return [Candidate(text=output.text, reason=output.rationale)]
+
+                def verify(candidate, request, context):
+                    if suggest_check is None:
+                        return True, ""
+                    checked = suggest_check(job, candidate.text)
+                    report = checked.get("report") if checked.get("runStatus") == "SUCCEEDED" else None
+                    if report is None:
+                        return False, (checked.get("error") or {}).get("code", "CHECK_FAILED")
+                    return report.get("decision") != "UNSUITABLE", report.get("summary", "")
+
+                adapter = ChatbotAdapter(ChatbotAgent(
+                    generate, verify,
+                    timeout_seconds=run_timeout or 180.0,
+                    regeneration_budget_seconds=min(90.0, run_timeout or 90.0),
+                ))
+                completion = adapter.run_job(job, run_id=run_id)
+            else:
+                completion = evaluate_suggestion(job, suggest or _no_suggester, check=suggest_check,
+                                                 max_attempts=suggest_attempts)
         elif search:
             sink = _open_sink(progress, run_id)
             options = {"on_progress": sink} if sink is not None else {}

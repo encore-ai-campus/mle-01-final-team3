@@ -88,10 +88,13 @@ class ChatbotAdapter:
             suggestion = result.suggestion.model_dump(by_alias=True, mode="json")
             items = suggestion.get("items") or []
             # 구형 백엔드/프론트 호환을 위해 첫 문구를 기존 필드로도 보낸다.
-            if items:
-                suggestion["text"] = items[0]["text"]
-                suggestion["rationale"] = items[0]["reason"]
-            payload["suggestion"] = suggestion
+            if suggestion.get("outcome") == "SUGGESTED" and items:
+                payload["suggestion"] = {
+                    "text": items[0]["text"],
+                    "rationale": items[0]["reason"],
+                }
+            else:
+                payload["suggestion"] = suggestion
             return payload
         return {
             "schemaVersion": request.schema_version,
