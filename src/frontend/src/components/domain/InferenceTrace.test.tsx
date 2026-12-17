@@ -122,8 +122,12 @@ describe("InferenceTrace", () => {
     expect(screen.getByText("「식품 등의 표시ㆍ광고에 관한 법률 시행령」 별표 1 제5호 사목 ‘조제유류 모유 동등·우수 오인’을 근거로 선택")).toBeInTheDocument();
     expect(screen.queryByText(/원본 줄|84~85행/)).not.toBeInTheDocument();
     expect(screen.queryByText(/page 203/)).not.toBeInTheDocument();
+    // 후보 목록에 없던 조항이 뽑히면 어디서 왔는지 먼저 알리고, 후보 목록에도 함께 보여 준다
+    expect(screen.getByText("상위 후보 목록(3건) 밖에서 조건을 통과한 법령 1건 찾음")).toBeInTheDocument();
+    expect(screen.getByText("법령 3건 + 최종 근거 1건")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "자세히 보기" }));
     expect(screen.getByText("법령 3건", { selector: ".trace-panel b" }).parentElement).toHaveTextContent(`「${doc}」 3건`);
+    expect(screen.getByText("상위 목록 밖 최종 근거 1건", { selector: ".trace-panel b" }).parentElement).toHaveTextContent("조제유류 모유 동등·우수 오인");
     // 묶음은 처음에 접혀 있다
     expect(screen.queryByText(`「${doc}」 203쪽`)).not.toBeInTheDocument();
     await userEvent.click(screen.getAllByRole("button", { name: "펼치기" })[1]);
