@@ -1,0 +1,141 @@
+"""chatbot_agent.py와 기존 review-jobs/completion 계약 사이의 Adapter.
+
+현재는 scripts 단계에서 계약을 검증하기 위한 Adapter다. 실제 Worker에 넣을 때는
+이 파일의 ``run_job`` 호출부를 Supervisor worker에서 호출하면 된다.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+import sys
+from typing import Any, Callable
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+try:
+    from .chatbot_agent import AgentContext, ChatbotAgent  # type: ignore[import-not-found]
+    from .chatbot_agent_schema import ChatbotRequest, ChatbotResponse  # type: ignore[import-not-found]
+except ImportError:
+    from chatbot_agent import AgentContext, ChatbotAgent  # noqa: E402
+    from chatbot_agent_schema import ChatbotRequest, ChatbotResponse  # noqa: E402
+
+
+CompletionSender = Callable[[str, dict[str, Any]], None]
+ProgressSender = Callable[[str, str], None]
+
+
+class ChatbotAdapter:
+    """ReviewJob payload와 챗봇 Agent 사이의 변환 계층."""
+
+    def __init__(self, agent: ChatbotAgent) -> None:
+        self.agent = agent
+
+    @staticmethod
+    def request_from_job(job: Any) -> ChatbotRequest:
+        """Pydantic ReviewJob 또는 camelCase dict를 챗봇 요청으로 변환한다."""
+        get = (lambda key, default=None: getattr(job, key, default)) if not isinstance(job, dict) else job.get
+        def first_text(*values: Any, fallback: str) -> str:
+            for value in values:
+                if isinstance(value, str) and value.strip():
+                    return value
+            return fallback
+
+        message = first_text(
+            get("message"),
+            get("base_copy"),
+            get("baseCopy"),
+            get("text"),
+            fallback="심의 추천 문구를 생성해 주세요.",
+        )
+        return ChatbotRequest(
+            schemaVersion=get("schema_version", get("schemaVersion", "1.0")),
+            reviewId=get("review_id", get("reviewId", "")),
+            conversationId=get("conversation_id", get("conversationId", get("review_id", get("reviewId", "")))),
+            message=message,
+            clientMessageId=get("client_message_id", get("clientMessageId", get("run_id", get("runId", "")))),
+            userContext=get("user_context", get("userContext", {"userId": "agent", "role": "reviewer"})),
+            emphasisPoints=get("emphasis_points", get("emphasisPoints", [])) or [],
+            baseCopy=get("base_copy", get("baseCopy")),
+            previousSuggestions=get("previous_suggestions", get("previousSuggestions", [])) or [],
+            additionalProductInfo=get("additional_product_info", get("additionalProductInfo", {})) or {},
+        )
+
+    @staticmethod
+    def context_from_job(job: Any) -> AgentContext:
+        get = (lambda key, default=None: getattr(job, key, default)) if not isinstance(job, dict) else job.get
+        report = get("base_report", get("baseReport", {})) or {}
+        return AgentContext(
+            original_copy=get("text", ""),
+            report=report,
+            citations=get("citations", []) or [],
+        )
+
+    @staticmethod
+    def to_completion(result: ChatbotResponse | dict[str, Any], request: ChatbotRequest) -> dict[str, Any]:
+        """Agent 응답을 기존 POST /review-runs/{runId}/completion payload로 변환한다."""
+        if isinstance(result, dict):
+            return result
+        payload = {
+            "schemaVersion": request.schema_version,
+            "reviewId": request.review_id,
+            "runStatus": "SUCCEEDED",
+        }
+        if result.reply is not None:
+            payload["reply"] = result.reply.model_dump(by_alias=True, mode="json")
+            return payload
+        if result.suggestion is not None:
+            suggestion = result.suggestion.model_dump(by_alias=True, mode="json")
+            items = suggestion.get("items") or []
+            # 구형 백엔드/프론트 호환을 위해 첫 문구를 기존 필드로도 보낸다.
+            if items:
+                suggestion["text"] = items[0]["text"]
+                suggestion["rationale"] = items[0]["reason"]
+            payload["suggestion"] = suggestion
+            return payload
+        return {
+            "schemaVersion": request.schema_version,
+            "reviewId": request.review_id,
+            "runStatus": "FAILED",
+            "error": {
+                "code": "AGENT_FAILED",
+                "message": "Agent가 결과를 만들지 못했습니다.",
+                "retryable": True,
+            },
+        }
+
+    def run_job(
+        self,
+        job: Any,
+        *,
+        run_id: str,
+        send_completion: CompletionSender | None = None,
+        send_progress: ProgressSender | None = None,
+    ) -> dict[str, Any]:
+        request = self.request_from_job(job)
+        context = self.context_from_job(job)
+
+        def progress(step: str) -> None:
+            if send_progress is not None:
+                send_progress(run_id, step)
+
+        try:
+            result = self.agent.handle(request, context, run_id=run_id, progress=progress)
+            completion = self.to_completion(result, request)
+        except Exception as exc:  # noqa: BLE001 - 기존 완료 통지 실패 계약으로 변환
+            completion = {
+                "schemaVersion": request.schema_version,
+                "reviewId": request.review_id,
+                "runStatus": "FAILED",
+                "error": {
+                    "code": "AGENT_FAILED",
+                    "message": f"Agent 작업 실패: {type(exc).__name__}",
+                    "retryable": True,
+                },
+            }
+        if send_completion is not None:
+            send_completion(run_id, completion)
+        return completion
+
+
+__all__ = ["ChatbotAdapter"]
