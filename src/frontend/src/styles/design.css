@@ -175,6 +175,8 @@ p { color: var(--color-muted); }
 .ai-report-verdict { gap: 2px; min-width: 168px; padding: 14px 22px; border-radius: 14px; }
 .ai-report-verdict span { font-size: 12px; font-weight: 500; opacity: 0.85; }
 .ai-report-verdict strong { font-size: 26px; font-weight: 700; letter-spacing: -0.3px; }
+.ai-report-verdict .legal-check-mark { justify-content: center; margin-top: 4px; font-size: 13px; font-weight: 700; opacity: 1; }
+.legal-check-mark { display: inline-flex; align-items: center; gap: 5px; color: var(--color-text); font-size: 12px; font-weight: 700; line-height: 18px; white-space: nowrap; }
 .ai-report-verdict--suitable { border-color: #BFE0CA; background: #E6F4EA; color: #1E6B3F; }
 .ai-report-verdict--unsuitable { border-color: #F2C4BF; background: #FCEBE9; color: #A8241A; }
 .ai-report-sheet__section { padding: 24px 32px; }
@@ -324,6 +326,9 @@ button.nitem:hover { background: #F5F7FA; }
 .field__label-row { display: flex; align-items: baseline; }
 .field__label-row label { margin-bottom: 0; }
 .account-form-card .account-form { max-width: none; }
+.inbox-title .legal-check-mark { margin-left: 6px; vertical-align: -3px; }
+.inbox-footnote--check { display: flex; flex-wrap: wrap; align-items: center; }
+.inbox-footnote--check .legal-check-mark { color: inherit; font-size: inherit; font-weight: 500; }
 .inbox-footnote { margin: -8px 0 0 4px; font-size: 13px; color: var(--color-muted); }
 .dialog .marketing-dialog-summary + .field { margin-top: 10px; }
 .dialog #legal-opinion { height: 120px; }

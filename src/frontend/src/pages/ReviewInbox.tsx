@@ -7,6 +7,7 @@ import { PageHeader } from "../components/layout/PageHeader";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { DataTable } from "../components/ui/DataTable";
+import { LegalCheckMark } from "../components/domain/LegalCheckMark";
 import { StateView } from "../components/ui/StateView";
 import { withRouteContext } from "../utils/routeContext";
 import type { DataState } from "../types/domain";
@@ -30,6 +31,8 @@ interface InboxRow {
   version?: number | null;
   legalStatus?: string | null;
   closeType?: "ENDED" | "PUBLISHED" | "CANCELED" | null;
+  /** 법무 검토함에서만 표시한다 */
+  needsLegalCheck?: boolean;
 }
 
 const categoryText: Record<string, string> = { HEALTH_FUNCTIONAL_FOOD: "건강기능식품", GENERAL_FOOD: "일반식품", CHILDREN_PREFERRED_FOOD: "어린이기호식품" };
@@ -66,6 +69,7 @@ function fromApi(item: LegalSubmissionListItem): InboxRow {
     status: item.legalStatus, reviewerName: item.reviewer?.name ?? null, authorName: null,
     sentAt: item.sentAt, decidedAt: item.decidedAt,
     detailPath: `/legal-submissions/${encodeURIComponent(item.submissionId)}`,
+    needsLegalCheck: item.needsLegalCheck,
   };
 }
 
@@ -257,7 +261,7 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
         <Button variant="secondary" onClick={load}>새로고침</Button>
       </div>
       {state.status === "ready" ? <DataTable rows={rows} getRowKey={(item) => item.submissionId} emptyState={<div className="report-empty"><strong>검토할 보고서가 없습니다.</strong><p>적합 보고서가 생성되면 이곳에 자동 접수됩니다.</p></div>} columns={[
-        { key: "title", header: "보고서", render: (item) => <span className="inbox-title">{item.title}</span> },
+        { key: "title", header: "보고서", render: (item) => <span className="inbox-title">{item.title}{item.needsLegalCheck ? <LegalCheckMark iconOnly /> : null}</span> },
         { key: "decision", header: "AI 판정", render: (item) => item.decision ? <span className={`dashboard-pill dashboard-pill--dot dashboard-pill--${item.decision === "SUITABLE" ? "success" : "danger"}`}>{decisionText[item.decision]}</span> : <span className="inbox-muted">–</span> },
         { key: "status", header: "처리 상태", render: (item) => legalStatusPill(String(item.status)) },
         { key: "reviewer", header: "담당자", render: (item) => item.reviewerName ?? <span className="inbox-muted">–</span> },
@@ -267,6 +271,7 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
       ]} /> : <StateView state={state} onRetry={load} />}
       {pagination}
     </Card>
+    {rows.some((row) => row.needsLegalCheck) ? <p className="inbox-footnote inbox-footnote--check"><LegalCheckMark />: AI 판정과 근거가 맞지 않을 수 있어 확인이 필요한 건입니다.</p> : null}
     <p className="inbox-footnote">보고서를 열면 ‘검토 대기’가 ‘검토 중’으로 바뀌고, 연 사람이 담당자가 됩니다.</p>
   </div>;
 }

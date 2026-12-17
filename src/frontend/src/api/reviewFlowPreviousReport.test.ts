@@ -4,7 +4,7 @@ import { parseBackendReviewDetail } from "./reviewFlowTypes";
 const previous = {
   runId: "run_2", stage: "RA_RECHECK", version: 2, reviewedText: "2차 문구",
   decision: "UNSUITABLE", summary: "표현 근거 부족", improvementNote: "문구 수정",
-  findings: [],
+  findings: [], legalCheckFlags: [],
 };
 
 const detail = {

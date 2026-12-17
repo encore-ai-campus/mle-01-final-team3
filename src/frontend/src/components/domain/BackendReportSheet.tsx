@@ -4,6 +4,7 @@ import type { DataProvider } from "../../types/api";
 import type { ReviewDetail, ReviewWorkflowRole } from "../../types/domain";
 import { Badge } from "../ui/Badge";
 import { EvidenceCard } from "./EvidenceCard";
+import { LegalCheckMark } from "./LegalCheckMark";
 import { ChunkNamesContext, useRunChunkNames } from "./chunkNamesContext";
 import { ReviewAttachments } from "./ReviewAttachments";
 import { categoryLabel, decisionLabel, dotDate, legalStatusLabel } from "./reportFormat";
@@ -44,7 +45,7 @@ export function BackendReportSheet({ detail, reviewFlow, workflowRole, footer, l
           {detail.recognitionNo ? <div><dt>인정번호</dt><dd>{detail.recognitionNo}</dd></div> : null}
         </dl>
       </div>
-      <div className={suitable ? "ai-report-verdict ai-report-verdict--suitable" : "ai-report-verdict ai-report-verdict--unsuitable"}><span>판정 결과</span><strong>{suitable ? "적합" : "부적합"}</strong></div>
+      <div className={suitable ? "ai-report-verdict ai-report-verdict--suitable" : "ai-report-verdict ai-report-verdict--unsuitable"}><span>판정 결과</span><strong>{suitable ? "적합" : "부적합"}</strong>{report.legalCheckFlags?.length ? <LegalCheckMark /> : null}</div>
     </header>
     {trace ? <div className="report-view-tabs" role="tablist" aria-label="보고서 보기 방식">
       <button type="button" role="tab" id="report-tab-report" aria-controls="report-panel-report" aria-selected={tab === "report"} onClick={() => setTab("report")}>보고서</button>
@@ -61,7 +62,7 @@ export function BackendReportSheet({ detail, reviewFlow, workflowRole, footer, l
   return <article className="card ai-report-sheet" aria-label="AI 심의 보고서">
     <header className="ai-report-sheet__header">
       <div>
-        <div className="ai-report-chips"><span className="ai-report-chip">{report.version}차 심의{report.stage === "RA_RECHECK" ? " · 추천 문구" : ""}</span>{detail.closeType === "CANCELED" ? <span className="ai-report-chip ai-report-chip--muted">취소됨 · {dotDate(detail.processedAt)}</span> : detail.closeType === "PUBLISHED" ? <span className="ai-report-chip ai-report-chip--published">게시 완료 · {dotDate(detail.processedAt)}</span> : null}</div>
+        <div className="ai-report-chips"><span className="ai-report-chip">{report.version}차 심의{report.stage === "RA_RECHECK" ? " · 추천 문구" : ""}</span>{report.legalCheckFlags?.length ? <LegalCheckMark /> : null}{detail.closeType === "CANCELED" ? <span className="ai-report-chip ai-report-chip--muted">취소됨 · {dotDate(detail.processedAt)}</span> : detail.closeType === "PUBLISHED" ? <span className="ai-report-chip ai-report-chip--published">게시 완료 · {dotDate(detail.processedAt)}</span> : null}</div>
         <h2>{detail.title}</h2>
         <dl className="ai-report-facts">
           <div><dt className="sr-only">분류</dt><dd>{categoryLabel[detail.category] ?? detail.category}</dd></div>

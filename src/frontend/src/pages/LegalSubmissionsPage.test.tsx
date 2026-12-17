@@ -29,6 +29,19 @@ describe("LegalSubmissionsPage", () => {
     expect(screen.getByRole("button", { name: "다시 시도" })).toBeInTheDocument();
   });
 
+  it("shows the check icon only on rows that need a legal check", async () => {
+    const items = [true, false, undefined].map((needsLegalCheck, index) => ({
+      submissionId: `sub-${index}`, reviewId: `review-${index}`, title: `보고서 ${index}`,
+      reportRunId: `run-${index}`, stage: "AI_SCREENING", decision: "SUITABLE", needsLegalCheck,
+      legalStatus: "PENDING", reviewer: null, sentAt: "2026-12-17T10:00:00+09:00", decidedAt: null, allowedActions: [],
+    }));
+    const reviewFlow = { listLegalSubmissions: vi.fn().mockResolvedValue({ items, nextCursor: null }) } as unknown as ReviewFlowApi;
+    render(<MemoryRouter><LegalSubmissionsPage provider={new ApiProvider({ reviewFlow })} /></MemoryRouter>);
+    const icon = await screen.findByRole("img", { name: "법무 검토 필요" });
+    expect(icon.closest("tr")).toHaveTextContent("보고서 0");
+    expect(screen.getByText(/확인이 필요한 건입니다/)).toBeInTheDocument();
+  });
+
   it("uses the legal API status labels without a separate legal verdict", async () => {
     const items = (["PENDING", "IN_REVIEW", "OPINION_SENT"] as const).map((legalStatus, index) => ({
       submissionId: `sub-${index}`, reviewId: `review-${index}`, title: `보고서 ${index}`,
@@ -88,6 +101,20 @@ describe("LegalSubmissionsPage", () => {
     expect(screen.getByText("접수일").nextElementSibling).toHaveTextContent("2026.11.30");
     expect(screen.getByText("검토 대기")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /이전 문구/ })).not.toBeInTheDocument();
+  });
+
+  it.each([[[{ rule: "QUOTE_NOT_IN_AD", message: "판정 이유가 짚은 표현이 광고 문구에 없습니다.", evidenceIds: [] }], 1], [[], 0], [undefined, 0]])("marks the verdict only when the report has legal check flags (%#)", async (legalCheckFlags, count) => {
+    const reviewFlow = { getLegalSubmission: vi.fn().mockResolvedValue({
+      submissionId: "sub_003", reviewId: "revw_003", title: "홍삼 광고", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "광고 문구",
+      attachments: [], sender: null, sentAt: "2026-12-17T10:12:03+09:00", reportRunId: "run_003", stage: "AI_SCREENING", decision: "SUITABLE",
+      report: { runId: "run_003", stage: "AI_SCREENING", version: 1, reviewedText: "광고 문구", decision: "SUITABLE", summary: "요약", improvementNote: null, findings: [], legalCheckFlags },
+      legalStatus: "PENDING", reviewer: null, startedAt: null, decidedAt: null, reason: null, allowedActions: [],
+    }) } as unknown as ReviewFlowApi;
+
+    render(<MemoryRouter initialEntries={["/legal-submissions/sub_003"]}><Routes><Route path="/legal-submissions/:submissionId" element={<LegalSubmissionsPage provider={new ApiProvider({ reviewFlow })} />} /></Routes></MemoryRouter>);
+
+    expect((await screen.findByText("판정 결과")).parentElement).toHaveTextContent("적합");
+    expect(screen.queryAllByText("법무 검토 필요")).toHaveLength(count);
   });
 
   it("shows the previous version copy in legal detail for a recheck report", async () => {
