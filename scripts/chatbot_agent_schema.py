@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 from pydantic.alias_generators import to_camel
 
 class SchemaModel(BaseModel):
@@ -70,6 +70,17 @@ class GuardrailReply(SchemaModel):
     reason: Literal["PRIVACY", "HARMFUL"]
     message: str = Field(min_length=1)
 
+class AgentError(SchemaModel):
+    code: str = Field(min_length=1)
+    message: str = Field(min_length=1)
+    retryable: bool
+
+class FailedRunResponse(SchemaModel):
+    schema_version: Literal["1.0"]
+    review_id: str = Field(min_length=1)
+    run_status: Literal["FAILED"]
+    error: AgentError
+
 class ChatbotResponse(SchemaModel):
     schema_version: Literal["1.0"]
     conversation_id: str = Field(min_length=1)
@@ -101,6 +112,8 @@ class ChatbotResponse(SchemaModel):
             raise ValueError("SUGGESTED must not contain neededInfo")
         return self
 
+ChatbotAgentResponse = ChatbotResponse | FailedRunResponse
+
 if __name__ == "__main__":
     project_root = Path(__file__).resolve().parents[1]
     output_path = project_root / "data" / "agent_contract" / "chatbot_agent_schema.json"
@@ -111,7 +124,7 @@ if __name__ == "__main__":
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "title": "Advertising Review Chatbot Agent Contract",
                 "request": ChatbotRequest.model_json_schema(),
-                "response": ChatbotResponse.model_json_schema(),
+                "response": TypeAdapter(ChatbotAgentResponse).json_schema(),
             },
             ensure_ascii=False,
             indent=2,

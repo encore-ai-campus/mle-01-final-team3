@@ -107,6 +107,32 @@
   },
   "response": {
     "$defs": {
+      "AgentError": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "retryable": {
+            "title": "Retryable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "retryable"
+        ],
+        "title": "AgentError",
+        "type": "object"
+      },
       "AllowedAction": {
         "additionalProperties": false,
         "properties": {
@@ -141,6 +167,91 @@
           "enabled"
         ],
         "title": "AllowedAction",
+        "type": "object"
+      },
+      "ChatbotResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "schemaVersion": {
+            "const": "1.0",
+            "title": "Schemaversion",
+            "type": "string"
+          },
+          "conversationId": {
+            "minLength": 1,
+            "title": "Conversationid",
+            "type": "string"
+          },
+          "messageId": {
+            "minLength": 1,
+            "title": "Messageid",
+            "type": "string"
+          },
+          "intent": {
+            "enum": [
+              "EXPLAIN_RESULT",
+              "REWRITE_COPY",
+              "REQUEST_INFO",
+              "REQUEST_RECHECK",
+              "OUT_OF_SCOPE"
+            ],
+            "title": "Intent",
+            "type": "string"
+          },
+          "answer": {
+            "minLength": 1,
+            "title": "Answer",
+            "type": "string"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SuggestionResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "reply": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/GuardrailReply"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/$defs/Citation"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "reviewState": {
+            "$ref": "#/$defs/ReviewSnapshot"
+          },
+          "allowedActions": {
+            "items": {
+              "$ref": "#/$defs/AllowedAction"
+            },
+            "title": "Allowedactions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "conversationId",
+          "messageId",
+          "intent",
+          "answer",
+          "reviewState"
+        ],
+        "title": "ChatbotResponse",
         "type": "object"
       },
       "Citation": {
@@ -183,6 +294,37 @@
           "reason"
         ],
         "title": "ExcludedSuggestion",
+        "type": "object"
+      },
+      "FailedRunResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "schemaVersion": {
+            "const": "1.0",
+            "title": "Schemaversion",
+            "type": "string"
+          },
+          "reviewId": {
+            "minLength": 1,
+            "title": "Reviewid",
+            "type": "string"
+          },
+          "runStatus": {
+            "const": "FAILED",
+            "title": "Runstatus",
+            "type": "string"
+          },
+          "error": {
+            "$ref": "#/$defs/AgentError"
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "reviewId",
+          "runStatus",
+          "error"
+        ],
+        "title": "FailedRunResponse",
         "type": "object"
       },
       "GuardrailReply": {
@@ -355,88 +497,13 @@
         "type": "object"
       }
     },
-    "additionalProperties": false,
-    "properties": {
-      "schemaVersion": {
-        "const": "1.0",
-        "title": "Schemaversion",
-        "type": "string"
+    "anyOf": [
+      {
+        "$ref": "#/$defs/ChatbotResponse"
       },
-      "conversationId": {
-        "minLength": 1,
-        "title": "Conversationid",
-        "type": "string"
-      },
-      "messageId": {
-        "minLength": 1,
-        "title": "Messageid",
-        "type": "string"
-      },
-      "intent": {
-        "enum": [
-          "EXPLAIN_RESULT",
-          "REWRITE_COPY",
-          "REQUEST_INFO",
-          "REQUEST_RECHECK",
-          "OUT_OF_SCOPE"
-        ],
-        "title": "Intent",
-        "type": "string"
-      },
-      "answer": {
-        "minLength": 1,
-        "title": "Answer",
-        "type": "string"
-      },
-      "suggestion": {
-        "anyOf": [
-          {
-            "$ref": "#/$defs/SuggestionResult"
-          },
-          {
-            "type": "null"
-          }
-        ],
-        "default": null
-      },
-      "reply": {
-        "anyOf": [
-          {
-            "$ref": "#/$defs/GuardrailReply"
-          },
-          {
-            "type": "null"
-          }
-        ],
-        "default": null
-      },
-      "citations": {
-        "items": {
-          "$ref": "#/$defs/Citation"
-        },
-        "title": "Citations",
-        "type": "array"
-      },
-      "reviewState": {
-        "$ref": "#/$defs/ReviewSnapshot"
-      },
-      "allowedActions": {
-        "items": {
-          "$ref": "#/$defs/AllowedAction"
-        },
-        "title": "Allowedactions",
-        "type": "array"
+      {
+        "$ref": "#/$defs/FailedRunResponse"
       }
-    },
-    "required": [
-      "schemaVersion",
-      "conversationId",
-      "messageId",
-      "intent",
-      "answer",
-      "reviewState"
-    ],
-    "title": "ChatbotResponse",
-    "type": "object"
+    ]
   }
 }
