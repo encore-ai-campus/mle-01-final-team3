@@ -178,6 +178,7 @@ def review_rows(snap: Snapshot, user: User) -> list[Row]:
                 "author": user_ref(snap.users.get(review.author_id)),
                 "stage": stage,
                 "decision": report.decision if report else None,
+                "needsLegalCheck": bool(report and report.legal_check_flags),  # "법무 검토 필요" 표시
                 "result": result,
                 "runStatus": run.status if run else None,
                 "latestRunId": run.id if run else None,
@@ -232,6 +233,7 @@ def sent_rows(snap: Snapshot, user: User) -> list[Row]:
                 "author": user_ref(snap.users.get(review.author_id)),
                 "stage": report.stage if report else None,
                 "decision": report.decision if report else None,
+                "needsLegalCheck": bool(report and report.legal_check_flags),  # "법무 검토 필요" 표시
                 "result": result,
                 "runStatus": run.status if run else None,
                 "latestRunId": run.id if run else None,
@@ -357,6 +359,7 @@ def legal_rows(snap: Snapshot, user: User) -> list[Row]:
                 "reportRunId": sub.report_run_id,
                 "stage": report.stage if report else None,
                 "decision": report.decision if report else None,
+                "needsLegalCheck": bool(report and report.legal_check_flags),  # "법무 검토 필요" 표시
                 "legalStatus": sub.status,
                 "reviewer": user_ref(snap.users.get(sub.reviewer_id)) if sub.reviewer_id else None,
                 "sentAt": to_kst(sub.sent_at),

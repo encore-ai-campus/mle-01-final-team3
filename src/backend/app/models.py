@@ -150,6 +150,8 @@ class Report(Base):
     summary: Mapped[str] = mapped_column(Text)
     improvement_note: Mapped[str | None] = mapped_column(Text)
     findings: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    # "법무 검토 필요" 표시 이유 [{rule, message, evidenceIds}]. 판정(decision)과 별개이고, 없으면 []
+    legal_check_flags: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"))
     created_at: Mapped[datetime | None] = mapped_column(TS)
 
 

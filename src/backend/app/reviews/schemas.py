@@ -333,6 +333,14 @@ class Finding(CamelModel):
         return self
 
 
+class LegalCheckFlag(CamelModel):
+    """"법무 검토 필요" 표시 이유 1건. Agent 판정 일관성 점검(review_checks.py)의 표시와 같은 모양."""
+
+    rule: Text  # 예: CODE_NOT_IN_CITED_LAW. 규칙은 늘어날 수 있어 값은 제한하지 않는다
+    message: Text  # 법무팀이 읽을 문장
+    evidence_ids: list[Text] = Field(default_factory=list)
+
+
 class ReportBody(CamelModel):
     """Agent가 보내는 보고서. version·reviewedText는 백엔드가 채우므로 받지 않는다."""
 
@@ -340,6 +348,7 @@ class ReportBody(CamelModel):
     summary: Text
     improvement_note: OptText = None
     findings: Annotated[list[Finding], Field(min_length=1)]
+    legal_check_flags: list[LegalCheckFlag] = Field(default_factory=list)  # 1건 이상이면 "법무 검토 필요" 표시. 판정은 그대로
 
 
 class SuggestionItem(CamelModel):

@@ -192,6 +192,7 @@ def report_view(report: Report) -> dict:
         "summary": report.summary,
         "improvementNote": report.improvement_note,
         "findings": report.findings,
+        "legalCheckFlags": report.legal_check_flags,  # 1건 이상이면 "법무 검토 필요" 표시
     }
 
 

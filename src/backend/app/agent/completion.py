@@ -156,6 +156,7 @@ def complete_run(runId: str, body: RunCompletion, db: DbSession = Depends(get_db
                 summary=report.summary,
                 improvement_note=report.improvement_note,
                 findings=[f.model_dump(by_alias=True) for f in report.findings],
+                legal_check_flags=[f.model_dump(by_alias=True) for f in report.legal_check_flags],
                 created_at=now,
             )
         )
