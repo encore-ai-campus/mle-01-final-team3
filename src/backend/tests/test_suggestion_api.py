@@ -1,10 +1,13 @@
 """AI 추천 문구 창 API: 요청 항목, 추천 결과 종류, 이어서 추천, 추가 제품 정보 저장."""
 
+from datetime import timedelta
+
 import pytest
 
 from app.core.db import SessionLocal
+from app.core.security import utcnow
 from app.models import Review, ReviewRun
-from tests.helpers import API, INPUT_ERROR, SUGGESTION, complete, detail, fail, finish, new_review, suggest
+from tests.helpers import API, INPUT_ERROR, INTERNAL, SUGGESTION, complete, detail, fail, finish, new_review, suggest
 
 ITEMS = [{"text": f"추천 문구 {i}", "reason": f"수정 이유 {i}"} for i in (1, 2, 3)]
 NEEDED = [{"code": "MAIN_INGREDIENT", "label": "주원료", "reason": "주원료 정보가 필요합니다."}]
@@ -219,3 +222,85 @@ def test_old_saved_and_old_agent_format(mkt, agent, agent_http, rev):
     assert d["suggestion"]["items"] == [{"text": SUGGESTION["text"], "reason": SUGGESTION["rationale"]}]
     assert mkt.post(f"{API}/reviews/{rev}/ra-runs/{run}/recheck").status_code == 202
     assert agent.last()["text"] == SUGGESTION["text"]
+
+
+def test_events_polling_sees_timeout(mkt, rev):
+    """진행 단계만 조회해도 180초가 지나면 FAILED로 바뀐다."""
+    run = ask(mkt, rev)
+    assert mkt.get(f"{API}/review-runs/{run}/events").json()["runStatus"] in ("QUEUED", "RUNNING")
+    with SessionLocal() as db:
+        db.get(ReviewRun, run).created_at = utcnow() - timedelta(seconds=181)
+        db.commit()
+    assert mkt.get(f"{API}/review-runs/{run}/events").json()["runStatus"] == "FAILED"
+    assert mkt.get(f"{API}/review-runs/{run}").json()["error"]["code"] == "RUN_TIMEOUT"
+
+
+@pytest.mark.parametrize(("step", "data", "ok_"), [
+    ("SUGGEST_ANALYZING", {"expressions": ["혈당 관리"]}, True), ("SUGGEST_ANALYZING", {"expressions": "혈당"}, False),
+    ("SUGGEST_WRITING", {"count": 3}, True), ("SUGGEST_WRITING", {"count": 4}, False), ("SUGGEST_WRITING", None, True),
+    ("SUGGEST_CHECKING", {"current": 2, "total": 3}, True), ("SUGGEST_CHECKING", {"current": 3, "total": 2}, False),
+])  # fmt: skip
+def test_suggest_progress_data(mkt, agent_http, rev, step, data, ok_):
+    event = {"seq": 1, "step": step, "status": "STARTED", "occurredAt": "2026-12-17T14:00:00+09:00", "data": data}
+    r = agent_http.post(f"{INTERNAL}/review-runs/{ask(mkt, rev)}/events", json={"events": [event]})
+    assert r.json()["stored"] == int(ok_)
+
+
+def test_stop_allows_new_request_and_ignores_late_result(mkt, agent_http, rev):
+    first = ask(mkt, rev)
+    ok(complete(agent_http, first, rev, suggestion=suggested()))
+    run = ask(mkt, rev)
+    for _ in range(2):  # 두 번 눌러도 같은 결과
+        r = mkt.post(f"{API}/review-runs/{run}/stop")
+        assert r.status_code == 200 and r.json()["runStatus"] == "FAILED" and r.json()["error"]["code"] == "STOPPED_BY_USER"
+    late = complete(agent_http, run, rev, suggestion=suggested())
+    assert late.status_code == 409 and late.json()["error"]["code"] == "STATE_CONFLICT"
+    d = detail(mkt, rev)
+    assert [h["canRecheck"] for h in d["suggestionHistory"]] == [True, False]  # 앞선 문구는 그대로
+    ask(mkt, rev)
+
+
+def test_stop_rules(mkt, mkt_b, agent_http, rev):
+    run = ask(mkt, rev)
+    assert mkt_b.post(f"{API}/review-runs/{run}/stop").status_code == 403
+    ok(complete(agent_http, run, rev, suggestion=suggested()))
+    assert mkt.post(f"{API}/review-runs/{run}/stop").status_code == 409  # 이미 끝남
+    assert detail(mkt, rev)["suggestion"]["runId"] == run
+    _, screening = new_review(mkt)
+    assert mkt.post(f"{API}/review-runs/{screening}/stop").status_code == 409  # 심의는 중지 대상이 아님
+    assert mkt.post(f"{API}/review-runs/run_none/stop").status_code == 404
+
+
+def test_history_restores_request_bubble_and_elapsed(mkt, agent, agent_http, rev):
+    run = ask(mkt, rev, emphasisPoints=["맛"], additionalProductInfo={"INTAKE_METHOD": "하루 한 포"}, skippedInfo=["MAIN_INGREDIENT"])
+    assert "skippedInfo" not in agent.last()
+    assert detail(mkt, rev)["suggestionHistory"][0]["finishedAt"] is None
+    ok(complete(agent_http, run, rev, suggestion=suggested()))
+    [h] = detail(mkt, rev)["suggestionHistory"]
+    assert h["additionalProductInfo"] == {"INTAKE_METHOD": "하루 한 포"} and h["skippedInfo"] == ["MAIN_INGREDIENT"]
+    assert h["finishedAt"] >= h["createdAt"] and h["draft"] is None
+
+
+def test_draft_is_restored_until_recheck(mkt, mkt_b, agent_http, rev):
+    first = ask(mkt, rev)
+    ok(complete(agent_http, first, rev, suggestion=suggested(ITEMS[:2])))
+    second = ask(mkt, rev)
+    draft = lambda c, run, **b: c.put(f"{API}/reviews/{rev}/ra-runs/{run}/draft", json=b).status_code  # noqa: E731
+    drafts = lambda: [h["draft"] for h in detail(mkt, rev)["suggestionHistory"]]  # noqa: E731
+    assert draft(mkt, first, itemIndex=1, text="고치는 중") == 204  # 이어서 추천받는 중에도 저장
+    assert draft(mkt, second, itemIndex=0, text="문구") == 404  # 아직 결과 없음
+    assert drafts() == [{"itemIndex": 1, "text": "고치는 중"}, None]
+    ok(complete(agent_http, second, rev, suggestion=suggested(ITEMS[2:])))
+    assert draft(mkt, second, itemIndex=0, text="") == 204
+    assert drafts() == [None, {"itemIndex": 0, "text": ""}]  # 마지막 하나만
+    assert draft(mkt, second, itemIndex=1, text="문구") == 422  # 문구가 1개뿐
+    assert draft(mkt, second, itemIndex=0, text="가" * 2001) == 422
+    assert draft(mkt_b, second, itemIndex=0, text="문구") == 403
+    assert mkt.post(f"{API}/reviews/{rev}/ra-runs/{second}/recheck", json={"text": "최종"}).status_code == 202
+    assert draft(mkt, first, itemIndex=0, text="문구") == 409
+    assert drafts() == [None, None]
+
+
+def test_notification_tells_item_count(mkt, agent_http, rev):
+    ok(complete(agent_http, ask(mkt, rev), rev, suggestion=suggested(ITEMS[:2])))
+    assert "추천 문구 2개가 준비되었습니다" in mkt.get(f"{API}/notifications").text

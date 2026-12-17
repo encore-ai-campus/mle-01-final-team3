@@ -58,6 +58,7 @@ MAX_ATTEMPT = 3
 # 백엔드가 붙이는 실패 코드 (설계서 7장 '실패 코드')
 RUN_TIMEOUT = "RUN_TIMEOUT"
 AGENT_UNAVAILABLE = "AGENT_UNAVAILABLE"
+STOPPED_BY_USER = "STOPPED_BY_USER"  # 추천 문구 만드는 중 [중지]
 
 # 완료 통지 schemaVersion 지원 값
 SUPPORTED_SCHEMA_VERSIONS = {"1.0"}
