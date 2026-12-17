@@ -5,7 +5,7 @@
   - normalize: 표준형으로 교정(문맥상 명확할 때만)
   - keep     : 유효한 광고 표현으로 유지
 
-설계 정합성(docs/개체_관계_추출_JSON_설계_v1.0.md, R1/R2):
+설계 정합성(docs/지식그래프/개체_관계_추출_JSON_설계_v1.0.md, R1/R2):
 - LLM 판정은 model_inference 이며 사람 확정이 아니다. 유지되는 표현도 여전히
   system_candidate / review_status=pending 로 격리된다(격리 유지).
 - 환각 금지: LLM은 '제공된 OCR 텍스트에 실제로 있는 표현'만 다룬다. 교정값도

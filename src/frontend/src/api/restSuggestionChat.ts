@@ -1,4 +1,4 @@
-// AI 추천 문구 창을 실제 백엔드에 연결한다. 순서는 docs/AI추천문구_API_명세.md 1절을 따른다.
+// AI 추천 문구 창을 실제 백엔드에 연결한다. 순서는 docs/백엔드/AI추천문구_API_명세.md 1절을 따른다.
 // 1. POST /reviews/{reviewId}/ra-runs → runId
 // 2. GET /review-runs/{runId}를 2초 → 4초 → 5초 간격으로 조회해 끝날 때까지 기다림
 // 3. GET /reviews/{reviewId}의 suggestionHistory에서 같은 runId의 결과를 읽음

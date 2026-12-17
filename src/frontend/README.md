@@ -55,7 +55,7 @@ API 모드에서는 로그인·계정 조회, 광고 검토 생성과 진행·�
 
 ## Vercel 배포 설정
 
-실제 API를 연결한 팀 시연 배포의 준비·실행·검증·장애 대응은 [Vercel·공개 백엔드 운영 매뉴얼](../../docs/Vercel_공개백엔드_배포_운영_매뉴얼.md)을 참고하세요.
+실제 API를 연결한 팀 시연 배포의 준비·실행·검증·장애 대응은 [Vercel·공개 백엔드 운영 매뉴얼](../../docs/운영/Vercel_공개백엔드_배포_운영_매뉴얼.md)을 참고하세요.
 
 - Root Directory: `src/frontend`
 - Framework Preset: `Vite`

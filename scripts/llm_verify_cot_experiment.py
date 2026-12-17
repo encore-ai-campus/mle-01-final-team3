@@ -1,6 +1,6 @@
 """llm_verify 프롬프트 비교 실험(E0 현행 vs E1 단계별 확인) 준비·실행·채점.
 
-계약: docs/experiments/cot_react_experiment_contract.md §4.
+계약: docs/experiments/CoT_ReAct_실험_계약.md §4.
 운영 코드(src/data_extraction/llm_verify.py)는 바꾸지 않는다. 이 스크립트는 운영 모듈의
 SYSTEM_PROMPT·build_user_prompt·VerifyResponse·apply_verdicts·record_source_text 를 그대로 가져다 쓴다.
 
@@ -380,7 +380,7 @@ def cmd_run(args) -> None:
     manifest = {
         "experiment": "llm_verify E0/E1 prompt comparison",
         "status": "SMOKE_TEST" if args.smoke else "RUN",
-        "contract": "docs/experiments/cot_react_experiment_contract.md §4",
+        "contract": "docs/experiments/CoT_ReAct_실험_계약.md §4",
         "created_at": datetime.now(timezone.utc).isoformat(), "code_commit": git_commit(),
         "code_dirty_note": "실험 스크립트가 커밋 전이면 commit 은 기준 커밋이다",
         "script_sha256": sha256_file(Path(__file__)),

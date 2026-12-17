@@ -1,6 +1,6 @@
 # llm_verify E0/E1 프롬프트 비교
 
-계약: [CoT·ReAct 실험 계약 §4](../../../../docs/experiments/cot_react_experiment_contract.md) · 코드: [`scripts/llm_verify_cot_experiment.py`](../../../../scripts/llm_verify_cot_experiment.py)
+계약: [CoT·ReAct 실험 계약 §4](../../../../docs/experiments/CoT_ReAct_실험_계약.md) · 코드: [`scripts/llm_verify_cot_experiment.py`](../../../../scripts/llm_verify_cot_experiment.py)
 
 - **E0**: `src/data_extraction/llm_verify.py`의 `SYSTEM_PROMPT`를 그대로 사용합니다. 운영 코드는 수정하지 않았습니다.
 - **E1**: E0의 판정 기준 본문은 글자 그대로 두고, 후보마다 ①원문 위치 → ②광고 문구 여부 → ③OCR 교정 가능성을 순서대로 확인한 뒤 판정하도록 지시합니다. 확인 결과는 `reason`에 쓰고, `reason`을 `verdict`보다 먼저 작성하게 합니다. 응답 형식은 E0와 같은 `VerifyResponse`/`ClaimVerdict`입니다.

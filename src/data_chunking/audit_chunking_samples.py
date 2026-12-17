@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from src.data_chunking import chunk_store as CS  # noqa: E402
 
-REPORT = ROOT / "docs" / "chunking_samples_50.md"
+REPORT = ROOT / "docs" / "대표_청크_50건_원문대조.md"
 QUOTAS = {"article": 8, "paragraph": 8, "item": 8, "subitem": 4,
           "appendix": 4, "table": 2, "guide_ocr": 4, "guide_txt": 2,
           "case": 6, "record": 2, "record_food": 2}

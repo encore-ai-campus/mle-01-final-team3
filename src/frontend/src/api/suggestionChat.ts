@@ -1,5 +1,5 @@
 // AI 추천 문구 창이 주고받는 형식.
-// 결과 모양은 docs/AI추천문구_API_명세.md와 scripts/chatbot_agent_schema.py를 따른다.
+// 결과 모양은 docs/백엔드/AI추천문구_API_명세.md와 scripts/chatbot_agent_schema.py를 따른다.
 // 채팅 메시지를 보내는 API는 이번 범위에 없다. 입력칸만 두고 화면에서 안내한다.
 
 export type NeededInfo = "MAIN_INGREDIENT" | "APPROVED_FUNCTION" | "PRODUCT_FEATURE" | "INTAKE_METHOD" | "ORIGIN_MANUFACTURING";
