@@ -97,6 +97,18 @@ def test_graph_keeps_completion_and_saves_flags():
     json.dumps(saved["review_flags"], ensure_ascii=False)
 
 
+def test_flags_are_sent_in_report_without_changing_decision(monkeypatch):
+    record = SearchResult.model_validate(json.loads(ADAPTER_RECORD.read_text(encoding="utf-8"))["response"])
+    plain = evaluate_with_graph(make_job(), lambda request: record, law_judge, date(2026, 12, 1))
+    assert "legalCheckFlags" not in plain["report"]  # 표시가 없으면 완료 통지는 예전과 같다
+
+    flag = {"rule": "QUOTE_NOT_IN_AD", "message": "판정 이유가 짚은 표현이 광고 문구에 없습니다.", "evidenceIds": []}
+    monkeypatch.setattr("src.supervisor.review_graph.check_report", lambda *args: [flag])
+    flagged = evaluate_with_graph(make_job(), lambda request: record, law_judge, date(2026, 12, 1))
+    assert flagged["report"].pop("legalCheckFlags") == [flag]
+    assert flagged == plain
+
+
 def test_flag_rate_summary():
     ok = {"completion": {"runStatus": "SUCCEEDED"}, "review_flags": []}
     flagged = {"completion": {"runStatus": "SUCCEEDED"},

@@ -113,6 +113,12 @@ export interface ReviewFinding {
   candidateAudit?: CandidateAudit | null;
 }
 
+/** "법무 검토 필요" 표시 이유. 판정(decision)과 별개다 */
+export interface LegalCheckFlag {
+  rule: string;
+  message: string;
+}
+
 export interface ReviewReport {
   runId: string;
   stage: "AI_SCREENING" | "RA_RECHECK";
@@ -122,6 +128,8 @@ export interface ReviewReport {
   summary: string;
   improvementNote: string | null;
   findings: ReviewFinding[];
+  /** 1건 이상이면 "법무 검토 필요"로 표시한다. 예전 백엔드 응답에는 없다 */
+  legalCheckFlags?: LegalCheckFlag[];
 }
 
 export type PreviousReport = Pick<ReviewReport, "version" | "decision" | "reviewedText"> & Partial<ReviewReport>;
@@ -210,6 +218,8 @@ export interface LegalSubmissionListItem {
   reportRunId: string | null;
   stage: "AI_SCREENING" | "RA_RECHECK" | null;
   decision: ReportDecision | null;
+  /** "법무 검토 필요" 표시. 예전 백엔드 응답에는 없다 */
+  needsLegalCheck?: boolean;
   legalStatus: Exclude<LegalStatus, "NOT_SENT">;
   reviewer: ReviewAuthor | null;
   sentAt: string;
@@ -561,6 +571,7 @@ function parseLegalSubmissionListItem(value: unknown, parent: unknown): LegalSub
     reportRunId: readNullableString(record.reportRunId, "reportRunId", parent),
     stage: readNullableEnum(record.stage, ["AI_SCREENING", "RA_RECHECK"], "stage", parent),
     decision: readNullableEnum(record.decision, ["SUITABLE", "UNSUITABLE"], "decision", parent),
+    needsLegalCheck: record.needsLegalCheck === true,
     legalStatus: readEnum(record.legalStatus, ["PENDING", "IN_REVIEW", "OPINION_SENT"], "legalStatus", parent),
     reviewer: record.reviewer === null ? null : parseAuthor(record.reviewer, parent),
     sentAt: readString(record.sentAt, "sentAt", parent),
@@ -684,6 +695,10 @@ function parseReport(value: unknown, parent: unknown): ReviewReport {
     summary: readString(record.summary, "report.summary", parent),
     improvementNote: readNullableString(record.improvementNote, "report.improvementNote", parent),
     findings: readArray(record.findings, "report.findings", parent).map((finding) => parseFinding(finding, parent)),
+    legalCheckFlags: readArray(record.legalCheckFlags ?? [], "report.legalCheckFlags", parent).map((item) => {
+      const flag = requireRecord(item, "report.legalCheckFlags[]");
+      return { rule: readString(flag.rule, "report.legalCheckFlags[].rule", parent), message: readString(flag.message, "report.legalCheckFlags[].message", parent) };
+    }),
   };
 }
 

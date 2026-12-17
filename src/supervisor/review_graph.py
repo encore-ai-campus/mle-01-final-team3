@@ -13,8 +13,8 @@ retrieval_evidence.evaluate_with_search()가 한 함수 안에서 차례대로 �
 - judge: 판정 모델 호출과 응답 검증 (fixed_review.evaluate_search). 검증 노드 분리는 자기성찰을 붙일 때 한다
 - plan(계획, "검토 방식 정하기"): planner를 줬을 때만. 고정 규칙으로 검색 전략·추가 근거 확인 여부를 정한다 (review_plan)
 - rescue(안전장치): 계획이 있고, LLM 없는 전략으로 찾았는데 법령 근거가 0건이면 LLM 전략으로 한 번 더 찾는다
-- check(판정 일관성 점검, 자기성찰 대안): 규칙으로 판정과 근거가 맞는지 보고 "법무 확인 필요" 표시(review_flags)만 남긴다.
-  완료 통지는 바꾸지 않고, 시간 제한에도 걸리지 않는다 (review_checks)
+- check(판정 일관성 점검, 자기성찰 대안): 규칙으로 판정과 근거가 맞는지 보고 "법무 검토 필요" 표시(review_flags)만 남긴다.
+  표시가 있으면 완료 통지의 report.legalCheckFlags에도 싣는다. 판정은 바꾸지 않고, 시간 제한에도 걸리지 않는다 (review_checks)
 
 시간 제한(deadline)을 주면 노드에 들어가기 전마다 확인하고, 지났으면 완료 통지 없이 멈춘다(timed_out).
 그때까지 한 일(검색 응답 등)은 체크포인터에 남아 재시도가 이어 쓸 수 있다 (reusable_payload).
@@ -63,7 +63,7 @@ class ReviewState(TypedDict, total=False):
     search_events: list[dict[str, Any]]  # 검색하는 동안 보낸 진행 기록 (재시도 때 다시 보낸다)
     plan: dict[str, Any]       # 계획 (review_plan). 계획 단계를 켰을 때만
     openai_calls: int          # 검색에서 쓸 수 있었던 OpenAI 호출 수의 합 (상한 확인용)
-    review_flags: list[dict[str, Any]]  # 판정 일관성 점검의 "법무 확인 필요" 표시 (보고서에는 아직 싣지 않는다)
+    review_flags: list[dict[str, Any]]  # 판정 일관성 점검의 "법무 검토 필요" 표시 (있으면 보고서의 legalCheckFlags에도 싣는다)
 
 
 def _search_failed(job: ReviewJob, exc: Exception) -> dict:
@@ -155,8 +155,12 @@ def build_review_graph(job: ReviewJob, search: Search, judge: Judge, *, suppleme
             logger.warning("판정 일관성 점검을 건너뜁니다 runId=%s error=%s: %s", job.run_id, type(exc).__name__, exc)
             return {"review_flags": []}
         if flags:
-            logger.warning("법무 확인 필요 runId=%s 점검=%s 표시=%s", job.run_id, CHECKS_VERSION,
+            logger.warning("법무 검토 필요 runId=%s 점검=%s 표시=%s", job.run_id, CHECKS_VERSION,
                            " / ".join(f"{f['rule']}: {f['message']}" for f in flags))
+            # 판정은 그대로 두고 표시만 보고서에 싣는다 (백엔드 reports.legal_check_flags)
+            completion = state["completion"]
+            report = {**completion["report"], "legalCheckFlags": flags}
+            return {"review_flags": flags, "completion": {**completion, "report": report}}
         return {"review_flags": flags}
 
     def in_time(node):

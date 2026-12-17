@@ -121,7 +121,7 @@ describe("ReviewsPage", () => {
     expect(screen.getByText("2026.11.19")).toBeInTheDocument();
   });
 
-  it("filters the marketing inbox by review stage, author and requestable rows", async () => {
+  it("filters the marketing inbox by review stage and author", async () => {
     const user = userEvent.setup();
     const items = [
       { ...backendItem(0), legalStatus: "IN_REVIEW", submissionId: "sub-0" },
@@ -137,11 +137,6 @@ describe("ReviewsPage", () => {
     await user.selectOptions(screen.getByRole("combobox", { name: "작성자" }), "담당자 B");
     expect(screen.getByText("광고 1")).toBeInTheDocument();
     expect(screen.queryByText("광고 0")).not.toBeInTheDocument();
-    await user.selectOptions(screen.getByRole("combobox", { name: "작성자" }), "");
-    await user.click(screen.getByRole("checkbox", { name: "요청 전만 보기" }));
-    expect(screen.getByText("광고 1")).toBeInTheDocument();
-    expect(screen.queryByText("광고 0")).not.toBeInTheDocument();
-    expect(screen.queryByText("광고 2")).not.toBeInTheDocument();
   });
 
   it("keeps the dashboard legal-waiting link filter", async () => {

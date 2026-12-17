@@ -7,6 +7,7 @@ import { PageHeader } from "../components/layout/PageHeader";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { DataTable } from "../components/ui/DataTable";
+import { LegalCheckMark } from "../components/domain/LegalCheckMark";
 import { StateView } from "../components/ui/StateView";
 import { withRouteContext } from "../utils/routeContext";
 import type { DataState } from "../types/domain";
@@ -30,6 +31,8 @@ interface InboxRow {
   version?: number | null;
   legalStatus?: string | null;
   closeType?: "ENDED" | "PUBLISHED" | "CANCELED" | null;
+  /** 법무 검토함에서만 표시한다 */
+  needsLegalCheck?: boolean;
 }
 
 const categoryText: Record<string, string> = { HEALTH_FUNCTIONAL_FOOD: "건강기능식품", GENERAL_FOOD: "일반식품", CHILDREN_PREFERRED_FOOD: "어린이기호식품" };
@@ -66,6 +69,7 @@ function fromApi(item: LegalSubmissionListItem): InboxRow {
     status: item.legalStatus, reviewerName: item.reviewer?.name ?? null, authorName: null,
     sentAt: item.sentAt, decidedAt: item.decidedAt,
     detailPath: `/legal-submissions/${encodeURIComponent(item.submissionId)}`,
+    needsLegalCheck: item.needsLegalCheck,
   };
 }
 
@@ -113,7 +117,6 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
   const legalStage = searchParams.get("legalStage") ?? "";
   const stage = searchParams.get("stage") ?? "";
   const authorFilter = searchParams.get("author") ?? "";
-  const requestableOnly = searchParams.get("requestable") === "true";
   const load = useCallback(() => setRevision((value) => value + 1), []);
   useEffect(() => {
     window.addEventListener("review-inbox-refresh", load);
@@ -192,10 +195,9 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
     const legalStageMatch = !legalStage || item.legalStatus === legalStage;
     const stageMatch = mode !== "marketing" || !stage || stageOf(item).key === stage;
     const authorMatch = mode !== "marketing" || !authorFilter || item.authorName === authorFilter;
-    const requestMatch = mode !== "marketing" || !requestableOnly || isRequestable(item);
     const decidedMatch = mode !== "legal" || decidedInRange(item.decidedAt, decidedPeriodParam, decidedFrom, decidedTo);
-    return textMatch && (!decision || item.decision === decision) && statusMatch && categoryMatch && legalStageMatch && stageMatch && authorMatch && requestMatch && decidedMatch;
-  }), [state, query, decision, status, mode, category, legalStage, stage, authorFilter, requestableOnly, decidedPeriodParam, decidedFrom, decidedTo]);
+    return textMatch && (!decision || item.decision === decision) && statusMatch && categoryMatch && legalStageMatch && stageMatch && authorMatch && decidedMatch;
+  }), [state, query, decision, status, mode, category, legalStage, stage, authorFilter, decidedPeriodParam, decidedFrom, decidedTo]);
   const authorOptions = useMemo(() => state.status !== "ready" ? [] : [...new Set(state.data.map((item) => item.authorName).filter((name): name is string => Boolean(name)))].sort((a, b) => a.localeCompare(b, "ko")), [state]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pageCount);
@@ -227,7 +229,6 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
         <select aria-label="분류" value={category} onChange={(event) => update("category", event.target.value)}><option value="">분류: 전체</option>{Object.entries(categoryText).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
         <select aria-label="검토 단계" value={stage} onChange={(event) => update("stage", event.target.value)}><option value="">검토 단계: 전체</option>{stageOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
         <select aria-label="작성자" value={authorFilter} onChange={(event) => update("author", event.target.value)}><option value="">작성자: 전체</option>{authorOptions.map((name) => <option key={name} value={name}>{name}</option>)}</select>
-        <label className="inbox-check"><input type="checkbox" checked={requestableOnly} onChange={(event) => update("requestable", event.target.checked ? "true" : "")} />요청 전만 보기</label>
       </div>
       {state.status === "ready" ? <DataTable rows={rows} getRowKey={(item) => item.submissionId} emptyState={<div className="report-empty"><strong>검토할 보고서가 없습니다.</strong><p>광고 문구 검토를 시작하면 이곳에 표시됩니다.</p></div>} columns={[
         { key: "title", header: "제품명", render: (item) => <span className="inbox-title">{item.title}</span> },
@@ -260,7 +261,7 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
         <Button variant="secondary" onClick={load}>새로고침</Button>
       </div>
       {state.status === "ready" ? <DataTable rows={rows} getRowKey={(item) => item.submissionId} emptyState={<div className="report-empty"><strong>검토할 보고서가 없습니다.</strong><p>적합 보고서가 생성되면 이곳에 자동 접수됩니다.</p></div>} columns={[
-        { key: "title", header: "보고서", render: (item) => <span className="inbox-title">{item.title}</span> },
+        { key: "title", header: "보고서", render: (item) => <span className="inbox-title">{item.title}{item.needsLegalCheck ? <LegalCheckMark iconOnly /> : null}</span> },
         { key: "decision", header: "AI 판정", render: (item) => item.decision ? <span className={`dashboard-pill dashboard-pill--dot dashboard-pill--${item.decision === "SUITABLE" ? "success" : "danger"}`}>{decisionText[item.decision]}</span> : <span className="inbox-muted">–</span> },
         { key: "status", header: "처리 상태", render: (item) => legalStatusPill(String(item.status)) },
         { key: "reviewer", header: "담당자", render: (item) => item.reviewerName ?? <span className="inbox-muted">–</span> },
@@ -270,6 +271,7 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
       ]} /> : <StateView state={state} onRetry={load} />}
       {pagination}
     </Card>
+    {rows.some((row) => row.needsLegalCheck) ? <p className="inbox-footnote inbox-footnote--check"><LegalCheckMark />: AI 판정과 근거가 맞지 않을 수 있어 확인이 필요한 건입니다.</p> : null}
     <p className="inbox-footnote">보고서를 열면 ‘검토 대기’가 ‘검토 중’으로 바뀌고, 연 사람이 담당자가 됩니다.</p>
   </div>;
 }

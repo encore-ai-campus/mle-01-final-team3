@@ -43,6 +43,12 @@ describe("ReviewDetailPage", () => {
     expect(prior).not.toHaveTextContent("2차 문구");
   });
 
+  it.each([[[{ rule: "CODE_NOT_IN_CITED_LAW", message: "해당하지 않는 조항이 인용되었습니다." }], 1], [[], 0]])("shows the legal check mark next to the review round (%#)", async (legalCheckFlags, count) => {
+    renderMarketing({ getReview: vi.fn().mockResolvedValue({ ...unsuitableDetail, report: { ...unsuitableDetail.report, legalCheckFlags } }) } as unknown as ReviewFlowApi);
+    expect((await screen.findByText("1차 심의")).parentElement).toHaveTextContent(count ? "1차 심의법무 검토 필요" : "1차 심의");
+    expect(screen.queryAllByText("법무 검토 필요")).toHaveLength(count);
+  });
+
   it("does not show a previous report for the first review", async () => {
     renderMarketing({ getReview: vi.fn().mockResolvedValue(unsuitableDetail) } as unknown as ReviewFlowApi);
     expect((await screen.findAllByText("근거 부족")).length).toBeGreaterThan(0);
