@@ -16,7 +16,7 @@ from typing import Iterable
 
 from src.retrieval.legal_llm_fallback import _BODY_CHANGE, _BODY_EFFECT
 
-DECOMPOSITION_VERSION = "query-decomposition-rule-v1"
+DECOMPOSITION_VERSION = "query-decomposition-rule-v2"
 
 # 몸·건강 주제어와 흔한 증상어. 효능 구절을 찾는 데만 쓰고, 1호(질병) 여부는 판단하지 않는다.
 # 한 글자 주제어('간', '장', '위' …)는 낱말 첫머리일 때만 맞춘다('포장', '시장', '대용량'에 걸리지 않게).
@@ -114,16 +114,46 @@ def _take(text: str, spans: list[tuple[int, int]], start: int, end: int) -> bool
     return True
 
 
+# 성분 이름 뒤에 붙어도 되는 조사(겹침 허용: '으로도', '만으로도', '에서도').
+_JOSA = re.compile(r"(?:이|가|은|는|을|를|도|만|의|에|에서|으로|로|와|과|이나|나|이랑|랑|하고|까지|부터|처럼|이면|면|이라|라|같이|보다|에게|한테|마다|뿐|요)+")
+
+
+# 성분 이름 뒤에 붙는 제품 형태('현미차', '생강청', '홍삼맛', '쌀과자'). 성분으로 적되 낱말은 문장에 남긴다.
+_FORM = re.compile(r"(?:농축액|추출물|엑기스|과자|시럽|젤리|분말|가루|진액|캔디|음료|주스|차|청|즙|맛|환|정|티|액)")
+
+
+def _boundary(text: str, start: int, end: int, names: set[str]) -> str | None:
+    """성분 이름이 낱말 경계에 맞는지 판단한다.
+    앞: 같은 낱말 안 앞부분이 다른 성분 이름일 때만 허용하고 낱말은 남김('꿀도라지'), 아니면 무시('무보존료').
+    뒤: 조사뿐이면 'take'(떼어 냄, '홍삼으로'), 제품 형태(+조사)면 'tag'(성분으로 적고 낱말은 남김, '옥수수수염차로'),
+    그 밖이면 None(낱말 일부라 무시)."""
+    head = re.search(r"[가-힣]*$", text[:start]).group()
+    if head and head not in names:
+        return None
+    tail = re.match(r"[가-힣]*", text[end:]).group()
+    if not tail or _JOSA.fullmatch(tail):
+        return "tag" if head else "take"  # '꿀도라지'처럼 성분끼리 붙은 낱말은 쪼개지 않는다
+    form = _FORM.match(tail)
+    if form and (form.end() == len(tail) or _JOSA.fullmatch(tail[form.end():])):
+        return "tag"
+    return None
+
+
 def decompose(text: str, lexicon: Iterable[str] = (), product_ingredients: Iterable[str] = ()) -> Decomposition:
     """광고 문구 → 성분·효능·표현. lexicon은 그래프 원료 이름(두 글자 이상만 씀), product_ingredients는 제품 정보 원료."""
     text = text or ""
     used: list[tuple[int, int]] = []
 
     names = sorted(set(ingredient_lexicon(lexicon)) | set(product_lexicon(product_ingredients)), key=lambda n: (-len(n), n))
+    name_set = set(names)
     ingredients = []
     for name in names:
         for m in re.finditer(re.escape(name), text):
-            if _take(text, used, m.start(), m.end()) and name not in ingredients:
+            kind = _boundary(text, m.start(), m.end(), name_set)
+            if kind == "tag":
+                if not any(m.start() < e and s < m.end() for s, e in used) and name not in ingredients:
+                    ingredients.append(name)
+            elif kind == "take" and _take(text, used, m.start(), m.end()) and name not in ingredients:
                 ingredients.append(name)
 
     effects = []
