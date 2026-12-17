@@ -306,3 +306,10 @@ def test_draft_is_restored_until_recheck(mkt, mkt_b, agent_http, rev):
 def test_notification_tells_item_count(mkt, agent_http, rev):
     ok(complete(agent_http, ask(mkt, rev), rev, suggestion=suggested(ITEMS[:2])))
     assert "추천 문구 2개가 준비되었습니다" in mkt.get(f"{API}/notifications").text
+
+
+def test_agent_down_message_depends_on_stage(mkt, agent, rev):
+    agent.down = True
+    message = lambda run: mkt.get(f"{API}/review-runs/{run}").json()["error"]["message"]  # noqa: E731
+    assert message(ask(mkt, rev)) == "추천 문구를 만드는 서버에 연결하지 못했습니다. 다시 시도해 주세요."
+    assert message(new_review(mkt)[1]) == "AI 검토 서버에 연결하지 못했습니다. 다시 검토해 주세요."
