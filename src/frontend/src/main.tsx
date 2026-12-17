@@ -5,6 +5,7 @@ import { ReviewToastProvider } from "./components/ui/ReviewToast";
 import "./styles/tokens.css";
 import "./styles/globals.css";
 import "./styles/design.css";
+import "./styles/chat.css";
 
 const root = document.getElementById("root");
 
