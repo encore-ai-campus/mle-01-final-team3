@@ -27,8 +27,6 @@ from .review_jobs import ReviewJob, ReviewJobStore, job_database_url
 from .step_timing import StepTimer
 from .suggestion import Suggester, SuggestionCheck, evaluate_suggestion, suggest_with_http
 
-# scripts 단계의 챗봇 Adapter를 Worker에서 임시 연결한다. 운영 패키지 이동 후
-# ``from .chatbot_adapter``로 교체할 수 있도록 이 import만 경계로 둔다.
 from scripts.chatbot_adapter import ChatbotAdapter
 from scripts.chatbot_agent import AgentContext, Candidate, ChatbotAgent
 
@@ -118,47 +116,29 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
                            run_id, elapsed, run_timeout)
             return _expire(store, run_id)
         if job.stage == "RA_SUGGEST":
-            if suggest is None:
-                completion = {
-                    "schemaVersion": job.schema_version,
-                    "reviewId": job.review_id,
-                    "runStatus": "FAILED",
-                    "error": {"code": "MODEL_FAILED", "message": "추천 모델이 설정되지 않았습니다.", "retryable": True},
-                }
-            else:
-                def chatbot_generator(request, context, avoid):
+            if os.environ.get("AGENT_CHATBOT_ADAPTER", "").lower() in {"1", "true", "on"} and suggest is not None:
+                def generate(request, context, avoid):
                     output = suggest(job, avoid=avoid)
                     return [Candidate(text=output.text, reason=output.rationale)]
 
-                def chatbot_verifier(candidate, request, context):
+                def verify(candidate, request, context):
                     if suggest_check is None:
                         return True, ""
                     checked = suggest_check(job, candidate.text)
                     report = checked.get("report") if checked.get("runStatus") == "SUCCEEDED" else None
                     if report is None:
-                        return False, (checked.get("error") or {}).get("code", "검증 실패")
-                    if report.get("decision") == "UNSUITABLE":
-                        return False, report.get("summary") or "기존 심의 검증에서 탈락했습니다."
-                    return True, ""
+                        return False, (checked.get("error") or {}).get("code", "CHECK_FAILED")
+                    return report.get("decision") != "UNSUITABLE", report.get("summary", "")
 
-                adapter = ChatbotAdapter(ChatbotAgent(chatbot_generator, chatbot_verifier,
-                                                      timeout_seconds=run_timeout or 180.0,
-                                                      regeneration_budget_seconds=min(90.0, run_timeout or 90.0)))
-                sink = _open_sink(progress, run_id)
-                try:
-                    context = AgentContext(
-                        original_copy=job.text,
-                        report=job.base_report or {},
-                        citations=[],
-                    )
-                    completion = adapter.run_job(
-                        job,
-                        run_id=run_id,
-                        send_progress=(lambda _run, step: sink.emit(step, "STARTED")) if sink else None,
-                    )
-                finally:
-                    if sink is not None:
-                        sink.close()
+                adapter = ChatbotAdapter(ChatbotAgent(
+                    generate, verify,
+                    timeout_seconds=run_timeout or 180.0,
+                    regeneration_budget_seconds=min(90.0, run_timeout or 90.0),
+                ))
+                completion = adapter.run_job(job, run_id=run_id)
+            else:
+                completion = evaluate_suggestion(job, suggest or _no_suggester, check=suggest_check,
+                                                 max_attempts=suggest_attempts)
         elif search:
             sink = _open_sink(progress, run_id)
             options = {"on_progress": sink} if sink is not None else {}
