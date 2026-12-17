@@ -89,8 +89,8 @@ class ChatbotResponse(SchemaModel):
         if self.reply is not None:
             return self
         result = self.suggestion
-        if result.outcome == "SUGGESTED" and len(result.items) != 3:
-            raise ValueError("SUGGESTED requires exactly 3 items")
+        if result.outcome == "SUGGESTED" and not 1 <= len(result.items) <= 3:
+            raise ValueError("SUGGESTED requires 1 to 3 items")
         if result.outcome == "NEEDS_INFO" and not result.needed_info:
             raise ValueError("NEEDS_INFO requires neededInfo")
         if result.outcome in ("NEEDS_INFO", "SUGGESTION_UNSAFE") and result.items:
