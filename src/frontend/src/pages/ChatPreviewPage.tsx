@@ -13,14 +13,14 @@ const review: SuggestionChatReview = {
 const scenarios: [MockScenario, string][] = [["auto", "자동 (입력 내용에 따라)"], ["suggested", "추천 성공"], ["partial", "추천 성공 (일부 탈락)"], ["needs-info", "정보 필요"], ["unsafe", "모두 검증 탈락"], ["failed", "시스템 오류"], ["privacy", "가드레일: 개인정보"], ["harmful", "가드레일: 유해한 내용"]];
 
 /** 로컬 개발에서만 열리는 미리보기(/chat-preview). 서버 없이 가짜 응답으로 AI 추천 문구 창을 확인한다. */
-export function ChatPreviewPage({ stepMs }: { stepMs?: number }) {
+export function ChatPreviewPage({ waitMs }: { waitMs?: number }) {
   const [open, setOpen] = useState(false);
   const [scenario, setScenario] = useState<MockScenario>("auto");
   const [failRecheck, setFailRecheck] = useState(false);
   const [status, setStatus] = useState({ running: false, hasSuggestion: false });
   const [rechecked, setRechecked] = useState<string | null>(null);
   const scenarioRef = useRef<MockScenario>("auto");
-  const api = useMemo(() => createMockSuggestionChat(() => scenarioRef.current, stepMs), [stepMs]);
+  const api = useMemo(() => createMockSuggestionChat(() => scenarioRef.current, waitMs), [waitMs]);
   const close = useCallback(() => setOpen(false), []);
   return <main className="page-stack chat-preview">
     <div className="page-header"><div><h1>AI 추천 문구 창 미리보기</h1><p>백엔드와 Agent를 연결하지 않고 가짜 응답으로 보여줍니다.</p></div></div>
@@ -30,7 +30,7 @@ export function ChatPreviewPage({ stepMs }: { stepMs?: number }) {
     </section>
     <aside className="chat-preview__controls" aria-label="미리보기 설정"><label>다음 응답 <select value={scenario} onChange={(event) => { const next = event.target.value as MockScenario; scenarioRef.current = next; setScenario(next); }}>{scenarios.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><label><input type="checkbox" checked={failRecheck} onChange={(event) => setFailRecheck(event.target.checked)} /> 재심의 요청 실패</label></aside>
     <SuggestionChatDialog open={open} review={review} api={api} onClose={close} onStatusChange={setStatus} onRecheck={async ({ text }) => {
-      await new Promise((resolve) => setTimeout(resolve, stepMs ?? 600));
+      await new Promise((resolve) => setTimeout(resolve, waitMs ?? 600));
       if (failRecheck) throw new Error("preview");
       setRechecked(text);
       setOpen(false);

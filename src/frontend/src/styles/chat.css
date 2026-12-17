@@ -39,17 +39,11 @@
 .chat-picker legend { float: left; padding: 0; font-size: 15px; font-weight: 700; }
 .chat-picker__foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 20px; border-top: 1px solid #E1E6EE; background: #F9FAFC; }
 .chat-picker__foot > div, .chat-info__actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.chat-run__head { display: flex; justify-content: space-between; gap: 12px; }
-.chat-run__head span { color: var(--color-muted); font-size: 13px; }
-.chat-run ol { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.chat-run li { display: flex; align-items: center; gap: 12px; color: var(--color-muted); font-size: 14px; }
-.chat-run li > span { display: flex; width: 22px; height: 22px; flex: none; align-items: center; justify-content: center; border: 2px solid var(--color-border); border-radius: 50%; }
-.chat-run li[data-state="done"] { color: var(--color-text); }
-.chat-run li[data-state="done"] > span { border-color: #E6F4EA; background: #E6F4EA; color: var(--color-success); }
-.chat-run li[data-state="now"] { color: var(--color-primary); font-weight: 700; }
-.chat-run li[data-state="now"] > span { border-color: #C9D5EA; border-top-color: var(--color-primary); animation: chat-spin .9s linear infinite; }
+.chat-run__head { display: flex; align-items: center; gap: 10px; }
+.chat-run__head > span:last-child { margin-left: auto; color: var(--color-muted); font-size: 13px; }
+.chat-run__spinner { width: 20px; height: 20px; flex: none; border: 2px solid #C9D5EA; border-top-color: var(--color-primary); border-radius: 50%; animation: chat-spin .9s linear infinite; }
 @keyframes chat-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .chat-run li[data-state="now"] > span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .chat-run__spinner { animation: none; } }
 .chat__options { display: flex; flex-direction: column; gap: 10px; }
 .chat-option { display: flex; width: 100%; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 1px solid var(--color-border); border-radius: 12px; background: #FFFFFF; color: var(--color-text); font: inherit; text-align: left; cursor: pointer; }
 .chat-option:hover { border-color: #8C96A8; }
