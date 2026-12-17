@@ -64,6 +64,8 @@ export interface ReviewFlowApi {
   getDashboard(): Promise<BackendDashboard>;
   getReview(reviewId: string): Promise<BackendReviewDetail>;
   downloadReport(reviewId: string, submissionId?: string): Promise<Blob>;
+  /** 근거 원문 PDF(법령 별표·사례집)를 서버가 받아 온다. page는 그 조항이 있는 쪽 (못 찾으면 null) */
+  getSourcePdf?(url: string, text?: string | null, page?: number | null): Promise<{ blob: Blob; page: number | null }>;
   getLegalSubmission(submissionId: string): Promise<LegalSubmissionDetail>;
   getRun(runId: string): Promise<ReviewRun>;
   getRunEvents(runId: string, afterSeq?: number): Promise<RunEventsResponse>;
@@ -158,6 +160,12 @@ export class RestReviewFlowApi implements ReviewFlowApi {
       ? `legal-submissions/${encodeURIComponent(submissionId)}/report.pdf`
       : `reviews/${encodeURIComponent(reviewId)}/report.pdf`;
     return (await this.client.requestBlob(path)).data;
+  }
+
+  public async getSourcePdf(url: string, text?: string | null, page?: number | null): Promise<{ blob: Blob; page: number | null }> {
+    const response = await this.client.requestBlob("source-pdf", { method: "POST", body: { url, text: text ? text.slice(0, 2000) : null, page: page ?? null } });
+    const found = Number(response.headers.get("X-Source-Page") ?? "");
+    return { blob: response.data, page: Number.isInteger(found) && found > 0 ? found : null };
   }
 
   public async getLegalSubmission(submissionId: string): Promise<LegalSubmissionDetail> {

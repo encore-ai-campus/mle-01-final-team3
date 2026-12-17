@@ -28,6 +28,7 @@ from app.reviews.attachments import router as attachments_router
 from app.reviews.dashboard import router as dashboard_router
 from app.reviews.lists import router as lists_router
 from app.reviews.pdf import router as pdf_router
+from app.reviews.source_pdf import router as source_pdf_router
 from app.reviews.router import router as reviews_router
 
 API_PREFIX = "/api/v1"
@@ -55,8 +56,8 @@ app.add_middleware(
     allow_credentials=True,  # 쿠키(adguard_session) 허용
     allow_methods=["*"],
     allow_headers=["*"],
-    # 프론트 코드가 읽어야 하는 응답 헤더: PDF 파일명, 실행 조회 주소(202 Location), 오류 추적 ID
-    expose_headers=["Content-Disposition", "Location", "X-Request-ID"],
+    # 프론트 코드가 읽어야 하는 응답 헤더: PDF 파일명, 실행 조회 주소(202 Location), 오류 추적 ID, 원문 PDF 쪽 번호
+    expose_headers=["Content-Disposition", "Location", "X-Request-ID", "X-Source-Page"],
 )
 
 app.include_router(auth_router, prefix=API_PREFIX, tags=["인증"])
@@ -69,6 +70,7 @@ app.include_router(lists_router, prefix=API_PREFIX, tags=["검토함 목록"])
 app.include_router(legal_router, prefix=API_PREFIX, tags=["법무 검토"])
 app.include_router(notifications_router, prefix=API_PREFIX, tags=["알림"])
 app.include_router(pdf_router, prefix=API_PREFIX, tags=["PDF"])
+app.include_router(source_pdf_router, prefix=API_PREFIX, tags=["PDF"])
 app.include_router(dashboard_router, prefix=API_PREFIX, tags=["대시보드"])
 app.include_router(agent_completion_router, prefix=INTERNAL_PREFIX, tags=["Agent 연동 (내부)"])
 app.include_router(agent_events_router, prefix=INTERNAL_PREFIX, tags=["Agent 연동 (내부)"])

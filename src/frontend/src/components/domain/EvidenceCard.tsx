@@ -5,6 +5,7 @@ import { EvidencePaths } from "./EvidencePaths";
 import { caseFields, casePage, cleanLawText, evidencePlace, hierarchyTrail, isBrokenOcr, splitCaseDate } from "./evidenceFormat";
 import { RejectedCandidates } from "./RejectedCandidates";
 import { Icon } from "../ui/Icon";
+import { SourceLink, type OpenSource } from "./SourceLink";
 
 /** 검색 색인의 내부 번호 (예: fdb75433e5ba9e14:PG020:S0085). 사람이 읽는 사례 번호가 아니라 숨긴다 */
 const INTERNAL_ID = /^[0-9a-f]{12,}:/i;
@@ -82,7 +83,8 @@ function groupCases(cases: ReferenceCase[]): { title: string; items: ReferenceCa
   return groups;
 }
 
-export function EvidenceCard({ finding }: { finding: CheckFinding }) {
+/** openSource: 원문 PDF를 서버로 받아 근거가 있는 쪽으로 여는 함수 (없으면 원래 링크로 연다) */
+export function EvidenceCard({ finding, openSource }: { finding: CheckFinding; openSource?: OpenSource }) {
   return (
     <div className="evidence-card">
       <EvidencePaths paths={finding.evidencePaths} />
@@ -94,7 +96,7 @@ export function EvidenceCard({ finding }: { finding: CheckFinding }) {
           <ul className="evidence-card__items">
             {finding.evidence.map((item) => (
               <li className="evidence-card__item" key={item.evidenceId ?? `${item.label}-${item.source}`}>
-                {item.href ? <a href={item.href} target="_blank" rel="noopener noreferrer">{item.label}</a> : <strong>{item.label}</strong>}
+                {item.href ? <SourceLink url={item.href} text={item.lawText} page={item.sourcePage} openSource={openSource}>{item.label}</SourceLink> : <strong>{item.label}</strong>}
                 <ul className="evidence-mini">
                   {location(item) ? <li><b>위치</b><span>{location(item)}</span></li> : null}
                   {item.lawText ? <li className="evidence-mini__law"><b>내용</b><span>{cleanLawText(item.lawText)}</span></li> : null}
@@ -121,7 +123,7 @@ export function EvidenceCard({ finding }: { finding: CheckFinding }) {
                     {isBrokenOcr(item.summary) ? <BrokenCase url={item.url} page={page} /> : <CaseSummary text={item.summary} />}
                     {item.caseRef && !INTERNAL_ID.test(item.caseRef) ? <span>사례 번호: {item.caseRef}</span> : null}
                     {item.caseDate ? <span>사례 일자: {item.caseDate}</span> : null}
-                    {item.url ? <a href={item.url} target="_blank" rel="noopener noreferrer">원문 보기{page ? ` (${page})` : ""}</a> : null}
+                    {item.url ? <SourceLink url={item.url} text={item.summary} page={item.sourcePage} openSource={openSource}>원문 보기{page ? ` (${page})` : ""}</SourceLink> : null}
                   </div>;
                 })}
               </li>
