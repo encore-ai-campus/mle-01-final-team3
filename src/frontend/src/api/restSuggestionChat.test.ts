@@ -37,21 +37,28 @@ describe("AI 추천 문구 창 서버 연결", () => {
     const result = await createRestSuggestionChat(flow, "revw_001", noWait).send(request, { signal: new AbortController().signal });
     expect(flow.requestSuggestion).toHaveBeenCalledWith("revw_001", { emphasisPoints: ["원재료", "맛"], baseCopy: "바탕 문구", additionalProductInfo: { MAIN_INGREDIENT: "여주" } });
     expect(flow.getRun).toHaveBeenCalledTimes(2);
-    expect(result).toEqual({ runStatus: "SUCCEEDED", suggestion: suggested });
+    expect(result).toEqual({ runStatus: "SUCCEEDED", suggestion: suggested, runId: "run_004" });
   });
 
   it("가드레일 거절은 reply로, 실패는 FAILED와 오류 문구로 돌려준다", () => {
     const reply = { type: "REJECTED" as const, reason: "PRIVACY" as const, message: "개인정보가 포함된 입력은 처리할 수 없습니다." };
-    expect(historyEntryToResult(entry({ reply }))).toEqual({ runStatus: "SUCCEEDED", reply });
+    expect(historyEntryToResult(entry({ reply }))).toEqual({ runStatus: "SUCCEEDED", reply, runId: "run_004" });
     expect(historyEntryToResult(entry({ runStatus: "FAILED", error: { code: "RUN_TIMEOUT", message: "시간이 초과되었습니다.", retryable: false } })))
-      .toEqual({ runStatus: "FAILED", error: { code: "RUN_TIMEOUT", message: "시간이 초과되었습니다.", retryable: true } });
+      .toEqual({ runStatus: "FAILED", error: { code: "RUN_TIMEOUT", message: "시간이 초과되었습니다.", retryable: true }, runId: "run_004" });
     expect(historyEntryToResult(entry({ runStatus: "RUNNING" }))).toBeNull();
   });
 
   it("추천 기록에 없으면 실행 상태의 오류를 보여준다", async () => {
     const flow = flowWith([], [run("FAILED", { code: "AGENT_UNAVAILABLE", message: "Agent에 연결하지 못했습니다.", retryable: true })]);
     const result = await createRestSuggestionChat(flow, "revw_001", noWait).send(request, { signal: new AbortController().signal });
-    expect(result).toEqual({ runStatus: "FAILED", error: { code: "AGENT_UNAVAILABLE", message: "Agent에 연결하지 못했습니다.", retryable: true } });
+    expect(result).toEqual({ runStatus: "FAILED", error: { code: "AGENT_UNAVAILABLE", message: "Agent에 연결하지 못했습니다.", retryable: true }, runId: "run_004" });
+  });
+
+  it("새로고침 전에 보낸 추천은 새로 요청하지 않고 결과만 기다린다", async () => {
+    const flow = flowWith([entry({ suggestion: suggested, canRecheck: true })]);
+    const result = await createRestSuggestionChat(flow, "revw_001", noWait).resume!("run_004", { signal: new AbortController().signal });
+    expect(flow.requestSuggestion).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ runStatus: "SUCCEEDED", runId: "run_004" });
   });
 
   it("이미 실행 중(409)이면 잠시 후 다시 시도하라고 안내한다", async () => {

@@ -1,4 +1,5 @@
-import type { AllowedAction, CandidateAudit, EvidenceHierarchy, EvidencePath, LegalInfo, PreviousReport, ReviewReport as BackendReviewReport, Suggestion } from "../api/reviewFlowTypes";
+import type { AllowedAction, CandidateAudit, EvidenceHierarchy, EvidencePath, LegalInfo, PreviousReport, ReviewReport as BackendReviewReport, Suggestion, SuggestionHistoryEntry } from "../api/reviewFlowTypes";
+import type { ProductInfo } from "../api/suggestionChat";
 
 export type UserRole = "admin" | "reviewer" | "viewer";
 export type Department = "legal" | "marketing" | "quality" | "unknown";
@@ -73,6 +74,8 @@ export interface ReviewDetail extends ReviewTask {
   mainIngredients?: string[];
   runStatus?: string | null;
   suggestion?: Suggestion | null;
+  suggestionHistory?: SuggestionHistoryEntry[];
+  additionalProductInfo?: ProductInfo;
   legal?: LegalInfo | null;
   backendReport?: BackendReviewReport | null;
   previousBackendReport?: PreviousReport | null;

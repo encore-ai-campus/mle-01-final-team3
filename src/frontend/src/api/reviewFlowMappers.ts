@@ -98,6 +98,8 @@ export function mapReviewDetailToDomain(detail: BackendReviewDetail): ReviewDeta
     runStatus: detail.runStatus,
     latestRunId: detail.latestRunId,
     suggestion: detail.suggestion,
+    suggestionHistory: detail.suggestionHistory ?? [],
+    additionalProductInfo: detail.additionalProductInfo ?? {},
     legal: detail.legal,
     allowedActions: detail.allowedActions,
     backendReport: detail.report,

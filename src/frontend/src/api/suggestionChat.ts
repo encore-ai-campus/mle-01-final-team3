@@ -24,10 +24,14 @@ export interface SuggestionResult {
 export type RejectReason = "PRIVACY" | "HARMFUL";
 export interface GuardrailReply { type: "REJECTED"; reason: RejectReason; message: string }
 
-export type ChatResult =
+export type ChatResult = (
   | { runStatus: "SUCCEEDED"; suggestion: SuggestionResult; reply?: null }
   | { runStatus: "SUCCEEDED"; suggestion?: null; reply: GuardrailReply }
-  | { runStatus: "FAILED"; error: { code: string; message: string; retryable: boolean } };
+  | { runStatus: "FAILED"; error: { code: string; message: string; retryable: boolean } }
+) & {
+  /** 추천 실행 번호. 이 결과의 문구로 재심의할 때 쓴다. 요청 자체가 실패하면 없다. */
+  runId?: string;
+};
 
 /** 화면 → 추천 요청. 이전 추천 문구는 백엔드가 붙이므로 보내지 않는다. */
 export interface ChatRequest {
@@ -39,6 +43,16 @@ export interface ChatRequest {
 
 export interface SuggestionChatApi {
   send(request: ChatRequest, options: { signal: AbortSignal }): Promise<ChatResult>;
+  /** 새로고침 전에 보낸 추천이 아직 실행 중이면 끝날 때까지 기다려 결과를 받는다. */
+  resume?(runId: string, options: { signal: AbortSignal }): Promise<ChatResult>;
+}
+
+/** 새로고침 전에 받은 추천 기록 한 건. result가 null이면 아직 실행 중이다. */
+export interface RestoredTurn {
+  runId: string;
+  request: ChatRequest;
+  result: ChatResult | null;
+  canRecheck: boolean;
 }
 
 export const BASE_COPY_MAX = 2000;

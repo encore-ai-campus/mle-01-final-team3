@@ -1,6 +1,6 @@
 // 백엔드·Agent 없이 화면을 확인하기 위한 가짜 응답. 실제 판단 규칙이 아니다.
 // 응답 모양은 docs/AI추천문구_API_명세.md의 suggestionHistory 한 건과 같게 만든다.
-import { emphasisInfo, emphasisLabel, neededInfoField, type ChatResult, type GuardrailReply, type NeededInfo, type SuggestionChatApi } from "./suggestionChat";
+import { emphasisInfo, emphasisLabel, neededInfoField, type ChatRequest, type ChatResult, type GuardrailReply, type NeededInfo, type SuggestionChatApi } from "./suggestionChat";
 
 export type MockScenario = "auto" | "suggested" | "partial" | "needs-info" | "unsafe" | "failed" | "privacy" | "harmful";
 
@@ -25,29 +25,34 @@ const wait = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, re
 
 /** getScenario로 다음 응답을 고른다. auto면 요청 내용을 보고 정한다. waitMs는 생성에 걸리는 시간이다. */
 export function createMockSuggestionChat(getScenario: () => MockScenario = () => "auto", waitMs = 3600): SuggestionChatApi {
+  let runs = 0;
   let used = 0; // 백엔드가 이전 추천 문구를 기억해 겹치지 않게 하는 것을 흉내 낸다
   return {
     async send(request, { signal }) {
-      const scenario = getScenario();
-      await wait(waitMs, signal);
-      if (scenario === "privacy" || (scenario === "auto" && hasPersonal([request.baseCopy ?? "", ...Object.values(request.productInfo)].join("\n")))) return { runStatus: "SUCCEEDED", reply: privacyReply };
-      if (scenario === "harmful") return { runStatus: "SUCCEEDED", reply: harmfulReply };
-      if (scenario === "failed") return { runStatus: "FAILED", error: { code: "AGENT_UNAVAILABLE", message: "일시적인 오류로 문구를 만들지 못했습니다.", retryable: true } };
-      if (scenario === "unsafe") return { runStatus: "SUCCEEDED", suggestion: { outcome: "SUGGESTION_UNSAFE", reason: "작성한 문구에 모두 효능으로 읽힐 수 있는 표현이 남아 추천에서 제외했습니다.", items: [], neededInfo: [], excluded: [{ reason: unsafeReason }, { reason: unsafeReason }, { reason: "확인되지 않은 제품 정보가 있습니다." }] } };
-      const missing = request.emphasis.flatMap((item) => {
-        const code = emphasisInfo[item];
-        return code && !request.productInfo[code]?.trim() ? [code] : [];
-      });
-      const codes = scenario === "needs-info" && missing.length === 0 ? ["PRODUCT_FEATURE" as const] : missing;
-      if (codes.length > 0 && scenario !== "suggested" && scenario !== "partial") {
-        return { runStatus: "SUCCEEDED", suggestion: { outcome: "NEEDS_INFO", reason: "요청한 내용으로 문구를 만들려면 제품 정보가 더 필요합니다.", items: [], excluded: [], neededInfo: codes.map(needed) } };
-      }
-      const fresh = sets[used++ % sets.length];
-      const focus = request.emphasis.length > 0 ? `${request.emphasis.map((item) => emphasisLabel[item]).join(", ")} 내용을 강조했습니다.` : "제품 자체의 특징을 설명했습니다.";
-      const items = fresh.map((text) => ({ text, reason: `혈당 관리 표현을 빼고 ${focus}` }));
-      const partial = scenario === "partial";
-      const result: ChatResult = { runStatus: "SUCCEEDED", suggestion: { outcome: "SUGGESTED", reason: `위반 가능성이 있는 표현을 빼고 ${focus}`, items: partial ? items.slice(0, 2) : items, excluded: partial ? [{ reason: unsafeReason }] : [], neededInfo: [] } };
-      return result;
+      const runId = `mock_run_${++runs}`;
+      return { ...(await respond(request, signal)), runId };
     },
   };
+  async function respond(request: ChatRequest, signal: AbortSignal): Promise<ChatResult> {
+    const scenario = getScenario();
+    await wait(waitMs, signal);
+    if (scenario === "privacy" || (scenario === "auto" && hasPersonal([request.baseCopy ?? "", ...Object.values(request.productInfo)].join("\n")))) return { runStatus: "SUCCEEDED", reply: privacyReply };
+    if (scenario === "harmful") return { runStatus: "SUCCEEDED", reply: harmfulReply };
+    if (scenario === "failed") return { runStatus: "FAILED", error: { code: "AGENT_UNAVAILABLE", message: "일시적인 오류로 문구를 만들지 못했습니다.", retryable: true } };
+    if (scenario === "unsafe") return { runStatus: "SUCCEEDED", suggestion: { outcome: "SUGGESTION_UNSAFE", reason: "작성한 문구에 모두 효능으로 읽힐 수 있는 표현이 남아 추천에서 제외했습니다.", items: [], neededInfo: [], excluded: [{ reason: unsafeReason }, { reason: unsafeReason }, { reason: "확인되지 않은 제품 정보가 있습니다." }] } };
+    const missing = request.emphasis.flatMap((item) => {
+      const code = emphasisInfo[item];
+      return code && !request.productInfo[code]?.trim() ? [code] : [];
+    });
+    const codes = scenario === "needs-info" && missing.length === 0 ? ["PRODUCT_FEATURE" as const] : missing;
+    if (codes.length > 0 && scenario !== "suggested" && scenario !== "partial") {
+      return { runStatus: "SUCCEEDED", suggestion: { outcome: "NEEDS_INFO", reason: "요청한 내용으로 문구를 만들려면 제품 정보가 더 필요합니다.", items: [], excluded: [], neededInfo: codes.map(needed) } };
+    }
+    const fresh = sets[used++ % sets.length];
+    const focus = request.emphasis.length > 0 ? `${request.emphasis.map((item) => emphasisLabel[item]).join(", ")} 내용을 강조했습니다.` : "제품 자체의 특징을 설명했습니다.";
+    const items = fresh.map((text) => ({ text, reason: `혈당 관리 표현을 빼고 ${focus}` }));
+    const partial = scenario === "partial";
+    const result: ChatResult = { runStatus: "SUCCEEDED", suggestion: { outcome: "SUGGESTED", reason: `위반 가능성이 있는 표현을 빼고 ${focus}`, items: partial ? items.slice(0, 2) : items, excluded: partial ? [{ reason: unsafeReason }] : [], neededInfo: [] } };
+    return result;
+  }
 }

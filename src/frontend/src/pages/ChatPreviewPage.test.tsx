@@ -158,13 +158,13 @@ describe("AI 추천 문구 창", () => {
     expect(copyBox()).toHaveValue("여주를 원료로 만든 여주즙!");
   });
 
-  it("중지할 수 있고, 재심의 요청이 실패해도 문구가 남는다", async () => {
+  it("중지 버튼은 없고, 재심의 요청이 실패해도 문구가 남는다", async () => {
     const user = userEvent.setup();
     const { unmount } = render(<ChatPreviewPage waitMs={1000} />);
     await user.click(screen.getByRole("button", { name: "AI 추천 요청" }));
     await user.click(screen.getByRole("button", { name: "문구 추천받기" }));
-    await user.click(screen.getByRole("button", { name: "중지" }));
-    expect(screen.getByText(/요청을 중지했습니다/)).toBeInTheDocument();
+    expect(screen.getByText("창을 닫아도 계속 진행됩니다.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "중지" })).not.toBeInTheDocument();
     unmount();
 
     render(<ChatPreviewPage waitMs={5} />);

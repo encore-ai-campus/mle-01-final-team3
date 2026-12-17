@@ -7,7 +7,7 @@ import { createMockSuggestionChat } from "./mockSuggestionChat";
 import type { ReviewFlowApi, SuggestionRequestInput } from "./reviewFlowApi";
 import type { SuggestionHistoryEntry } from "./reviewFlowTypes";
 import { pollReviewRun, type PollReviewRunOptions } from "./runPolling";
-import { emphasisLabel, type ChatRequest, type ChatResult, type ProductInfo, type SuggestionChatApi } from "./suggestionChat";
+import { emphasisLabel, type ChatRequest, type ChatResult, type Emphasis, type ProductInfo, type RestoredTurn, type SuggestionChatApi } from "./suggestionChat";
 
 type SuggestionFlow = Pick<ReviewFlowApi, "requestSuggestion" | "getRun" | "getReview">;
 
@@ -16,10 +16,23 @@ const failed = (code: string, message: string, retryable = true): ChatResult => 
 /** 추천 기록 한 건을 화면 결과로 바꾼다. 아직 실행 중이면 null. 새로고침 뒤 창을 되살릴 때도 쓴다. */
 export function historyEntryToResult(entry: SuggestionHistoryEntry): ChatResult | null {
   if (entry.runStatus === "QUEUED" || entry.runStatus === "RUNNING") return null;
-  if (entry.runStatus === "FAILED") return failed(entry.error?.code ?? "UNKNOWN", entry.error?.message ?? "추천 문구를 만들지 못했습니다.", true);
-  if (entry.reply) return { runStatus: "SUCCEEDED", reply: entry.reply };
-  if (entry.suggestion) return { runStatus: "SUCCEEDED", suggestion: entry.suggestion };
-  return failed("EMPTY_RESULT", "추천 결과가 비어 있습니다. 다시 요청해 주세요.");
+  const runId = entry.runId;
+  if (entry.runStatus === "FAILED") return { ...failed(entry.error?.code ?? "UNKNOWN", entry.error?.message ?? "추천 문구를 만들지 못했습니다.", true), runId };
+  if (entry.reply) return { runStatus: "SUCCEEDED", reply: entry.reply, runId };
+  if (entry.suggestion) return { runStatus: "SUCCEEDED", suggestion: entry.suggestion, runId };
+  return { ...failed("EMPTY_RESULT", "추천 결과가 비어 있습니다. 다시 요청해 주세요."), runId };
+}
+
+const emphasisByLabel = new Map((Object.entries(emphasisLabel) as [Emphasis, string][]).map(([code, label]) => [label, code]));
+
+/** 추천 기록 → 창에 되살릴 대화. 제품 정보는 기록에 없으므로 지금 저장된 값을 쓴다. */
+export function toRestoredTurns(history: SuggestionHistoryEntry[], productInfo: ProductInfo): RestoredTurn[] {
+  return history.map((entry) => ({
+    runId: entry.runId,
+    request: { emphasis: entry.emphasisPoints.flatMap((label) => emphasisByLabel.get(label) ?? []), baseCopy: entry.baseCopy, productInfo },
+    result: historyEntryToResult(entry),
+    canRecheck: entry.canRecheck,
+  }));
 }
 
 /** 화면 요청 → 백엔드 본문. 빈 제품 정보는 보내지 않는다. */
@@ -47,23 +60,27 @@ function requestError(error: unknown): ChatResult {
 }
 
 export function createRestSuggestionChat(flow: SuggestionFlow, reviewId: string, polling: Omit<PollReviewRunOptions, "signal"> = {}): SuggestionChatApi {
+  /** 실행이 끝날 때까지 기다린 뒤 추천 기록에서 결과를 읽는다. 창을 닫아도 서버의 실행은 계속된다. */
+  const waitResult = async (runId: string, signal: AbortSignal): Promise<ChatResult> => {
+    const run = await pollReviewRun((id) => flow.getRun(id), runId, { ...polling, signal });
+    const detail = await flow.getReview(reviewId);
+    const entry = detail.suggestionHistory?.find((item) => item.runId === runId);
+    const result = entry ? historyEntryToResult(entry) : null;
+    if (result) return result;
+    if (run.runStatus === "FAILED") return { ...failed(run.error?.code ?? "RUN_FAILED", run.error?.message ?? "추천 문구를 만들지 못했습니다.", true), runId };
+    return { ...failed("RESULT_NOT_FOUND", "추천 결과를 불러오지 못했습니다. 보고서를 새로고침해 주세요."), runId };
+  };
+  const guarded = async (signal: AbortSignal, work: () => Promise<ChatResult>): Promise<ChatResult> => {
+    try {
+      return await work();
+    } catch (error) {
+      if (signal.aborted || isAbort(error)) throw error;
+      return requestError(error);
+    }
+  };
   return {
-    async send(request, { signal }) {
-      try {
-        const accepted = await flow.requestSuggestion(reviewId, toSuggestionRequestInput(request));
-        // 중지해도 서버의 추천 실행은 끝까지 진행되고, 결과는 추천 기록에 남는다
-        const run = await pollReviewRun((runId) => flow.getRun(runId), accepted.runId, { ...polling, signal });
-        const detail = await flow.getReview(reviewId);
-        const entry = detail.suggestionHistory?.find((item) => item.runId === accepted.runId);
-        const result = entry ? historyEntryToResult(entry) : null;
-        if (result) return result;
-        if (run.runStatus === "FAILED") return failed(run.error?.code ?? "RUN_FAILED", run.error?.message ?? "추천 문구를 만들지 못했습니다.", true);
-        return failed("RESULT_NOT_FOUND", "추천 결과를 불러오지 못했습니다. 보고서를 새로고침해 주세요.");
-      } catch (error) {
-        if (signal.aborted || isAbort(error)) throw error;
-        return requestError(error);
-      }
-    },
+    send: (request, { signal }) => guarded(signal, async () => waitResult((await flow.requestSuggestion(reviewId, toSuggestionRequestInput(request))).runId, signal)),
+    resume: (runId, { signal }) => guarded(signal, () => waitResult(runId, signal)),
   };
 }
 

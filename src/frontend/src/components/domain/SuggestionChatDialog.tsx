@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { BASE_COPY_MAX, CHAT_NOT_SUPPORTED, PRODUCT_INFO_MAX, emphasisInfo, emphasisLabel, guardrailTitle, neededInfoField, type ChatRequest, type ChatResult, type Emphasis, type NeededInfo, type NeededInfoItem, type ProductInfo, type SuggestionBasis, type SuggestionChatApi } from "../../api/suggestionChat";
+import { BASE_COPY_MAX, CHAT_NOT_SUPPORTED, PRODUCT_INFO_MAX, emphasisInfo, emphasisLabel, guardrailTitle, neededInfoField, type ChatRequest, type ChatResult, type Emphasis, type NeededInfo, type NeededInfoItem, type ProductInfo, type RestoredTurn, type SuggestionBasis, type SuggestionChatApi } from "../../api/suggestionChat";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
@@ -17,6 +17,8 @@ export interface SuggestionChatReview {
   reviewedText: string;
   findings: { phrase: string; reason: string; basis: string | null }[];
   productInfo: ProductInfo;
+  /** 처음 제출한 주원료. 보완한 주원료가 없을 때 제품 정보에 보여 준다. */
+  mainIngredients?: string[];
 }
 
 interface Turn {
@@ -25,29 +27,37 @@ interface Turn {
   baseText: string | null;
   /** 채팅 입력칸에서 보낸 메시지면 null. 서버로 보내지 않고 화면이 안내만 한다. */
   request: ChatRequest | null;
-  status: "running" | "done" | "stopped";
+  status: "running" | "done";
   seconds: number;
   result?: ChatResult;
+  runId?: string;
+  /** 이 추천의 문구로 재심의할 수 있는지. 재심의·닫기로 닫힌 추천은 false */
+  canRecheck: boolean;
 }
-interface Picked { turnId: number; index: number; text: string }
+interface Picked { turnId: number; index: number; text: string; runId: string }
 
 export interface SuggestionChatDialogProps {
   open: boolean;
   review: SuggestionChatReview;
   api: SuggestionChatApi;
   onClose: () => void;
-  /** 확인창에서 [재심의]를 눌렀을 때만 부른다. 실패하면 예외를 던진다. */
-  onRecheck: (input: { text: string; edited: boolean }) => Promise<void>;
+  /** 확인창에서 [재심의]를 눌렀을 때만 부른다. runId는 고른 문구가 들어 있던 추천이다. 실패하면 예외를 던진다. */
+  onRecheck: (input: { text: string; edited: boolean; runId: string }) => Promise<void>;
   /** 창을 닫아도 보고서에 진행 상태를 보여 주기 위한 알림 */
   onStatusChange?: (status: { running: boolean; hasSuggestion: boolean }) => void;
+  /** 추천 실행이 끝날 때마다 부른다 (보고서의 버튼 상태를 새로 읽기 위해) */
+  onResult?: () => void;
+  /** 처음 열 때 되살릴 추천 기록 (오래된 순). 처음 한 번만 읽는다. */
+  history?: RestoredTurn[];
 }
 
 /** 창을 닫아도 대화와 수정 중인 문구가 남도록, 부모는 이 컴포넌트를 없애지 말고 open만 바꾼다. */
-export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, onStatusChange }: SuggestionChatDialogProps) {
+export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, onStatusChange, onResult, history }: SuggestionChatDialogProps) {
   const id = useId();
-  const [turns, setTurns] = useState<Turn[]>([]);
+  const nextId = useRef(1);
+  const [turns, setTurns] = useState<Turn[]>(() => (history ?? []).map((item) => restoredTurn(item, nextId.current++)));
   const [productInfo, setProductInfo] = useState<ProductInfo>(review.productInfo);
-  const [pickerOpen, setPickerOpen] = useState(true);
+  const [pickerOpen, setPickerOpen] = useState(() => !history?.length);
   const [message, setMessage] = useState("");
   const [picked, setPicked] = useState<Picked | null>(null);
   const [copy, setCopy] = useState("");
@@ -56,7 +66,8 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
   const [rechecking, setRechecking] = useState(false);
   const [recheckError, setRecheckError] = useState<string | null>(null);
   const controller = useRef<AbortController | null>(null);
-  const nextId = useRef(1);
+  const resultRef = useRef(onResult);
+  useEffect(() => { resultRef.current = onResult; }, [onResult]);
   const boxRef = useRef<HTMLElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
 
@@ -68,6 +79,14 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
   const messageError = message.length > MESSAGE_MAX ? `${MESSAGE_MAX}자까지 입력할 수 있습니다. (현재 ${message.length}자)` : null;
 
   useEffect(() => () => controller.current?.abort(), []);
+  // 새로고침 전에 보낸 추천이 아직 실행 중이면 이어서 기다린다
+  useEffect(() => {
+    const pending = turns.find((turn) => turn.status === "running" && turn.runId);
+    if (!pending?.runId || !api.resume || controller.current) return;
+    const abort = new AbortController();
+    controller.current = abort;
+    finish(pending.id, pending.request!, api.resume(pending.runId, { signal: abort.signal }), abort);
+  }, []); // 처음 한 번만 실행한다
   useEffect(() => { onStatusChange?.({ running, hasSuggestion }); }, [hasSuggestion, onStatusChange, running]);
   useEffect(() => {
     if (!running) return;
@@ -82,39 +101,38 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
   }, [open]);
   useLayoutEffect(() => { if (open && logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight; }, [open, turns.length, last?.status, pickerOpen]);
 
-  const start = (userText: string, request: ChatRequest, replaceId?: number) => {
-    const turnId = nextId.current++;
-    const abort = new AbortController();
-    controller.current = abort;
+  function finish(turnId: number, request: ChatRequest, work: Promise<ChatResult>, abort: AbortController) {
     const update = (patch: Partial<Turn>) => setTurns((list) => list.map((turn) => turn.id === turnId ? { ...turn, ...patch } : turn));
-    setPickerOpen(false);
-    setTurns((list) => [...list.filter((turn) => turn.id !== replaceId), { id: turnId, userText, baseText: request.baseCopy, request, status: "running", seconds: 0 }]);
-    api.send(request, { signal: abort.signal }).then((result) => {
+    work.then((result) => {
       if (abort.signal.aborted) return;
       // 실행이 성공한 제품 정보만 남긴다. 가드레일이 막았거나 실패한 요청의 정보는 백엔드도 저장하지 않는다.
       if (result.runStatus === "SUCCEEDED" && !result.reply) setProductInfo(request.productInfo);
       // 개인정보로 거절되면 화면에 적어 둔 입력도 감춘다
       const hidden = result.runStatus === "SUCCEEDED" && result.reply?.reason === "PRIVACY";
-      update({ status: "done", result, ...(hidden ? { userText: PRIVACY_HIDDEN, baseText: null } : {}) });
+      const canRecheck = result.runStatus === "SUCCEEDED" && result.suggestion?.outcome === "SUGGESTED" && !!result.runId;
+      update({ status: "done", result, runId: result.runId, canRecheck, ...(hidden ? { userText: PRIVACY_HIDDEN, baseText: null } : {}) });
+      resultRef.current?.();
     }, () => {
       if (abort.signal.aborted) return;
       update({ status: "done", result: { runStatus: "FAILED", error: { code: "REQUEST_FAILED", message: "요청을 전송하지 못했습니다.", retryable: true } } });
-    });
-  };
-  const stop = () => {
-    controller.current?.abort();
-    setTurns((list) => list.map((turn) => turn.status === "running" ? { ...turn, status: "stopped" } : turn));
+    }).finally(() => { if (controller.current === abort) controller.current = null; });
+  }
+  const start = (userText: string, request: ChatRequest, replaceId?: number) => {
+    const turnId = nextId.current++;
+    const abort = new AbortController();
+    controller.current = abort;
+    setPickerOpen(false);
+    setTurns((list) => [...list.filter((turn) => turn.id !== replaceId), { id: turnId, userText, baseText: request.baseCopy, request, status: "running", seconds: 0, canRecheck: false }]);
+    finish(turnId, request, api.send(request, { signal: abort.signal }), abort);
   };
   const sendMessage = (text: string) => {
     const value = text.trim();
     if (!value || value.length > MESSAGE_MAX || running) return;
-    setTurns((list) => [...list, { id: nextId.current++, userText: value, baseText: null, request: null, status: "done", seconds: 0 }]);
+    setTurns((list) => [...list, { id: nextId.current++, userText: value, baseText: null, request: null, status: "done", seconds: 0, canRecheck: false }]);
     setMessage("");
   };
   const requestEmphasis = (emphasis: Emphasis[], basis: SuggestionBasis, again: boolean) => {
-    const focus = emphasis.length > 0 ? `강조할 내용: ${emphasis.map((item) => emphasisLabel[item]).join(", ")}` : "강조할 내용 없이 추천받기";
-    const basisText = !again ? "" : basis === "CURRENT_TEXT" ? "재심의할 문구를 바탕으로 · " : "처음부터 새로 · ";
-    start(basisText + focus, { emphasis, baseCopy: basis === "CURRENT_TEXT" ? copy.trim() : null, productInfo });
+    start(requestText(emphasis, basis === "CURRENT_TEXT", again), { emphasis, baseCopy: basis === "CURRENT_TEXT" ? copy.trim() : null, productInfo });
   };
   const addInfo = (request: ChatRequest, values: ProductInfo) => {
     const merged = { ...productInfo, ...values };
@@ -133,7 +151,8 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
   const recheck = async () => {
     setRechecking(true);
     setRecheckError(null);
-    try { await onRecheck({ text: copy.trim(), edited }); setConfirmOpen(false); }
+    if (!picked) return;
+    try { await onRecheck({ text: copy.trim(), edited, runId: picked.runId }); setConfirmOpen(false); }
     catch { setRecheckError("재심의를 요청하지 못했습니다. 다시 시도해 주세요."); setConfirmOpen(false); }
     finally { setRechecking(false); }
   };
@@ -152,7 +171,7 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
               </Assistant>
               {turns.map((turn) => <div className="chat__turn" key={turn.id}>
                 <div className="chat__me"><p>{turn.userText}</p>{turn.baseText && suggestionOf(turn) ? <small>바탕 문구: {turn.baseText}</small> : null}</div>
-                <Assistant>{turn.request ? <TurnBody turn={turn} request={turn.request} active={turn === last} picked={picked} onPick={pick} onStop={stop}
+                <Assistant>{turn.request ? <TurnBody turn={turn} request={turn.request} active={turn === last} picked={picked} onPick={pick}
                   onRetry={(request) => start(turn.userText, request, turn.id)} onAgain={() => setPickerOpen(true)}
                   onInfo={(request, values) => addInfo(request, values)} onSkip={(request, codes) => skipInfo(request, codes)} /> : <p className="chat__answer">{CHAT_NOT_SUPPORTED}</p>}</Assistant>
               </div>)}
@@ -180,7 +199,7 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
               <section><h3>검토한 광고 문구</h3><p className="chat__quote">{highlight(review.reviewedText, review.findings.map((finding) => finding.phrase))}</p></section>
               <section><h3>위반 사유</h3>{review.findings.map((finding) => <p key={finding.phrase}>{finding.reason}</p>)}</section>
               <section><h3>법령 근거</h3>{[...new Set(review.findings.flatMap((finding) => finding.basis ? [finding.basis] : []))].map((basis) => <p key={basis}>{basis}</p>)}</section>
-              <section><h3>제품 정보</h3><dl><div><dt>제품 유형</dt><dd>{review.categoryLabel}</dd></div>{shownInfo.filter(([code]) => productInfo[code]).map(([code, field]) => <div key={code}><dt>{field.label}</dt><dd>{productInfo[code]}</dd></div>)}</dl></section>
+              <section><h3>제품 정보</h3><dl><div><dt>제품 유형</dt><dd>{review.categoryLabel}</dd></div>{!productInfo.MAIN_INGREDIENT && review.mainIngredients?.length ? <div><dt>주원료</dt><dd>{review.mainIngredients.join(", ")}</dd></div> : null}{shownInfo.filter(([code]) => productInfo[code]).map(([code, field]) => <div key={code}><dt>{field.label}</dt><dd>{productInfo[code]}</dd></div>)}</dl></section>
             </div>
           </aside>
         </div>
@@ -194,6 +213,20 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
       <div className="actions"><Button variant="secondary" disabled={rechecking} onClick={() => setConfirmOpen(false)}>닫기</Button><Button disabled={rechecking} onClick={() => void recheck()}>{rechecking ? "재심의 요청 중..." : "재심의"}</Button></div>
     </Dialog>
   </>;
+}
+
+function requestText(emphasis: Emphasis[], fromCurrent: boolean, again: boolean) {
+  const focus = emphasis.length > 0 ? `강조할 내용: ${emphasis.map((item) => emphasisLabel[item]).join(", ")}` : "강조할 내용 없이 추천받기";
+  return (!again ? "" : fromCurrent ? "재심의할 문구를 바탕으로 · " : "처음부터 새로 · ") + focus;
+}
+
+function restoredTurn(item: RestoredTurn, id: number): Turn {
+  const hidden = item.result?.runStatus === "SUCCEEDED" && item.result.reply?.reason === "PRIVACY";
+  return {
+    id, userText: hidden ? PRIVACY_HIDDEN : requestText(item.request.emphasis, item.request.baseCopy !== null, id > 1),
+    baseText: hidden ? null : item.request.baseCopy, request: item.request, status: item.result ? "done" : "running",
+    seconds: 0, result: item.result ?? undefined, runId: item.runId, canRecheck: item.canRecheck,
+  };
 }
 
 function suggestionOf(turn: Turn) { return turn.result?.runStatus === "SUCCEEDED" ? turn.result.suggestion ?? null : null; }
@@ -228,16 +261,14 @@ function EmphasisPicker({ healthFunctional, again, canUseCurrent, onSubmit, onCa
   </div>;
 }
 
-interface TurnBodyProps { turn: Turn; request: ChatRequest; active: boolean; picked: Picked | null; onPick: (next: Picked) => void; onStop: () => void; onRetry: (request: ChatRequest) => void; onAgain: () => void; onInfo: (request: ChatRequest, values: ProductInfo) => void; onSkip: (request: ChatRequest, codes: NeededInfo[]) => void }
+interface TurnBodyProps { turn: Turn; request: ChatRequest; active: boolean; picked: Picked | null; onPick: (next: Picked) => void; onRetry: (request: ChatRequest) => void; onAgain: () => void; onInfo: (request: ChatRequest, values: ProductInfo) => void; onSkip: (request: ChatRequest, codes: NeededInfo[]) => void }
 
-function TurnBody({ turn, request, active, picked, onPick, onStop, onRetry, onAgain, onInfo, onSkip }: TurnBodyProps) {
+function TurnBody({ turn, request, active, picked, onPick, onRetry, onAgain, onInfo, onSkip }: TurnBodyProps) {
   const again = (label: string) => active ? <div className="chat__chips"><button type="button" className="chat-chip chat-chip--small" onClick={onAgain}>{label}</button></div> : null;
   if (turn.status === "running") return <div className="chat-card chat-run" role="status">
     <div className="chat-run__head"><span className="chat-run__spinner" aria-hidden="true" /><b>문구를 생성하고 있습니다</b><span aria-hidden="true">{turn.seconds}초 경과</span></div>
-    {turn.seconds >= SLOW_SECONDS ? <p>평소보다 오래 걸리고 있습니다. 창을 닫아도 계속 진행됩니다.</p> : null}
-    <div><Button variant="secondary" className="button--compact" onClick={onStop}>중지</Button></div>
+    <p>{turn.seconds >= SLOW_SECONDS ? "평소보다 오래 걸리고 있습니다. " : ""}창을 닫아도 계속 진행됩니다.</p>
   </div>;
-  if (turn.status === "stopped") return <><p>요청을 중지했습니다. 심의 결과는 그대로 유지됩니다.</p>{active ? <div className="chat__chips"><button type="button" className="chat-chip chat-chip--small" onClick={() => onRetry(request)}>같은 내용으로 다시 요청</button><button type="button" className="chat-chip chat-chip--small" onClick={onAgain}>강조할 내용 고르기</button></div> : null}</>;
   const result = turn.result;
   if (!result) return null;
   if (result.runStatus === "FAILED") return <div className="chat-card chat-card--error" role="alert"><b>{result.error.message}</b><p>기존 심의 결과와 앞에서 추천한 문구는 그대로 유지됩니다.</p>{active && result.error.retryable ? <div><Button className="button--compact" onClick={() => onRetry(request)}>다시 시도</Button></div> : null}</div>;
@@ -246,8 +277,9 @@ function TurnBody({ turn, request, active, picked, onPick, onStop, onRetry, onAg
   if (!suggestion) return null;
   if (suggestion.outcome === "NEEDS_INFO") return <NeededInfoForm needed={suggestion.neededInfo} reason={suggestion.reason} active={active} onInfo={(values) => onInfo(request, values)} onSkip={(codes) => onSkip(request, codes)} />;
   if (suggestion.outcome === "SUGGESTION_UNSAFE") return <><p><b>추천할 수 있는 문구를 만들지 못했습니다.</b></p><p>{suggestion.reason}</p><Excluded items={suggestion.excluded} />{again("다른 내용으로 추천받기")}</>;
-  return <><p>추천 문구 {suggestion.items.length}개입니다. 문구를 선택하면 ‘재심의할 문구’에서 수정할 수 있습니다.</p>
-    <div className="chat__options" role="group" aria-label="추천 문구">{suggestion.items.map((item, index) => <button type="button" className="chat-option" key={item.text} aria-pressed={picked?.turnId === turn.id && picked.index === index} onClick={() => onPick({ turnId: turn.id, index, text: item.text })}><span className="chat-option__dot" aria-hidden="true" /><span><strong>{item.text}</strong><small>{item.reason}</small></span></button>)}</div>
+  const runId = turn.runId;
+  return <><p>추천 문구 {suggestion.items.length}개입니다. {turn.canRecheck ? "문구를 선택하면 ‘재심의할 문구’에서 수정할 수 있습니다." : "이 추천은 닫혀서 재심의에 쓸 수 없습니다."}</p>
+    <div className="chat__options" role="group" aria-label="추천 문구">{suggestion.items.map((item, index) => <button type="button" className="chat-option" key={item.text} disabled={!turn.canRecheck || !runId} aria-pressed={picked?.turnId === turn.id && picked.index === index} onClick={() => { if (runId) onPick({ turnId: turn.id, index, text: item.text, runId }); }}><span className="chat-option__dot" aria-hidden="true" /><span><strong>{item.text}</strong><small>{item.reason}</small></span></button>)}</div>
     {suggestion.excluded.length > 0 ? <Excluded items={suggestion.excluded} /> : null}{again("이어서 추천받기")}</>;
 }
 

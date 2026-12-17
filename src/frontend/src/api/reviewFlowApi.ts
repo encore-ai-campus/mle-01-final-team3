@@ -79,7 +79,8 @@ export interface ReviewFlowApi {
   requestRecommendation(reviewId: string, idempotencyKey?: string): Promise<ReviewAccepted>;
   /** AI 추천 문구 창의 추천 요청. 같은 ra-runs에 강조할 내용·바탕 문구·추가 제품 정보를 담아 보낸다. */
   requestSuggestion(reviewId: string, input: SuggestionRequestInput, idempotencyKey?: string): Promise<ReviewAccepted>;
-  recheckSuggestion(reviewId: string, runId: string, idempotencyKey?: string): Promise<ReviewAccepted>;
+  /** text: 사용자가 고르거나 고친 문구. 비우면 백엔드가 첫 번째 추천 문구로 재심의한다. */
+  recheckSuggestion(reviewId: string, runId: string, idempotencyKey?: string, text?: string): Promise<ReviewAccepted>;
   dismissSuggestion(reviewId: string, runId: string): Promise<BackendReviewDetail>;
   closeReview(reviewId: string, closeType: ReviewCloseType, idempotencyKey?: string): Promise<ReviewClosed>;
   startLegalReview(submissionId: string): Promise<LegalActionResult>;
@@ -210,8 +211,8 @@ export class RestReviewFlowApi implements ReviewFlowApi {
     });
   }
 
-  public async recheckSuggestion(reviewId: string, runId: string, idempotencyKey = createIdempotencyKey()): Promise<ReviewAccepted> {
-    return this.postAccepted(`reviews/${encodeURIComponent(reviewId)}/ra-runs/${encodeURIComponent(runId)}/recheck`, idempotencyKey);
+  public async recheckSuggestion(reviewId: string, runId: string, idempotencyKey = createIdempotencyKey(), text?: string): Promise<ReviewAccepted> {
+    return this.postAccepted(`reviews/${encodeURIComponent(reviewId)}/ra-runs/${encodeURIComponent(runId)}/recheck`, idempotencyKey, text ? { text } : undefined);
   }
 
   public async dismissSuggestion(reviewId: string, runId: string): Promise<BackendReviewDetail> {
