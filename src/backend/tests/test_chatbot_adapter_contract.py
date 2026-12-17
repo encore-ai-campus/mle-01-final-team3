@@ -1,5 +1,5 @@
-from scripts.chatbot_adapter import ChatbotAdapter
-from scripts.chatbot_agent_schema import ChatbotRequest, ChatbotResponse, ReviewSnapshot, SuggestionItem, SuggestionResult
+from src.supervisor.chatbot_adapter import ChatbotAdapter
+from src.supervisor.chatbot_agent_schema import ChatbotRequest, ChatbotResponse, ReviewSnapshot, SuggestionItem, SuggestionResult
 
 
 def test_chatbot_suggested_result_matches_backend_legacy_completion_contract():

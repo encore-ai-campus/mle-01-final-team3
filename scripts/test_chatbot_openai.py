@@ -1,5 +1,5 @@
-from chatbot_adapter import ChatbotAdapter
-from chatbot_agent import (
+from src.supervisor.chatbot_adapter import ChatbotAdapter
+from src.supervisor.chatbot_agent import (
     AgentContext,
     ChatbotAgent,
     OpenAIRecommendationGenerator,

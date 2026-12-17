@@ -27,8 +27,8 @@ from .review_jobs import ReviewJob, ReviewJobStore, job_database_url
 from .step_timing import StepTimer
 from .suggestion import Suggester, SuggestionCheck, evaluate_suggestion, suggest_with_http
 
-from scripts.chatbot_adapter import ChatbotAdapter
-from scripts.chatbot_agent import AgentContext, Candidate, ChatbotAgent
+from .chatbot_adapter import ChatbotAdapter
+from .chatbot_agent import ChatbotAgent, Generator, openai_generator
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -89,12 +89,14 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
             suggest: Suggester | None = None, supplement=None,
             progress: Callable[[str], ProgressSink | None] | None = None, use_graph: bool = False,
             checkpointer=None, run_timeout: float | None = None, planner=None, search_with=None,
-            suggest_check: SuggestionCheck | None = None, suggest_attempts: int = 1) -> bool | str:
+            suggest_check: SuggestionCheck | None = None, suggest_attempts: int = 1,
+            chatbot_generator: Generator | None = None) -> bool | str:
     """작업 한 건을 단계별로 처리하고 완료 통지를 보낸다.
 
     - AI_SCREENING·RA_RECHECK: search(검색기 함수)를 주면 검색기로, 아니면 snapshot 고정 근거 파일로 판정 → report
     - RA_SUGGEST: suggest(추천 모델)로 추천 문구 생성 → suggestion. suggest_check를 주면 만든 추천 문구를 미리
       검색·판정해 부적합이면 다시 만든다 (처음 생성 포함 최대 suggest_attempts번, suggestion.evaluate_suggestion)
+      chatbot_generator를 주면 suggest 대신 챗봇 Agent(chatbot_agent)가 문구를 최대 3개 만든다
     저장해 둔 완료 통지가 있으면 모델을 부르지 않고 그 통지를 그대로 다시 보낸다.
     progress(runId → ProgressSink)를 주면 AI_SCREENING·RA_RECHECK 검색 심의의 진행 기록을 보낸다.
     기록은 완료 통지 전에 모두 보낸다(최대 5초). 기록 전송 실패는 심의 결과에 영향을 주지 않는다.
@@ -116,10 +118,8 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
                            run_id, elapsed, run_timeout)
             return _expire(store, run_id)
         if job.stage == "RA_SUGGEST":
-            if os.environ.get("AGENT_CHATBOT_ADAPTER", "").lower() in {"1", "true", "on"} and suggest is not None:
-                def generate(request, context, avoid):
-                    output = suggest(job, avoid=avoid)
-                    return [Candidate(text=output.text, reason=output.rationale)]
+            if chatbot_generator is not None:
+                sink = _open_sink(progress, run_id)
 
                 def verify(candidate, request, context):
                     if suggest_check is None:
@@ -131,11 +131,31 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
                     return report.get("decision") != "UNSUITABLE", report.get("summary", "")
 
                 adapter = ChatbotAdapter(ChatbotAgent(
-                    generate, verify,
+                    chatbot_generator, verify,
                     timeout_seconds=run_timeout or 180.0,
                     regeneration_budget_seconds=min(90.0, run_timeout or 90.0),
                 ))
-                completion = adapter.run_job(job, run_id=run_id)
+                suggest_progress = {"SUGGEST_WRITING": 0, "SUGGEST_CHECKING": 0}
+                def send_suggest_progress(_run_id, step):
+                    if sink is None:
+                        return
+                    if step == "SUGGEST_ANALYZING":
+                        sink.emit(step, "STARTED", data={"expressions": []})
+                    elif step == "SUGGEST_WRITING":
+                        suggest_progress[step] = 3
+                        sink.emit(step, "STARTED", data={"count": 3})
+                    elif step == "SUGGEST_CHECKING":
+                        for current in range(1, 4):
+                            sink.emit(step, "STARTED", data={"current": current, "total": 3})
+                try:
+                    completion = adapter.run_job(
+                        job,
+                        run_id=run_id,
+                        send_progress=send_suggest_progress if sink is not None else None,
+                    )
+                finally:
+                    if sink is not None:
+                        sink.close()
             else:
                 completion = evaluate_suggestion(job, suggest or _no_suggester, check=suggest_check,
                                                  max_attempts=suggest_attempts)
@@ -436,6 +456,9 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
             # 추천 문구 미리 심의는 검색기를 준비했을 때만 넘긴다
             if suggest_check is not None:
                 options |= {"suggest_check": suggest_check, "suggest_attempts": suggest_attempts}
+            # 챗봇 Agent 추천도 켰을 때만 (AGENT_CHATBOT_ADAPTER=on, 기본 off). 켜면 AGENT_SUGGEST_MODEL_NAME 대신 OpenAI를 쓴다
+            if _on("AGENT_CHATBOT_ADAPTER"):
+                options["chatbot_generator"] = openai_generator(os.environ.get("OPENAI_MODEL") or "gpt-4o-mini")
             # 그래프 전환도 켰을 때만 넘긴다 (AGENT_REVIEW_GRAPH=on, 기본 off)
             if _on("AGENT_REVIEW_GRAPH"):
                 logger.info("검색 심의를 LangGraph 그래프로 처리합니다 runId=%s", args.run_id)

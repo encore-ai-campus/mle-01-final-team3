@@ -100,6 +100,9 @@ def suggest_messages(job: ReviewJob, avoid: Sequence[str] = ()) -> list[dict]:
         "latestReport": _report_for_prompt(job.base_report),
         "initialReport": _report_for_prompt(job.initial_report),
         "legalOpinion": job.legal_opinion,
+        "emphasisPoints": getattr(job, "emphasis_points", getattr(job, "emphasisPoints", [])),
+        "baseCopy": getattr(job, "base_copy", getattr(job, "baseCopy", None)),
+        "additionalProductInfo": getattr(job, "additional_product_info", getattr(job, "additionalProductInfo", {})),
     }
     if avoid:
         request["rejectedTexts"] = list(avoid)
@@ -169,9 +172,9 @@ def evaluate_suggestion(job: ReviewJob, suggest: Suggester, check: SuggestionChe
             logger.info("추천 재시도 runId=%s 원인=추천 문구가 직전 심의 문구 또는 원문과 같음", job.run_id)
             output = suggest(job, avoid=(output.text,))
     except ModelUnavailable:
-        return _fail(job, "MODEL_FAILED", "추천 모델 주소·이름이 설정되지 않음 (AGENT_MODEL_BASE_URL, AGENT_MODEL_NAME)")
-    except (httpx.HTTPError, httpx.InvalidURL) as exc:
-        return _fail(job, "MODEL_FAILED", f"추천 모델 호출 실패: {type(exc).__name__}")
+        return _fail(job, "MODEL_FAILED", "추천 모델이 설정되지 않았습니다. 관리자에게 문의해 주세요.")
+    except (httpx.HTTPError, httpx.InvalidURL):
+        return _fail(job, "MODEL_FAILED", "추천 모델 호출에 실패했습니다. 잠시 후 다시 시도해 주세요.")
     except InvalidModelOutput:
         return _fail(job, "INVALID_MODEL_OUTPUT", "추천 결과를 읽을 수 없거나 text·rationale 형식이 아님")
     if _repeats_input(job, output.text):
