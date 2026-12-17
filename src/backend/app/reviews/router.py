@@ -27,7 +27,7 @@ from app.models import Review, ReviewAttachment, ReviewRun
 from app.reviews import codes as C
 from app.reviews.attachments import check_review_attachments
 from app.reviews.runs import create_run, expire_if_timed_out
-from app.reviews.schemas import ReviewCreate
+from app.reviews.schemas import RecheckRequest, ReviewCreate
 from app.reviews.state import (
     accepted_view,
     detail_view,
@@ -179,6 +179,7 @@ def _pending_suggestion_run(db: DbSession, reviewId: str, runId: str, user, acti
     responses=_ACCEPTED,
     summary="'추천 문구 확인' [재작성]",
     description="runId는 suggestion.runId. 추천 문구를 AI 심의와 같은 흐름으로 재심의(stage=RA_RECHECK). "
+    "본문의 text(선택)에 직접 수정한 문구를 보내면 그 문구로, 없으면 추천 문구 그대로 재심의한다. 빈칸·2,000자 초과는 422. "
     "성공하면 보고서 버전 +1. 작성자만, 확인 대기일 때만. 이미 [재작성]·[닫기]한 문구는 409",
 )
 def recheck_suggestion(
@@ -186,22 +187,27 @@ def recheck_suggestion(
     runId: str,
     user: Marketer,
     background: BackgroundTasks,
+    body: RecheckRequest | None = None,
     db: DbSession = Depends(get_db),
     idempotency_key: IdemKey = None,
 ):
+    edited_text = body.text if body else None
+
     def work():
         lock_actor(db, user, "MARKETING")  # 지금도 ACTIVE 마케팅 담당자인지 (users 행 공유 잠금)
         review, sug_run = _pending_suggestion_run(db, reviewId, runId, user, C.RECHECK_SUGGESTION)
         sug_run.suggestion = {**sug_run.suggestion, "status": C.SUGGESTION_RECHECKED}
         sug_run.updated_at = utcnow()
-        run = create_run(db, review, C.RA_RECHECK, background, input_text=sug_run.suggestion["text"])
+        # AI 추천 원문은 suggestion.text에 그대로 남고, 실제로 심의할 문구는 input_text에 저장한다
+        run = create_run(db, review, C.RA_RECHECK, background, input_text=edited_text or sug_run.suggestion["text"])
         log_activity(db, user.id, "SUGGESTION_RECHECKED", review.title)
         db.flush()
         return 202, accepted_view(run)
 
-    return with_location(
-        run_idempotent(db, user.id, idempotency_key, {"reviewId": reviewId, "runId": runId}, work)
-    )
+    payload = {"reviewId": reviewId, "runId": runId}
+    if edited_text is not None:
+        payload["text"] = edited_text  # 같은 키로 다른 문구를 보내면 409
+    return with_location(run_idempotent(db, user.id, idempotency_key, payload, work))
 
 
 @router.post(

@@ -31,6 +31,7 @@ Decision = Literal["SUITABLE", "UNSUITABLE"]
 
 # DB 칼럼 길이를 넘는 값은 저장 단계에서 500이 나므로 입력에서 422(INVALID)로 막는다.
 TITLE_MAX = 200  # reviews.title String(200)
+RECHECK_TEXT_MAX = 2000  # 재심의할 문구. 화면 입력란의 제한과 같다
 ERROR_CODE_MAX = 50  # review_runs.error_code String(50)
 
 
@@ -77,6 +78,12 @@ class ReviewCreate(CamelModel):
         if category is not None and category != "HEALTH_FUNCTIONAL_FOOD":
             raise ValueError("인정번호는 건강기능식품에만 넣을 수 있습니다")
         return normalize_recognition_no(v)
+
+
+class RecheckRequest(CamelModel):
+    """[이 문구로 재심의]. text를 보내지 않으면(null 포함) AI 추천 문구 그대로 재심의한다."""
+
+    text: Annotated[Text, Field(max_length=RECHECK_TEXT_MAX)] | None = None  # 사용자가 직접 수정한 최종 문구
 
 
 # ---------- Agent 완료 통지 ----------
