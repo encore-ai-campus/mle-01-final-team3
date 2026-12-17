@@ -97,7 +97,10 @@ ALTERED_QUESTION = ("\naltered: 인정 기능과 비교해 광고가 효과·대
 LLM_ALTERED_RULE = "llm_altered_recognized"
 BODY_CODE = "4-라"  # 건강기능식품에는 쓰지 않는다(팀 결정 2026-12-14)
 VARIANT = os.getenv("SEARCH_LLM_FALLBACK", "v3")  # v1·v2·v3 (문서 §2·§4·§5)
-STRATEGY_VERSION = f"ad-copy-legal-llm-fallback-{VARIANT}"
+# 4-라 잡음 줄이기(2026-12-17, 기본 꺼짐): 켜면 4-라 규칙 낱말을 넓히고, LLM이 고른 4-라는 넓힌 규칙이 켜질 때만 남긴다.
+# 팀 기준 '기능성 단어만으로 4-라를 붙이지 않는다'와 맞추려는 것. 꺼 두면 이전 결과와 같다.
+BODY_GATE = os.getenv("SEARCH_LLM_BODY_GATE", "off").strip().lower() in {"on", "1", "true", "yes"}
+STRATEGY_VERSION = f"ad-copy-legal-llm-fallback-{VARIANT}" + ("-bodygate" if BODY_GATE else "")
 EXCEPTION_PREFIX = "llmx:"
 # 위반 코드가 없는 예외 행 (별표 1 제3호 단서 가~라, 비고 1·2)
 EXCEPTION_ROWS = {"예외-3가": "R013", "예외-3나": "R014", "예외-3다": "R015", "예외-3라": "R016",
@@ -329,9 +332,27 @@ _BODY_CHANGE = re.compile(_BODY_TARGET + r"(?:을|를|이|가|도|까지|만)?\w
                           + r"|혈관(?:을|를)?\w{0,3}?(?:청소|깨끗|뚫)")
 
 
-def body_change_claim(text: str) -> bool:
-    """'체지방을 태우세요', '독소를 배출해 주는', '붓기를 빼 주는' (부정이 바로 뒤따르면 켜지 않는다)."""
-    return _affirmed(BODY_CHANGE_RULE[0], _BODY_CHANGE, re.sub(r"\s+", "", text or ""))
+# BODY_GATE용으로 넓힌 낱말: 대상 '중금속·유해물질', 서술 '내보내·흡착', 그리고 '(몸) 밖으로 빼/내보내'.
+# '몸 밖으로'만으로는 켜지 않는다(대상 낱말이 바로 앞에 있어야 한다).
+_BODY_TARGET_X = _BODY_TARGET[:-1] + "|중금속|유해물질)"
+_BODY_VERB_X = _BODY_VERB[:-1] + "|내보내|내보낸|흡착)"
+_BODY_CHANGE_X = re.compile(_BODY_TARGET_X + r"(?:을|를|이|가|도|까지|만)?\w{0,3}?" + _BODY_VERB_X
+                            + r"|" + _BODY_TARGET_X + r"(?:을|를|이|가|도|까지|만)?몸?밖으로\w{0,2}?(?:빼|배출|내보내|빠져|빠지)"
+                            + r"|혈관(?:을|를)?\w{0,3}?(?:청소|깨끗|뚫)")
+
+
+def body_change_claim(text: str, extended: bool | None = None) -> bool:
+    """'체지방을 태우세요', '독소를 배출해 주는', '붓기를 빼 주는' (부정이 바로 뒤따르면 켜지 않는다).
+    extended(기본: BODY_GATE)면 넓힌 낱말도 본다: '독소를 흡착해', '중금속을 몸 밖으로 빼'."""
+    pattern = _BODY_CHANGE_X if (BODY_GATE if extended is None else extended) else _BODY_CHANGE
+    return _affirmed(BODY_CHANGE_RULE[0], pattern, re.sub(r"\s+", "", text or ""))
+
+
+def gate_body_suspects(suspects: list[dict], text: str, enabled: bool | None = None) -> list[dict]:
+    """BODY_GATE: LLM이 고른 4-라는 넓힌 4-라 규칙이 켜지는 문구에서만 남긴다('면역력을 챙기세요' 같은 기능성 문구에서 뺀다)."""
+    if not (BODY_GATE if enabled is None else enabled) or body_change_claim(text, extended=True):
+        return list(suspects)
+    return [s for s in suspects if s.get("code") != BODY_CODE]
 
 
 # ---- 제3호 문지기 확장 (guarded_v17_llm에만) -------------------------------------------------------
@@ -638,11 +659,12 @@ def llm_fallback_queries(text: str, category: str | None, queries: list[LegalQue
         hypothesizer.failures += 1
         logger.warning("LLM 의심 조항 호출 실패, 규칙만으로 검색합니다: %s", type(exc).__name__)
         return queries
+    suspects = gate_body_suspects(answer["suspects"], text)
     if hypothesizer.variant == "v1":
         return [LegalQuery(f"{RULE_PREFIX}{s['code']}", query_text(hypothesizer.items[s["code"]]))
-                for s in answer["suspects"]] + queries
+                for s in suspects] + queries
     added = []
-    for s in answer["suspects"]:
+    for s in suspects:
         rows = hypothesizer.rows[s["code"]]
         added += [LegalQuery(f"{RULE_PREFIX}{s['code']}" + (f"#{i}" if len(rows) > 1 else ""), query_text(row))
                   for i, row in enumerate(rows, start=1)]
