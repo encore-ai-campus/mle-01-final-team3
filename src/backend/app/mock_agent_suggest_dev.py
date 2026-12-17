@@ -23,7 +23,6 @@ from datetime import datetime, timezone
 from urllib.parse import urlparse
 
 import httpx
-import uvicorn
 from fastapi import FastAPI, Header, HTTPException
 
 from app.core.config import settings
@@ -156,6 +155,8 @@ def receive_job(job: dict, authorization: str | None = Header(default=None)):
 
 
 def main() -> int:
+    import uvicorn  # 서버를 켤 때만 필요하다. 테스트 환경(CI)에는 설치돼 있지 않다
+
     mode = sys.argv[1] if len(sys.argv) > 1 else "auto"
     if settings.app_env != "local":
         print(f"APP_ENV=local에서만 실행할 수 있습니다. (지금: {settings.app_env})", file=sys.stderr)
