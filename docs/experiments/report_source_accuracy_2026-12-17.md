@@ -5,6 +5,8 @@
 DB에 저장된 AI 검토 보고서 70개, 근거 59개를 원문과 대조했다. 근거 단위 출처 정확도는 **96.6% (57/59)** 이다.
 틀린 2건은 모두 '조의N' 조항 번호가 빠진 같은 원인이었다. 원인은 청크 데이터에서 고쳤고(b3491e7, PR #207), 검색 색인·Neo4j·Agent DB에도 반영했다.
 
+화면 캡처와 대조 결과 파일: [report_source_accuracy_evidence_2026-12-17.md](report_source_accuracy_evidence_2026-12-17.md)
+
 ## 점검 목표
 
 1. 근거마다 법령명·조항·청크 ID·원문이 보고서에 들어 있는지 확인
@@ -28,11 +30,15 @@ DB에 저장된 AI 검토 보고서 70개, 근거 59개를 원문과 대조했�
 | SPAN_MISMATCH | 근거의 조항 위치(sourceSpan)가 청크와 다르다 |
 | PAGE_MISMATCH | 쪽 번호가 청크와 다르다 |
 
-실행 예:
+실행 예 (보고서는 실행 ID·검토 ID·JSON 파일 중 하나로 꼭 지정한다. DB 주소는 `--database-url` 또는 환경 변수 `DATABASE_URL`):
 
 ```powershell
-uv run python scripts/audit_report_evidence.py --database-url $env:DATABASE_URL --out output/report_audit
+uv run python -m scripts.audit_report_evidence --run-id run_125 --out output/report_audit/run_125
+uv run python -m scripts.audit_report_evidence --review-id revw_074 --out output/report_audit/revw_074
+uv run python -m scripts.audit_report_evidence --report-json report.json --out output/report_audit/json
 ```
+
+DB 보고서 전체를 한 번에 도는 옵션은 없다. 70개 전체 점검은 검토 ID 목록을 DB에서 읽어 스크립트의 `load_db_reports`·`audit_reports`·`write_outputs` 함수를 차례로 불러 돌렸다.
 
 결과로 `evidence.csv`(근거별 대조표), `mismatches.csv`(불일치 목록), `summary.json`(집계)이 나온다.
 
@@ -53,8 +59,7 @@ uv run python scripts/audit_report_evidence.py --database-url $env:DATABASE_URL 
 | 쪽 번호 일치 | 59 / 59 (100%) |
 | 조항 번호 일치 | 57 / 59 (96.6%) |
 
-목표 1(근거에 법령명·조항·청크 ID·원문이 들어 있는지)은 저장 데이터 기준으로 빠진 근거가 0개다.
-보고서 화면·PDF에 그대로 보이는지는 화면에서 따로 확인해야 한다.
+목표 1(근거에 법령명·조항·청크 ID·원문이 들어 있는지)은 저장 데이터 기준으로 빠진 근거가 0개다. 화면 표시는 revw_074 보고서로 확인했다(증빙 문서 참고).
 
 ## 불일치 2건과 원인
 
@@ -90,7 +95,7 @@ revw_027을 운영 워커와 같은 과정(guarded_v17_llm, 그래프·계획 �
 
 ## 남은 일
 
-- 보고서 화면·PDF에서 근거 표시를 눈으로 확인
+- 보고서 화면 확인: revw_074로 확인함 (법령명·조항·원문 표시, 원문 PDF와 일치). 보고서 PDF 저장본에도 법령명·조항·원문이 화면과 같게 들어 있음
 - DB의 기존 보고서 run_048은 고치기 전 기록이라 대조하면 계속 불일치 2건으로 나온다
 - "고친 뒤 정확도"를 내려면 70개를 모두 다시 검토해 다시 대조해야 한다 (모델 호출 70회, 30분 이상)
 - 팀원은 새 청크 파일·색인으로 바꾸고, pgvector를 쓰면 `scripts/load_pgvector_index.py`로 다시 적재해야 한다

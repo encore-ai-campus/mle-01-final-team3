@@ -1,0 +1,3 @@
+﻿runId,reviewId,version,findingNo,lawName,article,chunkId,check,reportValue,sourceValue
+run_048,revw_027,1,1,건강기능식품에 관한 법률 시행규칙,제20조 제1항 제2호,c7db9cc3644c38da:A020:P001:I002:V002,ARTICLE_MISMATCH,제20조 제1항 제2호,제20조의3
+run_048,revw_027,1,1,건강기능식품에 관한 법률 시행규칙,제20조 제1항 제1호,c7db9cc3644c38da:A020:P001:I001:V002,ARTICLE_MISMATCH,제20조 제1항 제1호,제20조의3

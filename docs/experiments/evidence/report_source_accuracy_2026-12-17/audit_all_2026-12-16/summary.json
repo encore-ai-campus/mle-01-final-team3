@@ -1,0 +1,9 @@
+{
+  "reports": 70,
+  "evidence": 59,
+  "matched": 57,
+  "mismatched": 2,
+  "mismatchesByCheck": {
+    "ARTICLE_MISMATCH": 2
+  }
+}
