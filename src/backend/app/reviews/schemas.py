@@ -91,11 +91,19 @@ class SuggestRequest(CamelModel):
     emphasis_points: list[Emphasis] = []  # 강조할 내용. '인정 기능성'은 건강기능식품만 (router.py에서 검사)
     base_copy: Annotated[Text, Field(max_length=RECHECK_TEXT_MAX)] | None = None  # 바탕 문구. 새로 추천받으면 null
     additional_product_info: dict[NeededInfoCode, Annotated[Text, Field(max_length=PRODUCT_INFO_MAX)]] = {}
+    skipped_info: list[NeededInfoCode] = []  # [이 내용 빼고 추천받기]로 뺀 정보. 기록 표시용이며 Agent에는 보내지 않는다
 
-    @field_validator("emphasis_points")
+    @field_validator("emphasis_points", "skipped_info")
     @classmethod
     def _unique(cls, v: list[str]) -> list[str]:
         return list(dict.fromkeys(v))
+
+
+class DraftRequest(CamelModel):
+    """재심의할 문구 입력란 임시 저장. 다 지운 상태도 그대로 복원할 수 있게 빈 문자열을 받는다."""
+
+    item_index: Annotated[int, Field(ge=0, le=2)]  # 고른 추천 문구 순서 (0부터)
+    text: Annotated[str, Field(max_length=RECHECK_TEXT_MAX)]
 
 
 class RecheckRequest(CamelModel):

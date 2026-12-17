@@ -21,9 +21,14 @@ from app.core.errors import ApiError
 from app.core.security import utcnow
 from app.core.times import to_kst
 from app.models import ReviewRun, ReviewRunEvent
+from app.reviews.runs import expire_if_timed_out
 
 # Agent(src/retrieval/progress.py)와 같은 값. 바꿀 때는 두 곳을 함께 고친다.
-Step = Literal["ACCEPTED", "QUERY_EXPANDED", "CANDIDATES_FOUND", "LEGAL_TRACE", "EVIDENCE_SELECTED", "JUDGING", "JUDGED"]
+Step = Literal[
+    "ACCEPTED",
+    "QUERY_EXPANDED", "CANDIDATES_FOUND", "LEGAL_TRACE", "EVIDENCE_SELECTED", "JUDGING", "JUDGED",  # 심의·재심의
+    "SUGGEST_ANALYZING", "SUGGEST_WRITING", "SUGGEST_CHECKING",  # 추천(RA_SUGGEST): 위반 표현 확인 → 문구 작성 → 문구 검증
+]
 Kind = Literal["LOOKING", "FOUND", "HOP", "EXAMINING", "DROPPED", "SELECTED", "VIOLATION_CANDIDATE"]
 Status = Literal["STARTED", "DONE", "SKIPPED", "FAILED"]
 REASONS = frozenset({
@@ -35,6 +40,7 @@ RELATIONS = frozenset({"REFERENCES", "DEFINED_BY", "PART_OF"})
 MAX_SEQ = 300
 MAX_DATA_BYTES = 16 * 1024
 MAX_DETAIL = 100
+MAX_SUGGESTIONS = 3
 NODE_KINDS = {"LOOKING", "EXAMINING", "DROPPED", "SELECTED", "VIOLATION_CANDIDATE"}
 
 internal_router = APIRouter(dependencies=[Depends(verify_agent_token)])
@@ -43,6 +49,20 @@ router = APIRouter()
 
 def _node_ok(node: Any) -> bool:
     return isinstance(node, dict) and isinstance(node.get("chunkId"), str) and bool(node["chunkId"].strip())
+
+
+def _count_ok(value: Any) -> bool:
+    return type(value) is int and 1 <= value <= MAX_SUGGESTIONS
+
+
+def _suggest_data_ok(step: str, data: dict) -> bool:
+    """추천 단계 화면에 그대로 보이는 값: 제외할 표현, 만드는 문구 수, 검증 중인 문구 순서(n/total)."""
+    if step == "SUGGEST_ANALYZING":
+        found = data.get("expressions")
+        return isinstance(found, list) and all(isinstance(x, str) and x.strip() for x in found)
+    if step == "SUGGEST_WRITING":
+        return _count_ok(data.get("count"))
+    return _count_ok(data.get("current")) and _count_ok(data.get("total")) and data["current"] <= data["total"]
 
 
 class RunEventIn(BaseModel):
@@ -75,6 +95,8 @@ class RunEventIn(BaseModel):
             raise ValueError("HOP에는 from·to의 chunkId와 relation이 필요합니다")
         if self.kind == "FOUND" and not all(_node_ok(n) for n in data.get("nodes") or [None]):
             raise ValueError("FOUND에는 nodes[].chunkId가 필요합니다")
+        if self.step.startswith("SUGGEST_") and self.data is not None and not _suggest_data_ok(self.step, data):
+            raise ValueError("추천 단계의 data가 계약과 다릅니다")
         return self
 
 
@@ -131,6 +153,8 @@ def get_events(runId: str, user: Staff, afterSeq: int = Query(0, ge=0), db: DbSe
     run = db.get(ReviewRun, runId)
     if run is None:
         raise ApiError(404, "NOT_FOUND", "실행을 찾을 수 없습니다.")
+    if expire_if_timed_out(db, run):  # 이 API만 조회하는 화면도 시간 초과를 알 수 있게 한다
+        db.commit()
     events = db.scalars(
         select(ReviewRunEvent).where(ReviewRunEvent.run_id == runId, ReviewRunEvent.seq > afterSeq)
         .order_by(ReviewRunEvent.seq)

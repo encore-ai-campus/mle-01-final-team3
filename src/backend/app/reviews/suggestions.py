@@ -3,6 +3,7 @@
 review_runs.suggestion에 저장하는 모양
 - 추천 결과: {outcome, reason, items: [{text, reason}], neededInfo: [{code, label, reason}], excluded: [{reason}], status}
 - 가드레일 거절: {reply: {type, reason, message}, status: null}
+- 입력란 임시 저장: 고른 문구가 있는 추천에만 draft: {itemIndex, text}. 검토 건마다 하나
 - 예전 행: {text, rationale, status}. 읽을 때 추천 결과 모양으로 바꾼다 (normalize)
 
 status는 추천 문구가 있을 때만 PENDING → RECHECKED(재심의) 또는 DISMISSED(닫기)로 바뀌고, 나머지 결과는 null이다.
@@ -68,6 +69,15 @@ def close_pending(db: DbSession, chosen: ReviewRun, status: str) -> None:
             run.updated_at = now
 
 
+def save_draft(db: DbSession, chosen: ReviewRun, draft: dict) -> None:
+    """고른 문구와 입력란 내용을 저장한다. 입력란은 하나라서 다른 추천에 있던 임시 저장은 지운다."""
+    for run in suggest_runs(db, chosen.review_id):
+        if run.id == chosen.id:
+            run.suggestion = {**run.suggestion, "draft": draft}
+        elif run.suggestion and "draft" in run.suggestion:
+            run.suggestion = {k: v for k, v in run.suggestion.items() if k != "draft"}
+
+
 def history_view(runs: list[ReviewRun], report: Report | None) -> list[dict]:
     """최신 보고서에서 받은 추천 기록, 오래된 순. 다시 시도한 실패는 새 실행으로 대신한다."""
     if report is None:
@@ -84,10 +94,14 @@ def history_view(runs: list[ReviewRun], report: Report | None) -> list[dict]:
             "runStatus": run.status,
             "emphasisPoints": request.get("emphasisPoints", []),
             "baseCopy": request.get("baseCopy"),
+            "additionalProductInfo": request.get("additionalProductInfo", {}),
+            "skippedInfo": request.get("skippedInfo", []),
             "suggestion": {k: saved[k] for k in ("outcome", "reason", "items", "neededInfo", "excluded")} if "outcome" in saved else None,
             "reply": saved.get("reply"),
             "canRecheck": is_pending(run),
+            "draft": run.suggestion.get("draft") if is_pending(run) else None,
             "error": {"code": run.error_code, "message": run.error_message, "retryable": bool(run.error_retryable)} if run.error_code else None,
             "createdAt": to_kst(run.created_at),
+            "finishedAt": to_kst(run.finished_at),
         })  # fmt: skip
     return result
