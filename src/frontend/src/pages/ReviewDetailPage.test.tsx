@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -97,29 +97,47 @@ describe("ReviewDetailPage", () => {
     expect(screen.queryByRole("button", { name: "심의 취소" })).not.toBeInTheDocument();
   });
 
-  it("restores the recommendation action after an API failure", async () => {
+  const suggestedEntry = {
+    runId: "run_ra", runStatus: "SUCCEEDED", emphasisPoints: ["원재료"], baseCopy: null, reply: null, canRecheck: true, error: null, createdAt: "2026-12-08T10:01:00+09:00",
+    suggestion: { outcome: "SUGGESTED", reason: "효능 표현을 뺐습니다.", items: [{ text: "수정된 광고 문구", reason: "근거 반영" }], excluded: [], neededInfo: [] },
+  };
+
+  it("shows a failed recommendation inside the chat and keeps the button", async () => {
     const user = userEvent.setup();
-    const requestRecommendation = vi.fn().mockRejectedValue(new Error("Agent 연결 실패"));
-    renderMarketing({ getReview: vi.fn().mockResolvedValue(unsuitableDetail), requestRecommendation } as unknown as ReviewFlowApi);
+    const requestSuggestion = vi.fn().mockRejectedValue(new Error("Agent 연결 실패"));
+    renderMarketing({ getReview: vi.fn().mockResolvedValue(unsuitableDetail), requestSuggestion } as unknown as ReviewFlowApi);
     await user.click(await screen.findByRole("button", { name: "AI 추천 요청" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("다시 시도해 주세요");
+    await user.click(within(screen.getByRole("dialog", { name: "AI 추천 문구" })).getByRole("button", { name: "문구 추천받기" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Agent 연결 실패");
+    await user.click(screen.getByRole("button", { name: "창 닫기" }));
     expect(screen.getByRole("button", { name: "AI 추천 요청" })).toBeEnabled();
   });
 
-  it("opens the recommendation popup and starts a second review", async () => {
+  it("asks for suggestions in the chat and rechecks the chosen copy", async () => {
     const user = userEvent.setup();
-    const suggestion = { runId: "run_ra", text: "수정된 광고 문구", rationale: "근거 반영", createdAt: "2026-12-08T10:01:00+09:00" };
-    const getReview = vi.fn().mockResolvedValueOnce(unsuitableDetail).mockResolvedValue({ ...unsuitableDetail, suggestion, allowedActions: ["RECHECK_SUGGESTION", "DISMISS_SUGGESTION"] });
-    const requestRecommendation = vi.fn().mockResolvedValue({ runId: "run_ra" });
+    const getReview = vi.fn().mockResolvedValueOnce(unsuitableDetail).mockResolvedValue({ ...unsuitableDetail, suggestionHistory: [suggestedEntry], allowedActions: ["RUN_RA", "RECHECK_SUGGESTION", "DISMISS_SUGGESTION"] });
+    const requestSuggestion = vi.fn().mockResolvedValue({ reviewId: "revw_marketing", runId: "run_ra", stage: "RA_SUGGEST", runStatus: "QUEUED", location: null });
     const recheckSuggestion = vi.fn().mockResolvedValue({ runId: "run_recheck" });
-    const getRun = vi.fn().mockResolvedValue({ runStatus: "SUCCEEDED" });
-    renderMarketing({ getReview, requestRecommendation, recheckSuggestion, getRun } as unknown as ReviewFlowApi);
+    const getRun = vi.fn().mockResolvedValue({ runId: "run_ra", runStatus: "SUCCEEDED" });
+    renderMarketing({ getReview, requestSuggestion, recheckSuggestion, getRun } as unknown as ReviewFlowApi);
     await user.click(await screen.findByRole("button", { name: "AI 추천 요청" }));
-    const dialog = await screen.findByRole("dialog", { name: "AI 추천 문구" });
-    expect(dialog).toHaveTextContent("수정된 광고 문구");
-    await user.click(screen.getByRole("button", { name: "재심의" }));
-    expect(recheckSuggestion).toHaveBeenCalledWith("revw_marketing", "run_ra");
+    await user.click(screen.getByRole("button", { name: "원재료" }));
+    await user.click(screen.getByRole("button", { name: "문구 추천받기" }));
+    expect(requestSuggestion).toHaveBeenCalledWith("revw_marketing", { emphasisPoints: ["원재료"], baseCopy: null, additionalProductInfo: {} });
+    await user.click(await screen.findByRole("button", { name: /^수정된 광고 문구/ }));
+    await user.click(screen.getByRole("button", { name: "이 문구로 재심의" }));
+    await user.click(within(screen.getByRole("dialog", { name: "이 문구로 재심의하시겠습니까?" })).getByRole("button", { name: "재심의" }));
+    expect(recheckSuggestion).toHaveBeenCalledWith("revw_marketing", "run_ra", undefined, "수정된 광고 문구");
     expect(await screen.findByText("추론 경로 도착")).toBeInTheDocument();
+  });
+
+  it("restores earlier suggestions after a reload", async () => {
+    const user = userEvent.setup();
+    renderMarketing({ getReview: vi.fn().mockResolvedValue({ ...unsuitableDetail, suggestionHistory: [suggestedEntry], allowedActions: ["RUN_RA", "RECHECK_SUGGESTION", "DISMISS_SUGGESTION"] }) } as unknown as ReviewFlowApi);
+    await user.click(await screen.findByRole("button", { name: "AI 추천 문구 보기" }));
+    const dialog = screen.getByRole("dialog", { name: "AI 추천 문구" });
+    expect(dialog).toHaveTextContent("강조할 내용: 원재료");
+    expect(within(dialog).getByRole("button", { name: /^수정된 광고 문구/ })).toBeEnabled();
   });
   afterEach(() => vi.unstubAllEnvs());
   it("renders report detail and read-only state", async () => {

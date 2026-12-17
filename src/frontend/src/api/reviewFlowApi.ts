@@ -1,6 +1,7 @@
 import { createApiError } from "./errors";
 import type { RunEventsResponse } from "./runEvents";
 import type { RestClient } from "./restClient";
+import type { ProductInfo } from "./suggestionChat";
 import {
   parseBackendReviewDetail,
   parseBackendDashboard,
@@ -51,6 +52,13 @@ export type {
   ReviewRun,
 } from "./reviewFlowTypes";
 
+/** POST /reviews/{reviewId}/ra-runs 본문. emphasisPoints는 "원재료"처럼 한글 이름으로 보낸다. */
+export interface SuggestionRequestInput {
+  emphasisPoints: string[];
+  baseCopy: string | null;
+  additionalProductInfo: ProductInfo;
+}
+
 export interface ReviewFlowApi {
   uploadAttachment(file: File, purpose?: string): Promise<AttachmentUploadResult>;
   downloadAttachment(attachmentId: string): Promise<Blob>;
@@ -69,7 +77,10 @@ export interface ReviewFlowApi {
   getRunEvents(runId: string, afterSeq?: number): Promise<RunEventsResponse>;
   retryRun(runId: string, idempotencyKey?: string): Promise<ReviewAccepted>;
   requestRecommendation(reviewId: string, idempotencyKey?: string): Promise<ReviewAccepted>;
-  recheckSuggestion(reviewId: string, runId: string, idempotencyKey?: string): Promise<ReviewAccepted>;
+  /** AI 추천 문구 창의 추천 요청. 같은 ra-runs에 강조할 내용·바탕 문구·추가 제품 정보를 담아 보낸다. */
+  requestSuggestion(reviewId: string, input: SuggestionRequestInput, idempotencyKey?: string): Promise<ReviewAccepted>;
+  /** text: 사용자가 고르거나 고친 문구. 비우면 백엔드가 첫 번째 추천 문구로 재심의한다. */
+  recheckSuggestion(reviewId: string, runId: string, idempotencyKey?: string, text?: string): Promise<ReviewAccepted>;
   dismissSuggestion(reviewId: string, runId: string): Promise<BackendReviewDetail>;
   closeReview(reviewId: string, closeType: ReviewCloseType, idempotencyKey?: string): Promise<ReviewClosed>;
   startLegalReview(submissionId: string): Promise<LegalActionResult>;
@@ -192,8 +203,16 @@ export class RestReviewFlowApi implements ReviewFlowApi {
     return this.postAccepted(`reviews/${encodeURIComponent(reviewId)}/ra-runs`, idempotencyKey);
   }
 
-  public async recheckSuggestion(reviewId: string, runId: string, idempotencyKey = createIdempotencyKey()): Promise<ReviewAccepted> {
-    return this.postAccepted(`reviews/${encodeURIComponent(reviewId)}/ra-runs/${encodeURIComponent(runId)}/recheck`, idempotencyKey);
+  public async requestSuggestion(reviewId: string, input: SuggestionRequestInput, idempotencyKey = createIdempotencyKey()): Promise<ReviewAccepted> {
+    return this.postAccepted(`reviews/${encodeURIComponent(reviewId)}/ra-runs`, idempotencyKey, {
+      emphasisPoints: input.emphasisPoints,
+      baseCopy: input.baseCopy,
+      additionalProductInfo: input.additionalProductInfo,
+    });
+  }
+
+  public async recheckSuggestion(reviewId: string, runId: string, idempotencyKey = createIdempotencyKey(), text?: string): Promise<ReviewAccepted> {
+    return this.postAccepted(`reviews/${encodeURIComponent(reviewId)}/ra-runs/${encodeURIComponent(runId)}/recheck`, idempotencyKey, text ? { text } : undefined);
   }
 
   public async dismissSuggestion(reviewId: string, runId: string): Promise<BackendReviewDetail> {
@@ -223,9 +242,10 @@ export class RestReviewFlowApi implements ReviewFlowApi {
     return parseLegalOpinionResult(response.data);
   }
 
-  private async postAccepted(path: string, idempotencyKey: string): Promise<ReviewAccepted> {
+  private async postAccepted(path: string, idempotencyKey: string, body?: Record<string, unknown>): Promise<ReviewAccepted> {
     const response = await this.client.request<unknown>(path, {
       method: "POST",
+      ...(body ? { body } : {}),
       headers: { "Idempotency-Key": idempotencyKey },
     });
     return parseAccepted(response.data, response.location);

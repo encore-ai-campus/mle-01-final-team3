@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { withRouteContext } from "../utils/routeContext";
 import type { DataProvider } from "../types/api";
@@ -23,6 +23,9 @@ import { reportStagesForStatus } from "../components/domain/reviewStageNavigatio
 import { Icon } from "../components/ui/Icon";
 import { BackendReportSheet } from "../components/domain/BackendReportSheet";
 import { decisionLabel } from "../components/domain/reportFormat";
+import { SuggestionChatDialog } from "../components/domain/SuggestionChatDialog";
+import { toSuggestionChatReview } from "../components/domain/suggestionChatReview";
+import { createSuggestionChatApi, toRestoredTurns } from "../api/restSuggestionChat";
 
 
 export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provider: DataProvider; workflowRole?: ReviewWorkflowRole }) {
@@ -38,8 +41,13 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
   const [pendingAction, setPendingAction] = useState<AllowedAction | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [suggestionOpen, setSuggestionOpen] = useState(false);
+  const [chatStatus, setChatStatus] = useState({ running: false, hasSuggestion: false });
   const startRequested = useRef(false);
   const load = useCallback(() => { setState({ status: "loading" }); void provider.getReviewDetail(reviewId).then(setState); }, [provider, reviewId]);
+  /** 화면을 비우지 않고 다시 읽는다. 추천 창의 대화가 사라지지 않게 한다. */
+  const refreshSilently = useCallback(() => { void provider.getReviewDetail(reviewId).then((next) => { if (next.status === "ready") setState(next); }); }, [provider, reviewId]);
+  const chatApi = useMemo(() => createSuggestionChatApi(provider.reviewFlow, reviewId), [provider.reviewFlow, reviewId]);
+  const closeChat = useCallback(() => setSuggestionOpen(false), []);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     if (provider.reviewFlow || state.status !== "ready" || workflowRole !== "legal" || state.data.status !== "legal-pending" || startRequested.current) return;
@@ -68,6 +76,8 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
   }, [provider, reviewId, showToast]);
   useEffect(() => {
     if (!provider.reviewFlow || state.status !== "ready" || !state.data.latestRunId || (state.data.runStatus !== "QUEUED" && state.data.runStatus !== "RUNNING")) return;
+    // 추천 문구 실행은 추천 창이 기다린다
+    if (state.data.suggestionHistory?.some((entry) => entry.runId === state.data.latestRunId)) return;
     const controller = new AbortController();
     void pollReviewRun(provider.reviewFlow.getRun.bind(provider.reviewFlow), state.data.latestRunId, { signal: controller.signal }).then((run) => {
       if (run.runStatus === "FAILED") {
@@ -157,20 +167,24 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
     const unsuitable = detail.backendReport?.decision === "UNSUITABLE";
     const canCancel = detail.allowedActions?.includes("CANCEL") ?? false;
     const canRecommend = detail.allowedActions?.includes("RUN_RA") ?? false;
-    const otherAuthor = unsuitable && !canceled && !detail.legal && !detail.suggestion && !canCancel && !canRecommend && detail.runStatus === "SUCCEEDED";
+    const hasHistory = (detail.suggestionHistory?.length ?? 0) > 0;
+    const canRecheck = detail.allowedActions?.includes("RECHECK_SUGGESTION") ?? false;
+    const otherAuthor = unsuitable && !canceled && !detail.legal && !detail.suggestion && !hasHistory && !canCancel && !canRecommend && detail.runStatus === "SUCCEEDED";
     const published = detail.closeType === "PUBLISHED";
+    const chatReview = unsuitable && !canceled && !published ? toSuggestionChatReview(detail) : null;
     const canPublish = detail.allowedActions?.includes("PUBLISH") ?? false;
     const opinionArrived = detail.legal?.legalStatus === "OPINION_SENT";
     // 시안: 부적합이면 [심의 취소]·[AI 추천 요청]을 늘 보여 주고(권한 없으면 잠금), 법무 의견 도착 뒤에는 허용된 버튼만 보여 준다
     const showCancel = !canceled && !published && !detail.suggestion && (unsuitable || canCancel);
-    const showRecommend = !canceled && !published && !detail.suggestion && (unsuitable || canRecommend);
+    const showRecommend = !canceled && !published && (unsuitable || canRecommend);
+    const chatAvailable = canRecommend || canRecheck || hasHistory || chatStatus.running;
     return <>
       <div className="marketing-report-footer">
         <div className="note"><Icon name="info" size={16} /><span role="status">{canceled ? "취소한 심의입니다. 다시 진행할 수 없고, 검토함에 '취소됨'으로 남습니다."
           : published ? "게시 완료한 보고서입니다. 검토함에 '게시 완료'로 남습니다."
           : otherAuthor ? "다른 담당자가 작성한 보고서입니다. AI 추천 요청, 심의 취소는 작성자만 할 수 있습니다."
-          : detail.suggestion ? "추천 문구를 확인한 뒤 재심의할 수 있습니다."
-          : pendingAction === "RUN_RA" ? "추천 문구를 생성하고 있습니다. 잠시만 기다려 주세요."
+          : chatStatus.running ? "추천 문구를 생성하고 있습니다. 창을 닫아도 계속 진행됩니다."
+          : detail.suggestion || chatStatus.hasSuggestion ? "추천 문구를 확인한 뒤 재심의할 수 있습니다."
           : opinionArrived ? "법무팀 검토 의견을 확인한 뒤 게시할지, 후속 조치를 할지 골라 주세요. AI 추천을 요청하면 추천 문구를 확인한 뒤 재심의할 수 있습니다."
           : unsuitable ? "[AI 추천 요청]을 누르면 추천 문구를 보여 드립니다. 확인 후 재심의할 수 있습니다."
           : "적합 보고서가 법무팀 검토함에 자동 접수되었습니다."}</span></div>
@@ -179,8 +193,7 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
           <div className="actions__group">
             {showCancel ? <Button variant="secondary" className="button--cancel" onClick={() => setCancelOpen(true)} disabled={!canCancel || backendPending}>심의 취소</Button> : null}
             {canPublish ? <Button variant="secondary" className="button--publish" onClick={() => void performBackendAction("PUBLISH")} disabled={backendPending}>{pendingAction === "PUBLISH" ? "게시 처리 중..." : "게시 완료"}</Button> : null}
-            {showRecommend ? <Button onClick={() => void performBackendAction("RUN_RA")} disabled={!canRecommend || backendPending}>{pendingAction === "RUN_RA" ? "추천 문구 생성 중..." : "AI 추천 요청"}</Button> : null}
-            {detail.suggestion && detail.allowedActions?.includes("RECHECK_SUGGESTION") ? <Button onClick={() => setSuggestionOpen(true)} disabled={backendPending}>AI 추천 문구 보기</Button> : null}
+            {showRecommend && chatReview ? <Button onClick={() => setSuggestionOpen(true)} disabled={!chatAvailable || backendPending}>{chatStatus.running ? "진행 과정 보기" : hasHistory || chatStatus.hasSuggestion ? "AI 추천 문구 보기" : "AI 추천 요청"}</Button> : null}
             {detail.allowedActions?.includes("RETRY_RUN") ? <Button onClick={() => void performBackendAction("RETRY_RUN")} disabled={backendPending}>{pendingAction === "RETRY_RUN" ? "다시 검토 중..." : "다시 검토"}</Button> : null}
           </div>
         </div>
@@ -190,10 +203,16 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
         <p className="marketing-dialog-summary"><span>{detail.title}</span><b>{decisionLabel(detail.backendReport?.decision)}</b></p>
         <div className="actions"><Button variant="secondary" onClick={() => setCancelOpen(false)} disabled={backendPending}>닫기</Button><Button variant="danger" onClick={() => void performBackendAction("CANCEL")} disabled={backendPending}>{pendingAction === "CANCEL" ? "심의 취소 중..." : "심의 취소"}</Button></div>
       </Dialog>
-      <Dialog open={suggestionOpen && !!detail.suggestion} title="AI 추천 문구" description="부적합 사유를 반영해 만든 문구입니다." onClose={() => { if (!backendPending) setSuggestionOpen(false); }}>
-        <p className="marketing-dialog-summary"><span>{detail.title}</span><b className="marketing-dialog-summary__bad">{decisionLabel(detail.backendReport?.decision)}</b></p><div className="field recommendation-dialog__field"><span>추천 문구</span><p className="recommendation-dialog__copy">{detail.suggestion?.text}</p></div><p className="recommendation-dialog__ask">이 문구로 재심의하시겠습니까?</p>
-        <div className="actions"><Button variant="secondary" onClick={() => setSuggestionOpen(false)} disabled={backendPending}>닫기</Button><Button onClick={() => void performBackendAction("RECHECK_SUGGESTION")} disabled={backendPending || !detail.allowedActions?.includes("RECHECK_SUGGESTION")}>{pendingAction === "RECHECK_SUGGESTION" ? "재심의 중..." : "재심의"}</Button></div>
-      </Dialog>
+      {chatReview ? <SuggestionChatDialog key={`${reviewId}-${chatReview.version}`} open={suggestionOpen} review={chatReview} api={chatApi}
+        history={toRestoredTurns(detail.suggestionHistory ?? [], detail.additionalProductInfo ?? {})}
+        onClose={closeChat} onStatusChange={setChatStatus} onResult={refreshSilently}
+        onRecheck={async ({ text, runId }) => {
+          if (!provider.reviewFlow) throw new Error("재심의를 요청할 수 없습니다.");
+          await provider.reviewFlow.recheckSuggestion(reviewId, runId, undefined, text);
+          setSuggestionOpen(false);
+          // 재심의는 첫 심의처럼 실시간 추론 경로 화면으로 보낸다
+          navigate(withRouteContext(`/checks/${encodeURIComponent(reviewId)}`, search), { state: { reviewNoticePending: true } });
+        }} /> : null}
     </>;
   })() : null;
   return <div className={provider.reviewFlow ? "page-stack ai-report-page" : "page-stack"}><PageHeader title="AI 심의 보고서" description="광고 문구의 판단 결과와 근거를 확인합니다." back={{ label: "검토함으로", href: `/reviews${search}`, onClick: () => navigate(`/reviews${search}`) }} actions={<>{state.status === "ready" ? <PdfAction pdfUrl={provider.reviewFlow ? null : state.data.pdfUrl} download={provider.reviewFlow && state.data.report ? () => provider.reviewFlow!.downloadReport(reviewId, workflowRole === "legal" ? state.data.legal?.submissionId : undefined) : undefined} filename={`review-report-${reviewId}.pdf`} /> : null}</>} />{state.status !== "ready" ? <StateView state={state} onRetry={load} /> : (() => {

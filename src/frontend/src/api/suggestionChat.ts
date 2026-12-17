@@ -1,62 +1,71 @@
-// AI 추천 문구 창(선택 + 자유 채팅)이 주고받는 형식.
-// suggestion 안쪽은 12/17 팀 합의 초안을 따른다. "임시"라고 적은 필드는 아직 합의 전이다.
+// AI 추천 문구 창이 주고받는 형식.
+// 결과 모양은 docs/AI추천문구_API_명세.md와 scripts/chatbot_agent_schema.py를 따른다.
+// 채팅 메시지를 보내는 API는 이번 범위에 없다. 입력칸만 두고 화면에서 안내한다.
 
 export type NeededInfo = "MAIN_INGREDIENT" | "APPROVED_FUNCTION" | "PRODUCT_FEATURE" | "INTAKE_METHOD" | "ORIGIN_MANUFACTURING";
 export type Emphasis = "INGREDIENT" | "TASTE" | "INTAKE" | "MANUFACTURING" | "FEATURE" | "FUNCTION";
 export type SuggestionBasis = "CURRENT_TEXT" | "NEW";
 export type ProductInfo = Partial<Record<NeededInfo, string>>;
 
-export interface SuggestionItem { text: string; rationale: string }
+export interface SuggestionItem { text: string; reason: string }
+export interface NeededInfoItem { code: NeededInfo; label: string; reason: string }
 
 export interface SuggestionResult {
   outcome: "SUGGESTED" | "NEEDS_INFO" | "SUGGESTION_UNSAFE";
-  rationale?: string | null;
+  reason: string;
+  /** SUGGESTED일 때 1~3개, 나머지는 빈 목록 */
   items: SuggestionItem[];
   excluded: { reason: string }[];
-  neededInfo?: NeededInfo[];
+  /** NEEDS_INFO일 때만 채워진다 */
+  neededInfo: NeededInfoItem[];
 }
 
-/** 임시: 거절한 이유. 개인정보·유해·보안은 가드레일 안내 카드로, 나머지는 일반 답변으로 보여 준다. */
-export type RejectReason = "PRIVACY" | "HARMFUL" | "SECURITY" | "NOT_ALLOWED" | "OFF_TOPIC";
+/** 가드레일이 거절한 이유. 시스템 오류가 아니므로 runStatus는 SUCCEEDED로 온다. */
+export type RejectReason = "PRIVACY" | "HARMFUL";
+export interface GuardrailReply { type: "REJECTED"; reason: RejectReason; message: string }
 
-/** 임시: 위반 사유 설명이나 거절처럼 추천 문구가 없는 답변. 합의 초안에는 담을 자리가 없다. */
-export interface ChatReply {
-  type: "ANSWER" | "REJECTED";
-  message: string;
-  /** REJECTED일 때만 */
-  reason?: RejectReason;
-  /** 개인정보를 가린 사용자 메시지. 있으면 화면의 원래 메시지를 이것으로 바꾼다. */
-  maskedMessage?: string;
-}
-
-export type ChatResult =
+export type ChatResult = (
   | { runStatus: "SUCCEEDED"; suggestion: SuggestionResult; reply?: null }
-  | { runStatus: "SUCCEEDED"; suggestion?: null; reply: ChatReply }
-  | { runStatus: "FAILED"; error: { code: string; message: string; retryable: boolean } };
-
-/** 임시: 화면 → 백엔드 요청. */
-export interface ChatRequest {
-  /** 채팅 메시지. 추천 문구를 만들거나 바꾸지 않으며, 답은 reply로만 온다. */
-  message: string | null;
-  emphasis: Emphasis[];
-  basis: SuggestionBasis;
-  baseText: string | null;
-  previousTexts: string[];
-  productInfo: ProductInfo;
-  /** [이 내용 빼고 추천받기]로 뺀 정보. 다시 묻지 않는다. */
-  skippedInfo: NeededInfo[];
-}
-
-export const CHAT_STEPS = ["요청 내용 확인", "위반 표현 확인", "문구 작성", "작성한 문구 검증"] as const;
-
-export interface SuggestionChatApi {
-  send(request: ChatRequest, options: { signal: AbortSignal; onStep: (step: number) => void }): Promise<ChatResult>;
-}
-
-export const guardrailTitle: Partial<Record<RejectReason, string>> = {
-  PRIVACY: "개인정보가 포함되어 있습니다", HARMFUL: "부적절한 내용이 포함되어 있습니다", SECURITY: "보안 정보는 제공하지 않습니다",
+  | { runStatus: "SUCCEEDED"; suggestion?: null; reply: GuardrailReply }
+  | { runStatus: "FAILED"; error: { code: string; message: string; retryable: boolean } }
+) & {
+  /** 추천 실행 번호. 이 결과의 문구로 재심의할 때 쓴다. 요청 자체가 실패하면 없다. */
+  runId?: string;
 };
 
+/** 화면 → 추천 요청. 이전 추천 문구는 백엔드가 붙이므로 보내지 않는다. */
+export interface ChatRequest {
+  emphasis: Emphasis[];
+  /** 바탕 문구. 처음부터 새로 추천받으면 null */
+  baseCopy: string | null;
+  productInfo: ProductInfo;
+}
+
+export interface SuggestionChatApi {
+  send(request: ChatRequest, options: { signal: AbortSignal }): Promise<ChatResult>;
+  /** 새로고침 전에 보낸 추천이 아직 실행 중이면 끝날 때까지 기다려 결과를 받는다. */
+  resume?(runId: string, options: { signal: AbortSignal }): Promise<ChatResult>;
+}
+
+/** 새로고침 전에 받은 추천 기록 한 건. result가 null이면 아직 실행 중이다. */
+export interface RestoredTurn {
+  runId: string;
+  request: ChatRequest;
+  result: ChatResult | null;
+  canRecheck: boolean;
+}
+
+export const BASE_COPY_MAX = 2000;
+export const PRODUCT_INFO_MAX = 500;
+
+/** 채팅 입력칸에 보낸 메시지에 화면이 대신 답하는 안내 */
+export const CHAT_NOT_SUPPORTED = "채팅으로 묻고 답하는 기능은 아직 준비 중입니다. 강조할 내용을 골라 추천받거나, 고른 문구를 ‘재심의할 문구’에서 직접 수정해 주세요.";
+
+export const guardrailTitle: Record<RejectReason, string> = {
+  PRIVACY: "개인정보가 포함되어 있습니다", HARMFUL: "부적절한 내용이 포함되어 있습니다",
+};
+
+/** 화면에 보이는 이름이자 백엔드에 보내는 값(emphasisPoints) */
 export const emphasisLabel: Record<Emphasis, string> = {
   INGREDIENT: "원재료", TASTE: "맛", INTAKE: "섭취 편의", MANUFACTURING: "제조 방식", FEATURE: "제품 특징", FUNCTION: "인정 기능성",
 };
