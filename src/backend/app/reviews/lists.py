@@ -27,6 +27,7 @@ from app.models import LegalSubmission, Report, Review, ReviewRun, User
 from app.reviews import codes as C
 from app.reviews.runs import expire_overdue_runs
 from app.reviews.state import base_actions, user_ref
+from app.reviews.suggestions import is_pending, open_suggestion
 
 router = APIRouter()
 
@@ -61,6 +62,10 @@ class Snapshot:
     legal: list[LegalSubmission] = field(default_factory=list)
     latest_legal: dict[str, LegalSubmission] = field(default_factory=dict)  # 검토 건별 가장 최근 요청
     ra_runs: list[ReviewRun] = field(default_factory=list)  # AI 추천 요청(RA_SUGGEST·RA_RECHECK) 실행 (대시보드 집계용)
+    pending_suggestions: dict[str, list[ReviewRun]] = field(default_factory=dict)  # 검토 건별 확인 대기 추천 실행
+
+    def has_suggestion(self, review_id: str) -> bool:
+        return open_suggestion(self.latest_run.get(review_id), self.pending_suggestions.get(review_id, [])) is not None
 
 
 def _without(*columns):
@@ -82,7 +87,8 @@ def _read_rows(db: DbSession) -> list:
         .outerjoin(author, author.id == Review.author_id)
         .outerjoin(reviewer, reviewer.id == LegalSubmission.reviewer_id)
         .options(*_without(
-            Review.text, Review.main_ingredients, ReviewRun.input_text, ReviewRun.error_message,
+            Review.text, Review.main_ingredients, Review.additional_product_info, ReviewRun.input_text,
+            ReviewRun.suggest_request, ReviewRun.error_message,
             Report.findings, Report.reviewed_text, Report.summary, Report.improvement_note, LegalSubmission.reason,
         ))
     ).all()  # fmt: skip
@@ -105,6 +111,8 @@ def load_snapshot(db: DbSession) -> Snapshot:
         snap.latest_run[run.review_id] = run
         if run.stage in (C.RA_SUGGEST, C.RA_RECHECK):
             snap.ra_runs.append(run)
+        if is_pending(run):
+            snap.pending_suggestions.setdefault(run.review_id, []).append(run)
     for rep in sorted((row[2] for row in rows if row[2]), key=lambda r: r.version):
         snap.reports[rep.run_id] = rep
         snap.current_report[rep.review_id] = rep
@@ -160,7 +168,7 @@ def review_rows(snap: Snapshot, user: User) -> list[Row]:
         else:
             result = report.decision if report else None
 
-        actions = base_actions(review, run, report, latest) if review.author_id == user.id else []
+        actions = base_actions(review, run, report, latest, snap.has_suggestion(review.id)) if review.author_id == user.id else []
         rows.append(Row(
             data={
                 "reviewId": review.id,
@@ -208,7 +216,7 @@ def sent_rows(snap: Snapshot, user: User) -> list[Row]:
         is_current = current is not None and current.run_id == sub.report_run_id
         actions = []
         if is_current and review.author_id == user.id:
-            actions = base_actions(review, run, current, snap.latest_legal.get(review.id))
+            actions = base_actions(review, run, current, snap.latest_legal.get(review.id), snap.has_suggestion(review.id))
         if sub.status == C.OPINION_SENT:
             result = "LEGAL_OPINION_SENT"
         else:

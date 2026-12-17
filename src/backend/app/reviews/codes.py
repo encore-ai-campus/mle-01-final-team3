@@ -22,6 +22,14 @@ SUGGESTION_PENDING = "PENDING"  # 확인 대기
 SUGGESTION_RECHECKED = "RECHECKED"  # [재작성]
 SUGGESTION_DISMISSED = "DISMISSED"  # [닫기]
 
+# 추천 결과 (review_runs.suggestion.outcome). 시스템 오류는 여기가 아니라 runStatus=FAILED
+SUGGESTED = "SUGGESTED"  # 추천 문구 1~3개
+NEEDS_INFO = "NEEDS_INFO"  # 제품 정보 부족
+SUGGESTION_UNSAFE = "SUGGESTION_UNSAFE"  # 검증을 통과한 문구 없음
+
+# 강조할 내용. Agent에도 이 이름 그대로 보낸다
+APPROVED_FUNCTION_EMPHASIS = "인정 기능성"  # 건강기능식품만
+
 # 법무 처리 상태 (legal_submissions.status). 적합 보고서가 나오면 자동으로 PENDING 행이 생긴다
 PENDING = "PENDING"  # 검토 대기
 IN_REVIEW = "IN_REVIEW"  # 검토 중 ([검토 시작]으로 담당자 지정)

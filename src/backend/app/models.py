@@ -58,6 +58,8 @@ class Review(Base):
     channel: Mapped[str] = mapped_column(CODE)  # 게시 채널: DETAIL_PAGE, SNS, BANNER
     main_ingredients: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))  # 주요 원료명
     recognition_no: Mapped[str | None] = mapped_column(String(20))  # 기능성원료 인정번호 YYYY-N. 건강기능식품만, 없으면 null
+    # 추천받을 때 사용자가 보완한 제품 정보 {neededInfo 코드: 내용}. 처음 제출한 값(main_ingredients·text)은 바꾸지 않는다
+    additional_product_info: Mapped[dict[str, str]] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
     text: Mapped[str] = mapped_column(Text)  # 처음 입력한 원문
     closed_type: Mapped[str | None] = mapped_column(CODE)  # PUBLISHED, CANCELED
     closed_at: Mapped[datetime | None] = mapped_column(TS)
@@ -112,7 +114,8 @@ class ReviewRun(Base):
     updated_at: Mapped[datetime | None] = mapped_column(TS)
     started_at: Mapped[datetime | None] = mapped_column(TS)
     finished_at: Mapped[datetime | None] = mapped_column(TS)
-    suggestion: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # RA_SUGGEST만 {text, rationale, status}
+    suggestion: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # RA_SUGGEST만. 모양은 reviews/suggestions.py
+    suggest_request: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # RA_SUGGEST만: {emphasisPoints, baseCopy, additionalProductInfo}. 재시도하면 그대로 복사
     input_text: Mapped[str | None] = mapped_column(Text)  # RA_RECHECK만: 재심의할 문구(추천 문구 또는 직접 수정한 문구). 재시도하면 그대로 복사
 
 

@@ -26,6 +26,7 @@ from app.core.ids import new_id
 from app.core.security import utcnow
 from app.models import Review, ReviewRun
 from app.reviews import codes as C
+from app.reviews import suggestions
 from app.reviews.state import current_report, latest_legal, report_of_version, report_view
 
 TIMEOUT_MESSAGE = "검토 시간이 초과되었습니다. 다시 검토해 주세요."
@@ -47,10 +48,11 @@ def create_run(
     *,
     retry_of: ReviewRun | None = None,
     input_text: str | None = None,
+    suggest_request: dict | None = None,
 ) -> ReviewRun:
     """새 실행을 QUEUED로 만들고, 응답을 보낸 뒤 Agent에 작업을 요청하도록 예약한다. commit은 호출한 쪽에서.
 
-    input_text: 재심의(RA_RECHECK)할 추천 문구. 재시도는 원래 실행의 값을 그대로 복사한다.
+    input_text: 재심의(RA_RECHECK)할 추천 문구. suggest_request: 추천(RA_SUGGEST) 요청 내용. 재시도는 원래 실행의 값을 그대로 복사한다.
 
     실행 중인 건이 있는지는 호출한 쪽이 검토 건 행을 잠근 뒤 확인한다(409). 그 확인을 빠뜨린 경로가 있어도
     DB 인덱스(uq_review_runs_one_active)가 두 번째 실행을 막는데, 그 오류도 500이 아니라 같은 409로 답한다.
@@ -66,6 +68,7 @@ def create_run(
         attempt=(retry_of.attempt or 1) + 1 if retry_of else 1,
         retry_of=retry_of.id if retry_of else None,
         input_text=retry_of.input_text if retry_of else input_text,
+        suggest_request=retry_of.suggest_request if retry_of else suggest_request,
         created_at=now,
         updated_at=now,
     )
@@ -166,7 +169,7 @@ def build_job(db: DbSession, run: ReviewRun) -> dict:
         if base.version > 1:
             initial = report_of_version(db, review.id, 1)
 
-    return {
+    job = {
         "schemaVersion": "1.0",
         "runId": run.id,
         "reviewId": review.id,
@@ -183,3 +186,13 @@ def build_job(db: DbSession, run: ReviewRun) -> dict:
         "initialReport": report_view(initial) if initial else None,
         "legalOpinion": legal_opinion,
     }
+    if run.stage == C.RA_SUGGEST:
+        request = run.suggest_request or {}
+        job |= {
+            "emphasisPoints": request.get("emphasisPoints", []),
+            "baseCopy": request.get("baseCopy"),
+            "previousSuggestions": suggestions.previous_texts(db, run),
+            # 검토 건에 저장된 정보에 이번에 입력한 것을 더해 보낸다 (같은 항목은 이번 값)
+            "additionalProductInfo": {**review.additional_product_info, **request.get("additionalProductInfo", {})},
+        }
+    return job
