@@ -113,7 +113,6 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
   const legalStage = searchParams.get("legalStage") ?? "";
   const stage = searchParams.get("stage") ?? "";
   const authorFilter = searchParams.get("author") ?? "";
-  const requestableOnly = searchParams.get("requestable") === "true";
   const load = useCallback(() => setRevision((value) => value + 1), []);
   useEffect(() => {
     window.addEventListener("review-inbox-refresh", load);
@@ -192,10 +191,9 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
     const legalStageMatch = !legalStage || item.legalStatus === legalStage;
     const stageMatch = mode !== "marketing" || !stage || stageOf(item).key === stage;
     const authorMatch = mode !== "marketing" || !authorFilter || item.authorName === authorFilter;
-    const requestMatch = mode !== "marketing" || !requestableOnly || isRequestable(item);
     const decidedMatch = mode !== "legal" || decidedInRange(item.decidedAt, decidedPeriodParam, decidedFrom, decidedTo);
-    return textMatch && (!decision || item.decision === decision) && statusMatch && categoryMatch && legalStageMatch && stageMatch && authorMatch && requestMatch && decidedMatch;
-  }), [state, query, decision, status, mode, category, legalStage, stage, authorFilter, requestableOnly, decidedPeriodParam, decidedFrom, decidedTo]);
+    return textMatch && (!decision || item.decision === decision) && statusMatch && categoryMatch && legalStageMatch && stageMatch && authorMatch && decidedMatch;
+  }), [state, query, decision, status, mode, category, legalStage, stage, authorFilter, decidedPeriodParam, decidedFrom, decidedTo]);
   const authorOptions = useMemo(() => state.status !== "ready" ? [] : [...new Set(state.data.map((item) => item.authorName).filter((name): name is string => Boolean(name)))].sort((a, b) => a.localeCompare(b, "ko")), [state]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pageCount);
@@ -227,7 +225,6 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
         <select aria-label="분류" value={category} onChange={(event) => update("category", event.target.value)}><option value="">분류: 전체</option>{Object.entries(categoryText).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
         <select aria-label="검토 단계" value={stage} onChange={(event) => update("stage", event.target.value)}><option value="">검토 단계: 전체</option>{stageOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
         <select aria-label="작성자" value={authorFilter} onChange={(event) => update("author", event.target.value)}><option value="">작성자: 전체</option>{authorOptions.map((name) => <option key={name} value={name}>{name}</option>)}</select>
-        <label className="inbox-check"><input type="checkbox" checked={requestableOnly} onChange={(event) => update("requestable", event.target.checked ? "true" : "")} />요청 전만 보기</label>
       </div>
       {state.status === "ready" ? <DataTable rows={rows} getRowKey={(item) => item.submissionId} emptyState={<div className="report-empty"><strong>검토할 보고서가 없습니다.</strong><p>광고 문구 검토를 시작하면 이곳에 표시됩니다.</p></div>} columns={[
         { key: "title", header: "제품명", render: (item) => <span className="inbox-title">{item.title}</span> },
