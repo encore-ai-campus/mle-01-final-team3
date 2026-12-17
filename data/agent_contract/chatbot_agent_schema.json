@@ -1,0 +1,442 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Advertising Review Chatbot Agent Contract",
+  "request": {
+    "$defs": {
+      "UserContext": {
+        "additionalProperties": false,
+        "properties": {
+          "userId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Userid",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "reviewer",
+              "admin",
+              "legal"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "role"
+        ],
+        "title": "UserContext",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "schemaVersion": {
+        "const": "1.0",
+        "title": "Schemaversion",
+        "type": "string"
+      },
+      "reviewId": {
+        "minLength": 1,
+        "title": "Reviewid",
+        "type": "string"
+      },
+      "conversationId": {
+        "minLength": 1,
+        "title": "Conversationid",
+        "type": "string"
+      },
+      "message": {
+        "minLength": 1,
+        "title": "Message",
+        "type": "string"
+      },
+      "clientMessageId": {
+        "minLength": 1,
+        "title": "Clientmessageid",
+        "type": "string"
+      },
+      "userContext": {
+        "$ref": "#/$defs/UserContext"
+      },
+      "emphasisPoints": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Emphasispoints",
+        "type": "array"
+      },
+      "baseCopy": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Basecopy"
+      },
+      "previousSuggestions": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Previoussuggestions",
+        "type": "array"
+      },
+      "additionalProductInfo": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "title": "Additionalproductinfo",
+        "type": "object"
+      }
+    },
+    "required": [
+      "schemaVersion",
+      "reviewId",
+      "conversationId",
+      "message",
+      "clientMessageId",
+      "userContext"
+    ],
+    "title": "ChatbotRequest",
+    "type": "object"
+  },
+  "response": {
+    "$defs": {
+      "AllowedAction": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "RUN_RA",
+              "RECHECK_SUGGESTION",
+              "DISMISS_SUGGESTION"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "action",
+          "enabled"
+        ],
+        "title": "AllowedAction",
+        "type": "object"
+      },
+      "Citation": {
+        "additionalProperties": false,
+        "properties": {
+          "evidenceId": {
+            "minLength": 1,
+            "title": "Evidenceid",
+            "type": "string"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "reference": {
+            "minLength": 1,
+            "title": "Reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidenceId",
+          "title",
+          "reference"
+        ],
+        "title": "Citation",
+        "type": "object"
+      },
+      "ExcludedSuggestion": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "ExcludedSuggestion",
+        "type": "object"
+      },
+      "GuardrailReply": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "REJECTED",
+            "title": "Type",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "PRIVACY",
+              "HARMFUL"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "message": {
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "reason",
+          "message"
+        ],
+        "title": "GuardrailReply",
+        "type": "object"
+      },
+      "NeedsInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "enum": [
+              "MAIN_INGREDIENT",
+              "APPROVED_FUNCTION",
+              "PRODUCT_FEATURE",
+              "INTAKE_METHOD",
+              "ORIGIN_MANUFACTURING"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "reason": {
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "reason"
+        ],
+        "title": "NeedsInfo",
+        "type": "object"
+      },
+      "ReviewSnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "reportVersion": {
+            "minimum": 1,
+            "title": "Reportversion",
+            "type": "integer"
+          },
+          "decision": {
+            "enum": [
+              "SUITABLE",
+              "UNSUITABLE"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "violationCodes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Violationcodes",
+            "type": "array"
+          },
+          "reportVersionSource": {
+            "const": "BACKEND",
+            "default": "BACKEND",
+            "title": "Reportversionsource",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reportVersion",
+          "decision"
+        ],
+        "title": "ReviewSnapshot",
+        "type": "object"
+      },
+      "SuggestionItem": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "reason": {
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "reason"
+        ],
+        "title": "SuggestionItem",
+        "type": "object"
+      },
+      "SuggestionResult": {
+        "additionalProperties": false,
+        "properties": {
+          "outcome": {
+            "enum": [
+              "SUGGESTED",
+              "NEEDS_INFO",
+              "SUGGESTION_UNSAFE",
+              "FAILED"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "reason": {
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "neededInfo": {
+            "items": {
+              "$ref": "#/$defs/NeedsInfo"
+            },
+            "title": "Neededinfo",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/$defs/SuggestionItem"
+            },
+            "maxItems": 3,
+            "title": "Items",
+            "type": "array"
+          },
+          "excluded": {
+            "items": {
+              "$ref": "#/$defs/ExcludedSuggestion"
+            },
+            "title": "Excluded",
+            "type": "array"
+          }
+        },
+        "required": [
+          "outcome",
+          "reason"
+        ],
+        "title": "SuggestionResult",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "schemaVersion": {
+        "const": "1.0",
+        "title": "Schemaversion",
+        "type": "string"
+      },
+      "conversationId": {
+        "minLength": 1,
+        "title": "Conversationid",
+        "type": "string"
+      },
+      "messageId": {
+        "minLength": 1,
+        "title": "Messageid",
+        "type": "string"
+      },
+      "intent": {
+        "enum": [
+          "EXPLAIN_RESULT",
+          "REWRITE_COPY",
+          "REQUEST_INFO",
+          "REQUEST_RECHECK",
+          "OUT_OF_SCOPE"
+        ],
+        "title": "Intent",
+        "type": "string"
+      },
+      "answer": {
+        "minLength": 1,
+        "title": "Answer",
+        "type": "string"
+      },
+      "suggestion": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SuggestionResult"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      },
+      "reply": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/GuardrailReply"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      },
+      "citations": {
+        "items": {
+          "$ref": "#/$defs/Citation"
+        },
+        "title": "Citations",
+        "type": "array"
+      },
+      "reviewState": {
+        "$ref": "#/$defs/ReviewSnapshot"
+      },
+      "allowedActions": {
+        "items": {
+          "$ref": "#/$defs/AllowedAction"
+        },
+        "title": "Allowedactions",
+        "type": "array"
+      }
+    },
+    "required": [
+      "schemaVersion",
+      "conversationId",
+      "messageId",
+      "intent",
+      "answer",
+      "reviewState"
+    ],
+    "title": "ChatbotResponse",
+    "type": "object"
+  }
+}
