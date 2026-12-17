@@ -27,8 +27,8 @@ from .review_jobs import ReviewJob, ReviewJobStore, job_database_url
 from .step_timing import StepTimer
 from .suggestion import Suggester, SuggestionCheck, evaluate_suggestion, suggest_with_http
 
-from scripts.chatbot_adapter import ChatbotAdapter
-from scripts.chatbot_agent import AgentContext, Candidate, ChatbotAgent
+from .chatbot_adapter import ChatbotAdapter
+from .chatbot_agent import AgentContext, Candidate, ChatbotAgent, OpenAIRecommendationGenerator
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -116,10 +116,14 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
                            run_id, elapsed, run_timeout)
             return _expire(store, run_id)
         if job.stage == "RA_SUGGEST":
-            if os.environ.get("AGENT_CHATBOT_ADAPTER", "").lower() in {"1", "true", "on"} and suggest is not None:
+            if suggest is not None:
+                sink = _open_sink(progress, run_id)
+                generator = OpenAIRecommendationGenerator(
+                    model=os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
+                    timeout_seconds=run_timeout or 60.0,
+                )
                 def generate(request, context, avoid):
-                    output = suggest(job, avoid=avoid)
-                    return [Candidate(text=output.text, reason=output.rationale)]
+                    return generator(request, context, avoid)
 
                 def verify(candidate, request, context):
                     if suggest_check is None:
@@ -135,7 +139,27 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
                     timeout_seconds=run_timeout or 180.0,
                     regeneration_budget_seconds=min(90.0, run_timeout or 90.0),
                 ))
-                completion = adapter.run_job(job, run_id=run_id)
+                suggest_progress = {"SUGGEST_WRITING": 0, "SUGGEST_CHECKING": 0}
+                def send_suggest_progress(_run_id, step):
+                    if sink is None:
+                        return
+                    if step == "SUGGEST_ANALYZING":
+                        sink.emit(step, "STARTED", data={"expressions": []})
+                    elif step == "SUGGEST_WRITING":
+                        suggest_progress[step] = 3
+                        sink.emit(step, "STARTED", data={"count": 3})
+                    elif step == "SUGGEST_CHECKING":
+                        for current in range(1, 4):
+                            sink.emit(step, "STARTED", data={"current": current, "total": 3})
+                try:
+                    completion = adapter.run_job(
+                        job,
+                        run_id=run_id,
+                        send_progress=send_suggest_progress if sink is not None else None,
+                    )
+                finally:
+                    if sink is not None:
+                        sink.close()
             else:
                 completion = evaluate_suggestion(job, suggest or _no_suggester, check=suggest_check,
                                                  max_attempts=suggest_attempts)

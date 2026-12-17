@@ -1,0 +1,317 @@
+"""광고 심의 챗봇 Agent 오케스트레이터.
+
+기존 심의 판정/Supervisor를 대체하지 않고, 추천 문구 요청을 조율한다.
+실제 LLM·검증기는 생성자 주입으로 연결한다.
+
+실행:
+    python -m src.supervisor.chatbot_agent
+"""
+
+from __future__ import annotations
+
+import threading
+import time
+import json
+import os
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+from pathlib import Path
+import sys
+from typing import Any
+
+if __package__ in (None, ""):
+    # 직접 파일 실행도 지원하되, 프로젝트 루트를 import 경로에 둔다.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+try:  # 패키지 실행: python -m src.supervisor.chatbot_agent
+    from .chatbot_agent_schema import (  # type: ignore[import-not-found]
+        ChatbotRequest, ChatbotResponse, Citation, ReviewSnapshot, SuggestionItem, SuggestionResult,
+    )
+except ImportError:  # 직접 파일 실행
+    from src.supervisor.chatbot_agent_schema import (  # noqa: E402
+        ChatbotRequest, ChatbotResponse, Citation, ReviewSnapshot, SuggestionItem, SuggestionResult,
+    )
+
+
+@dataclass(frozen=True)
+class Candidate:
+    text: str
+    reason: str
+
+
+@dataclass
+class AgentContext:
+    """기존 Supervisor/백엔드에서 주입할 심의 Context."""
+
+    original_copy: str
+    report: dict[str, Any]
+    citations: list[dict[str, str]] = field(default_factory=list)
+
+
+Generator = Callable[[ChatbotRequest, AgentContext, tuple[str, ...]], Iterable[Candidate]]
+Verifier = Callable[[Candidate, ChatbotRequest, AgentContext], tuple[bool, str]]
+Progress = Callable[[str], None]
+ReviewLookup = Callable[[str], "AgentContext"]
+ReviewVerifier = Callable[[str, ChatbotRequest, AgentContext], tuple[bool, str]]
+
+SUGGEST_ANALYZING = "SUGGEST_ANALYZING"
+SUGGEST_WRITING = "SUGGEST_WRITING"
+SUGGEST_CHECKING = "SUGGEST_CHECKING"
+
+
+class OpenAIRecommendationGenerator:
+    """OpenAI Chat Completions 기반 추천 생성기. 기본 모델은 gpt-4o-mini."""
+
+    def __init__(self, *, model: str = "gpt-4o-mini", timeout_seconds: float = 60.0) -> None:
+        from openai import OpenAI
+
+        self.model = model
+        self.client = OpenAI(
+            api_key=os.environ.get("OPENAI_API_KEY"),
+            base_url=os.environ.get("OPENAI_BASE_URL") or None,
+            timeout=timeout_seconds,
+            max_retries=1,
+        )
+
+    def __call__(self, request: ChatbotRequest, context: AgentContext, avoid: tuple[str, ...]) -> Iterable[Candidate]:
+        payload = {
+            "emphasisPoints": request.emphasis_points,
+            "baseCopy": request.base_copy,
+            "previousSuggestions": list(avoid),
+            "additionalProductInfo": request.additional_product_info,
+            "productCategory": request.product_category,
+            "mainIngredients": request.main_ingredients,
+            "legalOpinion": request.legal_opinion,
+            "originalCopy": context.original_copy,
+            "latestReport": context.report,
+        }
+        completion = self.client.chat.completions.create(
+            model=self.model,
+            temperature=0.2,
+            response_format={"type": "json_object"},
+            messages=[
+                {"role": "system", "content": (
+                    "광고 심의 보조 Agent다. 기존 심의 결과를 뒤집지 말고, 검증 가능한 대체 광고 문구를 최대 3개 만든다. "
+                    "질병 치료·예방, 효능 단정, 확인되지 않은 기능성 표현은 만들지 않는다. "
+                    "JSON 객체 {suggestions:[{text,reason}]}만 반환한다."
+                )},
+                {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
+            ],
+        )
+        raw = completion.choices[0].message.content or "{}"
+        data = json.loads(raw)
+        return [Candidate(str(item["text"]), str(item["reason"]))
+                for item in data.get("suggestions", [])[:3]
+                if item.get("text") and item.get("reason")]
+
+
+class SupervisorVerifier:
+    """기존 Supervisor 판정 흐름을 후보 검증기로 감싸는 Adapter."""
+
+    def __init__(self, review: ReviewVerifier) -> None:
+        self.review = review
+
+    def __call__(self, candidate: Candidate, request: ChatbotRequest, context: AgentContext) -> tuple[bool, str]:
+        return self.review(candidate.text, request, context)
+
+
+class AgentCancelled(Exception):
+    """사용자가 중지를 요청한 Agent 작업."""
+
+
+class ChatbotAgent:
+    """광고 심의 챗봇의 제한된 추천 흐름."""
+
+    def __init__(
+        self,
+        generator: Generator,
+        verifier: Verifier,
+        *,
+        timeout_seconds: float = 180.0,
+        regeneration_budget_seconds: float = 90.0,
+        max_rounds: int = 3,
+    ) -> None:
+        self.generator = generator
+        self.verifier = verifier
+        self.timeout_seconds = timeout_seconds
+        self.regeneration_budget_seconds = regeneration_budget_seconds
+        self.max_rounds = max_rounds
+        self._cancelled: set[str] = set()
+        self._lock = threading.Lock()
+
+    def cancel(self, run_id: str) -> None:
+        """중지 요청을 표시한다. 생성기/검증기는 다음 경계에서 즉시 종료해야 한다."""
+        with self._lock:
+            self._cancelled.add(run_id)
+
+    def run_job(
+        self,
+        request: ChatbotRequest,
+        *,
+        run_id: str,
+        context_lookup: ReviewLookup,
+        completion: Callable[[str, ChatbotResponse | dict[str, Any]], None],
+        progress: Progress | None = None,
+    ) -> ChatbotResponse | dict[str, Any]:
+        """review-jobs worker가 호출할 진입점.
+
+        ``context_lookup``은 백엔드가 권한 검증한 reviewId의 Context만 반환하고,
+        ``completion``은 기존 Agent 완료 통지 API Adapter가 담당한다.
+        """
+        try:
+            context = context_lookup(request.review_id)
+            result = self.handle(request, context, run_id=run_id, progress=progress)
+        except AgentCancelled:
+            result = self._failed(request, "CANCELED", "사용자가 Agent 작업을 중지했습니다.", retryable=False)
+        except TimeoutError:
+            result = self._failed(request, "RUN_TIMEOUT", "Agent 작업이 180초 제한을 초과했습니다.", retryable=True)
+        completion(run_id, result)
+        return result
+
+    def _check_control(self, run_id: str, started: float) -> None:
+        with self._lock:
+            cancelled = run_id in self._cancelled
+        if cancelled:
+            raise AgentCancelled(run_id)
+        if time.monotonic() - started >= self.timeout_seconds:
+            raise TimeoutError("chatbot agent exceeded 180 seconds")
+
+    def handle(
+        self,
+        request: ChatbotRequest,
+        context: AgentContext,
+        *,
+        run_id: str,
+        progress: Progress | None = None,
+    ) -> ChatbotResponse | dict[str, Any]:
+        started = time.monotonic()
+        emit = progress or (lambda _step: None)
+
+        try:
+            emit(SUGGEST_ANALYZING)
+            self._check_control(run_id, started)
+            guardrail = self._guardrail(request.message)
+            if guardrail is not None:
+                return self._response(request, context, reply=guardrail)
+
+            missing = self._missing_info(request)
+            if missing:
+                result = SuggestionResult(
+                    outcome="NEEDS_INFO",
+                    reason="제품 정보가 부족합니다.",
+                    neededInfo=missing,
+                    items=[],
+                    excluded=[],
+                )
+                return self._response(request, context, suggestion=result)
+
+            emit(SUGGEST_WRITING)
+            accepted: list[Candidate] = []
+            excluded: list[dict[str, str]] = []
+            seen: set[str] = set(request.previous_suggestions)
+            budget_end = min(started + self.regeneration_budget_seconds,
+                             started + self.timeout_seconds)
+
+            for _round in range(self.max_rounds):
+                self._check_control(run_id, started)
+                if time.monotonic() >= budget_end or len(accepted) >= 3:
+                    break
+                candidates = self.generator(request, context, tuple(seen))
+                for candidate in candidates:
+                    self._check_control(run_id, started)
+                    if candidate.text in seen:
+                        excluded.append({"reason": "중복 문구"})
+                        continue
+                    seen.add(candidate.text)
+                    valid, reason = self.verifier(candidate, request, context)
+                    if valid and len(accepted) < 3:
+                        accepted.append(candidate)
+                    else:
+                        excluded.append({"reason": reason or "검증 탈락"})
+                if len(accepted) >= 3:
+                    break
+
+            emit(SUGGEST_CHECKING)
+            if not accepted:
+                result = SuggestionResult(
+                    outcome="SUGGESTION_UNSAFE",
+                    reason="검증을 통과한 추천 문구가 없습니다.",
+                    items=[],
+                    excluded=excluded or [{"reason": "모든 추천 문구가 검증에서 탈락했습니다."}],
+                )
+            else:
+                result = SuggestionResult(
+                    outcome="SUGGESTED",
+                    reason=f"검증을 통과한 추천 문구 {len(accepted)}개를 생성했습니다.",
+                    items=[SuggestionItem(text=x.text, reason=x.reason) for x in accepted],
+                    excluded=excluded,
+                )
+            return self._response(request, context, suggestion=result)
+        except AgentCancelled:
+            raise
+        except TimeoutError:
+            return self._failed(request, "RUN_TIMEOUT", "Agent 작업이 180초 제한을 초과했습니다.", retryable=True)
+        except Exception as exc:  # noqa: BLE001 - Agent 완료 계약으로 변환
+            return self._failed(request, "AGENT_FAILED", "추천 문구 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.", retryable=True)
+
+    @staticmethod
+    def _guardrail(message: str) -> dict[str, str] | None:
+        lowered = message.lower()
+        if any(token in lowered for token in ("주민번호", "전화번호", "주소", "개인정보")):
+            return {"type": "REJECTED", "reason": "PRIVACY", "message": "개인정보는 입력할 수 없습니다."}
+        if any(token in lowered for token in ("폭력", "자해", "불법 광고")):
+            return {"type": "REJECTED", "reason": "HARMFUL", "message": "유해한 요청은 처리할 수 없습니다."}
+        return None
+
+    @staticmethod
+    def _missing_info(request: ChatbotRequest) -> list[dict[str, str]]:
+        info = request.additional_product_info
+        missing: list[dict[str, str]] = []
+        if not info.get("MAIN_INGREDIENT") and not request.main_ingredients and not request.emphasis_points:
+            missing.append({"code": "MAIN_INGREDIENT", "label": "주원료", "reason": "주원료 정보가 필요합니다."})
+        return missing
+
+    @staticmethod
+    def _failed(request: ChatbotRequest, code: str, message: str, *, retryable: bool) -> dict[str, Any]:
+        """시스템 오류는 chatbot suggestion outcome이 아니라 기존 완료 통지 계약으로 보낸다."""
+        return {
+            "schemaVersion": request.schema_version,
+            "reviewId": request.review_id,
+            "runStatus": "FAILED",
+            "error": {"code": code, "message": message, "retryable": retryable},
+        }
+
+    @staticmethod
+    def _response(request: ChatbotRequest, context: AgentContext, *, suggestion=None, reply=None) -> ChatbotResponse:
+        citations = [Citation(evidenceId=x["evidenceId"], title=x["title"], reference=x["reference"])
+                     for x in context.citations]
+        return ChatbotResponse(
+            schemaVersion="1.0", conversationId=request.conversation_id,
+            messageId=request.client_message_id, intent="REWRITE_COPY",
+            answer="추천 결과를 확인해 주세요.", suggestion=suggestion, reply=reply,
+            citations=citations,
+            reviewState=ReviewSnapshot(reportVersion=context.report.get("version", 1),
+                                       decision=context.report.get("decision", "UNSUITABLE")),
+        )
+
+
+def demo_generator(_request: ChatbotRequest, _context: AgentContext, _avoid: tuple[str, ...]) -> Iterable[Candidate]:
+    return [Candidate("건강한 생활에 도움을 줄 수 있는 제품", "효능 단정 표현을 완화했습니다.")]
+
+
+def demo_verifier(_candidate: Candidate, _request: ChatbotRequest, _context: AgentContext) -> tuple[bool, str]:
+    return True, ""
+
+
+if __name__ == "__main__":
+    request = ChatbotRequest(
+        schemaVersion="1.0", reviewId="rev_demo", conversationId="conv_demo",
+        message="원재료를 강조해 추천해줘", clientMessageId="msg_demo",
+        userContext={"userId": "demo", "role": "reviewer"},
+        emphasisPoints=["원재료"],
+    )
+    agent = ChatbotAgent(demo_generator, demo_verifier)
+    result = agent.handle(request, AgentContext("원문", {"version": 1, "decision": "UNSUITABLE"}),
+                          run_id="run_demo", progress=lambda step: print(step))
+    print(result.model_dump(by_alias=True, mode="json"))

@@ -1,5 +1,5 @@
-from scripts.chatbot_adapter import ChatbotAdapter
-from scripts.chatbot_agent_schema import ChatbotRequest, ChatbotResponse, ReviewSnapshot, SuggestionResult, SuggestionItem
+from src.supervisor.chatbot_adapter import ChatbotAdapter
+from src.supervisor.chatbot_agent_schema import ChatbotRequest, ChatbotResponse, ReviewSnapshot, SuggestionResult, SuggestionItem
 
 
 def request():

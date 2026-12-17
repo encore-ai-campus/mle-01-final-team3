@@ -1,5 +1,5 @@
-from chatbot_adapter import ChatbotAdapter
-from chatbot_agent import AgentContext, Candidate, ChatbotAgent
+from src.supervisor.chatbot_adapter import ChatbotAdapter
+from src.supervisor.chatbot_agent import AgentContext, Candidate, ChatbotAgent
 
 
 def mock_generator(request, context, previous_suggestions):
