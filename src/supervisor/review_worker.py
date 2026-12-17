@@ -28,7 +28,7 @@ from .step_timing import StepTimer
 from .suggestion import Suggester, SuggestionCheck, evaluate_suggestion, suggest_with_http
 
 from .chatbot_adapter import ChatbotAdapter
-from .chatbot_agent import ChatbotAgent, Generator, openai_generator
+from .chatbot_agent import DEFAULT_MODEL as CHATBOT_MODEL, ChatbotAgent, Generator, openai_generator
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -458,7 +458,7 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
                 options |= {"suggest_check": suggest_check, "suggest_attempts": suggest_attempts}
             # 챗봇 Agent 추천도 켰을 때만 (AGENT_CHATBOT_ADAPTER=on, 기본 off). 켜면 AGENT_SUGGEST_MODEL_NAME 대신 OpenAI를 쓴다
             if _on("AGENT_CHATBOT_ADAPTER"):
-                options["chatbot_generator"] = openai_generator(os.environ.get("OPENAI_MODEL") or "gpt-4o-mini")
+                options["chatbot_generator"] = openai_generator(os.environ.get("AGENT_CHATBOT_MODEL") or CHATBOT_MODEL)
             # 그래프 전환도 켰을 때만 넘긴다 (AGENT_REVIEW_GRAPH=on, 기본 off)
             if _on("AGENT_REVIEW_GRAPH"):
                 logger.info("검색 심의를 LangGraph 그래프로 처리합니다 runId=%s", args.run_id)

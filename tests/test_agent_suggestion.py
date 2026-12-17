@@ -7,11 +7,12 @@ DB 없이 돈다. 큐는 ReviewJobStore와 같은 상태 전이를 흉내 내는
 import json
 import logging
 import sys
+from types import SimpleNamespace
 
 import httpx
 import pytest
 
-from src.supervisor.chatbot_agent import Candidate, openai_generator
+from src.supervisor.chatbot_agent import DEFAULT_MODEL, Candidate, OpenAIRecommendationGenerator, openai_generator
 from src.supervisor.fixed_review import FAILURES, InvalidModelOutput, ModelUnavailable
 from src.supervisor.review_jobs import ReviewJob
 from src.supervisor.review_worker import run_one
@@ -503,3 +504,21 @@ def test_chatbot_without_openai_finishes_as_model_failed(monkeypatch, missing):
     assert completion["runStatus"] == "FAILED"
     assert completion["error"] == {"code": "MODEL_FAILED", "message": FAILURES["MODEL_FAILED"][0], "retryable": True}
     assert store.rows["run_sug_001"]["status"] == "FAILED"
+
+
+@pytest.mark.parametrize(("model", "has_temperature"), [(None, False), ("gpt-6-luna", False), ("gpt-4o-mini", True)])
+def test_chatbot_request_omits_temperature_for_luna(monkeypatch, model, has_temperature):
+    """기본은 gpt-5.6-luna. gpt-5 이후 모델은 temperature를 받지 않아 보내면 호출이 실패한다."""
+    sent = []
+
+    def create(**request):
+        sent.append(request)
+        content = json.dumps({"suggestions": [{"text": SUGGESTED, "reason": "이유"}]}, ensure_ascii=False)
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
+
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    monkeypatch.setitem(sys.modules, "openai", SimpleNamespace(OpenAI=lambda **options: client))
+    generator = OpenAIRecommendationGenerator(**({"model": model} if model else {}))
+    run_chatbot(generator)
+    assert sent[0]["model"] == (model or "gpt-5.6-luna") and DEFAULT_MODEL == "gpt-5.6-luna"
+    assert ("temperature" in sent[0]) is has_temperature
