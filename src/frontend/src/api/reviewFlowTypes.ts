@@ -1,4 +1,5 @@
 import { createApiError } from "./errors";
+import type { GuardrailReply, NeededInfo, ProductInfo, SuggestionResult } from "./suggestionChat";
 
 export type ProductCategory = "HEALTH_FUNCTIONAL_FOOD" | "GENERAL_FOOD" | "CHILDREN_PREFERRED_FOOD";
 export type ReviewChannel = "DETAIL_PAGE" | "SNS" | "BANNER";
@@ -161,6 +162,22 @@ export interface BackendReviewDetail {
   closeType: "ENDED" | "PUBLISHED" | "CANCELED" | null;
   closedAt: string | null;
   allowedActions: AllowedAction[];
+  /** AI 추천 문구 창의 추천 기록. 오래된 순, 작성자에게만 채워진다. */
+  suggestionHistory?: SuggestionHistoryEntry[];
+  /** 추천 창에서 보완해 검토 건에 저장된 제품 정보. 작성자에게만 채워진다. */
+  additionalProductInfo?: ProductInfo;
+}
+
+export interface SuggestionHistoryEntry {
+  runId: string;
+  runStatus: RunStatus;
+  emphasisPoints: string[];
+  baseCopy: string | null;
+  suggestion: SuggestionResult | null;
+  reply: GuardrailReply | null;
+  canRecheck: boolean;
+  error: { code: string; message: string; retryable: boolean } | null;
+  createdAt: string;
 }
 
 export interface ReviewListItem {
@@ -574,7 +591,74 @@ export function parseBackendReviewDetail(payload: unknown): BackendReviewDetail 
     closeType: readNullableEnum(record.closeType, ["ENDED", "PUBLISHED", "CANCELED"], "closeType", payload),
     closedAt: readNullableString(record.closedAt, "closedAt", payload),
     allowedActions: readEnumArray(record.allowedActions, ["RUN_RA", "RETRY_RUN", "RECHECK_SUGGESTION", "DISMISS_SUGGESTION", "PUBLISH", "CANCEL", "START_LEGAL_REVIEW", "SEND_OPINION"], "allowedActions", payload),
+    suggestionHistory: record.suggestionHistory === undefined ? [] : readArray(record.suggestionHistory, "suggestionHistory", payload).map((item) => parseSuggestionHistoryEntry(item, payload)),
+    additionalProductInfo: parseProductInfo(record.additionalProductInfo, payload),
   };
+}
+
+const NEEDED_INFO_CODES: readonly NeededInfo[] = ["MAIN_INGREDIENT", "APPROVED_FUNCTION", "PRODUCT_FEATURE", "INTAKE_METHOD", "ORIGIN_MANUFACTURING"];
+
+function parseSuggestionHistoryEntry(value: unknown, parent: unknown): SuggestionHistoryEntry {
+  const record = requireRecord(value, "suggestionHistory[]");
+  const error = record.error === null || record.error === undefined ? null : requireRecord(record.error, "suggestionHistory[].error");
+  return {
+    runId: readString(record.runId, "suggestionHistory[].runId", parent),
+    runStatus: readEnum(record.runStatus, ["QUEUED", "RUNNING", "SUCCEEDED", "FAILED"], "suggestionHistory[].runStatus", parent),
+    emphasisPoints: record.emphasisPoints === undefined ? [] : readStringArray(record.emphasisPoints, "suggestionHistory[].emphasisPoints", parent),
+    baseCopy: readNullableString(record.baseCopy ?? null, "suggestionHistory[].baseCopy", parent),
+    suggestion: record.suggestion === null || record.suggestion === undefined ? null : parseSuggestionResult(record.suggestion, parent),
+    reply: record.reply === null || record.reply === undefined ? null : parseGuardrailReply(record.reply, parent),
+    canRecheck: record.canRecheck === true,
+    error: error ? {
+      code: typeof error.code === "string" ? error.code : "UNKNOWN",
+      message: typeof error.message === "string" && error.message ? error.message : "추천 문구를 만들지 못했습니다.",
+      retryable: error.retryable === true,
+    } : null,
+    createdAt: readString(record.createdAt, "suggestionHistory[].createdAt", parent),
+  };
+}
+
+function parseSuggestionResult(value: unknown, parent: unknown): SuggestionResult {
+  const record = requireRecord(value, "suggestionHistory[].suggestion");
+  const optionalArray = (item: unknown, field: string) => item === undefined ? [] : readArray(item, field, parent);
+  return {
+    outcome: readEnum(record.outcome, ["SUGGESTED", "NEEDS_INFO", "SUGGESTION_UNSAFE"], "suggestion.outcome", parent),
+    reason: typeof record.reason === "string" ? record.reason : "",
+    items: optionalArray(record.items, "suggestion.items").map((item) => {
+      const entry = requireRecord(item, "suggestion.items[]");
+      return { text: readString(entry.text, "suggestion.items[].text", parent), reason: typeof entry.reason === "string" ? entry.reason : "" };
+    }),
+    excluded: optionalArray(record.excluded, "suggestion.excluded").map((item) => ({ reason: readString(requireRecord(item, "suggestion.excluded[]").reason, "suggestion.excluded[].reason", parent) })),
+    neededInfo: optionalArray(record.neededInfo, "suggestion.neededInfo").map((item) => {
+      const entry = requireRecord(item, "suggestion.neededInfo[]");
+      return {
+        code: readEnum(entry.code, NEEDED_INFO_CODES, "suggestion.neededInfo[].code", parent),
+        label: typeof entry.label === "string" ? entry.label : "",
+        reason: typeof entry.reason === "string" ? entry.reason : "",
+      };
+    }),
+  };
+}
+
+function parseGuardrailReply(value: unknown, parent: unknown): GuardrailReply {
+  const record = requireRecord(value, "suggestionHistory[].reply");
+  return {
+    type: readEnum(record.type, ["REJECTED"], "reply.type", parent),
+    reason: readEnum(record.reason, ["PRIVACY", "HARMFUL"], "reply.reason", parent),
+    message: readString(record.message, "reply.message", parent),
+  };
+}
+
+function parseProductInfo(value: unknown, parent: unknown): ProductInfo {
+  if (value === undefined || value === null) return {};
+  const record = requireRecord(value, "additionalProductInfo");
+  const info: ProductInfo = {};
+  for (const code of NEEDED_INFO_CODES) {
+    const item = record[code];
+    if (item === undefined || item === null) continue;
+    info[code] = readNullableString(item, `additionalProductInfo.${code}`, parent) ?? undefined;
+  }
+  return info;
 }
 
 function parseReviewAttachments(value: unknown, parent: unknown): BackendReviewAttachment[] {
