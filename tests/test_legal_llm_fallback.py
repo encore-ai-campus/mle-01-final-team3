@@ -177,6 +177,25 @@ def test_body_change_claim_needs_target_and_verb():
         assert not body_change_claim(text), text
 
 
+def test_extended_body_change_claim_adds_only_new_words():
+    from src.retrieval.legal_llm_fallback import body_change_claim
+    new = ("대나무 숯 성분이 몸속 독소를 흡착해 밖으로 내보내요", "미나리즙이 몸에 쌓인 중금속을 몸 밖으로 빼 줍니다")
+    for text in new:
+        assert body_change_claim(text, extended=True), text
+        assert not body_change_claim(text, extended=False), text  # 기본(꺼짐)은 이전과 같다
+    for text in ("몸 밖으로 빼 드립니다", "환절기 면역력은 이 꿀 한 스푼으로 챙기세요",
+                 "컵에 뜨거운 물을 붓기만 하면 완성되는 누룽지", "중금속 검사를 통과한 쌀"):
+        assert not body_change_claim(text, extended=True), text
+
+
+def test_gate_body_suspects_drops_llm_4ra_without_body_change():
+    from src.retrieval.legal_llm_fallback import gate_body_suspects
+    suspects = [{"code": "4-라", "reason": ""}, {"code": "3", "reason": ""}]
+    assert gate_body_suspects(suspects, "면역력을 챙기세요", enabled=True) == [{"code": "3", "reason": ""}]
+    assert gate_body_suspects(suspects, "붓기를 쏙 빼 보세요", enabled=True) == suspects
+    assert gate_body_suspects(suspects, "면역력을 챙기세요", enabled=False) == suspects
+
+
 def test_rule_queries_order_and_direct_rows():
     from src.retrieval.legal_llm_fallback import (BODY_CHANGE_RULE, DIRECT_RULE_CHUNKS, RECOGNIZED_CLAIM_RULE,
                                                   direct_chunk, rule_queries)
