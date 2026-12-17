@@ -1,0 +1,2 @@
+﻿runId,reviewId,version,findingNo,sentence,decision,violationCode,lawName,article,chunkId,documentId,sourcePage,chunkSpan,result,issues
+run_125,revw_074,1,1,저당이라 먹으면 혈당이 오르는걸 막아서 살이 쫙빠져요,UNSUITABLE,4-나,식품 등의 표시ㆍ광고에 관한 법률 시행령,별표 1 / 원본 줄 58-59,426e03491e10c123:B001:R019,426e03491e10c123,,별표 1 / 원본 줄 58-59,일치,
