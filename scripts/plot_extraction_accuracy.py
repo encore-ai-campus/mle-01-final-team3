@@ -1,6 +1,6 @@
 """지식 추출 정확도 차트: 결함 수정 전 → 수정 후 → 검수 승인 정답 기준 최종.
 
-- 수정 전·후(AI 초안 정답 36청크)는 docs/지식추출_그래프_품질검증_보고서_v0.1.md §2.4 표의 값이다.
+- 수정 전·후(AI 초안 정답 36청크)는 docs/지식그래프/지식추출_그래프_품질검증_보고서_v0.1.md §2.4 표의 값이다.
 - 최종 값은 data/data_evaluation/extraction_eval/quality_report.json(검수 승인본 extraction_gold_v1.jsonl 34청크)에서 읽는다.
 
 실행: uv run python scripts/plot_extraction_accuracy.py

@@ -10,7 +10,7 @@ from src.supervisor.fixed_review import FAILURES, evaluate
 from src.supervisor.review_jobs import ReviewJob
 
 
-DOC = Path(__file__).resolve().parents[1] / "docs" / "백엔드_검토흐름_Agent연동.md"
+DOC = Path(__file__).resolve().parents[1] / "docs" / "백엔드" / "백엔드_검토흐름_Agent연동.md"
 ROW = re.compile(r"^\| `([A-Z_]+)` \| Agent \| [^|]+ \| ([^|]+) \| `(true|false)`", re.M)
 
 

@@ -45,7 +45,7 @@
       "officialApproved": false,
       "source": "data/data_evaluation/검색_평가셋_40건_v2.jsonl",
       "summary": "data/data_evaluation/검색_평가셋_40건_요약_v2.jsonl",
-      "reviewReport": "docs/검색_평가셋_40건_검수보고서.md",
+      "reviewReport": "docs/평가/검색_평가셋_40건_검수보고서.md",
       "knownChecks": {
         "chunkMissing": 0,
         "citationMismatch": 0

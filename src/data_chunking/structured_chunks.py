@@ -222,7 +222,7 @@ def run_pipeline():
     total_chunks = len(chunks) + catalog_count
     total_documents = len(set(x["document_id"] for x in chunks)) + (1 if catalog_count else 0)
     docs=ROOT/"docs"; docs.mkdir(exist_ok=True)
-    (docs/"chunking_validation.md").write_text("# 청킹 결과 검증\n\n"+f"- 생성 청크: {total_chunks}개\n- 문서: {total_documents}개\n- 중복 chunk_id: {len(chunks)-len(ids)}개\n- 잘못된 참조: {len(invalid)}개\n- 대표 샘플: {len(samples)}개\n- 카탈로그 청크: {catalog_count}개\n\n## 기준\n- document_id는 `data/document_registry.csv`의 값을 사용했습니다.\n- 구조화 법령·행정규칙을 우선하고 OCR 중복은 품질 로그에 기록했습니다.\n- 법령 ID는 `문서ID:A조:P항:I호:M목` 계층을 사용했습니다.\n- OCR은 페이지가 아닌 의미 단위로 분할하고 source_page/source_span을 기록했습니다.\n- C002/I1250은 `PRDLST_REPORT_NO`를 `original_id`로 사용하고, `source_record_number`는 추적용으로만 사용했습니다.\n- 카탈로그의 상품·원료 연결은 동일 원본 레코드의 원료 필드가 있을 때만 확인으로 표시했습니다.\n\n## 카탈로그 검증\n\n- C002 document_id: `DOC-D1DABDE9E3`\n- I1250 document_id: `DOC-8E5CFCD60A`\n- 원본 ID 필드: `PRDLST_REPORT_NO`\n- 상품 타입: `product`, 원료 타입: `raw_material`\n- 연결 상태가 확인되지 않는 레코드는 `link_status`에 별도 표시했습니다.\n\n## 대표 샘플 원문 대조\n\n아래 샘플은 각 청크의 `text`가 `source_path`의 파싱 원문에서 추출된 텍스트이며, `source_span`/`source_page`로 역추적할 수 있습니다.\n\n"+"\n".join(f"- `{x['chunk_id']}` ({x['chunk_type']}): source `{x['source_path']}`, span `{x['source_span']}`" for x in samples)+"\n",encoding="utf-8")
+    (docs/"청킹_결과_검증_인계.md").write_text("# 청킹 결과 검증\n\n"+f"- 생성 청크: {total_chunks}개\n- 문서: {total_documents}개\n- 중복 chunk_id: {len(chunks)-len(ids)}개\n- 잘못된 참조: {len(invalid)}개\n- 대표 샘플: {len(samples)}개\n- 카탈로그 청크: {catalog_count}개\n\n## 기준\n- document_id는 `data/document_registry.csv`의 값을 사용했습니다.\n- 구조화 법령·행정규칙을 우선하고 OCR 중복은 품질 로그에 기록했습니다.\n- 법령 ID는 `문서ID:A조:P항:I호:M목` 계층을 사용했습니다.\n- OCR은 페이지가 아닌 의미 단위로 분할하고 source_page/source_span을 기록했습니다.\n- C002/I1250은 `PRDLST_REPORT_NO`를 `original_id`로 사용하고, `source_record_number`는 추적용으로만 사용했습니다.\n- 카탈로그의 상품·원료 연결은 동일 원본 레코드의 원료 필드가 있을 때만 확인으로 표시했습니다.\n\n## 카탈로그 검증\n\n- C002 document_id: `DOC-D1DABDE9E3`\n- I1250 document_id: `DOC-8E5CFCD60A`\n- 원본 ID 필드: `PRDLST_REPORT_NO`\n- 상품 타입: `product`, 원료 타입: `raw_material`\n- 연결 상태가 확인되지 않는 레코드는 `link_status`에 별도 표시했습니다.\n\n## 대표 샘플 원문 대조\n\n아래 샘플은 각 청크의 `text`가 `source_path`의 파싱 원문에서 추출된 텍스트이며, `source_span`/`source_page`로 역추적할 수 있습니다.\n\n"+"\n".join(f"- `{x['chunk_id']}` ({x['chunk_type']}): source `{x['source_path']}`, span `{x['source_span']}`" for x in samples)+"\n",encoding="utf-8")
     sample_lines=["# 대표 청크 원문 대조 결과", "", "각 샘플은 ID와 원문을 하나의 블록으로 묶었습니다. 따라서 원문이 다음 샘플로 밀려 보이지 않습니다.", ""]
     for i, x in enumerate(samples, 1):
         # 파싱 원문 JSON 직렬화 안에 청크의 핵심 문구가 존재하는지 확인한다.
@@ -241,7 +241,7 @@ def run_pipeline():
             f"> 원문 청크: {x['text'][:180].replace(chr(10), ' ')}",
             ""
         ])
-    (docs/"chunking_samples_50.md").write_text("\n".join(sample_lines)+"\n",encoding="utf-8")
+    (docs/"대표_청크_50건_원문대조.md").write_text("\n".join(sample_lines)+"\n",encoding="utf-8")
 
 if __name__ == "__main__":
     run_pipeline()

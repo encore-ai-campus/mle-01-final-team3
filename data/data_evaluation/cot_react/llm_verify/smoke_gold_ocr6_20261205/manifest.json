@@ -1,7 +1,7 @@
 {
   "experiment": "llm_verify E0/E1 prompt comparison",
   "status": "SMOKE_TEST",
-  "contract": "docs/experiments/cot_react_experiment_contract.md §4",
+  "contract": "docs/experiments/CoT_ReAct_실험_계약.md §4",
   "created_at": "2026-12-05T04:38:29.674624+00:00",
   "code_commit": "583a3cd4b49e21e2f8cb5b32682bea7c04dea000",
   "code_dirty_note": "실험 스크립트가 커밋 전이면 commit 은 기준 커밋이다",
