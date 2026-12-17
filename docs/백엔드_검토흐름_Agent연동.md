@@ -21,6 +21,7 @@
 | 프론트 → 백엔드 | `POST /api/v1/reviews/{reviewId}/ra-runs/{runId}/dismiss` | 추천 문구 [닫기] | 200 |
 | 프론트 → 백엔드 | `GET /api/v1/review-runs/{runId}` | 실행 상태 (폴링) | 200 |
 | 프론트 → 백엔드 | `POST /api/v1/review-runs/{runId}/retry` | 실패한 실행 [다시 검토] | 202 |
+| 프론트 → 백엔드 | `POST /api/v1/review-runs/{runId}/stop` | 추천 문구 생성 [중지]. FAILED / `STOPPED_BY_USER`로 확정하며, 그 뒤에 온 완료 통지는 409 | 200 |
 | 백엔드 → Agent | `POST {AGENT_URL}/internal/v1/review-jobs` | 작업 요청 | 202 (이미 끝난 runId는 200) |
 | Agent → 백엔드 | `POST /internal/v1/review-runs/{runId}/completion` | 완료 통지 | 200 |
 | Agent → 백엔드 | `GET /internal/v1/attachments/{attachmentId}?expires=..&sig=..` | 이전 서명 URL 경로 (현재 작업 요청에서 발급하지 않음) | 200 |

@@ -14,7 +14,7 @@ from app.core.db import SessionLocal
 from app.core.security import utcnow
 from app.models import ReviewRun
 from app.reviews import codes as C
-from app.reviews.runs import UNAVAILABLE_MESSAGE, build_job, fail_run, lock_review_then_run
+from app.reviews.runs import build_job, fail_run, lock_review_then_run, unavailable_message
 
 logger = logging.getLogger(__name__)
 
@@ -50,5 +50,5 @@ def dispatch_run(run_id: str) -> None:
                 now = utcnow()
                 run.status, run.started_at, run.updated_at = C.RUNNING, now, now
         elif run.status in C.ACTIVE:
-            fail_run(db, run, C.AGENT_UNAVAILABLE, UNAVAILABLE_MESSAGE, True)
+            fail_run(db, run, C.AGENT_UNAVAILABLE, unavailable_message(run), True)
         db.commit()

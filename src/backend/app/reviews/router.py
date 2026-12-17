@@ -4,9 +4,11 @@ POST /reviews                                   신규 [검토] → AI 심의 �
 GET  /reviews/{reviewId}                        AI 검토 보고서
 POST /reviews/{reviewId}/ra-runs                [AI 추천 요청] → 추천 문구 생성 실행 (202)
 POST /reviews/{reviewId}/ra-runs/{runId}/recheck  '추천 문구 확인' [재작성] → 재심의 실행 (202)
+PUT  /reviews/{reviewId}/ra-runs/{runId}/draft    재심의할 문구 입력란 임시 저장 (204)
 POST /reviews/{reviewId}/ra-runs/{runId}/dismiss  '추천 문구 확인' [닫기] (200)
 GET  /review-runs/{runId}                       실행 상태 (폴링)
 POST /review-runs/{runId}/retry                 실패한 실행 [다시 검토] (202)
+POST /review-runs/{runId}/stop                  추천 문구 생성 [중지] (200)
 
 실행을 만드는 API는 202와 Location: /api/v1/review-runs/{runId}를 주고, Idempotency-Key를 받는다.
 """
@@ -26,8 +28,8 @@ from app.core.security import utcnow
 from app.models import Review, ReviewAttachment, ReviewRun
 from app.reviews import codes as C
 from app.reviews.attachments import check_review_attachments
-from app.reviews.runs import create_run, expire_if_timed_out
-from app.reviews.schemas import RecheckRequest, ReviewCreate, SuggestRequest
+from app.reviews.runs import create_run, expire_if_timed_out, fail_run
+from app.reviews.schemas import DraftRequest, RecheckRequest, ReviewCreate, SuggestRequest
 from app.reviews.state import (
     accepted_view,
     detail_view,
@@ -38,7 +40,7 @@ from app.reviews.state import (
     require_suggest,
     run_view,
 )
-from app.reviews.suggestions import close_pending, is_pending, normalize
+from app.reviews.suggestions import close_pending, is_pending, normalize, save_draft
 
 router = APIRouter()
 
@@ -137,7 +139,7 @@ def get_review(reviewId: str, user: Marketer, db: DbSession = Depends(get_db)):
     responses=_ACCEPTED,
     summary="[AI 추천 요청] (M-24 → M-25)",
     description="부적합 보고서 또는 검토 의견을 받은 보고서에서. 추천 문구만 만든다(stage=RA_SUGGEST, 판정 없음). "
-    "본문(선택): emphasisPoints 강조할 내용, baseCopy 바탕 문구, additionalProductInfo 추가 제품 정보. "
+    "본문(선택): emphasisPoints 강조할 내용, baseCopy 바탕 문구, additionalProductInfo 추가 제품 정보, skippedInfo 빼고 추천받은 정보. "
     "확인 대기 추천 문구가 있어도(RECHECK_SUGGESTION) 이어서 요청할 수 있고, 앞선 문구는 그대로 남는다. "
     "결과는 GET /reviews/{reviewId}의 suggestionHistory. 횟수 제한 없음. 허용되지 않는 상태면 409 STATE_CONFLICT",
 )
@@ -221,6 +223,28 @@ def recheck_suggestion(
     return with_location(run_idempotent(db, user.id, idempotency_key, payload, work))
 
 
+@router.put(
+    "/reviews/{reviewId}/ra-runs/{runId}/draft",
+    status_code=204,
+    summary="재심의할 문구 입력란 임시 저장",
+    description="고른 문구 순서(itemIndex, 0부터)와 입력란 내용(text, 2,000자까지, 빈칸 허용). 창을 다시 열 때 suggestionHistory의 draft로 복원한다. "
+    "검토 건마다 마지막 하나만 남는다. 작성자만. 이미 재심의·닫기한 추천이면 409",
+)
+def save_suggestion_draft(reviewId: str, runId: str, body: DraftRequest, user: Marketer, db: DbSession = Depends(get_db)):
+    review = get_review_or_404(db, reviewId, lock=True)  # 검토 건 → 실행 순서로 잠근다
+    run = db.get(ReviewRun, runId, with_for_update=True)
+    if run is None or run.review_id != reviewId or run.stage != C.RA_SUGGEST or not run.suggestion:
+        raise ApiError(404, "NOT_FOUND", "추천 문구를 찾을 수 없습니다.")
+    require_author(load_state(db, review), user)
+    # 이어서 추천받는 중에도 앞선 문구를 고치고 있을 수 있어 실행 중인지는 보지 않는다
+    if not is_pending(run):
+        raise ApiError(409, "STATE_CONFLICT", "이미 처리한 추천 문구입니다. 최신 상태를 다시 조회해 주세요.")
+    if body.item_index >= len(normalize(run.suggestion)["items"]):
+        raise ApiError(422, "VALIDATION_ERROR", "고른 추천 문구가 없습니다.", field_errors=[{"field": "itemIndex", "code": "INVALID"}])
+    save_draft(db, run, body.model_dump(by_alias=True))
+    db.commit()
+
+
 @router.post(
     "/reviews/{reviewId}/ra-runs/{runId}/dismiss",
     summary="'추천 문구 확인' [닫기]",
@@ -292,3 +316,25 @@ def retry_run(
         return 202, accepted_view(new_run)
 
     return with_location(run_idempotent(db, user.id, idempotency_key, {"runId": runId}, work))
+
+
+@router.post(
+    "/review-runs/{runId}/stop",
+    summary="추천 문구 생성 [중지]",
+    description="추천(RA_SUGGEST) 실행만, 작성자만. FAILED / STOPPED_BY_USER로 확정하고 바로 다시 요청할 수 있다. "
+    "Agent가 늦게 보낸 결과는 저장하지 않는다. 이미 끝난 실행이면 409, 이미 중지한 실행이면 200. 응답은 실행 상태 조회와 같은 모양",
+)
+def stop_run(runId: str, user: Marketer, db: DbSession = Depends(get_db)):
+    run = get_run_or_404(db, runId)
+    review = get_review_or_404(db, run.review_id, lock=True)  # 검토 건 → 실행 순서로 잠근다
+    db.refresh(run, with_for_update=True)
+    require_author(load_state(db, review), user)
+    if run.stage != C.RA_SUGGEST:
+        raise ApiError(409, "STATE_CONFLICT", "추천 문구 생성만 중지할 수 있습니다.")
+    if run.status in C.ACTIVE:
+        fail_run(db, run, C.STOPPED_BY_USER, "추천 문구 생성을 중지했습니다.", True)
+    elif run.error_code != C.STOPPED_BY_USER:
+        raise ApiError(409, "STATE_CONFLICT", "이미 끝난 추천입니다. 최신 상태를 다시 조회해 주세요.")
+    result = run_view(run)
+    db.commit()
+    return result

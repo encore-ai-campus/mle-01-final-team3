@@ -30,7 +30,9 @@ from app.reviews import suggestions
 from app.reviews.state import current_report, latest_legal, report_of_version, report_view
 
 TIMEOUT_MESSAGE = "검토 시간이 초과되었습니다. 다시 검토해 주세요."
+SUGGEST_TIMEOUT_MESSAGE = "추천 문구 생성 시간이 초과되었습니다. 다시 시도해 주세요."
 UNAVAILABLE_MESSAGE = "AI 검토 서버에 연결하지 못했습니다. 다시 검토해 주세요."
+SUGGEST_UNAVAILABLE_MESSAGE = "추천 문구를 만드는 서버에 연결하지 못했습니다. 다시 시도해 주세요."
 # 광고 건당 실행 중(QUEUED·RUNNING) 실행은 1개 (models.ReviewRun의 부분 UNIQUE 인덱스 이름)
 ACTIVE_RUN_INDEX = "uq_review_runs_one_active"
 
@@ -104,6 +106,14 @@ def lock_review_then_run(db: DbSession, run_id: str) -> ReviewRun | None:
     return db.get(ReviewRun, run_id, with_for_update=True, populate_existing=True)
 
 
+def timeout_message(run: ReviewRun) -> str:
+    return SUGGEST_TIMEOUT_MESSAGE if run.stage == C.RA_SUGGEST else TIMEOUT_MESSAGE
+
+
+def unavailable_message(run: ReviewRun) -> str:
+    return SUGGEST_UNAVAILABLE_MESSAGE if run.stage == C.RA_SUGGEST else UNAVAILABLE_MESSAGE
+
+
 def expire_if_timed_out(db: DbSession, run: ReviewRun | None) -> bool:
     """실행을 만든 뒤 180초가 지나도 끝나지 않았으면 FAILED / RUN_TIMEOUT으로 확정한다. commit은 호출한 쪽에서."""
     if run is None or run.status not in C.ACTIVE:
@@ -116,7 +126,7 @@ def expire_if_timed_out(db: DbSession, run: ReviewRun | None) -> bool:
     db.refresh(run, with_for_update=True)
     if run.status not in C.ACTIVE:
         return False
-    fail_run(db, run, C.RUN_TIMEOUT, TIMEOUT_MESSAGE, True)
+    fail_run(db, run, C.RUN_TIMEOUT, timeout_message(run), True)
     return True
 
 
@@ -145,7 +155,7 @@ def expire_overdue_runs(db: DbSession, review_ids: list[str] | None = None) -> i
         .execution_options(populate_existing=True)
     ).all()
     for run in runs:
-        fail_run(db, run, C.RUN_TIMEOUT, TIMEOUT_MESSAGE, True)
+        fail_run(db, run, C.RUN_TIMEOUT, timeout_message(run), True)
     return len(runs)
 
 
