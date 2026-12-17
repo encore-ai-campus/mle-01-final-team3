@@ -68,7 +68,14 @@ const traceItems = (events: RunEvent[], legal: boolean, titles: Titles): TraceIt
   const list = events.filter((event) => event.step === "LEGAL_TRACE");
   const kinds = kindIndex(events);
   const items: TraceItem[] = [];
+  // 상위 후보 목록에 없던 조항이 근거로 뽑히면, 선택 줄 바로 앞에 어디서 왔는지 한 줄 알린다 (연결 조항은 이동 줄이 이미 보여 준다)
+  const outside = outsideSelections(events).filter((row) => !row.linked);
+  let noted = outside.length === 0;
   for (let start = 0; start < list.length;) {
+    if (!noted && list[start].kind === "SELECTED") {
+      noted = true;
+      items.push({ key: `outside:${list[start].seq}`, text: outsideNote(outside, shownCount(events), legal) });
+    }
     const key = groupKey(list[start]);
     let end = start + 1;
     while (key && end < list.length && groupKey(list[end]) === key) end++;
@@ -108,6 +115,39 @@ const kindIndex = (events: RunEvent[]) => {
   }
   return kinds;
 };
+/** 화면 후보 목록(점수 상위 몇 건)에 들어 있던 조항 */
+const shownIds = (events: RunEvent[]) => new Set(events.filter((event) => event.step === "CANDIDATES_FOUND")
+  .flatMap((event) => rows(asObject(event.data).candidates).map((item) => String(item.chunkId ?? ""))));
+/** 화면 후보 목록 한 칸의 크기 (법령·사례 중 큰 쪽, 보통 30) */
+const shownCount = (events: RunEvent[]) => Math.max(0, ...events.filter((event) => event.step === "CANDIDATES_FOUND")
+  .map((event) => rows(asObject(event.data).candidates).length));
+type Outside = { item: Record<string, unknown>; kind: "LAW" | "CASE"; linked: boolean };
+/** 최종 근거 중 화면 후보 목록에 없던 것: 점수 순위가 목록 밖이던 후보, 또는 그래프로 이어 붙인 연결 조항 */
+const outsideSelections = (events: RunEvent[]): Outside[] => {
+  const shown = shownIds(events);
+  const kinds = kindIndex(events);
+  const found = new Map<string, Outside>();
+  for (const event of events) {
+    const data = asObject(event.data);
+    const picked = event.step === "LEGAL_TRACE" && event.kind === "SELECTED" ? [{ node: asObject(data.node), linked: data.reason === "GRAPH_LINKED" }]
+      : event.step === "EVIDENCE_SELECTED" ? rows(data.selected).map((node) => ({ node, linked: node.rule === "graph" })) : [];
+    for (const { node, linked } of picked) {
+      const id = String(node.chunkId ?? "");
+      if (!id || shown.has(id)) continue;
+      const before = found.get(id);
+      const kind = (kinds.get(id) ?? node.kind) === "CASE" ? "CASE" : "LAW";
+      found.set(id, { item: { ...before?.item, ...node }, kind, linked: Boolean(before?.linked || linked) });
+    }
+  }
+  return [...found.values()];
+};
+const kindCounts = (list: Outside[]) => [["LAW", "법령"], ["CASE", "사례"]]
+  .map(([kind, word]) => [word, list.filter((row) => row.kind === kind).length] as const)
+  .filter(([, n]) => n > 0).map(([word, n]) => `${word} ${n}건`).join(", ");
+/** "상위 후보 목록(30건) 밖에서 조건을 통과한 법령 6건 찾음" */
+const outsideNote = (list: Outside[], top: number, legal: boolean) => legal
+  ? `상위 후보 ${top}건 외의 후보 중 요건을 충족한 ${kindCounts(list)} 확인`
+  : `상위 후보 목록(${top}건) 밖에서 조건을 통과한 ${kindCounts(list)} 찾음`;
 /** 점수 상위 후보 이름 (같은 조문은 한 번만) */
 const topCandidates = (items: Record<string, unknown>[], titles: Titles, legal: boolean, n = 3) => {
   const names: string[] = [];
@@ -253,11 +293,17 @@ function MarketingTrace({ events, adCopy, done, failed, legal = false }: { event
   const caseCandidates = found.filter((event) => asObject(event.data).target === "CASE").flatMap((event) => rows(asObject(event.data).candidates));
   const selected = byStep("EVIDENCE_SELECTED").flatMap((event) => rows(asObject(event.data).selected));
   const titles = useMemo(() => titleIndex(events), [events]);
+  // 최종 근거인데 상위 후보 목록에 없던 조항도 후보 목록에 함께 보여 준다 (갑자기 나타난 것처럼 보이지 않게)
+  const outside = outsideSelections(events);
+  const outsideFound = outside.filter((row) => !row.linked), outsideLinked = outside.filter((row) => row.linked);
+  const plus = (kind: "LAW" | "CASE") => { const n = outside.filter((row) => row.kind === kind).length; return n ? ` + 최종 근거 ${n}건` : ""; };
+  const outsideNames = (list: Outside[]) => (legal ? list.map((row) => nodeName(row.item, titles, true))
+    : countNames(list.map((row) => marketingName(row.item, titles)))).join(", ");
   const traceLines = traceItems(events, legal, titles);
   const summary: Record<StepCode, string> = {
     ACCEPTED: byStep("ACCEPTED").length ? "접수 완료" : "",
     QUERY_EXPANDED: queries.length ? (expanded.length ? `확장 검색어 ${expanded.length}개` : "확장 없음, 광고 문구 그대로 검색") : "",
-    CANDIDATES_FOUND: found.length ? [lawCandidates.length ? `법령 ${lawCandidates.length}건` : "", caseCandidates.length ? `사례 ${caseCandidates.length}건` : ""].filter(Boolean).join(", ") || "후보 없음" : "",
+    CANDIDATES_FOUND: found.length ? [lawCandidates.length ? `법령 ${lawCandidates.length}건${plus("LAW")}` : "", caseCandidates.length ? `사례 ${caseCandidates.length}건${plus("CASE")}` : ""].filter(Boolean).join(", ") || "후보 없음" : "",
     LEGAL_TRACE: "",
     EVIDENCE_SELECTED: selected.length ? [`법령 ${selected.filter((item) => item.kind !== "CASE").length}건`, selected.some((item) => item.kind === "CASE") ? `사례 ${selected.filter((item) => item.kind === "CASE").length}건` : ""].filter(Boolean).join(", ") : "",
     JUDGING: judged ? judgedText(judged) : byStep("JUDGING").length ? "판정 모델이 근거를 읽는 중" : "",
@@ -267,6 +313,8 @@ function MarketingTrace({ events, adCopy, done, failed, legal = false }: { event
     CANDIDATES_FOUND: found.length ? <div className="trace-panel">
       {lawCandidates.length ? <p><b>법령 {lawCandidates.length}건</b>{candidateSummary(lawCandidates, titles)}</p> : null}
       {caseCandidates.length ? <p><b>사례 {caseCandidates.length}건</b>{candidateSummary(caseCandidates, titles)}</p> : null}
+      {outsideFound.length ? <p><b>상위 목록 밖 최종 근거 {outsideFound.length}건</b>{legal ? "관련도 순위는 낮았으나 요건을 충족해 채택" : "점수 순위는 목록 밖이었지만 조건을 통과해 최종 근거가 됨"}: {outsideNames(outsideFound)}</p> : null}
+      {outsideLinked.length ? <p><b>연결 조항 {outsideLinked.length}건</b>{legal ? "채택 조문과 연결되어 함께 채택" : "뽑힌 조항과 이어진 조항이라 함께 넣음"}: {outsideNames(outsideLinked)}</p> : null}
       {lawCandidates.length ? <p className="trace-panel__muted">법령 점수 상위: {topCandidates(lawCandidates, titles, legal).join(", ")}</p> : null}
     </div> : null,
     EVIDENCE_SELECTED: selected.length ? <ul className="trace-panel">{(legal ? selected.map((item) => ({ kind: String(item.kind ?? ""), name: nodeName(item, titles, true) }))
