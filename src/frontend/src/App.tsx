@@ -17,6 +17,7 @@ import { ReviewsPage } from "./pages/ReviewsPage";
 import { CheckFormPage } from "./pages/CheckFormPage";
 import { CheckResultPage } from "./pages/CheckResultPage";
 import { TracePreviewPage } from "./pages/TracePreviewPage";
+import { ChatPreviewPage } from "./pages/ChatPreviewPage";
 import { ProgressPage } from "./pages/ProgressPage";
 import { EmployeesPage } from "./pages/EmployeesPage";
 import { EmployeeFormPage } from "./pages/EmployeeFormPage";
@@ -89,6 +90,7 @@ function AccessDeniedPage({ apiMode = false }: { apiMode?: boolean }) {
 function NotFoundPage() { return <section className="state-panel"><span className="eyebrow">404</span><h1>페이지를 찾을 수 없습니다</h1><p>요청한 화면이 존재하지 않습니다.</p></section>; }
 function AppEntry() {
   const { pathname } = useLocation();
+  if (import.meta.env.DEV && pathname === "/chat-preview") return <ChatPreviewPage />;
   return import.meta.env.DEV && pathname === "/trace-preview" ? <TracePreviewPage /> : <AuthProvider><AppRoutes /></AuthProvider>;
 }
 export default function App() { return <BrowserRouter><AppEntry /></BrowserRouter>; }
