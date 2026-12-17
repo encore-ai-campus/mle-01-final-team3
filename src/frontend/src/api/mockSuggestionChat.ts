@@ -1,5 +1,5 @@
 // 백엔드·Agent 없이 화면을 확인하기 위한 가짜 응답. 실제 판단 규칙이 아니다.
-// 응답 모양은 docs/AI추천문구_API_명세.md의 suggestionHistory 한 건과 같게 만든다.
+// 응답 모양은 docs/백엔드/AI추천문구_API_명세.md의 suggestionHistory 한 건과 같게 만든다.
 import { emphasisInfo, emphasisLabel, neededInfoField, type ChatRequest, type ChatResult, type GuardrailReply, type NeededInfo, type SuggestionChatApi } from "./suggestionChat";
 
 export type MockScenario = "auto" | "suggested" | "partial" | "needs-info" | "unsafe" | "failed" | "privacy" | "harmful";

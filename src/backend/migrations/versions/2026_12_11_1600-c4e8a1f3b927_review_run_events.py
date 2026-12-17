@@ -1,7 +1,7 @@
 """review_run_events: 심의 진행 기록 (실시간 경로 추적)
 
 - Agent가 심의 중에 보내는 진행 기록(검색어 확장·후보 검색·법령 탐색·근거 확정·AI 판정)을 실행별 순번으로 저장한다.
-- 화면은 GET /api/v1/review-runs/{runId}/events로 받은 순서대로 그린다. 계약: docs/실시간_경로추적_진행기록_계약.md
+- 화면은 GET /api/v1/review-runs/{runId}/events로 받은 순서대로 그린다. 계약: docs/백엔드/실시간_경로추적_진행기록_계약.md
 - 새 표라 이미 있는 데이터는 바뀌지 않는다.
 
 Revision ID: c4e8a1f3b927

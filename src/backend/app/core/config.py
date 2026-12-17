@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     agent_token: str = ""
 
     # 토큰을 바꾸는 동안에만 AGENT_TOKEN과 함께 받는 토큰. 보낼 때는 쓰지 않는다. 평소에는 비워 둔다.
-    # 교체 절차: docs/백엔드_검토흐름_Agent연동.md '서비스 토큰 교체'
+    # 교체 절차: docs/백엔드/백엔드_검토흐름_Agent연동.md '서비스 토큰 교체'
     agent_token_extra: str = ""
 
     # ----- 검토 흐름·Agent 연동 (API 설계서 3장·6장·7장) -----

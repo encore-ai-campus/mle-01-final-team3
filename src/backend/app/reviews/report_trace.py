@@ -8,7 +8,7 @@ from typing import Any
 
 from app.reviews.annex1_rows import ANNEX1_DOC, ANNEX1_ROWS
 
-# 법무 화면(AI 탐색 과정 탭)과 같은 용어. 코드 뜻은 docs/실시간_경로추적_진행기록_계약.md 사유 코드 표.
+# 법무 화면(AI 탐색 과정 탭)과 같은 용어. 코드 뜻은 docs/백엔드/실시간_경로추적_진행기록_계약.md 사유 코드 표.
 REASON_LABELS = {
     'LOW_RELEVANCE': '관련도 순위가 낮아 검토 대상에서 제외',
     'PRODUCT_CATEGORY_MISMATCH': '적용 대상 제품 유형이 다름',

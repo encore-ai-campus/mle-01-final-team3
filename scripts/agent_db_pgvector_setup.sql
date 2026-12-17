@@ -1,6 +1,6 @@
 -- 공유 DB VM에 Agent 전용 DB(adguard_agent)·계정(agent)과 벡터 표를 만든다.
 -- VM 주인이 postgres 계정으로 한 번 실행한다. 다시 실행해도 이미 있는 것은 건너뛴다.
--- 실행법: docs/공유DB_GCP_VM_pgvector.md 9-1절
+-- 실행법: docs/운영/공유DB_GCP_VM_pgvector.md 9-1절
 --
 -- 비밀번호는 이 파일에 넣지 않는다. 실행 후 \password agent 로 따로 정한다.
 

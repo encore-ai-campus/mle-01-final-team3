@@ -1,4 +1,4 @@
-"""심의 진행 기록 (실시간 경로 추적). 계약: docs/실시간_경로추적_진행기록_계약.md
+"""심의 진행 기록 (실시간 경로 추적). 계약: docs/백엔드/실시간_경로추적_진행기록_계약.md
 
 - Agent → 백엔드: POST /internal/v1/review-runs/{runId}/events  (서비스 인증, 기록 1~50건 묶음)
 - 화면 → 백엔드: GET  /api/v1/review-runs/{runId}/events?afterSeq=N  (직원 로그인)
