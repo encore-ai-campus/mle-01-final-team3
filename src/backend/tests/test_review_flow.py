@@ -247,7 +247,7 @@ def test_recheck_with_edited_text_reviews_that_text(mkt, agent, agent_http):
 
     with SessionLocal() as db:
         assert db.get(ReviewRun, recheck_run).input_text == EDITED
-        assert db.get(ReviewRun, sug_run).suggestion["text"] == SUGGESTION["text"]
+        assert db.get(ReviewRun, sug_run).suggestion["items"][0]["text"] == SUGGESTION["text"]
         assert db.get(ReviewRun, sug_run).suggestion["status"] == "RECHECKED"
 
     fail(agent_http, recheck_run, rev)

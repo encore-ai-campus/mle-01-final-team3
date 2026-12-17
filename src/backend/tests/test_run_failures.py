@@ -62,7 +62,7 @@ def test_suggest_failure_keeps_report(mkt, agent_http):
     fail(agent_http, ra, rev, TEMP_ERROR)
     d = detail(mkt, rev)
     assert d["report"]["runId"] == run and d["report"]["version"] == 1 and d["latestRunId"] == ra
-    assert d["allowedActions"] == ["RETRY_RUN", "CANCEL"]
+    assert d["allowedActions"] == ["RETRY_RUN", "RUN_RA", "CANCEL"]
 
 
 # ---------- 재시도 ----------
@@ -106,18 +106,18 @@ def test_retry_limit_reached_shows_only_cancel(mkt, agent_http):
     assert mkt.post(f"{API}/reviews/{rev}/close", json={"closeType": "CANCELED"}).status_code == 200
 
 
-def test_retry_limit_reached_with_report_shows_only_cancel(mkt, agent_http):
-    """보고서가 있는 건(AI 추천 실패)도 한도를 다 쓰면 [심의 취소]만. 보고서는 그대로 남는다."""
+def test_suggest_retry_limit_still_allows_new_request(mkt, agent_http):
+    """AI 추천은 횟수 제한이 없다. 재시도 한도를 다 써도 새로 요청할 수 있고 보고서는 그대로 남는다."""
     rev, run = new_review(mkt)
     finish(agent_http, run, rev, "UNSUITABLE")
     ra = mkt.post(f"{API}/reviews/{rev}/ra-runs").json()["runId"]
     for _ in range(2):
         fail(agent_http, ra, rev)
-        assert detail(mkt, rev)["allowedActions"] == ["RETRY_RUN", "CANCEL"]
+        assert detail(mkt, rev)["allowedActions"] == ["RETRY_RUN", "RUN_RA", "CANCEL"]
         ra = mkt.post(f"{API}/review-runs/{ra}/retry").json()["runId"]
     fail(agent_http, ra, rev)
     d = detail(mkt, rev)
-    assert d["allowedActions"] == ["CANCEL"] and d["report"]["version"] == 1
+    assert d["allowedActions"] == ["RUN_RA", "CANCEL"] and d["report"]["version"] == 1
 
 
 def test_retry_only_latest_failed_run(mkt, agent_http):

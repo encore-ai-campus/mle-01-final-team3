@@ -3,15 +3,16 @@
 검토 건 상태는 따로 저장하지 않고 DB 행에서 계산한다.
 - 최근 실행: review_runs 중 가장 최근에 만든 것 (실패 포함) → runStatus, latestRunId
 - 최신 보고서: reports 중 version이 가장 큰 것 → report, previousReport(version - 1)
-- 확인 대기 추천 문구: 최근 실행이 성공한 RA_SUGGEST이고 suggestion.status=PENDING
+- 확인 대기 추천 문구: 최근 실행이 끝난 RA_SUGGEST이고, 최신 보고서에서 받은 추천 중 status=PENDING인 것 (suggestions.py)
 - 법무: legal_submissions 중 가장 최근 요청
 
 버튼 규칙 (설계서 3장·7장):
 | 상태 | 버튼 |
 | 끝남(closed) · 실행 중 · 작성자가 아님 | [] |
-| 실패, 재시도 가능 (한도 전) | RETRY_RUN (+ 보고서가 있으면 CANCEL) |
-| 실패, 재시도 불가 또는 한도 다 씀 | CANCEL |
-| 확인 대기 추천 문구 | RECHECK_SUGGESTION, DISMISS_SUGGESTION |
+| 심의·재심의 실패, 재시도 가능 (한도 전) | RETRY_RUN (+ 보고서가 있으면 CANCEL) |
+| 심의·재심의 실패, 재시도 불가 또는 한도 다 씀 | CANCEL |
+| 확인 대기 추천 문구 (최근 추천이 실패해도 앞선 추천이 있으면) | RECHECK_SUGGESTION, DISMISS_SUGGESTION. 이어서 추천받기도 가능 |
+| 추천 실패, 확인 대기 추천 문구 없음 | 추천받기 전 버튼 (+ 재시도 가능하면 RETRY_RUN) |
 | 최신 보고서로 법무 검토 대기·검토 중 (적합이면 자동 요청) | [] |
 | 최신 보고서로 검토 의견 받음 | PUBLISH, RUN_RA, CANCEL |
 | 부적합 | RUN_RA, CANCEL |
@@ -28,6 +29,7 @@ from app.core.times import to_kst
 from app.models import LegalSubmission, Report, Review, ReviewRun, User
 from app.reviews import codes as C
 from app.reviews.attachments import review_attachment_list
+from app.reviews.suggestions import history_view, normalize, open_suggestion, suggest_runs
 
 # ---------- 조회 ----------
 
@@ -60,18 +62,6 @@ def latest_legal(db: DbSession, review_id: str) -> LegalSubmission | None:
     ).first()
 
 
-def pending_suggestion(run: ReviewRun | None) -> dict | None:
-    if (
-        run is not None
-        and run.stage == C.RA_SUGGEST
-        and run.status == C.SUCCEEDED
-        and run.suggestion
-        and run.suggestion.get("status") == C.SUGGESTION_PENDING
-    ):
-        return run.suggestion
-    return None
-
-
 @dataclass
 class ReviewState:
     review: Review
@@ -79,11 +69,16 @@ class ReviewState:
     run: ReviewRun | None
     report: Report | None
     legal: LegalSubmission | None
+    suggest_runs: list[ReviewRun]
+
+    @property
+    def open_suggestion(self) -> ReviewRun | None:
+        return open_suggestion(self.run, self.suggest_runs)
 
     @property
     def actions(self) -> list[str]:
         """작성자 기준 버튼. 다른 사람에게는 actions_for()가 빈 배열을 준다."""
-        return base_actions(self.review, self.run, self.report, self.legal)
+        return base_actions(self.review, self.run, self.report, self.legal, self.open_suggestion is not None)
 
     def actions_for(self, user: User) -> list[str]:
         return self.actions if self.review.author_id == user.id else []
@@ -96,6 +91,7 @@ def load_state(db: DbSession, review: Review) -> ReviewState:
         run=latest_run(db, review.id),
         report=current_report(db, review.id),
         legal=latest_legal(db, review.id),
+        suggest_runs=suggest_runs(db, review.id),
     )
 
 
@@ -110,19 +106,28 @@ def get_review_or_404(db: DbSession, review_id: str, *, lock: bool = False) -> R
 # ---------- 버튼 ----------
 
 
-def base_actions(review: Review, run: ReviewRun | None, report: Report | None, legal: LegalSubmission | None) -> list[str]:
+def base_actions(
+    review: Review, run: ReviewRun | None, report: Report | None, legal: LegalSubmission | None, has_suggestion: bool
+) -> list[str]:
     if review.closed_type or run is None or run.status in C.ACTIVE:
         return []
+    if has_suggestion:
+        return [C.RECHECK_SUGGESTION, C.DISMISS_SUGGESTION]
+    if run.status == C.FAILED and run.stage == C.RA_SUGGEST and report is not None:
+        # 추천은 횟수 제한이 없으므로 재시도 한도를 다 써도 새로 요청할 수 있다
+        retry = [C.RETRY_RUN] if run.error_retryable and (run.attempt or 1) < C.MAX_ATTEMPT else []
+        return retry + _report_actions(report, legal)
     if run.status == C.FAILED:
         # 입력 문제(다시 해도 같은 결과)이거나 재시도 한도(최초 실행별 2회)를 다 썼으면 심의 취소만.
         # 한도를 다 쓴 실행에 [다시 검토]를 보이면 눌러도 409라 막다른 상태가 된다 (설계서 3장·7장)
         if not run.error_retryable or (run.attempt or 1) >= C.MAX_ATTEMPT:
             return [C.CANCEL]
         return [C.RETRY_RUN, C.CANCEL] if report else [C.RETRY_RUN]
-    if pending_suggestion(run):
-        return [C.RECHECK_SUGGESTION, C.DISMISS_SUGGESTION]
-    if report is None:
-        return []
+    return _report_actions(report, legal) if report else []
+
+
+def _report_actions(report: Report, legal: LegalSubmission | None) -> list[str]:
+    """최신 보고서 기준 버튼."""
     if legal is not None and legal.report_run_id == report.run_id:
         return [C.PUBLISH, C.RUN_RA, C.CANCEL] if legal.status == C.OPINION_SENT else []
     if report.decision == C.UNSUITABLE:
@@ -130,6 +135,11 @@ def base_actions(review: Review, run: ReviewRun | None, report: Report | None, l
     # 적합 보고서는 완료 통지 때 법무 검토 요청이 자동으로 생겨 위의 법무 분기에서 처리된다.
     # 마케팅 담당자가 고르던 [법무 검토 요청]·[요청 안 함]은 없어졌다 (자동 전환 전 데이터만 여기로 온다)
     return []
+
+
+def require_suggest(state: ReviewState, user: User) -> None:
+    """추천 요청. RUN_RA가 있을 때와, 확인 대기 추천이 있어 이어서 추천받을 때 가능하다."""
+    require_action(state, user, C.RECHECK_SUGGESTION if state.open_suggestion else C.RUN_RA)
 
 
 def require_author(state: ReviewState, user: User) -> None:
@@ -196,13 +206,18 @@ def detail_view(db: DbSession, state: ReviewState, user: User) -> dict:
             previous = report_view(prev)
 
     suggestion = None
-    if (sug := pending_suggestion(run)) is not None:
+    if (sug_run := state.open_suggestion) is not None:
+        sug = normalize(sug_run.suggestion)
         suggestion = {
-            "runId": run.id,
-            "text": sug["text"],
-            "rationale": sug["rationale"],
-            "createdAt": to_kst(run.finished_at),
+            "runId": sug_run.id,
+            # text·rationale은 추천 문구가 1개이던 화면용 (첫 번째 문구). 새 화면은 items를 쓴다
+            "text": sug["items"][0]["text"],
+            "rationale": sug["items"][0]["reason"],
+            "reason": sug["reason"],
+            "items": sug["items"],
+            "createdAt": to_kst(sug_run.finished_at),
         }
+    is_author = review.author_id == user.id
 
     legal_view = None
     if legal is not None:
@@ -231,6 +246,9 @@ def detail_view(db: DbSession, state: ReviewState, user: User) -> dict:
         "report": report_view(report) if report else None,
         "previousReport": previous,
         "suggestion": suggestion,
+        # 추천 기록과 추가 제품 정보는 작성자에게만 보인다
+        "suggestionHistory": history_view(state.suggest_runs, report) if is_author else [],
+        "additionalProductInfo": review.additional_product_info if is_author else {},
         "legal": legal_view,
         "closeType": review.closed_type,
         "closedAt": to_kst(review.closed_at),

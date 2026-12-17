@@ -16,7 +16,7 @@
 | 프론트 → 백엔드 | `POST /api/v1/reviews` | 신규 검토. 검토 건과 AI 심의 실행을 만든다 | 202 |
 | 프론트 → 백엔드 | `GET /api/v1/reviews/{reviewId}` | AI 검토 보고서 | 200 |
 | 프론트 → 백엔드 | `GET /api/v1/legal-submissions/{submissionId}` | 법무 상세·검토 건 첨부 목록 | 200 |
-| 프론트 → 백엔드 | `POST /api/v1/reviews/{reviewId}/ra-runs` | AI 추천 요청 (RA_SUGGEST) | 202 |
+| 프론트 → 백엔드 | `POST /api/v1/reviews/{reviewId}/ra-runs` | AI 추천 요청 (RA_SUGGEST). 본문(선택)으로 강조할 내용·바탕 문구·추가 제품 정보를 받는다. [AI 추천 문구 API 명세](AI추천문구_API_명세.md) | 202 |
 | 프론트 → 백엔드 | `POST /api/v1/reviews/{reviewId}/ra-runs/{runId}/recheck` | 추천 문구 [재작성] (RA_RECHECK). 본문 `{"text": "..."}`(선택)로 직접 수정한 문구를 보낼 수 있다 | 202 |
 | 프론트 → 백엔드 | `POST /api/v1/reviews/{reviewId}/ra-runs/{runId}/dismiss` | 추천 문구 [닫기] | 200 |
 | 프론트 → 백엔드 | `GET /api/v1/review-runs/{runId}` | 실행 상태 (폴링) | 200 |
@@ -29,7 +29,7 @@
 - 실행을 만드는 API(reviews, ra-runs, recheck, retry)는 `Idempotency-Key`를 받는다. 같은 키로 다시 보내면 처음 응답을 그대로 돌려주고 Agent에도 한 번만 보낸다.
 - 백엔드 ↔ Agent 사이 인증은 양쪽 모두 `Authorization: Bearer {AGENT_TOKEN}`이다. 토큰을 바꾸는 동안에는 `AGENT_TOKEN_EXTRA`도 받는다 (7장 '서비스 토큰 교체').
 - 길이 제한(DB 칼럼 길이): 제목 200자, 첨부 파일 이름 255자, 완료 통지 `error.code` 50자. 넘으면 422 VALIDATION_ERROR (`title`·`filename`·`error.code` INVALID).
-- 재심의할 문구(`recheck`의 `text`)는 앞뒤 공백을 뺀 1~2,000자다. 빈칸이거나 넘으면 422. 본문이나 `text`를 보내지 않으면 AI 추천 문구 그대로 재심의한다.
+- 재심의할 문구(`recheck`의 `text`)는 앞뒤 공백을 뺀 1~2,000자다. 빈칸이거나 넘으면 422. 본문이나 `text`를 보내지 않으면 첫 번째 AI 추천 문구로 재심의한다.
 - 응답 시각은 한국시간 ISO 8601, 초 단위다 (예: `2026-11-27T09:45:16+09:00`). 모든 API 공통 규칙으로, `app/core/times.py`의 `to_kst()`로 바꾼다. 저장은 UTC 그대로이고, 오프셋 없이 받은 요청 시각은 한국시간으로 본다.
 
 ## 2. 실행 상태
@@ -47,7 +47,7 @@ POST /reviews · ra-runs · recheck · retry
 | 단계 (stage) | 성공하면 저장되는 것 | 보고서 버전 |
 |---|---|---|
 | AI_SCREENING (AI 심의) | 보고서. 적합이면 법무 검토 요청(검토 대기)도 자동 생성 | v1 |
-| RA_SUGGEST (추천 문구 생성) | `review_runs.suggestion` {text, rationale, status=PENDING}. 판정 없음 | 그대로 |
+| RA_SUGGEST (추천 문구 생성) | `review_runs.suggestion` 추천 결과(문구 1~3개·정보 부족·통과한 문구 없음) 또는 가드레일 안내. 판정 없음 | 그대로 |
 | RA_RECHECK (재심의) | 보고서. 심의한 문구 = 확인한 추천 문구 또는 사용자가 직접 수정한 문구. 적합이면 법무 검토 요청도 자동 생성 | +1 |
 
 **적합이면 법무 검토로 자동 전환**: AI 심의·재심의 보고서가 적합이면, 완료 통지를 저장하는 같은 트랜잭션에서 그 보고서로 법무 검토 요청(검토 대기, 보낸 사람 = 작성자)을 만들고 활성 법무 담당자 전원에게 `SUBMISSION_RECEIVED` 알림을 보낸다 (`app/reviews/legal_handoff.py`). 마케팅 담당자가 [법무 검토 요청]·[요청 안 함]을 고르던 단계는 없다. 알림은 법무팀에만 보내고 작성자에게는 보내지 않는다(팀 결정). 자동 요청의 활동 로그(`LEGAL_SENT`)는 보낸 사람과 같은 작성자 이름으로 남긴다. 예전 값은 PR #33에서 삭제했다: 수동 요청 API `POST /reviews/{reviewId}/legal-submissions`(호출하면 404), `closeType=ENDED`(422), 목록 필터 `legalStatus=NOT_SENT`·`result=ENDED`(400 `INVALID_QUERY`), 버튼 값 `SEND_TO_LEGAL`·`END`, 할 일 카드 `sendToLegal`.
@@ -60,9 +60,10 @@ POST /reviews · ra-runs · recheck · retry
 | 상태 | allowedActions |
 |---|---|
 | 끝남, 실행 중, 작성자가 아님 | `[]` |
-| 실패, 재시도 가능 (`retryable=true`이고 재시도 한도 전) | `RETRY_RUN` (+ 보고서가 있으면 `CANCEL`) |
-| 실패, 재시도 불가 (`retryable=false`) 또는 재시도 한도(최초 실행별 2회)를 다 씀 | `CANCEL` |
-| 확인 대기 추천 문구 있음 | `RECHECK_SUGGESTION`([재작성]), `DISMISS_SUGGESTION`([닫기]) |
+| 심의·재심의 실패, 재시도 가능 (`retryable=true`이고 재시도 한도 전) | `RETRY_RUN` (+ 보고서가 있으면 `CANCEL`) |
+| 심의·재심의 실패, 재시도 불가 (`retryable=false`) 또는 재시도 한도(최초 실행별 2회)를 다 씀 | `CANCEL` |
+| 확인 대기 추천 문구 있음 (이어서 받은 추천이 실패해도 같음) | `RECHECK_SUGGESTION`([재작성]), `DISMISS_SUGGESTION`([닫기]). 이어서 추천 요청도 가능 |
+| 추천 실패, 확인 대기 추천 문구 없음 | 추천 요청 전 버튼 (+ 재시도 가능하면 `RETRY_RUN`). 추천은 횟수 제한이 없다 |
 | 최신 보고서로 법무 검토 대기·검토 중 (적합이면 자동 요청) | `[]` |
 | 최신 보고서로 검토 의견 받음 | `PUBLISH`, `RUN_RA`, `CANCEL` |
 | 부적합 | `RUN_RA`, `CANCEL` |
@@ -207,9 +208,20 @@ uv run python -m src.supervisor.review_worker <runId> --index-version <색인 �
   "initialReport": {"runId": "run_001", "stage": "AI_SCREENING", "version": 1,
                     "reviewedText": "하루 한 포로 면역력 개선에 도움을 줄 수 있습니다.",
                     "decision": "UNSUITABLE", "summary": "...", "improvementNote": "...", "findings": ["..."]},
-  "legalOpinion": null
+  "legalOpinion": null,
+  "emphasisPoints": ["원재료", "맛"],
+  "baseCopy": null,
+  "previousSuggestions": ["앞에서 추천한 문구"],
+  "additionalProductInfo": {"MAIN_INGREDIENT": "여주 추출액 100%"}
 }
 ```
+
+아래 네 필드는 `RA_SUGGEST`에만 있고, 값이 없어도 항상 보낸다.
+
+- `emphasisPoints`: `원재료`, `맛`, `섭취 편의`, `제조 방식`, `제품 특징`, `인정 기능성`(건강기능식품만). 고르지 않으면 `[]`
+- `baseCopy`: 바탕 문구. 새로 추천받으면 `null`
+- `previousSuggestions`: 이 검토 건에서 앞서 추천한 문구 전부
+- `additionalProductInfo`: 키는 `neededInfo` 코드 5개. 지금까지 저장한 값과 이번에 입력한 값을 합쳐 보낸다
 
 ### RA_RECHECK
 
@@ -259,12 +271,24 @@ uv run python -m src.supervisor.review_worker <runId> --index-version <색인 �
 }
 ```
 
-### 성공 (RA_SUGGEST): suggestion
+### 성공 (RA_SUGGEST): suggestion 또는 reply
+
+추천 결과는 `suggestion`, 가드레일 거절은 `reply`에 담고 둘 중 하나만 보낸다. 형식은 `scripts/chatbot_agent_schema.py`와 같다.
 
 ```json
 {"schemaVersion": "1.0", "reviewId": "revw_001", "runStatus": "SUCCEEDED",
- "suggestion": {"text": "하루 한 포, 맛있게 즐기는 건강한 습관.", "rationale": "기능성 표현을 빼고 섭취 습관 중심으로 바꿨습니다."}}
+ "suggestion": {"outcome": "SUGGESTED", "reason": "기능성 표현을 뺐습니다.",
+                "items": [{"text": "하루 한 포, 맛있게 즐기는 건강한 습관.", "reason": "섭취 습관 중심으로 바꿨습니다."}],
+                "neededInfo": [], "excluded": []}}
 ```
+
+```json
+{"schemaVersion": "1.0", "reviewId": "revw_001", "runStatus": "SUCCEEDED",
+ "reply": {"type": "REJECTED", "reason": "PRIVACY", "message": "개인정보가 포함된 입력은 처리할 수 없습니다."}}
+```
+
+- 시스템 오류는 `suggestion.outcome`이 아니라 아래 '실패' 형식으로 보낸다. `outcome: "FAILED"`는 422다.
+- 예전 형식 `{"text": "...", "rationale": "..."}`도 Agent가 새 형식으로 바뀔 때까지 받는다.
 
 ### 실패
 
@@ -329,7 +353,7 @@ Agent가 보내는 코드와 `message`는 아래 '실패 코드' 표에 정해�
 | `decision`, `summary`, `improvement_note` | 완료 통지의 report 값 |
 | `findings` (JSONB) | 완료 통지의 `report.findings[]`를 camelCase 그대로 저장 |
 
-- 추천 문구 생성(RA_SUGGEST)은 보고서를 만들지 않는다. `review_runs.suggestion`에 `{text, rationale, status}`를 저장한다. status는 PENDING → RECHECKED(재심의) 또는 DISMISSED(닫기)로 바뀐다.
+- 추천 문구 생성(RA_SUGGEST)은 보고서를 만들지 않는다. `review_runs.suggestion`에 추천 결과를 저장한다 (모양은 `app/reviews/suggestions.py`). 추천 문구가 있으면 status가 PENDING → RECHECKED(재심의) 또는 DISMISSED(닫기)로 바뀐다. 요청 내용은 `review_runs.suggest_request`, 추가 제품 정보는 `reviews.additional_product_info`에 저장한다.
 - Agent가 `version`·`reviewedText`를 보내도 무시한다.
 - 재심의 문구: [재작성]할 때 추천 문구를 `review_runs.input_text`에 저장하고, 재시도하면 그대로 복사한다. 재심의 보고서의 `reviewed_text`도 이 값이다. 다른 단계는 null.
 - `attachments.content_type`: 파일 종류 `pdf`·`xlsx`·`docx`. Agent가 내려받을 때 MIME 타입(`application/pdf` 등)으로 바꿔 응답한다.
@@ -343,12 +367,16 @@ Agent가 보내는 코드와 `message`는 아래 '실패 코드' 표에 정해�
 | 공통 필수: schemaVersion, reviewId, runStatus | `schemaVersion` REQUIRED |
 | schemaVersion은 `"1.0"`만 | `schemaVersion` INVALID |
 | SUCCEEDED → report 필수, error 없음 | `report` REQUIRED, `error` INVALID |
-| RA_SUGGEST의 SUCCEEDED → report 대신 suggestion | `suggestion` REQUIRED, `report` INVALID |
+| RA_SUGGEST의 SUCCEEDED → report 대신 suggestion 또는 reply 하나 | `suggestion` REQUIRED, `report`·`reply` INVALID |
 | FAILED → error 필수, report·suggestion 없음 | `error` REQUIRED, `report` INVALID |
 | report 필수: decision, summary, findings(1개 이상) | `report.findings` REQUIRED |
 | 문장 필수: sentenceId, text, decision, rationale, sources(배열), referenceCases(배열) | `report.findings[0].rationale` REQUIRED |
 | 출처 필수: title, reference / 참고 사례 필수: title, summary | `report.findings[0].sources[0].reference` REQUIRED |
-| suggestion 필수: text, rationale | `suggestion.rationale` REQUIRED |
+| suggestion 필수: outcome, reason | `suggestion.reason` REQUIRED |
+| SUGGESTED → items 1~3개 (문구는 2,000자까지), neededInfo 없음 | `suggestion.items` REQUIRED / INVALID |
+| NEEDS_INFO → neededInfo 1개 이상, items 없음 | `suggestion.neededInfo` REQUIRED |
+| SUGGESTION_UNSAFE → excluded 1개 이상, items 없음 | `suggestion.excluded` REQUIRED |
+| reply 필수: type(`REJECTED`), reason(`PRIVACY`·`HARMFUL`), message | `reply.reason` INVALID |
 | error 필수: code, message, retryable | `error.retryable` REQUIRED |
 | error.code는 50자까지 (message는 500자에서 자름) | `error.code` INVALID |
 | 전체 판정: 한 문장이라도 UNSUITABLE이면 UNSUITABLE | `report.decision` INVALID |

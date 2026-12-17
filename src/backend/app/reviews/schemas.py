@@ -80,6 +80,24 @@ class ReviewCreate(CamelModel):
         return normalize_recognition_no(v)
 
 
+Emphasis = Literal["원재료", "맛", "섭취 편의", "제조 방식", "제품 특징", "인정 기능성"]
+NeededInfoCode = Literal["MAIN_INGREDIENT", "APPROVED_FUNCTION", "PRODUCT_FEATURE", "INTAKE_METHOD", "ORIGIN_MANUFACTURING"]
+PRODUCT_INFO_MAX = 500  # 추가 제품 정보 한 항목
+
+
+class SuggestRequest(CamelModel):
+    """[문구 추천받기]. 모두 선택이며, 본문 없이 보내도 된다. 이전 추천 문구는 백엔드가 저장된 것을 Agent에 보낸다."""
+
+    emphasis_points: list[Emphasis] = []  # 강조할 내용. '인정 기능성'은 건강기능식품만 (router.py에서 검사)
+    base_copy: Annotated[Text, Field(max_length=RECHECK_TEXT_MAX)] | None = None  # 바탕 문구. 새로 추천받으면 null
+    additional_product_info: dict[NeededInfoCode, Annotated[Text, Field(max_length=PRODUCT_INFO_MAX)]] = {}
+
+    @field_validator("emphasis_points")
+    @classmethod
+    def _unique(cls, v: list[str]) -> list[str]:
+        return list(dict.fromkeys(v))
+
+
 class RecheckRequest(CamelModel):
     """[이 문구로 재심의]. text를 보내지 않으면(null 포함) AI 추천 문구 그대로 재심의한다."""
 
@@ -316,11 +334,42 @@ class ReportBody(CamelModel):
     findings: Annotated[list[Finding], Field(min_length=1)]
 
 
-class SuggestionBody(CamelModel):
-    """RA_SUGGEST 성공 때 report 대신 보내는 추천 문구 (판정 없음)."""
+class SuggestionItem(CamelModel):
+    text: Annotated[Text, Field(max_length=RECHECK_TEXT_MAX)]  # 재심의할 수 있는 길이까지만
+    reason: Text
 
-    text: Text
-    rationale: Text
+
+class NeededInfo(CamelModel):
+    code: NeededInfoCode
+    label: Text
+    reason: Text
+
+
+class ExcludedSuggestion(CamelModel):
+    reason: Text
+
+
+class SuggestionBody(CamelModel):
+    """RA_SUGGEST 성공 때 report 대신 보내는 추천 결과 (판정 없음). outcome별 필수 항목은 completion.py에서 검사.
+
+    outcome 없이 {text, rationale}만 보내는 예전 형식도 받는다. Agent가 새 형식으로 바뀌면 text·rationale을 지운다.
+    """
+
+    outcome: Literal["SUGGESTED", "NEEDS_INFO", "SUGGESTION_UNSAFE"] | None = None
+    reason: OptText = None
+    items: Annotated[list[SuggestionItem], Field(max_length=3)] = []
+    needed_info: list[NeededInfo] = []
+    excluded: list[ExcludedSuggestion] = []
+    text: Text | None = None  # 예전 형식
+    rationale: Text | None = None  # 예전 형식
+
+
+class GuardrailReply(CamelModel):
+    """가드레일이 입력을 막았을 때 suggestion 대신 보내는 안내. 시스템 오류가 아니므로 runStatus는 SUCCEEDED."""
+
+    type: Literal["REJECTED"]
+    reason: Literal["PRIVACY", "HARMFUL"]
+    message: Text
 
 
 class RunError(CamelModel):
@@ -330,11 +379,12 @@ class RunError(CamelModel):
 
 
 class RunCompletion(CamelModel):
-    """성공이면 report(RA_SUGGEST는 suggestion), 실패면 error만 보낸다."""
+    """성공이면 report(RA_SUGGEST는 suggestion 또는 reply), 실패면 error만 보낸다."""
 
     schema_version: Text
     review_id: Text
     run_status: Literal["SUCCEEDED", "FAILED"]
     report: ReportBody | None = None
     suggestion: SuggestionBody | None = None
+    reply: GuardrailReply | None = None
     error: RunError | None = None

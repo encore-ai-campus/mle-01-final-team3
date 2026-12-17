@@ -27,17 +27,18 @@ from app.models import Review, ReviewAttachment, ReviewRun
 from app.reviews import codes as C
 from app.reviews.attachments import check_review_attachments
 from app.reviews.runs import create_run, expire_if_timed_out
-from app.reviews.schemas import RecheckRequest, ReviewCreate
+from app.reviews.schemas import RecheckRequest, ReviewCreate, SuggestRequest
 from app.reviews.state import (
     accepted_view,
     detail_view,
     get_review_or_404,
     load_state,
-    pending_suggestion,
     require_action,
     require_author,
+    require_suggest,
     run_view,
 )
+from app.reviews.suggestions import close_pending, is_pending, normalize
 
 router = APIRouter()
 
@@ -136,28 +137,39 @@ def get_review(reviewId: str, user: Marketer, db: DbSession = Depends(get_db)):
     responses=_ACCEPTED,
     summary="[AI 추천 요청] (M-24 → M-25)",
     description="부적합 보고서 또는 검토 의견을 받은 보고서에서. 추천 문구만 만든다(stage=RA_SUGGEST, 판정 없음). "
-    "횟수 제한 없음. 허용되지 않는 상태면 409 STATE_CONFLICT",
+    "본문(선택): emphasisPoints 강조할 내용, baseCopy 바탕 문구, additionalProductInfo 추가 제품 정보. "
+    "확인 대기 추천 문구가 있어도(RECHECK_SUGGESTION) 이어서 요청할 수 있고, 앞선 문구는 그대로 남는다. "
+    "결과는 GET /reviews/{reviewId}의 suggestionHistory. 횟수 제한 없음. 허용되지 않는 상태면 409 STATE_CONFLICT",
 )
 def request_suggestion(
     reviewId: str,
     user: Marketer,
     background: BackgroundTasks,
+    body: SuggestRequest | None = None,
     db: DbSession = Depends(get_db),
     idempotency_key: IdemKey = None,
 ):
+    request = (body or SuggestRequest()).model_dump(by_alias=True)
+
     def work():
         lock_actor(db, user, "MARKETING")  # 지금도 ACTIVE 마케팅 담당자인지 (users 행 공유 잠금)
         # 검토 건 행 잠금: 동시에 두 번 요청해도 뒤 요청은 앞 요청이 끝난 뒤 상태를 보고 409가 된다 (실행 중인 건은 하나)
         review = get_review_or_404(db, reviewId, lock=True)
         state = load_state(db, review)
         expire_if_timed_out(db, state.run)
-        require_action(state, user, C.RUN_RA)
-        run = create_run(db, review, C.RA_SUGGEST, background)
+        require_suggest(state, user)
+        if C.APPROVED_FUNCTION_EMPHASIS in request["emphasisPoints"] and review.product_category != "HEALTH_FUNCTIONAL_FOOD":
+            raise ApiError(
+                422, "VALIDATION_ERROR", "인정 기능성은 건강기능식품만 강조할 수 있습니다.",
+                field_errors=[{"field": "emphasisPoints", "code": "INVALID"}],
+            )  # fmt: skip
+        run = create_run(db, review, C.RA_SUGGEST, background, suggest_request=request)
         log_activity(db, user.id, "RA_RECHECK_REQUESTED", review.title)
         db.flush()
         return 202, accepted_view(run)
 
-    return with_location(run_idempotent(db, user.id, idempotency_key, {"reviewId": reviewId}, work))
+    payload = {"reviewId": reviewId, **(request if body else {})}  # 같은 키로 다른 내용을 보내면 409
+    return with_location(run_idempotent(db, user.id, idempotency_key, payload, work))
 
 
 def _pending_suggestion_run(db: DbSession, reviewId: str, runId: str, user, action: str):
@@ -167,7 +179,7 @@ def _pending_suggestion_run(db: DbSession, reviewId: str, runId: str, user, acti
         raise ApiError(404, "NOT_FOUND", "추천 문구를 찾을 수 없습니다.")
     state = load_state(db, review)
     require_author(state, user)
-    if pending_suggestion(run) is None:
+    if not is_pending(run):
         raise ApiError(409, "STATE_CONFLICT", "이미 처리한 추천 문구입니다. 최신 상태를 다시 조회해 주세요.")
     require_action(state, user, action)
     return review, run
@@ -178,8 +190,8 @@ def _pending_suggestion_run(db: DbSession, reviewId: str, runId: str, user, acti
     status_code=202,
     responses=_ACCEPTED,
     summary="'추천 문구 확인' [재작성]",
-    description="runId는 suggestion.runId. 추천 문구를 AI 심의와 같은 흐름으로 재심의(stage=RA_RECHECK). "
-    "본문의 text(선택)에 직접 수정한 문구를 보내면 그 문구로, 없으면 추천 문구 그대로 재심의한다. 빈칸·2,000자 초과는 422. "
+    description="runId는 고른 문구를 받은 추천 실행(suggestion.runId 또는 suggestionHistory의 canRecheck=true인 runId). 추천 문구를 AI 심의와 같은 흐름으로 재심의(stage=RA_RECHECK). "
+    "본문의 text(선택)에 직접 수정한 문구를 보내면 그 문구로, 없으면 첫 번째 추천 문구로 재심의한다. 추천 문구가 여러 개이므로 고른 문구를 항상 보내는 것을 권장. 빈칸·2,000자 초과는 422. "
     "성공하면 보고서 버전 +1. 작성자만, 확인 대기일 때만. 이미 [재작성]·[닫기]한 문구는 409",
 )
 def recheck_suggestion(
@@ -196,10 +208,9 @@ def recheck_suggestion(
     def work():
         lock_actor(db, user, "MARKETING")  # 지금도 ACTIVE 마케팅 담당자인지 (users 행 공유 잠금)
         review, sug_run = _pending_suggestion_run(db, reviewId, runId, user, C.RECHECK_SUGGESTION)
-        sug_run.suggestion = {**sug_run.suggestion, "status": C.SUGGESTION_RECHECKED}
-        sug_run.updated_at = utcnow()
-        # AI 추천 원문은 suggestion.text에 그대로 남고, 실제로 심의할 문구는 input_text에 저장한다
-        run = create_run(db, review, C.RA_RECHECK, background, input_text=edited_text or sug_run.suggestion["text"])
+        close_pending(db, sug_run, C.SUGGESTION_RECHECKED)
+        # AI 추천 원문은 suggestion.items에 그대로 남고, 실제로 심의할 문구는 input_text에 저장한다
+        run = create_run(db, review, C.RA_RECHECK, background, input_text=edited_text or normalize(sug_run.suggestion)["items"][0]["text"])
         log_activity(db, user.id, "SUGGESTION_RECHECKED", review.title)
         db.flush()
         return 202, accepted_view(run)
@@ -213,14 +224,13 @@ def recheck_suggestion(
 @router.post(
     "/reviews/{reviewId}/ra-runs/{runId}/dismiss",
     summary="'추천 문구 확인' [닫기]",
-    description="추천 문구를 버린다. 보고서는 직전 그대로, 버튼은 AI 추천 요청 전으로. 이미 처리한 문구는 409. "
+    description="확인 대기 추천 문구를 모두 버린다(이어서 받은 것 포함). 보고서는 직전 그대로, 버튼은 AI 추천 요청 전으로. 이미 처리한 문구는 409. "
     "응답은 GET /reviews/{reviewId}와 같은 모양",
 )
 def dismiss_suggestion(reviewId: str, runId: str, user: Marketer, db: DbSession = Depends(get_db)):
     review, sug_run = _pending_suggestion_run(db, reviewId, runId, user, C.DISMISS_SUGGESTION)
-    now = utcnow()
-    sug_run.suggestion = {**sug_run.suggestion, "status": C.SUGGESTION_DISMISSED}
-    sug_run.updated_at = review.updated_at = now
+    close_pending(db, sug_run, C.SUGGESTION_DISMISSED)
+    review.updated_at = utcnow()
     log_activity(db, user.id, "SUGGESTION_DISMISSED", review.title)
     db.flush()
     result = detail_view(db, load_state(db, review), user)

@@ -22,7 +22,7 @@ from app.notifications.service import notify
 from app.reviews import codes as C
 from app.reviews.legal_handoff import submit_to_legal
 from app.reviews.runs import expire_if_timed_out, fail_run, lock_review_then_run, run_input_text
-from app.reviews.schemas import ReportBody, RunCompletion
+from app.reviews.schemas import ReportBody, RunCompletion, SuggestionBody
 from app.reviews.state import current_report, run_view
 
 router = APIRouter(dependencies=[Depends(verify_agent_token)])
@@ -33,18 +33,36 @@ def _invalid(message: str, field_errors: list[dict]) -> ApiError:
 
 
 def check_shape(run: ReviewRun, body: RunCompletion) -> None:
-    """성공이면 report(RA_SUGGEST는 suggestion)만, 실패면 error만."""
+    """성공이면 report(RA_SUGGEST는 suggestion 또는 reply 하나)만, 실패면 error만."""
     if body.schema_version not in C.SUPPORTED_SCHEMA_VERSIONS:
         raise _invalid("지원하지 않는 schemaVersion입니다.", [{"field": "schemaVersion", "code": "INVALID"}])
-    present = {"report": body.report is not None, "suggestion": body.suggestion is not None, "error": body.error is not None}
+    present = {name: getattr(body, name) is not None for name in ("report", "suggestion", "reply", "error")}
     if body.run_status == C.SUCCEEDED:
-        need = "suggestion" if run.stage == C.RA_SUGGEST else "report"
+        need = "report"
+        if run.stage == C.RA_SUGGEST:
+            need = "reply" if present["reply"] and not present["suggestion"] else "suggestion"
     else:
         need = "error"
     errors = [] if present[need] else [{"field": need, "code": "REQUIRED"}]
     errors += [{"field": k, "code": "INVALID"} for k, v in present.items() if v and k != need]
     if errors:
         raise _invalid("실행 결과와 맞지 않는 필드가 있습니다. 성공이면 결과, 실패면 error만 보내 주세요.", errors)
+
+
+def check_suggestion(sug: SuggestionBody) -> dict:
+    """outcome별 필수 항목을 확인하고 저장할 모양으로 바꾼다."""
+    if sug.outcome is None:  # 예전 형식 {text, rationale}
+        if missing := [k for k in ("text", "rationale") if getattr(sug, k) is None]:
+            raise _invalid("추천 결과 형식을 확인해 주세요.", [{"field": f"suggestion.{k}", "code": "REQUIRED"} for k in missing])
+        items = [{"text": sug.text, "reason": sug.rationale}]
+        return {"outcome": C.SUGGESTED, "reason": sug.rationale, "items": items, "neededInfo": [], "excluded": []}
+    required = {C.SUGGESTED: "items", C.NEEDS_INFO: "neededInfo", C.SUGGESTION_UNSAFE: "excluded"}[sug.outcome]
+    data = sug.model_dump(by_alias=True, include={"outcome", "reason", "items", "needed_info", "excluded"})
+    errors = [{"field": f"suggestion.{k}", "code": "REQUIRED"} for k in ("reason", required) if not data[k]]
+    errors += [{"field": f"suggestion.{k}", "code": "INVALID"} for k in ("items", "neededInfo") if k != required and data[k]]
+    if errors:
+        raise _invalid("추천 결과가 outcome과 맞지 않습니다.", errors)
+    return data
 
 
 def check_report(report: ReportBody) -> None:
@@ -93,6 +111,7 @@ def complete_run(runId: str, body: RunCompletion, db: DbSession = Depends(get_db
     check_shape(run, body)
     if body.report is not None:
         check_report(body.report)
+    suggestion = check_suggestion(body.suggestion) if body.suggestion is not None else None
 
     now = utcnow()
     review = db.get(Review, run.review_id)
@@ -104,16 +123,22 @@ def complete_run(runId: str, body: RunCompletion, db: DbSession = Depends(get_db
         err = body.error
         fail_run(db, run, err.code, err.message, err.retryable)
     elif run.stage == C.RA_SUGGEST:
-        # 보고서 대신 추천 문구만 저장 (판정 없음, 보고서·버전 그대로) → '추천 문구 확인' 팝업
+        # 보고서 대신 추천 결과만 저장 (판정 없음, 보고서·버전 그대로) → AI 추천 문구 창
         run.status = C.SUCCEEDED
-        run.suggestion = {
-            "text": body.suggestion.text,
-            "rationale": body.suggestion.rationale,
-            "status": C.SUGGESTION_PENDING,
-        }
+        request = run.suggest_request or {}
+        if suggestion is None:
+            # 가드레일이 막은 입력은 남기지 않는다. 저장하면 다음 추천에도 계속 실려 매번 막힌다
+            run.suggestion = {"reply": body.reply.model_dump(by_alias=True), "status": None}
+            run.suggest_request = {**request, "baseCopy": None, "additionalProductInfo": {}}
+        else:
+            suggested = suggestion["outcome"] == C.SUGGESTED
+            run.suggestion = {**suggestion, "status": C.SUGGESTION_PENDING if suggested else None}
+            review.additional_product_info = {**review.additional_product_info, **request.get("additionalProductInfo", {})}
+        has_copy = run.suggestion["status"] == C.SUGGESTION_PENDING
         notify(
             db, review.author_id, "RA_SUGGESTED",
-            f"{review.title} · AI 추천 문구가 준비됐습니다. 확인 후 [재작성]을 진행해 주세요.",
+            f"{review.title} · AI 추천 문구가 준비됐습니다. 확인 후 [재작성]을 진행해 주세요." if has_copy
+            else f"{review.title} · AI 추천 요청에 확인할 내용이 있습니다.",
             review_id=review.id, menu="INBOX",
         )  # fmt: skip
     else:
