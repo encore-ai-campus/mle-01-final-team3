@@ -1,5 +1,6 @@
 /* AI 추천 문구 창 (시안 MC·H) */
-.chat-backdrop { grid-template-columns: minmax(0, 1fr); padding: 40px 20px; }
+.chat-backdrop { z-index: 30; grid-template-columns: minmax(0, 1fr); padding: 40px 20px; } /* 상단 메뉴줄(z-index 20)보다 위 */
+.chat-backdrop ~ .dialog-backdrop { z-index: 40; } /* 추천 창 안에서 여는 확인창은 그보다 위 */
 .chat { display: flex; width: 1120px; max-width: 100%; height: min(860px, calc(100dvh - 80px)); flex-direction: column; overflow: hidden; border-radius: 16px; background: #FFFFFF; box-shadow: 0 20px 48px rgba(0, 0, 0, .25); color: var(--color-text); word-break: keep-all; overflow-wrap: anywhere; }
 .chat:focus { outline: none; }
 .chat p, .chat h2, .chat h3 { margin: 0; }
