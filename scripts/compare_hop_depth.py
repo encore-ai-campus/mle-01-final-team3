@@ -15,6 +15,11 @@
   참고 조항 찾음: answer.reference_chunk_ids(시행령 제2조 해당 호) 중 하나라도 응답에 있으면 1. 점수와 별도.
   시간: 2홉 = 운영 검색 시간, 3홉 = 2홉 + 인용 조회, 5홉 = 3홉 + 같은 문서 조회·순위 매기기.
 분해: src/retrieval/query_decomposition.py (성분 사전 = 그래프 Ingredient 이름 + 평가셋 제품 정보 원료)
+질의 방식(--query-mode)
+  full: 광고 문구 전체로 운영 검색 한 번(기본).
+  decomposed: full 결과에 더해 분해한 부분 질의(효능 구절, 표현 문장)마다 법령 검색(fused, 전략 규칙 없음,
+              상위 --sub-k)을 하고, RRF로 합친다. 순위가 바뀔 수 있다. 시간에는 부분 질의 검색 시간이 더해진다.
+              부분 질의는 전략 규칙·LLM을 거치지 않으므로 모델 API를 더 부르지 않는다.
 
 그래프는 기본으로 로컬 kgeval(NEO4J_LOCAL_*)을 쓴다. 기본 전략 guarded_v17은 모델 API를 부르지 않는다
 (guarded_v17_llm을 주면 LLM을 부른다).
@@ -38,7 +43,7 @@ from dotenv import load_dotenv
 from scripts.score_search_eval_100 import K_VALUES, _percentile, evidence_units, score_ranking
 from src.retrieval.bm25_retriever import ROOT, file_sha256
 from src.retrieval.hop_expansion import DEFAULT_REF_CAP, DEFAULT_SIBLING_CAP, HOPS, expand_hops
-from src.retrieval.query_decomposition import decompose, ingredient_lexicon
+from src.retrieval.query_decomposition import decompose, ingredient_lexicon, merge_rankings, sub_queries
 from src.supervisor.retrieval_evidence import retrieval_request
 from src.supervisor.review_jobs import ReviewJob
 
@@ -105,7 +110,8 @@ def summarize(rows: list[dict]) -> dict:
 def tables_markdown(rows: list[dict], summary: dict, config: dict) -> str:
     lines = [f"# 복합 문구 질의 분해 · 2·3·5홉 비교 ({config['evalSet']}, {len(rows)}건)", "",
              f"- 색인 `{config['indexVersion']}` · 전략 `{config['legalStrategy']}` · 기준일 {config['asOfDate']}"
-             f" · 그래프 `{config['graphDatabase']}` · 3홉 상한 {config['refCap']} · 5홉 상한 {config['siblingCap']}", "",
+             f" · 그래프 `{config['graphDatabase']}` · 3홉 상한 {config['refCap']} · 5홉 상한 {config['siblingCap']}"
+             f" · 질의 방식 `{config.get('queryMode', 'full')}`", "",
              "## 1. 홉별 요약", "",
              "| 홉 | strict Hit@5 | strict Recall@10 | MRR | 필수 근거 확보율 | 응답 전체 재현율 | 참고 조항 찾음 | 평균 응답 수 | 평균 추가 | 평균 시간(초) | p95(초) |",
              "|---|---|---|---|---|---|---|---|---|---|---|"]
@@ -140,6 +146,8 @@ def main(argv=None) -> int:
     parser.add_argument("--ref-cap", type=int, default=DEFAULT_REF_CAP)
     parser.add_argument("--sibling-cap", type=int, default=DEFAULT_SIBLING_CAP)
     parser.add_argument("--graph-database", default="kgeval")
+    parser.add_argument("--query-mode", choices=("full", "decomposed"), default="full")
+    parser.add_argument("--sub-k", type=int, default=5, help="decomposed: 부분 질의마다 가져올 법령 조항 수")
     parser.add_argument("--env-file", type=Path, default=ROOT / ".env")
     parser.add_argument("--out-dir", type=Path, required=True)
     parser.add_argument("--limit", type=int, help="앞에서부터 이 수만 (시험 실행)")
@@ -204,6 +212,21 @@ def main(argv=None) -> int:
             if response["status"] in ("FAILED",):
                 raise RuntimeError(f"{case['case_id']}: search failed {response.get('failure')}")
             law = [(r["chunkId"], r["quote"]) for r in response["results"] if r["evidenceType"] == "LEGAL_PROVISION"]
+            subs = sub_queries(decomposition) if args.query_mode == "decomposed" else []
+            sub_hits = []
+            if subs:
+                t1 = time.perf_counter()
+                lists = [[cid for cid, _ in law]]
+                for part, query in subs:
+                    with bundle.encoder_lock:
+                        hits = bundle.retriever.search(query, k=args.sub_k, scope="law", as_of_date=args.as_of_date,
+                                                       date_policy="IN_FORCE")
+                    lists.append([h.chunk_id for h in hits])
+                    sub_hits.append({"part": part, "query": query, "chunkIds": lists[-1]})
+                quotes = dict(law)
+                law = [(cid, quotes.get(cid) or (bundle.chunks.get(cid) or {}).get("text") or "")
+                       for cid in merge_rankings(lists)]
+                base_seconds += time.perf_counter() - t1
 
             def rank(candidates: set[str]) -> list[str]:
                 with bundle.encoder_lock:
@@ -215,6 +238,7 @@ def main(argv=None) -> int:
                                     sibling_cap=args.sibling_cap)
             row = {"caseId": case["case_id"], "code": case.get("violation_type_code"), "query": text,
                    "status": response["status"], "decomposition": decomposition.to_dict(),
+                   "queryMode": args.query_mode, "subQueries": sub_hits,
                    "ingredientClaims": claims,
                    "goldChunkIds": sorted({c for u in evidence_units(case) for c in u["relevant"]}),
                    "referenceChunkIds": (case.get("answer") or {}).get("reference_chunk_ids") or []}
@@ -242,6 +266,7 @@ def main(argv=None) -> int:
               "indexVersion": service._default_version, "legalStrategy": args.legal_strategy,
               "asOfDate": args.as_of_date, "graphDatabase": args.graph_database, "refCap": args.ref_cap,
               "siblingCap": args.sibling_cap, "initSeconds": init_seconds,
+              "queryMode": args.query_mode, "subK": args.sub_k if args.query_mode == "decomposed" else None,
               "llmBodyGate": os.environ.get("SEARCH_LLM_BODY_GATE", "off"), "caseCount": len(rows),
               "createdAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
               "note": "홉 조항은 법령 결과 뒤에 붙어 상위 K 순위를 바꾸지 않는다. recallAll·referenceFound를 함께 본다."}

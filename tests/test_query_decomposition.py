@@ -37,3 +37,25 @@ def test_nothing_found_is_empty_not_error():
     d = decompose("한 봉지 500g, 온 가족이 나눠 먹는 견과")
     assert d.ingredients == [] and d.effects == []
     assert d.method == "rule"
+
+
+def test_sub_queries_use_effects_and_residual_expression():
+    from src.retrieval.query_decomposition import sub_queries
+    d = decompose("옥수수수염차로 다리까지 퉁퉁 부은 붓기를 한 번에 날려요", product_ingredients=["옥수수수염"])
+    parts = sub_queries(d)
+    assert parts[0][0] == "효능" and "붓기" in parts[0][1]
+    assert all(q != d.text for _, q in parts)
+    assert not any("옥수수수염" == q for _, q in parts)  # 성분 이름만으로는 검색하지 않는다
+
+
+def test_sub_queries_skip_short_and_duplicate():
+    from src.retrieval.query_decomposition import Decomposition, sub_queries
+    d = Decomposition(text="원문", effects=["키가", "피로가 풀리는", "피로가 풀리는"], expressions=[], residual="")
+    assert sub_queries(d) == [("효능", "피로가 풀리는")]
+
+
+def test_merge_rankings_rrf_keeps_first_list_on_ties():
+    from src.retrieval.query_decomposition import merge_rankings
+    assert merge_rankings([["a", "b"], ["b", "c"]]) == ["b", "a", "c"]
+    assert merge_rankings([["a"], ["b"]]) == ["a", "b"]
+    assert merge_rankings([["a", "a", "b"]]) == ["a", "b"]

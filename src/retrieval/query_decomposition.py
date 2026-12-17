@@ -71,6 +71,36 @@ def ingredient_lexicon(*sources: Iterable[str]) -> list[str]:
     return sorted((n for n in names if len(n) >= 2), key=lambda n: (-len(n), n))
 
 
+def sub_queries(d: "Decomposition", min_chars: int = 4) -> list[tuple[str, str]]:
+    """분해 결과 → 따로 검색할 부분 질의 [(부분, 질의)].
+
+    효능 구절은 하나씩. 표현은 표지 낱말('싹', '100%')만으로는 검색이 안 되므로, 표지가 있을 때 성분·효능을 뺀
+    나머지 문장(residual)을 표현 질의로 쓴다. 성분 이름만으로는 법령 조항을 찾기 어려워 법령 검색에는 쓰지 않는다
+    (성분은 그래프 성분→기능성 경로로 본다). 원문과 같거나 너무 짧은 질의는 뺀다.
+    """
+    out, seen = [], {d.text.strip()}
+    candidates = [("효능", e) for e in d.effects]
+    if d.expressions and d.residual:
+        candidates.append(("표현", d.residual))
+    for part, query in candidates:
+        query = query.strip()
+        if len(query) >= min_chars and query not in seen:
+            seen.add(query)
+            out.append((part, query))
+    return out
+
+
+def merge_rankings(rankings: list[list[str]], k: int = 60) -> list[str]:
+    """순위 목록 여러 개를 RRF(순위 역수 합)로 합친다. 첫 목록(원문 질의)이 동점에서 앞선다."""
+    score: dict[str, float] = {}
+    first_seen: dict[str, tuple[int, int]] = {}
+    for li, ranking in enumerate(rankings):
+        for rank, cid in enumerate(dict.fromkeys(ranking), 1):
+            score[cid] = score.get(cid, 0.0) + 1.0 / (k + rank)
+            first_seen.setdefault(cid, (li, rank))
+    return sorted(score, key=lambda cid: (-score[cid], first_seen[cid]))
+
+
 def product_lexicon(ingredients: Iterable[str]) -> list[str]:
     """제품 정보 원료는 그 제품의 원료라 한 글자('콩', '꿀')도 쓴다. 그래프 사전에는 쓰지 않는다('배'·'간' 오탐)."""
     names = {_clean_name(n) for n in (ingredients or [])}
