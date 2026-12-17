@@ -59,3 +59,27 @@ def test_merge_rankings_rrf_keeps_first_list_on_ties():
     assert merge_rankings([["a", "b"], ["b", "c"]]) == ["b", "a", "c"]
     assert merge_rankings([["a"], ["b"]]) == ["a", "b"]
     assert merge_rankings([["a", "a", "b"]]) == ["a", "b"]
+
+
+def test_ingredient_not_cut_inside_longer_word():
+    d = decompose("보존료 걱정 없는 무보존료 양념 불고기", product_ingredients=["보존료"])
+    assert d.ingredients == ["보존료"]
+    assert "무보존료" in d.residual  # 앞에 '무'가 붙은 낱말은 떼지 않는다
+
+    d = decompose("옥수수수염차로 붓기를 한 번에 날려요", product_ingredients=["옥수수수염"])
+    assert d.ingredients == ["옥수수수염"]  # 제품 형태 '차'가 붙으면 성분으로 적되
+    assert "옥수수수염차로" in d.residual  # 낱말은 자르지 않는다
+
+
+def test_ingredient_with_particle_is_taken():
+    assert decompose("홍삼으로도 면역력을 챙기세요", product_ingredients=["홍삼"]).ingredients == ["홍삼"]
+
+
+def test_ingredient_with_product_form_is_tagged_and_word_kept():
+    d = decompose("당뇨약 대신 이 현미차로 혈당을 잡아보세요", product_ingredients=["현미"])
+    assert d.ingredients == ["현미"]
+    assert "현미차로" in d.residual
+
+    d = decompose("의약품 라인으로 나온 꿀도라지 시럽", product_ingredients=["꿀", "도라지"])
+    assert d.ingredients == ["도라지"]
+    assert "꿀도라지" in d.residual

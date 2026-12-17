@@ -1,0 +1,32 @@
+{
+  "auto": {
+    "cases": 78,
+    "casesWithSubQueries": 45,
+    "stitchedCases": 23,
+    "meanContentCoverage": 0.7897,
+    "fullCoverageCases": 27,
+    "danglingCases": 14
+  },
+  "retention": {
+    "originalFindsGold": 21,
+    "anySubFindsGold": 22,
+    "lostByDecomposition": [
+      "AG-0001",
+      "AG-0014",
+      "AG-0031"
+    ],
+    "subQueriesFindingGold": "26/68"
+  },
+  "config": {
+    "evalSet": "search_eval_ad_78.jsonl",
+    "evalSha256": "5bf43426b10d2b72e03da6338a62dc81a3b4b7cd66b3fc3a3870120b048a2c8a",
+    "indexVersion": "dense-kure-v1-8b418a58-e43aa2ec20f0-ctx-v2-annex-heading-noparent-meta-d3ba3904c924-cfg-903c9969b549",
+    "k": null,
+    "retentionSearch": "guarded_v17",
+    "asOfDate": "2026-12-15",
+    "decomposition": "query-decomposition-rule-v2",
+    "check": "decomposition-meaning-check-v1",
+    "createdAt": "2026-12-17T06:36:56+00:00",
+    "note": "자동 점검·검색 대리 지표는 뜻 보존을 증명하지 않는다. review.html 사람 검수로 확정한다."
+  }
+}
