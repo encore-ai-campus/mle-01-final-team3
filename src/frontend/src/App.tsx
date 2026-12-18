@@ -28,7 +28,6 @@ import { LoginPage } from "./pages/LoginPage";
 import { PrivacyPolicyPage } from "./pages/PrivacyPolicyPage";
 import { LegalSubmissionsPage } from "./pages/LegalSubmissionsPage";
 import { LibraryPage } from "./pages/LibraryPage";
-import { LibraryBundlePage } from "./pages/LibraryBundlePage";
 import type { ReviewWorkflowRole } from "./types/domain";
 
 function AppRoutes() {
@@ -74,10 +73,7 @@ function AppRoutes() {
       <Route path="/reviews/:reviewId/reports/:reportStage" element={canUseMarketingRoutes ? <ReviewReportPage provider={provider} /> : accessDenied} />
       <Route path="/legal-submissions" element={canUseLegalSubmissions ? <LegalSubmissionsPage provider={provider} /> : accessDenied} />
       <Route path="/legal-submissions/:submissionId" element={canUseLegalSubmissions ? <LegalSubmissionsPage provider={provider} /> : accessDenied} />
-      <Route path="/library" element={canUseLegalSubmissions ? <Navigate to={`/library/laws${location.search}`} replace /> : accessDenied} />
-      <Route path="/library/:tab" element={canUseLegalSubmissions && provider.library ? <LibraryPage api={provider.library} /> : accessDenied} />
-      <Route path="/library/bundles/:bundleId" element={canUseLegalSubmissions && provider.library ? <LibraryBundlePage api={provider.library} /> : accessDenied} />
-      <Route path="/library/rules/:bundleId" element={canUseLegalSubmissions && provider.library ? <LibraryBundlePage api={provider.library} /> : accessDenied} />
+      <Route path="/library" element={canUseLegalSubmissions && provider.library ? <LibraryPage api={provider.library} /> : accessDenied} />
       <Route path="/employees" element={isAdmin ? provider.adminUsers ? <AdminEmployeesPage api={provider.adminUsers} /> : <EmployeesPage provider={provider} /> : accessDenied} />
       <Route path="/employees/new" element={isAdmin ? provider.adminUsers ? <AdminEmployeeFormPage api={provider.adminUsers} /> : <EmployeeFormPage provider={provider} /> : accessDenied} />
       <Route path="/employees/:employeeId" element={isAdmin ? provider.adminUsers ? <AdminEmployeeDetailPage api={provider.adminUsers} /> : <EmployeeDetailPage provider={provider} canDelete /> : accessDenied} />

@@ -12,8 +12,6 @@ dependencies = [
     "pyarrow>=22",
     "numpy>=2.3,<2.5",
     "python-dotenv>=1.0",
-    # 백엔드 자료실: AI 학습 자료 엑셀 내려받기 (lightrag가 이미 끌어오는 버전과 같은 패키지)
-    "xlsxwriter>=3.2",
     # day46: 청킹 전략·RAPTOR
     #   LangChain 쪽은 Document·분할기·Chroma·OpenAI 모델을 쓴다.
     #   ParentDocumentRetriever 는 현재 langchain_classic 에 있다.

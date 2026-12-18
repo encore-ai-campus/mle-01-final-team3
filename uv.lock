@@ -4818,7 +4818,6 @@ dependencies = [
     { name = "transformers" },
     { name = "typesafe-sdk" },
     { name = "typing-extensions" },
-    { name = "xlsxwriter" },
 ]
 
 [package.metadata]
@@ -4909,7 +4908,6 @@ requires-dist = [
     { name = "transformers", specifier = "==5.17.0" },
     { name = "typesafe-sdk", specifier = "==0.7.1" },
     { name = "typing-extensions", specifier = ">=4.15" },
-    { name = "xlsxwriter", specifier = ">=3.2" },
 ]
 
 [[package]]

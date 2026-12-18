@@ -253,57 +253,6 @@ class LawImport(Base):
     loaded_at: Mapped[datetime] = mapped_column(TS)
 
 
-class CaseBundle(Base):
-    """자료실 사례 묶음. 해석을 적어 [규칙으로 등록]하면 같은 행이 사내 검토 규칙이 된다 (지우지 않음).
-
-    status: DRAFTING(해석 작성 중) → REGISTERED(규칙 등록됨). 등록 후에는 해석·사례를 바꾸지 않고
-    AI 학습 자료 포함 여부(in_training)만 바꾼다.
-    """
-
-    __tablename__ = "case_bundles"
-
-    id: Mapped[str] = mapped_column(ID, primary_key=True)  # 예: bnd_001
-    name: Mapped[str] = mapped_column(String(100), unique=True)  # 묶음 이름 (예: 속 편한)
-    note: Mapped[str | None] = mapped_column(String(300))  # 묶은 이유 (선택)
-    status: Mapped[str] = mapped_column(CODE)  # DRAFTING, REGISTERED
-    expression: Mapped[str | None] = mapped_column(String(200))  # 해석: "{expression}"은(는)
-    meaning: Mapped[str | None] = mapped_column(String(300))  # 해석: {meaning}(으)로 해석될 필요가 있다
-    reason: Mapped[str | None] = mapped_column(Text)  # 그렇게 보는 이유
-    result: Mapped[str | None] = mapped_column(CODE)  # 적용 결과: NEEDS_FIX(보완 필요), UNSUITABLE(부적합). '적합'은 없음
-    # 근거 조문 [{provisionId, docTitle, ref, text}]. 법령 사본을 다시 넣어도 그대로 남도록 고른 때의 내용을 저장한다
-    provisions: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"))
-    in_training: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))  # AI 학습 자료에 넣기
-    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
-    created_at: Mapped[datetime] = mapped_column(TS)
-    updated_at: Mapped[datetime] = mapped_column(TS)
-    registered_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
-    registered_at: Mapped[datetime | None] = mapped_column(TS)
-
-
-class BundleCase(Base):
-    """묶음에 든 사례 = "법무 검토 필요" 표시가 붙어 법무로 넘어온 검토 요청 1건. 한 건은 한 묶음에만 들어간다."""
-
-    __tablename__ = "bundle_cases"
-
-    submission_id: Mapped[str] = mapped_column(ForeignKey("legal_submissions.id"), primary_key=True)
-    bundle_id: Mapped[str] = mapped_column(ForeignKey("case_bundles.id"), index=True)
-    added_at: Mapped[datetime] = mapped_column(TS)
-
-
-class BundleEvent(Base):
-    """묶음·규칙 변경 기록 (규칙 상세의 '변경 기록'). 누가 언제 무엇을 했는지 남긴다."""
-
-    __tablename__ = "bundle_events"
-
-    id: Mapped[str] = mapped_column(ID, primary_key=True)  # 예: bev_001
-    bundle_id: Mapped[str] = mapped_column(ForeignKey("case_bundles.id"), index=True)
-    actor_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
-    # CREATED, CASES_ADDED, CASE_REMOVED, REGISTERED, TRAINING_ON, TRAINING_OFF
-    action: Mapped[str] = mapped_column(CODE)
-    detail: Mapped[str | None] = mapped_column(String(300))
-    occurred_at: Mapped[datetime] = mapped_column(TS)
-
-
 class IdempotencyKey(Base):
     """중복 요청 방지 키."""
 
