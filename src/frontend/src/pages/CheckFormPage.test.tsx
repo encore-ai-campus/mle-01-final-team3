@@ -33,6 +33,23 @@ describe("CheckFormPage", () => {
     expect(screen.getByRole("textbox", { name: /기능성원료 인정번호/ })).toHaveValue("");
   });
 
+  it("limits main ingredients to 20 items of up to 100 characters", async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><CheckFormPage provider={new FixtureCheckProvider()} /></MemoryRouter>);
+    await user.click(screen.getByText("추가 정보 (선택)"));
+    const ingredient = screen.getByRole("textbox", { name: /주요 원료/ });
+
+    await user.click(ingredient);
+    await user.paste(Array.from({ length: 21 }, (_, i) => `원료${i}`).join(","));
+    await user.click(screen.getByRole("button", { name: "심의 요청" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("주요 원료는 20개까지 입력할 수 있습니다.");
+
+    await user.clear(ingredient);
+    await user.paste("가".repeat(101));
+    await user.click(screen.getByRole("button", { name: "심의 요청" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("원료명은 하나에 100자까지 입력할 수 있습니다.");
+  });
+
   it("moves to the result report after a fixture check starts", async () => {
     const user = userEvent.setup();
     render(

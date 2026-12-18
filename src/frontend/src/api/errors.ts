@@ -45,3 +45,6 @@ export function toApiError(error: unknown): ApiError {
 
   return createApiError("unknown", "알 수 없는 API 오류가 발생했습니다.", error);
 }
+
+// 가드레일 차단·확인 오류(GUARDRAIL_*)는 코드명 대신 백엔드가 정한 안내 문구만 보여 준다. 정상 문구를 막는 경우도 있어 사용자를 단정하지 않는다
+export const isGuardrailCode = (code: string | undefined | null): boolean => Boolean(code?.startsWith("GUARDRAIL_"));
