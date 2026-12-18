@@ -287,7 +287,7 @@ function TurnBody({ turn, request, active, picked, onPick, onRetry, onAgain, onI
 function Excluded({ items }: { items: { reason: string }[] }) {
   const counts = new Map<string, number>();
   for (const item of items) {
-    const reason = displayExcludedReason(item.reason);
+    const reason = displayExcludedReason(item.reason.trim());
     counts.set(reason, (counts.get(reason) ?? 0) + 1);
   }
   return <div className="chat__excluded"><b>검증에서 제외한 문구 {items.length}개</b><ul>{[...counts].map(([reason, count]) => <li key={reason}>{reason} ({count}개)</li>)}</ul></div>;
