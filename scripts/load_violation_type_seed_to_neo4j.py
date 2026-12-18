@@ -31,6 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src.data_chunking import chunk_store as CS  # noqa: E402
+from src.data_chunking import law_pdf_parser as LP  # noqa: E402
 from src.data_extraction import normalization as N  # noqa: E402
 from src.data_extraction import source_meta as SM  # noqa: E402
 from src.data_extraction import provision_index as PI  # noqa: E402
@@ -109,9 +110,13 @@ def _law_meta(document_id: str) -> dict:
             "source_path": reg["source_path"], "data_status": "실제 법령 원문"}
 
 
-def _chunk_node(chunk: dict) -> dict:
+def _chunk_node(chunk: dict, law_meta: dict | None = None) -> dict:
     """근거 조항 원문 청크의 Chunk 노드 속성. 키·출처 메타는 전수 적재 로더(extraction_loader)와 같다."""
     meta = SM.for_document(chunk["document_id"])
+    if not meta and law_meta:
+        # 새 법률 판의 청크/출처 메타는 로컬 생성물이라 CI 체크아웃에 없을 수 있다.
+        meta = {"law_name": law_meta["title"], "notice_no": law_meta["promulgation_no"],
+                "effective_from": law_meta["effective_from"], "effective_from_basis": "parsed_json"}
     return {"chunk_id": chunk["chunk_id"], "document_id": chunk["document_id"], "chunk_type": chunk.get("chunk_type"),
             "source_span": chunk.get("source_span"), "source_page": chunk.get("source_page"),
             **{k: meta.get(k) for k in ("law_name", "notice_no", "effective_from", "effective_from_basis")}}
@@ -128,6 +133,11 @@ def build() -> tuple[list[dict], list[dict], str]:
     rule_version = f"시행령 별표1({amended})"
     law_meta, decree_meta = _law_meta(LAW_DOC), _law_meta(DECREE_DOC)
     law_chunks = {r["chunk_id"]: r for r in CS.iter_chunks(document_id=LAW_DOC)}
+    if not law_chunks:
+        # text_chunks.jsonl은 Git 제외 파일이다. 커밋된 원문에서 동일한 ID의 청크를 재구성한다.
+        source = ROOT / law_meta["source_path"]
+        law_chunks = {r["chunk_id"]: r for r in LP.chunks(
+            json.loads(source.read_text(encoding="utf-8")), LAW_DOC, law_meta["source_path"])}
     annex_rows = {(r.get("annex_item"), r.get("annex_subitem")): r
                   for r in CS.iter_chunks(document_id=DECREE_DOC) if r.get("parent_id") == DECREE_ANNEX}
     in_backend = backend_codes()
@@ -143,7 +153,7 @@ def build() -> tuple[list[dict], list[dict], str]:
         lp = law_chunks[hit["provision_id"]]
         bases = [{
             "basis_level": "법 조항", "document_id": LAW_DOC, "effective_from": law_meta["effective_from"],
-            "chunk": _chunk_node(lp), "document": _document_node(LAW_DOC),
+            "chunk": _chunk_node(lp, law_meta), "document": _document_node(LAW_DOC),
             "provision": {"provision_id": hit["provision_id"], "citation_key": key, "law_name": law_name,
                           "article": mapping["article"], "paragraph": mapping["paragraph"], "item": item,
                           "label": f"법 제{mapping['article']}조제{mapping['paragraph']}항제{item}호",
