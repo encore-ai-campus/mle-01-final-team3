@@ -17,7 +17,7 @@ from src.supervisor.fixed_review import FAILURES, InvalidModelOutput, ModelUnava
 from src.supervisor.review_jobs import ReviewJob
 from src.supervisor.review_worker import run_one
 from src.supervisor.suggestion import (
-    SUGGEST_SYSTEM_PROMPT, SuggestionOutput, evaluate_suggestion, suggest_messages, suggest_with_http,
+    SUGGEST_SYSTEM_PROMPT, SuggestionOutput, candidate_exclusion_reason, evaluate_suggestion, suggest_messages, suggest_with_http,
 )
 
 
@@ -391,7 +391,7 @@ def test_invalid_model_output_exception_type_is_shared():
 
 # ── 추천 문구 최종 검증 (check, 처음 생성 포함 최대 2회) ─────────────────────
 
-FIRST = "하루 한 병으로 혈당 관리에 도움을 줍니다."
+FIRST = "하루 한 병 여주 음료입니다."
 SECOND = "깔끔한 맛의 여주 음료입니다."
 
 
@@ -452,6 +452,28 @@ def test_multiple_candidates_show_short_exclusion_reason_alongside_verified_item
     assert result["excluded"] == [{"reason": "효능으로 읽힐 수 있는 표현이 있습니다."}]
 
 
+def test_general_food_claim_is_excluded_even_when_review_check_says_suitable():
+    unsafe = "피부 건강에 도움이 될 수 있는 성분이 포함되어 있습니다."
+    purpose = "건강한 피부를 위한 영양소가 함유되어 있습니다."
+    checked = []
+
+    def suggest(job):
+        return SuggestionOutput(items=[
+            {"text": unsafe, "rationale": "문제 없는 표현입니다."},
+            {"text": purpose, "rationale": "문제 없는 표현입니다."},
+            {"text": SECOND, "rationale": "제품 자체를 설명했습니다."},
+        ])
+
+    result = evaluate_suggestion(make_job(), suggest,
+                                 check=lambda job, text: checked.append(text) or checked_report("SUITABLE"),
+                                 max_attempts=1)["suggestion"]
+    assert checked == [SECOND]
+    assert [item["text"] for item in result["items"]] == [SECOND]
+    assert result["excluded"] == [{"reason": "효능으로 읽힐 수 있는 표현이 있습니다."}] * 2
+    assert candidate_exclusion_reason(make_job(), "건강한 생활 습관에 도움이 될 수 있습니다.") is not None
+    assert candidate_exclusion_reason(make_job(productCategory="HEALTH_FUNCTIONAL_FOOD"), unsafe) is None
+
+
 def test_both_attempts_unsuitable_sends_suggestion_unsafe_without_texts():
     calls = []
     completion = evaluate_suggestion(make_job(), scripted_suggester([FIRST, SECOND, "세 번째"], calls),
@@ -501,6 +523,7 @@ def test_regenerated_text_equal_to_earlier_attempt_is_not_sent():
     completion = evaluate_suggestion(make_job(), scripted_suggester([FIRST, FIRST], calls),
                                      check=lambda job, text: checked_report("UNSUITABLE", "1-나"))
     assert completion["suggestion"]["outcome"] == "SUGGESTION_UNSAFE" and len(calls) == 2
+    assert len(completion["suggestion"]["excluded"]) == 2
 
 
 def test_regeneration_failure_is_model_error_not_the_unverified_previous_text():
@@ -599,6 +622,19 @@ def test_chatbot_exclusion_uses_short_reason_instead_of_review_summary():
                                              Candidate(SUGGESTED, "셋째 문구")], check=check)
     assert completion["suggestion"]["items"][0]["text"] == SECOND
     assert completion["suggestion"]["excluded"] == [{"reason": "효능으로 읽힐 수 있는 표현이 있습니다."}]
+
+
+def test_chatbot_drops_general_food_claim_before_review_check():
+    checked = []
+    bad = "건강한 생활 습관에 도움이 될 수 있습니다."
+    purpose = "건강한 피부를 위한 영양소가 함유되어 있습니다."
+    candidates = [Candidate(bad, "문제 없습니다."), Candidate(purpose, "문제 없습니다."),
+                  Candidate(SECOND, "맛을 설명했습니다.")]
+    _, completion = run_chatbot(lambda *a: candidates,
+                                check=lambda job, text: checked.append(text) or checked_report("SUITABLE"))
+    assert checked == [SECOND]
+    assert [item["text"] for item in completion["suggestion"]["items"]] == [SECOND]
+    assert completion["suggestion"]["excluded"] == [{"reason": "효능으로 읽힐 수 있는 표현이 있습니다."}] * 2
 
 
 def test_chatbot_without_check_sends_no_unverified_items():

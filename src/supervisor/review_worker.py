@@ -25,7 +25,7 @@ from .fixed_review import Judge, ModelUnavailable, evaluate, failure, judge_with
 from .retrieval_evidence import Search, evaluate_with_search
 from .review_jobs import ReviewJob, ReviewJobStore, job_database_url
 from .step_timing import StepTimer
-from .suggestion import Suggester, SuggestionCheck, _excluded_reason, evaluate_suggestion, suggest_with_http
+from .suggestion import Suggester, SuggestionCheck, _excluded_reason, candidate_exclusion_reason, evaluate_suggestion, suggest_with_http
 
 from .chatbot_adapter import ChatbotAdapter
 from .chatbot_agent import DEFAULT_MODEL as CHATBOT_MODEL, ChatbotAgent, Generator, openai_generator
@@ -138,6 +138,8 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
                 sink = _open_sink(progress, run_id)
 
                 def verify(candidate, request, context):
+                    if reason := candidate_exclusion_reason(job, candidate.text):
+                        return False, reason
                     if suggest_check is None:  # 검증하지 못한 문구는 보내지 않는다
                         return False, "CHECK_UNAVAILABLE"
                     checked = suggest_check(job, candidate.text)
