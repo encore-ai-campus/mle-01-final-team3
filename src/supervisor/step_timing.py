@@ -5,6 +5,7 @@
 - 심의 중에는 시간을 메모리에만 적고, 완료 통지까지 끝난 뒤 한꺼번에 보낸다. Langfuse가 느리거나 멈춰도 심의는 그대로다
 - 켜기: .env에 LANGFUSE_PUBLIC_KEY·LANGFUSE_SECRET_KEY·LANGFUSE_BASE_URL. 키가 없으면 보내지 않는다
 - 잠시 끄기: LANGFUSE_TRACING_ENABLED=false
+- 누가 보냈는지: LANGFUSE_DEVELOPER=본인이름. 태그 developer:이름과 metadata developer로 붙는다. 비우면 붙이지 않는다
 - trace ID는 runId로 만들어 같은 실행을 서비스 기록과 맞춰 볼 수 있다
 """
 import base64
@@ -21,6 +22,11 @@ SEND_TIMEOUT_SECONDS = 5
 def enabled() -> bool:
     return (os.environ.get("LANGFUSE_TRACING_ENABLED", "true").strip().lower() != "false"
             and bool(os.environ.get("LANGFUSE_PUBLIC_KEY")) and bool(os.environ.get("LANGFUSE_SECRET_KEY")))
+
+
+def developer() -> str:
+    """같은 키를 여러 사람이 쓸 때 기록을 보낸 사람 이름. 없으면 빈 문자열."""
+    return os.environ.get("LANGFUSE_DEVELOPER", "").strip()
 
 
 class StepTimer:
@@ -103,8 +109,11 @@ class StepTimer:
                                         headers={"Authorization": f"Basic {base64.b64encode(login).decode()}"})
         provider.add_span_processor(BatchSpanProcessor(exporter))
         tracer = provider.get_tracer("cosafy.step_timing")
-        common = {"langfuse.trace.name": f"심의 {self.stage or ''}".strip(), "langfuse.trace.tags": [self.worker_mode],
+        name = developer()
+        common = {"langfuse.trace.name": f"심의 {self.stage or ''}".strip(),
+                  "langfuse.trace.tags": [self.worker_mode, *([f"developer:{name}"] if name else [])],
                   "langfuse.trace.metadata.runId": self.run_id, "langfuse.trace.metadata.workerMode": self.worker_mode,
+                  **({"langfuse.trace.metadata.developer": name} if name else {}),
                   **{f"langfuse.trace.metadata.{key}": value for key, value in self.metadata.items()}}
 
         def span(name, start, parent=None):
