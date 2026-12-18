@@ -523,7 +523,7 @@ uv run python -m app.maintenance --dry-run  # 지우지 않고 지울 개수만 
 
 마케팅 목록과 상세는 같은 상태 계산을 사용하지만, 법무 목록과 상세는 검토 대기 상태의 버튼이 다르다. 따라서 네 API의 `allowedActions`가 항상 같다고 가정하지 않는다. 버튼의 최종 값은 `src/backend/app/reviews/codes.py`의 대문자 상수를 사용한다. `SEND_TO_LEGAL`과 `END`는 삭제된 값이며, 적합 보고서는 법무 요청을 자동 생성한다.
 
-마케팅 검토 상세의 `report`는 최신 보고서, `previousReport`는 직전 버전의 **전체 보고서 형식**(`runId`, `stage`, `version`, `reviewedText`, `decision`, `summary`, `improvementNote`, `findings`) 또는 `null`이다. 법무 상세의 `previousReport`는 `version`, `decision`, `reviewedText`만 담는다. `latestRunId`는 최근 실행을 가리키므로 보고서 실행을 찾을 때는 `report.runId` 또는 법무 상세의 `reportRunId`를 사용한다. 마케팅 상세에 실행 오류 객체는 없으며 `GET /api/v1/review-runs/{runId}`에서 `error`를 조회한다.
+마케팅 검토 상세의 `text`는 처음 제출한 원문, `reviewingText`는 최근 실행이 심의하는 문구다(재심의면 추천 문구 또는 직접 수정한 문구, 그 외는 원문). 재심의 보고서가 나오기 전에는 화면이 `reviewingText`를 보여 준다. `report`는 최신 보고서, `previousReport`는 직전 버전의 **전체 보고서 형식**(`runId`, `stage`, `version`, `reviewedText`, `decision`, `summary`, `improvementNote`, `findings`) 또는 `null`이다. 법무 상세의 `previousReport`는 `version`, `decision`, `reviewedText`만 담는다. `latestRunId`는 최근 실행을 가리키므로 보고서 실행을 찾을 때는 `report.runId` 또는 법무 상세의 `reportRunId`를 사용한다. 마케팅 상세에 실행 오류 객체는 없으며 `GET /api/v1/review-runs/{runId}`에서 `error`를 조회한다.
 
 확인 대기 추천 문구가 있으면 마케팅 상세의 `suggestion`에는 첫 문구의 `text`·`rationale`과 함께 `reason`, `items`, `createdAt`, `runId`가 들어 있다. 이전 문서의 단일 문구 예시만을 전체 응답 형식으로 사용하지 않는다. 심의 차수는 `stage` 이름이 아니라 `report.version`으로 표시한다. `AI_SCREENING`은 첫 심의, `RA_RECHECK`는 재심의, `RA_SUGGEST`는 추천 문구 생성 실행이다. 목록의 `LEGAL_REVIEW`는 법무 단계 표시이며 보고서의 `stage`가 아니다.
 
@@ -587,6 +587,7 @@ uv run python -m app.maintenance --dry-run  # 지우지 않고 지울 개수만 
   "channel": "DETAIL_PAGE",
   "mainIngredients": ["홍삼", "비타민C"],
   "text": "하루 한 포로 면역력 개선에 도움을 줄 수 있습니다.",
+  "reviewingText": "하루 한 포로 면역력 개선에 도움을 줄 수 있습니다.",
   "author": {"userId": "usr_002", "name": "마케팅 담당자"},
   "createdAt": "2026-11-30T10:12:03+09:00",
   "runStatus": "SUCCEEDED",
