@@ -117,6 +117,24 @@ describe("LegalSubmissionsPage", () => {
     expect(screen.queryAllByText("법무 검토 필요")).toHaveLength(count);
   });
 
+  it("starts a pending review without loading the whole report again", async () => {
+    const detail = {
+      submissionId: "sub_004", reviewId: "revw_004", title: "홍삼 광고", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "광고 문구",
+      attachments: [], sender: null, sentAt: "2026-12-17T10:12:03+09:00", reportRunId: "run_004", stage: "AI_SCREENING", decision: "SUITABLE",
+      report: { runId: "run_004", stage: "AI_SCREENING", version: 1, reviewedText: "광고 문구", decision: "SUITABLE", summary: "요약", improvementNote: null, findings: [] },
+      legalStatus: "PENDING", reviewer: null, startedAt: null, decidedAt: null, reason: null, allowedActions: [],
+    };
+    const getLegalSubmission = vi.fn().mockResolvedValue(detail);
+    const startLegalReview = vi.fn().mockResolvedValue({ submissionId: "sub_004", legalStatus: "IN_REVIEW", reviewer: { userId: "usr_9", name: "법무 담당" }, startedAt: "2026-12-18T10:00:00+09:00", allowedActions: ["SEND_OPINION"] });
+    const provider = new ApiProvider({ reviewFlow: { getLegalSubmission, startLegalReview } as unknown as ReviewFlowApi });
+    render(<ReviewToastProvider><MemoryRouter initialEntries={["/legal-submissions/sub_004"]}><Routes><Route path="/legal-submissions/:submissionId" element={<LegalSubmissionsPage provider={provider} />} /></Routes></MemoryRouter></ReviewToastProvider>);
+
+    expect(await screen.findByRole("button", { name: "검토 의견 작성" })).toBeInTheDocument();
+    expect(startLegalReview).toHaveBeenCalledTimes(1);
+    expect(getLegalSubmission).toHaveBeenCalledTimes(1); // 검토 시작 뒤 보고서를 다시 받지 않는다
+    expect(screen.getAllByText("검토 중").length).toBeGreaterThan(0);
+  });
+
   it("shows the previous version copy in legal detail for a recheck report", async () => {
     const reviewFlow = { getLegalSubmission: vi.fn().mockResolvedValue({
       submissionId: "sub_002", reviewId: "revw_002", title: "홍삼 광고", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "수정한 문구",
@@ -146,9 +164,7 @@ describe("LegalSubmissionsPage", () => {
     expect(screen.getByText("1 / 2")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "다음" }));
     expect(screen.getByText("광고 10")).toBeInTheDocument();
-    await user.selectOptions(screen.getByRole("combobox", { name: "AI 판정" }), "UNSUITABLE");
-    expect(screen.getByText("광고 10")).toBeInTheDocument();
-    expect(screen.queryByText("광고 0")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "AI 판정" })).not.toBeInTheDocument(); // 법무로는 적합만 넘어온다
     expect(listLegalSubmissions).toHaveBeenCalledWith(expect.objectContaining({ limit: 100 }));
   });
 

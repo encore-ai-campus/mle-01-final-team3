@@ -142,7 +142,7 @@ def test_http_request_uses_suggestion_prompt_and_schema_not_the_judgment_schema(
 def test_success_sends_only_the_verified_suggestion():
     checked = []
     completion = evaluate_suggestion(make_job(), lambda job: SuggestionOutput(text=f"  {SUGGESTED} ", rationale="질병 표현을 뺐습니다."),
-                                     check=lambda job, text: checked.append(text) or checked_report("SUITABLE"))
+                                     check=lambda job, text: checked.append(text) or checked_report("SUITABLE"), max_attempts=1)
     assert completion == {
         "schemaVersion": "1.0", "reviewId": "revw_001", "runStatus": "SUCCEEDED",
         "suggestion": suggested(SUGGESTED, "질병 표현을 뺐습니다."),
@@ -302,7 +302,7 @@ def test_worker_claims_suggest_job_and_sends_only_suggestion():
         return SuggestionOutput(text=SUGGESTED, rationale="질병 표현을 뺐습니다.")
 
     assert run_one(store, "run_sug_001", None, unused_judge, lambda run_id, payload: sent.append((run_id, payload)), suggest=suggest,
-                   suggest_check=passing_check)
+                   suggest_check=passing_check, suggest_attempts=1)
     assert len(calls) == 1 and calls[0].legal_opinion == OPINION and calls[0].base_report["reviewedText"] == RECHECKED
     assert sent == [("run_sug_001", {
         "schemaVersion": "1.0", "reviewId": "revw_001", "runStatus": "SUCCEEDED",
@@ -334,7 +334,7 @@ def test_completion_retry_resends_the_saved_suggestion_without_regenerating():
         raise httpx.ConnectError("backend down")
 
     with pytest.raises(httpx.ConnectError):
-        run_one(store, "run_sug_001", None, unused_judge, interrupted, suggest=suggest, suggest_check=passing_check)
+        run_one(store, "run_sug_001", None, unused_judge, interrupted, suggest=suggest, suggest_check=passing_check, suggest_attempts=1)
     saved = store.pending_completion("run_sug_001")
     assert saved["suggestion"]["reason"] == "1번째 생성"
 
@@ -360,7 +360,7 @@ def test_backend_422_on_suggestion_becomes_invalid_model_output():
             raise httpx.HTTPStatusError("422", request=request, response=httpx.Response(422, request=request, text="{}"))
 
     assert run_one(store, "run_sug_001", None, unused_judge, notify,
-                   suggest=lambda job: SuggestionOutput(text=SUGGESTED, rationale="이유"), suggest_check=passing_check)
+                   suggest=lambda job: SuggestionOutput(text=SUGGESTED, rationale="이유"), suggest_check=passing_check, suggest_attempts=1)
     assert [p["runStatus"] for p in sent] == ["SUCCEEDED", "FAILED"]
     assert sent[1]["error"]["code"] == "INVALID_MODEL_OUTPUT" and "suggestion" not in sent[1]
 
@@ -421,10 +421,35 @@ def test_unsuitable_suggestion_is_regenerated_with_the_check_report_and_the_last
     assert avoid == (FIRST,)
 
 
-def test_suitable_suggestion_is_sent_without_regenerating():
+def test_suitable_suggestion_is_sent_with_one_allowed_attempt():
     calls = []
-    completion = evaluate_suggestion(make_job(), scripted_suggester([FIRST], calls), check=passing_check)
+    completion = evaluate_suggestion(make_job(), scripted_suggester([FIRST], calls), check=passing_check, max_attempts=1)
     assert completion["suggestion"]["items"][0]["text"] == FIRST and len(calls) == 1
+
+
+def test_single_item_generations_collect_two_verified_suggestions():
+    calls, checked = [], []
+    completion = evaluate_suggestion(make_job(), scripted_suggester([FIRST, SECOND], calls),
+                                     check=lambda job, text: checked.append(text) or checked_report("SUITABLE"))
+    assert checked == [FIRST, SECOND]
+    assert [item["text"] for item in completion["suggestion"]["items"]] == [FIRST, SECOND]
+    assert calls[1][1] == (FIRST,)
+
+
+def test_multiple_candidates_show_short_exclusion_reason_alongside_verified_items():
+    def suggest(job):
+        return SuggestionOutput(items=[
+            {"text": FIRST, "rationale": "첫 문구"},
+            {"text": SECOND, "rationale": "둘째 문구"},
+            {"text": SUGGESTED, "rationale": "셋째 문구"},
+        ])
+
+    completion = evaluate_suggestion(make_job(), suggest,
+                                     check=lambda job, text: checked_report("UNSUITABLE", "1-나")
+                                     if text == FIRST else checked_report("SUITABLE"))
+    result = completion["suggestion"]
+    assert [item["text"] for item in result["items"]] == [SECOND, SUGGESTED]
+    assert result["excluded"] == [{"reason": "효능으로 읽힐 수 있는 표현이 있습니다."}]
 
 
 def test_both_attempts_unsuitable_sends_suggestion_unsafe_without_texts():
@@ -435,7 +460,7 @@ def test_both_attempts_unsuitable_sends_suggestion_unsafe_without_texts():
     assert completion["runStatus"] == "SUCCEEDED"
     sug = completion["suggestion"]
     assert sug["outcome"] == "SUGGESTION_UNSAFE" and sug["items"] == [] and len(sug["excluded"]) == 2
-    assert all("1-나" in item["reason"] for item in sug["excluded"])
+    assert all(item["reason"] == "효능으로 읽힐 수 있는 표현이 있습니다." for item in sug["excluded"])
     assert FIRST not in json.dumps(completion, ensure_ascii=False)  # 부적합 문구는 보내지 않는다
 
 
@@ -512,7 +537,7 @@ def test_missing_product_facts_is_needs_info_without_calling_the_model():
 
 def test_product_facts_from_additional_info_are_enough():
     completion = evaluate_suggestion(make_job(mainIngredients=[], additionalProductInfo={"MAIN_INGREDIENT": "여주 추출물"}),
-                                     scripted_suggester([SECOND], []), check=passing_check)
+                                     scripted_suggester([SECOND], []), check=passing_check, max_attempts=1)
     assert completion["suggestion"]["outcome"] == "SUGGESTED"
 
 
@@ -562,6 +587,18 @@ def test_chatbot_sends_up_to_three_items_using_submitted_ingredients():
     _, completion = run_chatbot(generator)
     assert requests[0].main_ingredients == ["여주"]  # 제출한 주원료가 있으면 다시 묻지 않는다
     assert completion["suggestion"]["outcome"] == "SUGGESTED" and len(completion["suggestion"]["items"]) == 3
+
+
+def test_chatbot_exclusion_uses_short_reason_instead_of_review_summary():
+    def check(job, text):
+        result = checked_report("UNSUITABLE" if text == FIRST else "SUITABLE", "1-나")
+        result["report"]["summary"] = "추천 문구 1가 재심의에서 부적합으로 판정되었습니다 (위반 유형 1-나)"
+        return result
+
+    _, completion = run_chatbot(lambda *a: [Candidate(FIRST, "첫 문구"), Candidate(SECOND, "둘째 문구"),
+                                             Candidate(SUGGESTED, "셋째 문구")], check=check)
+    assert completion["suggestion"]["items"][0]["text"] == SECOND
+    assert completion["suggestion"]["excluded"] == [{"reason": "효능으로 읽힐 수 있는 표현이 있습니다."}]
 
 
 def test_chatbot_without_check_sends_no_unverified_items():

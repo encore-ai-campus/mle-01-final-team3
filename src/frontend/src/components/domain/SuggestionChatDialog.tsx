@@ -3,6 +3,7 @@ import { BASE_COPY_MAX, CHAT_NOT_SUPPORTED, PRODUCT_INFO_MAX, emphasisInfo, emph
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
+import { displayExcludedReason } from "../../utils/excludedReason";
 
 const MESSAGE_MAX = 300;
 const COPY_MAX = BASE_COPY_MAX;

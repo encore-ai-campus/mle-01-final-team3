@@ -6,6 +6,7 @@ import "./styles/tokens.css";
 import "./styles/globals.css";
 import "./styles/design.css";
 import "./styles/chat.css";
+import "./styles/library.css";
 
 const root = document.getElementById("root");
 

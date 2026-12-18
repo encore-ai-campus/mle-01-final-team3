@@ -3,6 +3,7 @@ import { createRestClient } from "./apiConfig";
 import { FixtureProvider } from "./fixtureProvider";
 import { RestReviewFlowApi } from "./reviewFlowApi";
 import { RestAdminUsersApi } from "./adminUsersApi";
+import { RestLibraryApi } from "./libraryApi";
 import { RestAuthApi } from "../auth/authApi";
 import type { DataProvider } from "../types/api";
 import type { ArtifactScenarioId } from "../fixtures/artifactScenarios";
@@ -18,5 +19,6 @@ export function createDataProvider(scenarioId: ArtifactScenarioId = "LG-1", useF
     authApi,
     reviewFlow: restClient ? new RestReviewFlowApi(restClient) : undefined,
     adminUsers: restClient ? new RestAdminUsersApi(restClient) : undefined,
+    library: restClient ? new RestLibraryApi(restClient) : undefined,
   });
 }

@@ -269,7 +269,6 @@ class ChatbotAgent:
                 for candidate in candidates:
                     self._check_control(run_id, started)
                     if candidate.text in seen:
-                        excluded.append({"reason": "중복 문구"})
                         continue
                     seen.add(candidate.text)
                     valid, reason = self.verifier(candidate, request, context)

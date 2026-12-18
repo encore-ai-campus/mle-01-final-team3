@@ -153,7 +153,7 @@ function mapDetailToCheckResult(detail: BackendReviewDetail, run: ReviewRun | nu
     recognitionNo: detail.recognitionNo ?? undefined,
     ingredient: detail.mainIngredients.join(", "),
     channel: detail.channel,
-    copy: currentReport?.reviewedText ?? detail.text,
+    copy: currentReport?.reviewedText ?? detail.reviewingText ?? detail.text,
     attachments: (detail.attachments ?? []).map((item) => ({
       id: item.attachmentId,
       name: item.filename,

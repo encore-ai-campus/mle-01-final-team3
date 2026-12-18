@@ -181,7 +181,8 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
     }
   }, [query, mode]);
   const selectedDecision = searchParams.get(mode === "marketing" ? "aiJudgment" : "decision") ?? "";
-  const decision = mode === "marketing" ? selectedDecision === "approved" ? "SUITABLE" : selectedDecision === "rejected" ? "UNSUITABLE" : "" : selectedDecision;
+  // 법무로는 적합 보고서만 넘어오므로 법무 검토함에는 AI 판정 필터가 없다
+  const decision = mode === "marketing" ? selectedDecision === "approved" ? "SUITABLE" : selectedDecision === "rejected" ? "UNSUITABLE" : "" : "";
   const selectedStatus = searchParams.get(mode === "marketing" ? "processingStatus" : "status") ?? "";
   const status = mode === "marketing" && selectedStatus.startsWith("legal-completed") ? "completed" : selectedStatus;
   const pageSizeValue = Number(searchParams.get("limit") ?? "10");
@@ -253,7 +254,6 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
       <h2 className="sr-only">보고서 목록</h2>
       <div className="inbox-toolbar">
         <label className="inbox-search"><SearchIcon />{searchField("보고서명 또는 담당자 검색")}</label>
-        <select aria-label="AI 판정" value={decision} onChange={(event) => update("decision", event.target.value)}><option value="">AI 판정: 전체</option><option value="SUITABLE">적합</option><option value="UNSUITABLE">부적합</option></select>
         <select aria-label="처리 상태" value={status} onChange={(event) => update("status", event.target.value)}><option value="">처리 상태: 전체</option>{[{ value: "PENDING", label: "검토 대기" }, { value: "IN_REVIEW", label: "검토 중" }, { value: "OPINION_SENT", label: "검토 의견 전송" }].map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
         <select aria-label="의견 전송일" value={decidedPeriodParam} onChange={(event) => { const next = new URLSearchParams(searchParams); if (event.target.value) next.set("decidedPeriod", event.target.value); else next.delete("decidedPeriod"); if (event.target.value !== "RANGE") { next.delete("decidedFrom"); next.delete("decidedTo"); } next.delete("page"); setSearchParams(next); }}><option value="">의견 전송일: 전체</option><option value="TODAY">오늘</option><option value="LAST_7_DAYS">최근 7일</option><option value="LAST_30_DAYS">최근 30일</option><option value="RANGE">기간 선택</option></select>
         {decidedPeriodParam === "RANGE" ? <span className="inbox-range"><input type="date" aria-label="의견 전송 시작일" value={decidedFrom} max={decidedTo || undefined} onChange={(event) => update("decidedFrom", event.target.value)} /><span aria-hidden="true">~</span><input type="date" aria-label="의견 전송 종료일" value={decidedTo} min={decidedFrom || undefined} onChange={(event) => update("decidedTo", event.target.value)} /></span> : null}

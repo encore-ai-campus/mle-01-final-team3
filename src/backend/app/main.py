@@ -20,6 +20,8 @@ from app.core.db import warm_pool
 from app.core.errors import register_error_handlers
 from app.core.origin import add_origin_check
 from app.legal.router import router as legal_router
+from app.library.laws import sync_laws_quietly
+from app.library.router import router as library_router
 from app.notifications.router import router as notifications_router
 from app.reviews.actions import router as review_actions_router
 from app.reviews.attachments import HideSignature
@@ -37,6 +39,8 @@ INTERNAL_PREFIX = "/internal/v1"  # Agent 연동 (서비스 인증)
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     threading.Thread(target=warm_pool, name="db-warm-pool", daemon=True).start()  # 서버 시작을 막지 않는다
+    if settings.law_auto_load:  # 자료실 법령 사본: 파일 지문이 바뀌었을 때만 다시 넣는다. 서버 시작을 막지 않는다
+        threading.Thread(target=sync_laws_quietly, name="law-sync", daemon=True).start()
     yield
 
 
@@ -67,6 +71,7 @@ app.include_router(attachments_router, prefix=API_PREFIX, tags=["검토 흐름"]
 app.include_router(review_actions_router, prefix=API_PREFIX, tags=["검토 흐름"])
 app.include_router(lists_router, prefix=API_PREFIX, tags=["검토함 목록"])
 app.include_router(legal_router, prefix=API_PREFIX, tags=["법무 검토"])
+app.include_router(library_router, prefix=API_PREFIX, tags=["자료실"])
 app.include_router(notifications_router, prefix=API_PREFIX, tags=["알림"])
 app.include_router(pdf_router, prefix=API_PREFIX, tags=["PDF"])
 app.include_router(dashboard_router, prefix=API_PREFIX, tags=["대시보드"])
