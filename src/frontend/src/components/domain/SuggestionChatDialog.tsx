@@ -3,6 +3,7 @@ import { BASE_COPY_MAX, CHAT_NOT_SUPPORTED, PRODUCT_INFO_MAX, emphasisInfo, emph
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
+import { displayExcludedReason } from "../../utils/excludedReason";
 
 const MESSAGE_MAX = 300;
 const COPY_MAX = BASE_COPY_MAX;
@@ -285,7 +286,10 @@ function TurnBody({ turn, request, active, picked, onPick, onRetry, onAgain, onI
 
 function Excluded({ items }: { items: { reason: string }[] }) {
   const counts = new Map<string, number>();
-  for (const item of items) counts.set(item.reason, (counts.get(item.reason) ?? 0) + 1);
+  for (const item of items) {
+    const reason = displayExcludedReason(item.reason);
+    counts.set(reason, (counts.get(reason) ?? 0) + 1);
+  }
   return <div className="chat__excluded"><b>검증에서 제외한 문구 {items.length}개</b><ul>{[...counts].map(([reason, count]) => <li key={reason}>{reason} ({count}개)</li>)}</ul></div>;
 }
 

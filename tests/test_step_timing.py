@@ -92,3 +92,30 @@ def test_consecutive_jobs_in_one_process_are_all_sent_over_http(keys, monkeypatc
             pass
         timer.finish(lambda run_id: 1.0)
     assert sent.count("run-1") == sent.count("run-2") == 3
+
+
+def _send_one(monkeypatch, developer):
+    exporting = pytest.importorskip("opentelemetry.sdk.trace.export.in_memory_span_exporter")
+    pytest.importorskip("langfuse")
+    if developer is None:
+        monkeypatch.delenv("LANGFUSE_DEVELOPER", raising=False)
+    else:
+        monkeypatch.setenv("LANGFUSE_DEVELOPER", developer)
+    exporter = exporting.InMemorySpanExporter()
+    timer = StepTimer("run-1", "worker:resident")
+    with timer.step("a"):
+        pass
+    timer._send(timer.started, timer.steps[0]["end"], exporter=exporter)
+    return exporter.get_finished_spans()
+
+
+def test_developer_name_is_tagged(keys, monkeypatch):
+    for span in _send_one(monkeypatch, " tester "):
+        assert list(span.attributes["langfuse.trace.tags"]) == ["worker:resident", "developer:tester"]
+        assert span.attributes["langfuse.trace.metadata.developer"] == "tester"
+
+
+def test_no_developer_name_keeps_old_attributes(keys, monkeypatch):
+    for span in _send_one(monkeypatch, None):
+        assert list(span.attributes["langfuse.trace.tags"]) == ["worker:resident"]
+        assert "langfuse.trace.metadata.developer" not in span.attributes
