@@ -437,6 +437,15 @@ def test_single_item_generations_collect_two_verified_suggestions():
     assert calls[1][1] == (FIRST,)
 
 
+def test_repeated_accepted_item_does_not_create_an_exclusion():
+    calls = []
+    result = evaluate_suggestion(make_job(), scripted_suggester([FIRST, FIRST], calls),
+                                 check=passing_check)["suggestion"]
+    assert len(calls) == 2
+    assert [item["text"] for item in result["items"]] == [FIRST]
+    assert result["excluded"] == []
+
+
 def test_multiple_candidates_show_short_exclusion_reason_alongside_verified_items():
     def suggest(job):
         return SuggestionOutput(items=[

@@ -22,6 +22,8 @@ from tests.test_review_flow import _send_to_legal_with_opinion
 
 SUGGESTED = "하루 한 포, 맛있게 즐기는 건강한 습관."
 RATIONALE = "기능성 표현을 빼고 섭취 습관 중심으로 바꿨습니다."
+# 검증을 통과한 문구가 3개보다 적을 때 전체 사유 앞에 붙는 안내
+PARTIAL_NOTE = "추천 문구를 3개 생성하려 했지만, 최종 검증을 통과한 문구가 1개뿐이어서 검증을 통과한 문구만 제공합니다. "
 
 
 INGREDIENTS = ["유산균"]  # 주원료가 없으면 추천 문구를 만들지 않고 NEEDS_INFO로 답한다
@@ -159,7 +161,7 @@ def test_suggestion_callback_retry_resends_without_regenerating(mkt, agent, agen
     with pytest.raises(httpx.ConnectError):
         run_one(store, sug_run, None, unused_judge, interrupted, suggest=model_suggester([]), suggest_check=passing_check)
     saved = store.pending_completion(sug_run)
-    assert saved["suggestion"] == {"outcome": "SUGGESTED", "reason": RATIONALE, "items": [{"text": SUGGESTED, "reason": RATIONALE}],
+    assert saved["suggestion"] == {"outcome": "SUGGESTED", "reason": PARTIAL_NOTE + RATIONALE, "items": [{"text": SUGGESTED, "reason": RATIONALE}],
                                    "neededInfo": [], "excluded": []} and "report" not in saved
 
     def regenerate(job, avoid=()):

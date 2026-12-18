@@ -336,6 +336,9 @@ def evaluate_suggestion(job: ReviewJob, suggest: Suggester, check: SuggestionChe
             rejected_text = None
             for item in output.items:
                 item_text = item.text
+                if any(_same_text(item_text, kept.text) for kept in accepted):
+                    # 추가 추천을 요청했을 때 이미 채택한 문구를 다시 받았다면 새 탈락 건이 아니다.
+                    continue
                 if _has_chinese_or_hanja(item_text) or _has_chinese_or_hanja(item.rationale):
                     excluded.append("추천 문구에 한자 또는 중국어가 포함되어 있습니다.")
                     checked_any = True
@@ -384,6 +387,8 @@ def evaluate_suggestion(job: ReviewJob, suggest: Suggester, check: SuggestionChe
             continue
 
         candidate_text = _output_text(output)
+        if any(_same_text(candidate_text, kept.text) for kept in accepted):
+            continue
         if _has_chinese_or_hanja(candidate_text) or _has_chinese_or_hanja(output.items[0].rationale):
             excluded.append("추천 문구에 한자 또는 중국어가 포함되어 있습니다.")
             checked_any = True

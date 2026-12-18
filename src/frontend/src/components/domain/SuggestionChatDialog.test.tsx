@@ -20,7 +20,7 @@ describe("stored suggestion display", () => {
 
     expect(screen.getByText(/추천 문구 1개입니다/)).toBeInTheDocument();
     expect(screen.getByText("검증에서 제외한 문구 2개")).toBeInTheDocument();
-    expect(screen.getByText("효능으로 읽힐 수 있는 표현이 있습니다. (2개)")).toBeInTheDocument();
+    expect(screen.getByText("효능으로 읽힐 수 있는 표현이 있어 검증에서 제외했습니다. (2개)")).toBeInTheDocument();
     const options = screen.getByRole("group", { name: "추천 문구" });
     expect(within(options).getAllByRole("button")).toHaveLength(1);
     expect(within(options).queryByText("피부 건강에 도움이 될 수 있습니다.")).not.toBeInTheDocument();
@@ -42,6 +42,6 @@ describe("stored suggestion display", () => {
 
     expect(screen.getByText(/추천 문구 1개입니다/)).toBeInTheDocument();
     expect(screen.getByText("검증에서 제외한 문구 2개")).toBeInTheDocument();
-    expect(screen.getByText("효능으로 읽힐 수 있는 표현이 있습니다. (2개)")).toBeInTheDocument();
+    expect(screen.getByText("효능으로 읽힐 수 있는 표현이 있어 검증에서 제외했습니다. (2개)")).toBeInTheDocument();
   });
 });
