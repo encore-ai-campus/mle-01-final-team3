@@ -6,9 +6,11 @@ interface DialogProps {
   description?: string;
   children: ReactNode;
   onClose: () => void;
+  /** wide: 법령 원문처럼 넓은 팝업 */
+  size?: "wide";
 }
 
-export function Dialog({ open, title, description, children, onClose }: DialogProps) {
+export function Dialog({ open, title, description, children, onClose, size }: DialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
 
@@ -26,7 +28,7 @@ export function Dialog({ open, title, description, children, onClose }: DialogPr
     <div className="dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div
         ref={dialogRef}
-        className="dialog"
+        className={size === "wide" ? "dialog dialog--wide" : "dialog"}
         role="dialog"
         aria-modal="true"
         aria-labelledby="dialog-title"

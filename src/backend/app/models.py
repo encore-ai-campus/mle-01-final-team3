@@ -216,6 +216,43 @@ class Session(Base):
     expires_at: Mapped[datetime] = mapped_column(TS, index=True)
 
 
+class LawProvision(Base):
+    """자료실 법령 원문 검색용 조문 사본 (법무만). 원본은 Agent가 읽는 data/data_chunking/text_chunks.jsonl.
+
+    현행 법률·시행령·시행규칙·고시만 넣는다. 파일 지문이 바뀌면 통째로 다시 넣는다 (app/library/laws.py).
+    검색은 search_text의 pg_trgm GIN 색인을 쓴다 (pg_trgm 확장 필요, 마이그레이션이 켠다).
+    """
+
+    __tablename__ = "law_provisions"
+    __table_args__ = (
+        Index("ix_law_provisions_doc_seq", "document_id", "seq"),
+        Index("ix_law_provisions_search_trgm", "search_text", postgresql_using="gin", postgresql_ops={"search_text": "gin_trgm_ops"}),
+    )
+
+    id: Mapped[str] = mapped_column(String(120), primary_key=True)  # 청크 ID 그대로 (예: 426e03491e10c123:A003:P001)
+    document_id: Mapped[str] = mapped_column(String(80))
+    doc_title: Mapped[str] = mapped_column(String(300))  # 예: 식품 등의 표시ㆍ광고에 관한 법률 시행령
+    doc_kind: Mapped[str] = mapped_column(CODE)  # LAW(법률), DECREE(시행령), RULE(시행규칙), NOTICE(고시·규정)
+    ref: Mapped[str] = mapped_column(String(120))  # 예: 제3조제1항, 별표 1 제1호 다목. 번호가 없는 고시 문단은 ""
+    heading: Mapped[str] = mapped_column(String(300))  # 조 제목·별표 제목 (예: 부당한 표시 또는 광고의 내용)
+    text: Mapped[str] = mapped_column(Text)
+    depth: Mapped[int] = mapped_column(Integer)  # 원문 팝업 들여쓰기: 0 조·별표, 1 항·호, 2 목
+    seq: Mapped[int] = mapped_column(Integer)  # 문서 안 순서 (원문 팝업 목차 순서)
+    group_id: Mapped[str] = mapped_column(String(120))  # 원문 팝업에 함께 보일 단위: 같은 조(문서:A003) 또는 같은 별표
+    search_text: Mapped[str] = mapped_column(Text)  # 검색 대상: 법령 이름 + 조문 번호 + 본문
+
+
+class LawImport(Base):
+    """법령 사본을 마지막으로 넣은 기록. 행 1개(name=text_chunks). 파일 지문이 같으면 다시 넣지 않는다."""
+
+    __tablename__ = "law_imports"
+
+    name: Mapped[str] = mapped_column(String(50), primary_key=True)
+    sha256: Mapped[str] = mapped_column(String(64))
+    row_count: Mapped[int] = mapped_column(Integer)
+    loaded_at: Mapped[datetime] = mapped_column(TS)
+
+
 class IdempotencyKey(Base):
     """중복 요청 방지 키."""
 
