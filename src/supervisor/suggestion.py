@@ -172,14 +172,31 @@ MAX_ATTEMPTS = 2  # 처음 생성 포함 최대 생성 횟수 (팀 결정 2026-1
 # 추천 문구 검증 결과가 이 코드면 검색·모델 장애다. 추천 결과가 아니라 기존 실패 통지로 보낸다
 SYSTEM_FAILURES = ("SEARCH_FAILED", "MODEL_FAILED", "INVALID_MODEL_OUTPUT", "INTERNAL_ERROR", "INVALID_INPUT")
 
+EMPHASIS_INFO = {
+    "원재료": ("MAIN_INGREDIENT", "주원료", "강조할 주원료 정보가 필요합니다."),
+    "맛": ("PRODUCT_FEATURE", "제품 특징", "강조할 맛·제품 특징 정보가 필요합니다."),
+    "섭취 편의": ("INTAKE_METHOD", "섭취 방법", "강조할 섭취 방법 정보가 필요합니다."),
+    "제조 방식": ("ORIGIN_MANUFACTURING", "원산지·제조", "강조할 원산지·제조 정보가 필요합니다."),
+    "제품 특징": ("PRODUCT_FEATURE", "제품 특징", "강조할 제품 특징 정보가 필요합니다."),
+}
+
 
 def needed_info(job: ReviewJob) -> list[dict]:
-    """추천 문구를 만들 제품 사실이 부족한지 (챗봇 Agent의 _missing_info와 같은 기준). 부족하면 NEEDS_INFO 항목."""
-    info = getattr(job, "additionalProductInfo", None) or {}
-    points = getattr(job, "emphasisPoints", None) or []
-    if not (isinstance(info, dict) and info.get("MAIN_INGREDIENT")) and not job.main_ingredients and not points:
-        return [{"code": "MAIN_INGREDIENT", "label": "주원료", "reason": "추천 문구에 쓸 주원료 정보가 필요합니다."}]
-    return []
+    """주원료와 강조 내용별로 추천에 필요한 제품 정보를 확인한다."""
+    info = getattr(job, "additional_product_info", getattr(job, "additionalProductInfo", None)) or {}
+    points = getattr(job, "emphasis_points", getattr(job, "emphasisPoints", None)) or []
+    known = {key for key, value in info.items() if value} if isinstance(info, dict) else set()
+    if job.main_ingredients:
+        known.add("MAIN_INGREDIENT")
+    missing = []
+    for point in points:
+        requirement = EMPHASIS_INFO.get(point)
+        if requirement and requirement[0] not in known:
+            code, label, reason = requirement
+            missing.append({"code": code, "label": label, "reason": reason})
+    if not missing and "MAIN_INGREDIENT" not in known and not points:
+        missing.append({"code": "MAIN_INGREDIENT", "label": "주원료", "reason": "추천 문구를 만들려면 주원료 정보가 필요합니다."})
+    return missing
 
 
 def _identity(job: ReviewJob) -> dict:
@@ -188,8 +205,15 @@ def _identity(job: ReviewJob) -> dict:
 
 def _suggested(job: ReviewJob, output: SuggestionOutput, excluded: list[str] | None = None) -> dict:
     items = [{"text": item.text, "reason": item.rationale} for item in output.items]
+    reason = items[0]["reason"]
+    if len(items) < 3:
+        reason = (
+            f"추천 문구를 3개 생성하려 했지만, 최종 검증을 통과한 문구가 {len(items)}개뿐이어서 "
+            "검증을 통과한 문구만 제공합니다. "
+            + reason
+        )
     return {**_identity(job), "suggestion": {
-        "outcome": "SUGGESTED", "reason": items[0]["reason"], "items": items,
+        "outcome": "SUGGESTED", "reason": reason, "items": items,
         "neededInfo": [], "excluded": [{"reason": reason} for reason in (excluded or [])]}}
 
 
