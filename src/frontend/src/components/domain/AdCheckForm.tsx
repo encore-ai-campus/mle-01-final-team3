@@ -54,6 +54,7 @@ export function AdCheckForm({ value, errors, pending, onChange, onSubmit, files,
       <label htmlFor="check-copy">광고 문구<b className="required-mark" aria-hidden="true">*</b></label>
       <textarea id="check-copy" value={value.copy} onChange={update("copy")} rows={7} maxLength={2000} placeholder="검토할 광고 문구를 입력해 주세요." aria-required="true" {...invalid("copy")} />
       {fieldError("copy")}
+      <small className="field__hint">광고 문구만 입력해 주세요.</small>
       <small className="field__hint check-form__counter">{value.copy.length}자</small>
     </div>
     <div className="field">
