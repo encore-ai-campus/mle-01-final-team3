@@ -7,7 +7,7 @@
 import pytest
 from sqlalchemy import func, select
 
-from app.agent.completion import GUARDRAIL_BLOCKED_MESSAGE
+from app.agent.completion import GUARDRAIL_ERRORS
 from app.core.db import SessionLocal
 from app.models import Report, Review
 from tests.helpers import API, complete, detail, fail, new_review, report, suggest
@@ -71,7 +71,8 @@ def test_screening_block_fails_without_report(mkt, agent_http, code):
     rev, run = new_review(mkt, text=PII_TEXT)
     # Agent가 retryable=true나 입력 원문이 섞인 메시지를 보내도 백엔드 기준으로 저장한다
     res = fail(agent_http, run, rev, {"code": code, "message": f"차단: {PII_TEXT}", "retryable": True})
-    assert res["error"] == {"code": code, "message": GUARDRAIL_BLOCKED_MESSAGE, "retryable": False}
+    assert res["error"] == {"code": code, "message": GUARDRAIL_ERRORS[code][0], "retryable": False}
+    assert PII_TEXT not in res["error"]["message"]
     d = detail(mkt, rev)
     assert d["runStatus"] == "FAILED" and d["report"] is None and _count(Report) == 0
     assert d["allowedActions"] == ["CANCEL"]  # 다시 시도 없음

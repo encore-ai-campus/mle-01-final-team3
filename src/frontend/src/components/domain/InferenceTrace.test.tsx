@@ -30,6 +30,21 @@ describe("InferenceTrace", () => {
     await userEvent.click(screen.getAllByRole("button", { name: "자세히 보기" })[0]);
     expect(screen.getByText("법령 1건", { selector: ".trace-panel b" })).toBeInTheDocument();
   });
+  it("marks the input check, not AI judgment, when the guardrail blocks the run", async () => {
+    const getRunEvents = vi.fn().mockResolvedValue({ runId: "run_1", runStatus: "FAILED", items: [], lastSeq: 0 });
+    const { container } = render(<InferenceTrace reviewFlow={{ getRunEvents } as unknown as ReviewFlowApi} runId="run_1" mode="marketing" finished errorCode="GUARDRAIL_PII_SOLICITATION" />);
+    expect(await screen.findByText("민감한 정보를 요구하는 표현이 있어 심의를 시작하지 않았습니다")).toBeInTheDocument();
+    expect(screen.getByText("입력 내용 확인")).toBeInTheDocument();
+    expect(container.querySelector(".trace-mark__done")).toBeNull();
+    expect(screen.getByText("입력 내용 확인에서 멈춰 조문을 찾지 않았습니다.")).toBeInTheDocument();
+  });
+  it("does not tick AI judgment when a run fails before judging", async () => {
+    const getRunEvents = vi.fn().mockResolvedValue({ runId: "run_1", runStatus: "FAILED", items: events.slice(0, 2), lastSeq: 2 });
+    const { container } = render(<InferenceTrace reviewFlow={{ getRunEvents } as unknown as ReviewFlowApi} runId="run_1" mode="marketing" finished errorCode="AGENT_TIMEOUT" />);
+    expect(await screen.findByText("이 단계에서 멈췄습니다")).toBeInTheDocument();
+    expect(container.querySelectorAll(".trace-mark__done")).toHaveLength(2);
+    expect(screen.queryByText("입력 내용 확인")).not.toBeInTheDocument();
+  });
   it("appends each new step on the next poll", async () => {
     vi.useFakeTimers();
     const getRunEvents = vi.fn()

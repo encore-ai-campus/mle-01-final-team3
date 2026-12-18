@@ -429,6 +429,8 @@ button.nitem:hover { background: #F5F7FA; }
 .trace-mark__done { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--color-primary); color: #fff; font-size: 12px; font-weight: 700; }
 .trace-mark__active { display: block; width: 12px; height: 12px; margin: 4px; border-radius: 50%; background: var(--color-primary); animation: trace-pulse 1.4s ease-out infinite; }
 .trace-mark__pending { display: block; width: 16px; height: 16px; margin: 2px; box-sizing: border-box; border-radius: 50%; border: 2px solid #c3cddb; }
+.trace-mark__failed { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #A8241A; color: #fff; font-size: 11px; font-weight: 700; }
+.trace-process > ol > li.is-failed strong { color: #A8241A; }
 .trace-step__head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .trace-step__head strong { font-size: 15px; }
 .trace-step__detail { font-size: 13px; color: var(--color-muted); }
