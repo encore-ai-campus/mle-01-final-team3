@@ -324,11 +324,37 @@ class ChatbotAgent:
         return None
 
     @staticmethod
+    def _display_exclusion_reason(reason: str | None) -> str:
+        """화면에는 심의 내부 요약 대신 짧고 이해하기 쉬운 사유를 표시한다."""
+        if not reason:
+            return "검증에서 제외되었습니다."
+        if any(word in reason.lower() for word in ("효능", "기능", "violation")):
+            return "효능으로 읽힐 수 있는 표현이 있습니다."
+        if any(word in reason for word in ("부적합", "위반 유형")):
+            return "재심의에서 부적합으로 판정된 표현이 있습니다."
+        return reason
+
+    @staticmethod
     def _missing_info(request: ChatbotRequest) -> list[dict[str, str]]:
-        info = request.additional_product_info
-        missing: list[dict[str, str]] = []
-        if not info.get("MAIN_INGREDIENT") and not request.main_ingredients and not request.emphasis_points:
-            missing.append({"code": "MAIN_INGREDIENT", "label": "주원료", "reason": "주원료 정보가 필요합니다."})
+        """강조 내용별로 필요한 제품 정보가 입력되었는지 확인한다."""
+        requirements = {
+            "원재료": ("MAIN_INGREDIENT", "주원료", "강조할 주원료 정보가 필요합니다."),
+            "맛": ("PRODUCT_FEATURE", "제품 특징", "강조할 맛·제품 특징 정보가 필요합니다."),
+            "섭취 편의": ("INTAKE_METHOD", "섭취 방법", "강조할 섭취 방법 정보가 필요합니다."),
+            "제조 방식": ("ORIGIN_MANUFACTURING", "원산지·제조", "강조할 원산지·제조 정보가 필요합니다."),
+            "제품 특징": ("PRODUCT_FEATURE", "제품 특징", "강조할 제품 특징 정보가 필요합니다."),
+        }
+        known = {key for key, value in request.additional_product_info.items() if value}
+        if request.main_ingredients:
+            known.add("MAIN_INGREDIENT")
+        missing = []
+        for point in request.emphasis_points:
+            requirement = requirements.get(point)
+            if requirement and requirement[0] not in known:
+                code, label, reason = requirement
+                missing.append({"code": code, "label": label, "reason": reason})
+        if not missing and not request.emphasis_points and "MAIN_INGREDIENT" not in known:
+            missing.append({"code": "MAIN_INGREDIENT", "label": "주원료", "reason": "추천 문구를 만들려면 주원료 정보가 필요합니다."})
         return missing
 
     @staticmethod

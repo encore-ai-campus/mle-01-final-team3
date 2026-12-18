@@ -69,7 +69,8 @@ def passing_check(job, text):
 
 
 def suggested(text, reason):
-    return {"outcome": "SUGGESTED", "reason": reason, "items": [{"text": text, "reason": reason}],
+    overall_reason = f"추천 문구를 3개 생성하려 했지만, 최종 검증을 통과한 문구가 1개뿐이어서 검증을 통과한 문구만 제공합니다. {reason}"
+    return {"outcome": "SUGGESTED", "reason": overall_reason, "items": [{"text": text, "reason": reason}],
             "neededInfo": [], "excluded": []}
 
 
@@ -336,7 +337,7 @@ def test_completion_retry_resends_the_saved_suggestion_without_regenerating():
     with pytest.raises(httpx.ConnectError):
         run_one(store, "run_sug_001", None, unused_judge, interrupted, suggest=suggest, suggest_check=passing_check, suggest_attempts=1)
     saved = store.pending_completion("run_sug_001")
-    assert saved["suggestion"]["reason"] == "1번째 생성"
+    assert "검증을 통과한 문구가 1개뿐이어서" in saved["suggestion"]["reason"]
 
     resent = []
 
