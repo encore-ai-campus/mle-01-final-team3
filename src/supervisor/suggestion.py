@@ -265,6 +265,11 @@ def evaluate_suggestion(job: ReviewJob, suggest: Suggester, check: SuggestionChe
         except InvalidModelOutput:
             return _fail(job, "INVALID_MODEL_OUTPUT", "추천 결과를 읽을 수 없거나 text·rationale 형식이 아님")
 
+        # 직접 주입되는 Suggester도 HTTP 모델과 동일하게 출력 형식을 지켜야 한다.
+        # legacy text만 있거나 rationale이 빠진 경우 items가 비어 있을 수 있다.
+        if not output.items:
+            return _fail(job, "INVALID_MODEL_OUTPUT", "추천 결과에 text와 rationale이 모두 있는 문구가 없습니다")
+
         # 추천 문구뿐 아니라 화면에 그대로 노출되는 rationale도 검증한다.
         if any(_has_chinese_or_hanja(item.text) or _has_chinese_or_hanja(item.rationale)
                for item in output.items):
