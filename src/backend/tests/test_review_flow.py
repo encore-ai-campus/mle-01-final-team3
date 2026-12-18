@@ -158,6 +158,7 @@ def test_ra_suggest_then_recheck_bumps_version(mkt, agent, agent_http):
     assert job["baseReport"]["version"] == 1 and job["legalOpinion"] is None
     assert job["initialReport"] is None  # 최신이 v1이면 보내지 않는다
     assert detail(mkt, rev)["allowedActions"] == []  # 실행 중
+    assert detail(mkt, rev)["reviewingText"] == detail(mkt, rev)["text"]  # 추천 생성은 원문 기준
 
     # 추천 문구 도착 → 보고서는 그대로(v1), 확인 팝업 버튼만
     assert complete(agent_http, sug_run, rev, suggestion=SUGGESTION).status_code == 200
@@ -172,7 +173,9 @@ def test_ra_suggest_then_recheck_bumps_version(mkt, agent, agent_http):
     assert r.status_code == 202 and r.json()["stage"] == "RA_RECHECK"
     recheck_run = r.json()["runId"]
     assert agent.last()["text"] == SUGGESTION["text"] and agent.last()["baseReportRunId"] == run
-    assert detail(mkt, rev)["suggestion"] is None
+    d = detail(mkt, rev)
+    assert d["suggestion"] is None
+    assert d["reviewingText"] == SUGGESTION["text"] and d["text"] != SUGGESTION["text"]  # 새 보고서 전에도 심의 중인 문구
 
     # 재심의 적합 → v2, reviewedText = 추천 문구, 이전 문구 = v1
     rep = report("SUITABLE")

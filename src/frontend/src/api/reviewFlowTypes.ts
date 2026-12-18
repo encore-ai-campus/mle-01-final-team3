@@ -158,6 +158,8 @@ export interface BackendReviewDetail {
   channel: ReviewChannel;
   mainIngredients: string[];
   text: string;
+  /** 지금(또는 마지막으로) 심의하는 문구. 재심의면 추천·직접 수정 문구, 그 외는 원문. 예전 백엔드 응답에는 없을 수 있다. */
+  reviewingText?: string;
   attachments?: BackendReviewAttachment[];
   author: ReviewAuthor | null;
   createdAt: string;
