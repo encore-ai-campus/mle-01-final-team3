@@ -130,9 +130,10 @@ def test_http_request_uses_suggestion_prompt_and_schema_not_the_judgment_schema(
     assert body["messages"] == suggest_messages(make_job())
     schema = body["response_format"]["json_schema"]["schema"]
     assert body["response_format"]["json_schema"]["name"] == "ad_suggestion"
-    assert set(schema["properties"]) == {"text", "rationale"}  # decision·violationCode·evidenceIds 없음
+    assert set(schema["properties"]) == {"items", "text", "rationale"}  # 다중 추천, 판정 필드는 없음
     assert schema["additionalProperties"] is False
-    assert schema["properties"]["text"]["minLength"] == 1 and "pattern" not in schema["properties"]["text"]
+    assert schema["properties"]["items"]["minItems"] == 1
+    assert schema["properties"]["items"]["maxItems"] == 3
 
 
 # ---------- 완료 통지 본문 ----------
