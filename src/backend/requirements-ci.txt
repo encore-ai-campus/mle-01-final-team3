@@ -10,4 +10,5 @@ python-dotenv>=1.0
 pytest>=9.1
 pytest-asyncio>=1.4
 reportlab>=4.2
+xlsxwriter>=3.2
 sqlalchemy>=2.1.9

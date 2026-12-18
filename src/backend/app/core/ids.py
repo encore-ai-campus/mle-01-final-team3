@@ -4,6 +4,7 @@
 
 접두어 (팀 합의): usr(users), revw(reviews), run(review_runs),
                att(attachments), sub(legal_submissions), ntf(notifications), log(activity_logs)
+               bnd(case_bundles), bev(bundle_events) — 자료실
 """
 
 import re

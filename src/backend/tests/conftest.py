@@ -77,6 +77,8 @@ INTERNAL = "/internal/v1"
 
 @pytest.fixture(scope="session", autouse=True)
 def _schema():
+    with engine.begin() as conn:  # 자료실 법령 검색 색인(gin_trgm_ops)에 필요. 운영 DB는 마이그레이션이 켠다
+        conn.execute(text("CREATE EXTENSION IF NOT EXISTS pg_trgm"))
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     yield

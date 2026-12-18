@@ -50,6 +50,13 @@ class Settings(BaseSettings):
     # Agent가 첨부 파일을 내려받을 백엔드 주소 (서명 URL 앞부분)
     public_base_url: str = "http://localhost:8000"
 
+    # ----- 자료실 법령 원문 (app/library/laws.py) -----
+    # 법령 원문 파일이 있는 data 폴더. data_chunking/text_chunks.jsonl, document_registry.csv, document_status.csv를 읽는다
+    law_data_dir: Path = PROJECT_ROOT / "data"
+
+    # 백엔드를 켤 때 법령 파일 지문을 확인해 바뀌었으면 공유 DB 사본을 다시 넣는다
+    law_auto_load: bool = True
+
     @property
     def accepted_agent_tokens(self) -> list[str]:
         """Agent에게서 받을 때 인정하는 토큰: AGENT_TOKEN과 AGENT_TOKEN_EXTRA 중 비어 있지 않은 것."""
