@@ -92,11 +92,11 @@ class ChatbotAdapter:
             items = suggestion.get("items") or []
             # 구형 백엔드/프론트 호환을 위해 첫 문구를 기존 필드로도 보낸다.
             if suggestion.get("outcome") == "SUGGESTED" and items:
-                # 단일 추천은 기존 completion 계약과 호환시키고, 2~3개일 때는
-                # backend가 지원하는 구조화된 items 전체를 전달한다.
+                # 제외 사유가 없는 단일 추천만 예전 형식으로 보낸다.
+                # 제외된 후보가 있으면 1개 추천이어도 구조화 결과를 보내야 사유가 보존된다.
                 payload["suggestion"] = (
                     {"text": items[0]["text"], "rationale": items[0]["reason"]}
-                    if len(items) == 1 else suggestion
+                    if len(items) == 1 and not suggestion.get("excluded") else suggestion
                 )
             else:
                 payload["suggestion"] = suggestion

@@ -107,7 +107,7 @@ class OpenAIRecommendationGenerator:
             response_format={"type": "json_object"},
             messages=[
                 {"role": "system", "content": (
-                    "광고 심의 보조 Agent다. 기존 심의 결과를 뒤집지 말고, 검증 가능한 대체 광고 문구를 최대 3개 만든다. "
+                    "광고 심의 보조 Agent다. 기존 심의 결과를 뒤집지 말고, 서로 다른 대체 광고 문구를 정확히 3개 만든다. "
                     "질병 치료·예방, 효능 단정, 확인되지 않은 기능성 표현은 만들지 않는다. "
                     "JSON 객체 {suggestions:[{text,reason}]}만 반환한다."
                 )},
@@ -257,26 +257,31 @@ class ChatbotAgent:
             emit(SUGGEST_WRITING)
             accepted: list[Candidate] = []
             excluded: list[dict[str, str]] = []
+            attempted = 0
             seen: set[str] = set(request.previous_suggestions)
             budget_end = min(started + self.regeneration_budget_seconds,
                              started + self.timeout_seconds)
 
             for _round in range(self.max_rounds):
                 self._check_control(run_id, started)
-                if time.monotonic() >= budget_end or len(accepted) >= 3:
+                if time.monotonic() >= budget_end or attempted >= 3:
                     break
                 candidates = self.generator(request, context, tuple(seen))
                 for candidate in candidates:
                     self._check_control(run_id, started)
+                    if attempted >= 3:
+                        break
+                    attempted += 1
                     if candidate.text in seen:
+                        excluded.append({"reason": "이전 문구와 같은 표현이 있습니다."})
                         continue
                     seen.add(candidate.text)
                     valid, reason = self.verifier(candidate, request, context)
                     if valid and len(accepted) < 3:
                         accepted.append(candidate)
                     else:
-                        excluded.append({"reason": self._display_exclusion_reason(reason)})
-                if len(accepted) >= 3:
+                        excluded.append({"reason": reason or "검증 탈락"})
+                if attempted >= 3:
                     break
 
             emit(SUGGEST_CHECKING)

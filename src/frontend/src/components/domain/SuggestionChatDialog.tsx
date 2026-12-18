@@ -4,6 +4,7 @@ import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
 import { displayExcludedReason } from "../../utils/excludedReason";
+import { generalFoodClaimReason } from "../../utils/candidateSafety";
 
 const MESSAGE_MAX = 300;
 const COPY_MAX = BASE_COPY_MAX;
@@ -172,7 +173,7 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
               </Assistant>
               {turns.map((turn) => <div className="chat__turn" key={turn.id}>
                 <div className="chat__me"><p>{turn.userText}</p>{turn.baseText && suggestionOf(turn) ? <small>바탕 문구: {turn.baseText}</small> : null}</div>
-                <Assistant>{turn.request ? <TurnBody turn={turn} request={turn.request} active={turn === last} picked={picked} onPick={pick}
+                <Assistant>{turn.request ? <TurnBody turn={turn} request={turn.request} active={turn === last} picked={picked} healthFunctional={review.healthFunctional} onPick={pick}
                   onRetry={(request) => start(turn.userText, request, turn.id)} onAgain={() => setPickerOpen(true)}
                   onInfo={(request, values) => addInfo(request, values)} onSkip={(request, codes) => skipInfo(request, codes)} /> : <p className="chat__answer">{CHAT_NOT_SUPPORTED}</p>}</Assistant>
               </div>)}
@@ -262,9 +263,9 @@ function EmphasisPicker({ healthFunctional, again, canUseCurrent, onSubmit, onCa
   </div>;
 }
 
-interface TurnBodyProps { turn: Turn; request: ChatRequest; active: boolean; picked: Picked | null; onPick: (next: Picked) => void; onRetry: (request: ChatRequest) => void; onAgain: () => void; onInfo: (request: ChatRequest, values: ProductInfo) => void; onSkip: (request: ChatRequest, codes: NeededInfo[]) => void }
+interface TurnBodyProps { turn: Turn; request: ChatRequest; active: boolean; picked: Picked | null; healthFunctional: boolean; onPick: (next: Picked) => void; onRetry: (request: ChatRequest) => void; onAgain: () => void; onInfo: (request: ChatRequest, values: ProductInfo) => void; onSkip: (request: ChatRequest, codes: NeededInfo[]) => void }
 
-function TurnBody({ turn, request, active, picked, onPick, onRetry, onAgain, onInfo, onSkip }: TurnBodyProps) {
+function TurnBody({ turn, request, active, picked, healthFunctional, onPick, onRetry, onAgain, onInfo, onSkip }: TurnBodyProps) {
   const again = (label: string) => active ? <div className="chat__chips"><button type="button" className="chat-chip chat-chip--small" onClick={onAgain}>{label}</button></div> : null;
   if (turn.status === "running") return <div className="chat-card chat-run" role="status">
     <div className="chat-run__head"><span className="chat-run__spinner" aria-hidden="true" /><b>문구를 생성하고 있습니다</b><span aria-hidden="true">{turn.seconds}초 경과</span></div>
@@ -278,16 +279,27 @@ function TurnBody({ turn, request, active, picked, onPick, onRetry, onAgain, onI
   if (!suggestion) return null;
   if (suggestion.outcome === "NEEDS_INFO") return <NeededInfoForm needed={suggestion.neededInfo} reason={suggestion.reason} active={active} onInfo={(values) => onInfo(request, values)} onSkip={(codes) => onSkip(request, codes)} />;
   if (suggestion.outcome === "SUGGESTION_UNSAFE") return <><p><b>추천할 수 있는 문구를 만들지 못했습니다.</b></p><p>{suggestion.reason}</p><Excluded items={suggestion.excluded} />{again("다른 내용으로 추천받기")}</>;
+  const safeItems = suggestion.items.flatMap((item, index) => generalFoodClaimReason(item.text, healthFunctional) ? [] : [{ item, index }]);
+  const screened = suggestion.items.flatMap((item) => {
+    const reason = generalFoodClaimReason(item.text, healthFunctional);
+    return reason ? [{ reason }] : [];
+  });
+  const excluded = [...suggestion.excluded, ...screened];
+  if (!safeItems.length) return <><p><b>추천할 수 있는 문구를 만들지 못했습니다.</b></p><Excluded items={excluded} />{again("다른 내용으로 추천받기")}</>;
   const runId = turn.runId;
-  return <><p>추천 문구 {suggestion.items.length}개입니다. {turn.canRecheck ? "문구를 선택하면 ‘재심의할 문구’에서 수정할 수 있습니다." : "이 추천은 닫혀서 재심의에 쓸 수 없습니다."}</p>
-    <div className="chat__options" role="group" aria-label="추천 문구">{suggestion.items.map((item, index) => <button type="button" className="chat-option" key={item.text} disabled={!turn.canRecheck || !runId} aria-pressed={picked?.turnId === turn.id && picked.index === index} onClick={() => { if (runId) onPick({ turnId: turn.id, index, text: item.text, runId }); }}><span className="chat-option__dot" aria-hidden="true" /><span><strong>{item.text}</strong><small>{item.reason}</small></span></button>)}</div>
-    {suggestion.excluded.length > 0 ? <Excluded items={suggestion.excluded} /> : null}{again("이어서 추천받기")}</>;
+  return <><p>추천 문구 {safeItems.length}개입니다. {turn.canRecheck ? "문구를 선택하면 ‘재심의할 문구’에서 수정할 수 있습니다." : "이 추천은 닫혀서 재심의에 쓸 수 없습니다."}</p>
+    <div className="chat__options" role="group" aria-label="추천 문구">{safeItems.map(({ item, index }) => <button type="button" className="chat-option" key={item.text} disabled={!turn.canRecheck || !runId} aria-pressed={picked?.turnId === turn.id && picked.index === index} onClick={() => { if (runId) onPick({ turnId: turn.id, index, text: item.text, runId }); }}><span className="chat-option__dot" aria-hidden="true" /><span><strong>{item.text}</strong><small>{item.reason}</small></span></button>)}</div>
+    {excluded.length > 0 ? <Excluded items={excluded} /> : null}{again("이어서 추천받기")}</>;
 }
 
 function Excluded({ items }: { items: { reason: string }[] }) {
   const counts = new Map<string, number>();
   for (const item of items) {
-    const reason = displayExcludedReason(item.reason.trim());
+    const reason = /효능|기능성/.test(item.reason)
+      ? "효능으로 읽힐 수 있는 표현이 있어 검증에서 제외했습니다."
+      : /부적합|위반 유형/.test(item.reason)
+        ? "재심의에서 부적합으로 판정된 표현이 있어 검증에서 제외했습니다."
+        : item.reason;
     counts.set(reason, (counts.get(reason) ?? 0) + 1);
   }
   return <div className="chat__excluded"><b>검증에서 제외한 문구 {items.length}개</b><ul>{[...counts].map(([reason, count]) => <li key={reason}>{reason} ({count}개)</li>)}</ul></div>;

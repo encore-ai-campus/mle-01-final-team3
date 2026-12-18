@@ -40,6 +40,20 @@ def test_suggested_result_is_converted_to_legacy_completion_shape():
     }
 
 
+def test_single_suggestion_with_exclusions_keeps_structured_result():
+    result = response(SuggestionResult(
+        outcome="SUGGESTED",
+        reason="제품 정보 중심으로 바꿨습니다.",
+        items=[SuggestionItem(text="여주를 원료로 만든 여주즙", reason="원료 설명")],
+        excluded=[{"reason": "효능으로 읽힐 수 있는 표현이 있습니다."},
+                  {"reason": "효능으로 읽힐 수 있는 표현이 있습니다."}],
+    ))
+
+    completion = ChatbotAdapter.to_completion(result, request())
+    assert len(completion["suggestion"]["items"]) == 1
+    assert len(completion["suggestion"]["excluded"]) == 2
+
+
 def test_non_suggested_result_keeps_chatbot_contract():
     result = response(SuggestionResult(
         outcome="NEEDS_INFO",

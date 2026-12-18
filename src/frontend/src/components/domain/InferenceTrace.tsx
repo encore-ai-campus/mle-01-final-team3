@@ -6,6 +6,7 @@ import { buildTraceGraph, COLUMN_GAP, isGraphStep, REPLAY_STEP_MS, ROW_GAP, viol
 import type { ReviewFlowApi } from "../../api/reviewFlowApi";
 import { asObject, countNames, legalReasonLabel, marketingName, nodeName, prettyText, reasonLabel, rows, titleIndex, type RunEvent } from "../../api/runEvents";
 import type { EvidenceHierarchy } from "../../api/reviewFlowTypes";
+import { isGuardrailCode } from "../../api/errors";
 
 type StepCode = "ACCEPTED" | "QUERY_EXPANDED" | "CANDIDATES_FOUND" | "LEGAL_TRACE" | "EVIDENCE_SELECTED" | "JUDGING";
 const steps: [StepCode, string][] = [
@@ -198,7 +199,7 @@ const judgedText = (event: RunEvent): string => {
 const phaseOf = (index: number) => index < 3 ? "근거 검색" : index === 3 ? "법령 탐색" : "AI 판정";
 const toTime = (value: string) => { const time = Date.parse(value); return Number.isNaN(time) ? null : time; };
 
-export function InferenceTrace({ reviewFlow, runId, mode, adCopy = "광고 문구", finished = false }: { reviewFlow: ReviewFlowApi; runId: string; mode: "marketing" | "legal"; adCopy?: string; /** 예전 호출 호환용 (그래프는 진행 기록만 씀) */ hierarchies?: EvidenceHierarchy[]; /** 화면이 실행 종료(성공·실패)를 이미 알면 true */ finished?: boolean }) {
+export function InferenceTrace({ reviewFlow, runId, mode, adCopy = "광고 문구", finished = false, errorCode }: { reviewFlow: ReviewFlowApi; runId: string; mode: "marketing" | "legal"; adCopy?: string; /** 예전 호출 호환용 (그래프는 진행 기록만 씀) */ hierarchies?: EvidenceHierarchy[]; /** 화면이 실행 종료(성공·실패)를 이미 알면 true */ finished?: boolean; /** 실패한 실행의 오류 코드. GUARDRAIL_*면 입력 확인 단계에서 멈춘 것으로 보여 준다 */ errorCode?: string | null }) {
   const [received, setReceived] = useState<RunEvent[]>([]);
   // 에이전트는 탐색 기록을 끝난 뒤 한꺼번에 보내므로, 심의 중에 연 화면은 한 칸씩 차례로 재생한다
   const [shown, setShown] = useState(0);
@@ -248,14 +249,23 @@ export function InferenceTrace({ reviewFlow, runId, mode, adCopy = "광고 문�
   const caughtUp = shown >= received.length;
   const errorBox = error ? <p className="trace-error" role="alert">{stopped ? "진행 기록 조회가 중단되었습니다." : "진행 기록을 다시 연결하는 중입니다."} {error}</p> : null;
   const done = (finished || runStatus === "SUCCEEDED" || runStatus === "FAILED") && caughtUp;
-  const view = <MarketingTrace events={events} adCopy={adCopy} done={done} failed={runStatus === "FAILED"} legal={mode === "legal"} />;
+  // 받은 기록을 다 그린 뒤에 실패로 표시한다 (재생 도중에 엉뚱한 단계에 ✕가 붙지 않게)
+  const failed = runStatus === "FAILED" && caughtUp;
+  const view = <MarketingTrace events={events} adCopy={adCopy} done={done} failed={failed} blockedCode={failed && isGuardrailCode(errorCode) ? errorCode! : null} legal={mode === "legal"} />;
   if (mode === "marketing") return <div className="trace">{errorBox}{view}</div>;
   // 법무: 마케팅팀이 심의 중에 본 화면을 그대로 다시 보여 준다
   return <div className="trace trace--legal">{errorBox}{view}</div>;
 }
 
 /** 마케팅 실시간 경로: 상태 줄 → 지식 그래프 → 추론 과정 (시안 Main) */
-function MarketingTrace({ events, adCopy, done, failed, legal = false }: { events: RunEvent[]; adCopy: string; done: boolean; failed: boolean; /** 법무 용어로 표시 */ legal?: boolean }) {
+/** 가드레일로 멈춘 경우 "입력 내용 확인" 단계에 붙이는 짧은 설명 (사용자를 단정하지 않는 말투) */
+const blockedDetail = (code: string) => code === "GUARDRAIL_ERROR" ? "입력 내용을 확인하지 못해 심의를 멈췄습니다"
+  : code === "GUARDRAIL_UNSUPPORTED_LANGUAGE" ? "지원하지 않는 언어라서 심의를 시작하지 않았습니다"
+  : code === "GUARDRAIL_PII_SOLICITATION" ? "민감한 정보를 요구하는 표현이 있어 심의를 시작하지 않았습니다"
+  : code === "GUARDRAIL_PROMPT_INJECTION" ? "광고 문구가 아닌 AI 지시 문장이 있어 심의를 시작하지 않았습니다"
+  : "입력 내용 때문에 심의를 시작하지 않았습니다";
+
+function MarketingTrace({ events, adCopy, done, failed, blockedCode = null, legal = false }: { events: RunEvent[]; adCopy: string; done: boolean; failed: boolean; /** 가드레일(GUARDRAIL_*) 코드. 있으면 판정 전 입력 확인에서 멈춘 것 */ blockedCode?: string | null; /** 법무 용어로 표시 */ legal?: boolean }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -323,6 +333,10 @@ function MarketingTrace({ events, adCopy, done, failed, legal = false }: { event
   };
   const table = legal ? reviewTable(events, titles) : [];
   const phase = latest < 0 ? "접수 대기" : phaseOf(latest);
+  // 실패하면 실제로 기록이 남은 단계까지만 ✓, 멈춘 단계는 ✕ (판정을 못 했는데 "AI 판정"에 ✓가 붙지 않게).
+  // 가드레일 차단은 진행 기록 없이 끝나므로 아래 단계는 모두 대기로 두고 "입력 내용 확인"에 ✕를 단다.
+  const judgedOk = Boolean(judged) && judged!.status !== "FAILED" && judged!.status !== "SKIPPED";
+  const failedAt = !failed || blockedCode || judgedOk ? -1 : byStep("JUDGING").length || judged ? steps.length - 1 : Math.min(latest + 1, steps.length - 1);
   return <>
     <p className="trace-state">
       <span>AI 심의 상태:</span>
@@ -334,7 +348,7 @@ function MarketingTrace({ events, adCopy, done, failed, legal = false }: { event
       <div className="trace-heading"><h3 id="trace-graph-title">{legal ? "조문 탐색 경로" : "지식 그래프 탐색 경로"}</h3><span>법령 → 조·별표 → 호 → 목 → 위반 유형</span></div>
       {graph.nodes.length ? <div className="trace-flow" style={{ height: graphHeight }}>
         <TraceFlowCanvas nodes={flow.nodes} edges={flow.edges} height={graphHeight} running={!finished} />
-      </div> : <p className="trace-empty">{finished ? "이번 검토에서는 조문 단위로 거쳐 간 경로가 없습니다." : "조문을 찾는 중입니다."}</p>}
+      </div> : <p className="trace-empty">{blockedCode ? "입력 내용 확인에서 멈춰 조문을 찾지 않았습니다." : finished ? "이번 검토에서는 조문 단위로 거쳐 간 경로가 없습니다." : "조문을 찾는 중입니다."}</p>}
       <ul className="sr-only" aria-label="지식 그래프 연결">{graph.edges.filter((edge) => edge.source !== "ad-copy").map((edge) => <li key={edge.id}>{graph.nodes.find((node) => node.id === edge.source)?.data.label} → {graph.nodes.find((node) => node.id === edge.target)?.data.label}</li>)}</ul>
       {graph.nodes.length ? <div className="trace-legend">
         {/* 그래프에 실제로 있는 칸만 범례에 (지금 보는 곳은 심의 중에만) */}
@@ -354,19 +368,27 @@ function MarketingTrace({ events, adCopy, done, failed, legal = false }: { event
     </section> : null}
     <section className="trace-process" aria-labelledby="trace-process-title">
       <h3 id="trace-process-title">{legal ? "검토 과정" : "추론 과정"}</h3>
-      <ol>{steps.map(([code, marketingTitle], index) => {
+      <ol>{blockedCode ? <li className="is-failed">
+        <span className="trace-mark" aria-hidden="true"><span className="trace-mark__failed">✕</span></span>
+        <div><div className="trace-step__head">
+          <strong>{legal ? "입력 내용 검토" : "입력 내용 확인"}</strong>
+          <span className="sr-only">멈춤</span>
+          <span className="trace-step__detail">{blockedDetail(blockedCode)}</span>
+        </div></div>
+      </li> : null}{steps.map(([code, marketingTitle], index) => {
         const title = legal ? legalStepTitle[code] : marketingTitle;
-        const isDone = finished ? latest >= index || code === "JUDGING" : index < latest;
-        const isActive = !finished && index === latest;
+        const isFailed = index === failedAt;
+        const isDone = failed ? index <= latest && !isFailed : finished ? latest >= index || code === "JUDGING" : index < latest;
+        const isActive = !finished && !failed && index === latest;
         const panel = panels[code];
         const expanded = Boolean(open[code]);
-        return <li key={code} className={isDone || isActive ? "" : "is-pending"}>
-          <span className="trace-mark" aria-hidden="true">{isDone ? <span className="trace-mark__done">✓</span> : isActive ? <span className="trace-mark__active" /> : <span className="trace-mark__pending" />}</span>
+        return <li key={code} className={isFailed ? "is-failed" : isDone || isActive ? "" : "is-pending"}>
+          <span className="trace-mark" aria-hidden="true">{isFailed ? <span className="trace-mark__failed">✕</span> : isDone ? <span className="trace-mark__done">✓</span> : isActive ? <span className="trace-mark__active" /> : <span className="trace-mark__pending" />}</span>
           <div>
             <div className="trace-step__head">
               <strong>{title}</strong>
-              <span className="sr-only">{isDone ? "완료" : isActive ? "진행 중" : "대기"}</span>
-              {summary[code] ? <span className="trace-step__detail">{summary[code]}</span> : null}
+              <span className="sr-only">{isFailed ? "멈춤" : isDone ? "완료" : isActive ? "진행 중" : "대기"}</span>
+              {summary[code] || isFailed ? <span className="trace-step__detail">{summary[code] || "이 단계에서 멈췄습니다"}</span> : null}
               {panel && isDone ? <button type="button" className="trace-toggle" aria-expanded={expanded} onClick={() => toggle(code)}>{expanded ? "접기" : "자세히 보기"}</button> : null}
             </div>
             {panel && isDone && expanded ? panel : null}
