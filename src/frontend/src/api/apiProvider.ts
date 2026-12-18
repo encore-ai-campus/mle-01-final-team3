@@ -33,12 +33,14 @@ export class ApiProvider implements DataProvider {
   private readonly authApi: ApiProviderOptions["authApi"];
   public readonly reviewFlow: NonNullable<ApiProviderOptions["reviewFlow"]> | undefined;
   public readonly adminUsers: NonNullable<ApiProviderOptions["adminUsers"]> | undefined;
+  public readonly library: NonNullable<ApiProviderOptions["library"]> | undefined;
 
   public constructor(options: ApiProviderOptions = {}) {
     this.client = options.contract ? new ContractApiClient(options.contract) : null;
     this.restClient = options.restClient ?? null;
     this.reviewFlow = options.reviewFlow ?? undefined;
     this.adminUsers = options.adminUsers ?? undefined;
+    this.library = options.library ?? undefined;
     this.authApi = options.authApi ?? null;
   }
 

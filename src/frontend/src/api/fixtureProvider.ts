@@ -1,4 +1,5 @@
 import type { DataProvider, ReviewQuery } from "../types/api";
+import { FixtureLibraryApi } from "./libraryFixture";
 import type {
   Account,
   DashboardSummary,
@@ -33,6 +34,8 @@ const fixtureAccount: Account = {
 };
 
 export class FixtureProvider implements DataProvider {
+  /** 자료실 데모: 서버 없이 메모리에서 동작 */
+  public readonly library = new FixtureLibraryApi();
   private employees: Employee[] = createEmployees();
   private readonly reviewOverrides = new Map<string, { task: ReviewTask; copy: string; deleted: boolean }>();
   private readonly workflowStore: FixtureWorkflowStore;

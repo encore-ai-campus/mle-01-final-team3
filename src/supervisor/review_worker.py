@@ -25,7 +25,7 @@ from .fixed_review import Judge, ModelUnavailable, evaluate, failure, judge_with
 from .retrieval_evidence import Search, evaluate_with_search
 from .review_jobs import ReviewJob, ReviewJobStore, job_database_url
 from .step_timing import StepTimer
-from .suggestion import Suggester, SuggestionCheck, evaluate_suggestion, suggest_with_http
+from .suggestion import Suggester, SuggestionCheck, _excluded_reason, evaluate_suggestion, suggest_with_http
 
 from .chatbot_adapter import ChatbotAdapter
 from .chatbot_agent import DEFAULT_MODEL as CHATBOT_MODEL, ChatbotAgent, Generator, openai_generator
@@ -144,7 +144,9 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
                     report = checked.get("report") if checked.get("runStatus") == "SUCCEEDED" else None
                     if report is None:
                         return False, (checked.get("error") or {}).get("code", "CHECK_FAILED")
-                    return report.get("decision") != "UNSUITABLE", report.get("summary", "")
+                    if report.get("decision") == "SUITABLE":
+                        return True, ""
+                    return False, _excluded_reason(report)
 
                 adapter = ChatbotAdapter(ChatbotAgent(
                     chatbot_generator, verify,

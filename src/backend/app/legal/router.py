@@ -15,7 +15,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 from pydantic import Field
+from sqlalchemy import and_, func, select, text
+from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.orm import Session as DbSession
+from sqlalchemy.orm import aliased
 
 from app.core.activity import log_activity
 from app.core.deps import Lawyer, get_db, lock_actor
@@ -24,11 +27,10 @@ from app.core.idempotency import IdemKey, run_idempotent
 from app.core.schemas import CamelModel, Text
 from app.core.security import utcnow
 from app.core.times import to_kst
-from app.models import LegalSubmission, Report, Review, User
+from app.models import Attachment, LegalSubmission, Report, Review, ReviewAttachment, User
 from app.notifications.service import notify
 from app.reviews import codes as C
-from app.reviews.attachments import review_attachment_list
-from app.reviews.state import report_of_version, report_view, user_ref
+from app.reviews.state import report_view, user_ref
 
 router = APIRouter(prefix="/legal-submissions")
 
@@ -72,13 +74,38 @@ def assignment_view(db: DbSession, sub: LegalSubmission, user: User) -> dict:
     }
 
 
-def submission_detail(db: DbSession, sub: LegalSubmission, user: User) -> dict:
-    """GET /legal-submissions/{submissionId} 응답 (설계서 6장 '법무 검토 보고서 응답'). 보고서는 요청 시점에 고정된 것."""
-    review = db.get(Review, sub.review_id)
-    report = db.get(Report, sub.report_run_id)
-    # 직전 버전의 번호·판정·문구만 준다 (설계서 마케팅 previousReport와 같은 모양, 화면의 '이전 문구'). v1이면 null
-    prev = report_of_version(db, review.id, report.version - 1) if report.version > 1 else None
-    previous = {"version": prev.version, "decision": prev.decision, "reviewedText": prev.reviewed_text} if prev else None
+def _attachments_json(review_id_column):
+    """검토 건의 첨부 목록을 JSON 배열 하나로 (본 쿼리에 끼워 넣어 DB 왕복을 줄인다). 순서는 review_attachment_list와 같다."""
+    item = func.json_build_object("attachmentId", Attachment.id, "filename", Attachment.filename, "size", Attachment.size)
+    return (
+        select(func.coalesce(func.json_agg(aggregate_order_by(item, Attachment.created_at, Attachment.id)), text("'[]'::json")))
+        .select_from(Attachment)
+        .join(ReviewAttachment, ReviewAttachment.attachment_id == Attachment.id)
+        .where(ReviewAttachment.review_id == review_id_column)
+        .scalar_subquery()
+    )
+
+
+def submission_detail(db: DbSession, submission_id: str, user: User) -> dict:
+    """GET /legal-submissions/{submissionId} 응답 (설계서 6장 '법무 검토 보고서 응답'). 보고서는 요청 시점에 고정된 것.
+
+    DB가 멀어 왕복 1번이 약 0.17초라, 요청·검토 건·보고서·직전 버전·보낸 사람·담당자·첨부를 쿼리 한 번으로 읽는다. 없으면 404.
+    """
+    sender, reviewer, prev = aliased(User), aliased(User), aliased(Report)
+    found = db.execute(
+        select(LegalSubmission, Review, Report, prev, sender, reviewer, _attachments_json(Review.id))
+        .join(Review, Review.id == LegalSubmission.review_id)
+        .join(Report, Report.run_id == LegalSubmission.report_run_id)
+        # 직전 버전의 번호·판정·문구만 준다 (설계서 마케팅 previousReport와 같은 모양, 화면의 '이전 문구'). v1이면 null
+        .outerjoin(prev, and_(prev.review_id == Review.id, prev.version == Report.version - 1))
+        .outerjoin(sender, sender.id == LegalSubmission.sender_id)
+        .outerjoin(reviewer, reviewer.id == LegalSubmission.reviewer_id)
+        .where(LegalSubmission.id == submission_id)
+    ).first()
+    if found is None:
+        raise ApiError(404, "NOT_FOUND", "보고서를 찾을 수 없습니다.")
+    sub, review, report, prev_report, sender_user, reviewer_user, attachments = found
+    previous = {"version": prev_report.version, "decision": prev_report.decision, "reviewedText": prev_report.reviewed_text} if prev_report else None
     return {
         "submissionId": sub.id,
         "reviewId": review.id,
@@ -88,8 +115,8 @@ def submission_detail(db: DbSession, sub: LegalSubmission, user: User) -> dict:
         "mainIngredients": review.main_ingredients or [],
         "recognitionNo": review.recognition_no,
         "text": report.reviewed_text,  # 요청 시점의 광고 문구 (재심의 보고서면 AI 추천 문구)
-        "attachments": review_attachment_list(db, review.id),
-        "sender": user_ref(db.get(User, sub.sender_id)) if sub.sender_id else None,
+        "attachments": attachments,
+        "sender": user_ref(sender_user),
         "sentAt": to_kst(sub.sent_at),
         "reportRunId": sub.report_run_id,
         "stage": report.stage,
@@ -97,7 +124,7 @@ def submission_detail(db: DbSession, sub: LegalSubmission, user: User) -> dict:
         "report": report_view(report),
         "previousReport": previous,
         "legalStatus": sub.status,
-        "reviewer": user_ref(db.get(User, sub.reviewer_id)) if sub.reviewer_id else None,
+        "reviewer": user_ref(reviewer_user),
         "startedAt": to_kst(sub.started_at),
         "decidedAt": to_kst(sub.decided_at),
         "reason": sub.reason,
@@ -113,8 +140,7 @@ def submission_detail(db: DbSession, sub: LegalSubmission, user: User) -> dict:
     "조회할 때마다 활동 로그 REPORT_VIEWED. 배정된 담당자이고 검토 중이면 allowedActions=[SEND_OPINION]",
 )
 def get_submission(submissionId: str, user: Lawyer, db: DbSession = Depends(get_db)):
-    sub = get_submission_or_404(db, submissionId)
-    result = submission_detail(db, sub, user)
+    result = submission_detail(db, submissionId, user)
     log_activity(db, user.id, "REPORT_VIEWED", f"{result['title']} 검토 보고서")
     db.commit()
     return result
