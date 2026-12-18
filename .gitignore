@@ -237,3 +237,6 @@ output
 
 # CP07 고정 Test는 저장소에 넣지 않음 (최종 평가 전용, Downloads ZIP 원본 사용)
 data/data_evaluation/cp07_final/test_only/
+
+# 입력 가드레일 v3 모델 (model.onnx 450MB). 저장소에 올리지 않고 서버에 따로 둔다 (AGENT_INPUT_GUARD_MODEL_DIR)
+models/secguard/

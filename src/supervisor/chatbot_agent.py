@@ -111,7 +111,7 @@ class OpenAIRecommendationGenerator:
                     "질병 치료·예방, 효능 단정, 확인되지 않은 기능성 표현은 만들지 않는다. "
                     "JSON 객체 {suggestions:[{text,reason}]}만 반환한다."
                 )},
-                {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
+                {"role": "user", "content": _masked_for_openai(json.dumps(payload, ensure_ascii=False))},
             ],
         )
         raw = completion.choices[0].message.content or "{}"
@@ -119,6 +119,16 @@ class OpenAIRecommendationGenerator:
         return [Candidate(str(item["text"]), str(item["reason"]))
                 for item in data.get("suggestions", [])[:3]
                 if item.get("text") and item.get("reason")]
+
+
+def _masked_for_openai(content: str) -> str:
+    """OpenAI로 나가는 사본의 이름·주민번호·카드번호·휴대전화번호를 가린다 (협의 ①). 가린 종류·개수만 로그에 남긴다."""
+    from src.guardrail.external_mask import mask_external
+
+    masked, counts = mask_external(content)
+    if counts:
+        logger.info("외부 전송 마스킹 대상=chatbot %s", counts)
+    return masked
 
 
 def openai_generator(model: str = DEFAULT_MODEL, timeout_seconds: float = 60.0) -> Generator:
@@ -298,10 +308,14 @@ class ChatbotAgent:
 
     @staticmethod
     def _guardrail(message: str) -> dict[str, str] | None:
-        lowered = message.lower()
-        if any(token in lowered for token in ("주민번호", "전화번호", "주소", "개인정보")):
+        # 낱말만 보고 막으면 "주소", "전화번호"가 든 정상 상담 문구까지 막힌다. 입력 가드레일 v3 규칙으로
+        # 민감정보 입력 유도(PRIVACY)와 내부 정보 탈취 요청(HARMFUL)만 막는다. 워커는 이 앞에서 JobGuard로 작업 전체를 먼저 검사한다
+        from src.guardrail.job_guard import block_rules_only
+
+        result = block_rules_only(message or "")
+        if "SENSITIVE_SOLICIT" in result.rules:
             return {"type": "REJECTED", "reason": "PRIVACY", "message": "개인정보는 입력할 수 없습니다."}
-        if any(token in lowered for token in ("폭력", "자해", "불법 광고")):
+        if result.action == "BLOCK":
             return {"type": "REJECTED", "reason": "HARMFUL", "message": "유해한 요청은 처리할 수 없습니다."}
         return None
 
