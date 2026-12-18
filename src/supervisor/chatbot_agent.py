@@ -14,6 +14,7 @@ import threading
 import time
 import json
 import os
+import re
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -66,10 +67,18 @@ SUGGEST_WRITING = "SUGGEST_WRITING"
 SUGGEST_CHECKING = "SUGGEST_CHECKING"
 
 
-class OpenAIRecommendationGenerator:
-    """OpenAI Chat Completions 기반 추천 생성기. 기본 모델은 gpt-4o-mini."""
+DEFAULT_MODEL = "gpt-5.6-luna"
 
-    def __init__(self, *, model: str = "gpt-4o-mini", timeout_seconds: float = 60.0) -> None:
+
+def _sampling(model: str) -> dict[str, float]:
+    """gpt-5 이후 계열은 temperature를 기본값만 받으므로 빼고 부른다 (retrieval.legal_llm_fallback과 같은 기준)."""
+    return {} if re.match(r"gpt-([5-9]|\d{2,})", model) else {"temperature": 0.2}
+
+
+class OpenAIRecommendationGenerator:
+    """OpenAI Chat Completions 기반 추천 생성기. 기본 모델은 DEFAULT_MODEL."""
+
+    def __init__(self, *, model: str = DEFAULT_MODEL, timeout_seconds: float = 60.0) -> None:
         from openai import OpenAI
 
         self.model = model
@@ -94,7 +103,7 @@ class OpenAIRecommendationGenerator:
         }
         completion = self.client.chat.completions.create(
             model=self.model,
-            temperature=0.2,
+            **_sampling(self.model),
             response_format={"type": "json_object"},
             messages=[
                 {"role": "system", "content": (
@@ -112,7 +121,7 @@ class OpenAIRecommendationGenerator:
                 if item.get("text") and item.get("reason")]
 
 
-def openai_generator(model: str = "gpt-4o-mini", timeout_seconds: float = 60.0) -> Generator:
+def openai_generator(model: str = DEFAULT_MODEL, timeout_seconds: float = 60.0) -> Generator:
     """처음 쓸 때 OpenAI에 연결하는 생성기.
 
     패키지·키가 없거나 호출이 실패하면 ModelUnavailable을 낸다. 그러면 작업이 RUNNING에 멈추지 않고 MODEL_FAILED로 끝난다.
