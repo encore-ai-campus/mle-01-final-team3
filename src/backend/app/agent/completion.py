@@ -33,6 +33,9 @@ GUARDRAIL_BLOCKED_MESSAGE = "입력 내용 때문에 심의할 수 없습니다.
 GUARDRAIL_ERRORS = {
     "GUARDRAIL_PII_SOLICITATION": (GUARDRAIL_BLOCKED_MESSAGE, False),  # 주민등록번호·카드번호 등 민감정보 입력 유도
     "GUARDRAIL_PROMPT_INJECTION": (GUARDRAIL_BLOCKED_MESSAGE, False),  # AI 판정 조작·내부 정보 탈취 요청
+    "GUARDRAIL_UNSUPPORTED_LANGUAGE": (
+        "지원하지 않는 언어라서 심의할 수 없습니다. 한국어 광고 문구로 요청해 주세요.", False
+    ),  # 판독 불가. 지원 언어는 한국어·한영 혼합
     "GUARDRAIL_ERROR": ("입력 내용을 확인하는 중 문제가 생겼습니다. 잠시 후 다시 시도해 주세요.", True),  # 실행 오류, 검사 우회 없이 실패
 }
 
