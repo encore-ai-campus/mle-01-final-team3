@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from app.library.laws import LawFiles, sync_laws
+from app.library.laws import LawFiles, is_deleted, sync_laws
 from tests.helpers import API
 
 DECREE = "dec0000000000001"
@@ -28,6 +28,11 @@ CHUNKS = [
     {"document_id": DECREE, "chunk_id": f"{DECREE}:B001:R011", "parent_id": f"{DECREE}:B001", "chunk_type": "appendix",
      "table_role": "row", "annex_no": 1, "annex_item": "1", "annex_subitem": "다",
      "text": "다. 질병의 특징적인 징후 또는 증상에 예방ㆍ치료 효과가 있다는 내용의 표시ㆍ광고"},
+    {"document_id": LAW_DOC, "chunk_id": f"{LAW_DOC}:A008:P001:I001:V002", "parent_id": f"{LAW_DOC}:A008:P001", "chunk_type": "item",
+     "article": 8, "paragraph": 1, "item": 1, "text": "1의2. 공유주방 광고"},
+    {"document_id": LAW_DOC, "chunk_id": f"{LAW_DOC}:A009", "chunk_type": "article", "article": 9, "text": "제9조 삭제 <2019.7.9>"},
+    {"document_id": DECREE, "chunk_id": f"{DECREE}:B001:R012", "parent_id": f"{DECREE}:B001", "chunk_type": "appendix",
+     "table_role": "row", "annex_no": 1, "annex_item": "6", "annex_subitem": "가", "text": "가. 삭제 <2018.9.28>"},
     {"document_id": OLD_DOC, "chunk_id": f"{OLD_DOC}:A001", "chunk_type": "article", "article": 1, "text": "제1조(목적) 예방 효과 옛 조문"},
     {"document_id": "case000000000001", "chunk_id": "case000000000001:C1", "chunk_type": "case", "text": "예방 효과 위반 사례"},
 ]  # fmt: skip
@@ -84,6 +89,14 @@ def test_only_current_law_text_is_loaded(laws, legal):
     body = search(legal, "예방")
     assert {i["docTitle"] for i in body["items"]} == {"식품 등의 표시ㆍ광고에 관한 법률", "식품 등의 표시ㆍ광고에 관한 법률 시행령"}
     assert search(legal, "머리말")["total"] == 0  # 법률의 머리말(guide)·과거 고시·사례집은 빠진다
+    assert search(legal, "삭제")["total"] == 0  # 삭제된 조문("제9조 삭제 <2019.7.9>")도 빠진다
+
+
+def test_is_deleted():
+    for text in ("제7조 삭제 <2019.7.9>", "제10조의2 삭제 <2016.2.4>", "③ 삭제 <2013.3.23>", "2. 삭제<2008.9.22>", "다. 삭제", "2) <삭제>"):
+        assert is_deleted(text), text
+    for text in ("제7조(삭제된 영업의 신고) 영업자는", "1. 삭제한 표시를 다시 쓰는 광고"):
+        assert not is_deleted(text), text
 
 
 # ---------- 법령 검색·원문 ----------
@@ -97,15 +110,33 @@ def test_search_words_refs_and_kind(laws, legal):
     assert body["total"] == 2
     assert [i["docKind"] for i in search(legal, "예방", kind="LAW")["items"]] == ["LAW"]
     assert search(legal, "100%")["total"] == 0  # %는 글자 그대로 찾는다
-    assert legal.get(f"{API}/library/laws", params={"q": " "}).status_code == 422
 
 
-def test_law_popup_shows_whole_article_and_toc(laws, legal):
+def test_empty_query_lists_articles_only_with_paging(laws, legal):
+    """검색어가 없으면 조·별표마다 맨 앞 줄만, 아래 항·호·목 수와 함께 (법률 먼저)."""
+    body = search(legal, " ", limit=1)
+    assert body["total"] == 2
+    assert [(i["ref"], i["docKind"], i["childCount"]) for i in body["items"]] == [("제8조", "LAW", 3)]
+    rest = search(legal, "", limit=10, offset=1)
+    assert (rest["total"], [(i["docKind"], i["childCount"]) for i in rest["items"]]) == (2, [("DECREE", 1)])
+    assert [i["docKind"] for i in search(legal, "", kind="DECREE")["items"]] == ["DECREE"]
+    assert search(legal, "", offset=50) == {"items": [], "total": 2}
+
+
+def test_article_children_unfold_in_order(laws, legal):
+    head = search(legal, "", kind="LAW")["items"][0]["provisionId"]
+    body = legal.get(f"{API}/library/laws/{head}/children").json()
+    assert [r["ref"] for r in body["items"]] == ["제8조제1항", "제8조제1항제1호", "제8조제1항제1호의2"]
+    assert legal.get(f"{API}/library/laws/none/children").json() == {"items": []}
+
+
+def test_law_popup_returns_whole_document(laws, legal):
     pid = search(legal, "질병", kind="LAW")["items"][0]["provisionId"]
     body = legal.get(f"{API}/library/laws/{pid}").json()
-    assert [g["ref"] for g in body["group"]] == ["제8조", "제8조제1항", "제8조제1항제1호"]
-    assert [g["depth"] for g in body["group"]] == [0, 1, 2]
-    assert [t["ref"] for t in body["toc"]] == ["제8조"]
+    assert body["provision"]["provisionId"] == pid
+    assert [(r["ref"], r["depth"], r["groupId"]) for r in body["rows"]] == [
+        ("제8조", 0, f"{LAW_DOC}:A8"), ("제8조제1항", 1, f"{LAW_DOC}:A8"), ("제8조제1항제1호", 2, f"{LAW_DOC}:A8"),
+        ("제8조제1항제1호의2", 2, f"{LAW_DOC}:A8")]  # 문서 전체 ("1의2."는 제1호의2), 순서대로
     assert legal.get(f"{API}/library/laws/none").status_code == 404
 
 
@@ -113,3 +144,4 @@ def test_library_is_legal_only(laws, mkt, admin):
     for c in (mkt, admin):
         assert c.get(f"{API}/library/laws", params={"q": "질병"}).status_code == 403
         assert c.get(f"{API}/library/laws/x").status_code == 403
+        assert c.get(f"{API}/library/laws/x/children").status_code == 403

@@ -43,13 +43,16 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
     if (!provider.reviewFlow) return;
     setPending(true);
     try {
-      await provider.reviewFlow.startLegalReview(submissionId);
+      const started = await provider.reviewFlow.startLegalReview(submissionId);
+      // 보고서는 그대로이고 상태·담당자·버튼만 바뀌므로, 보고서 전체를 다시 불러오지 않고 받은 값만 바꿔 끼운다
+      setState((current) => current.status === "ready" && current.data.submissionId === started.submissionId
+        ? { status: "ready", data: { ...current.data, legalStatus: started.legalStatus, reviewer: started.reviewer, startedAt: started.startedAt, allowedActions: started.allowedActions } }
+        : current);
       showToast("success", "검토를 시작했습니다.");
-      load();
     } catch (reason) {
       showToast("error", reason instanceof Error ? reason.message : "검토를 시작하지 못했습니다.");
     } finally { setPending(false); }
-  }, [provider, submissionId, load, showToast]);
+  }, [provider, submissionId, showToast]);
 
   useEffect(() => {
     if (state.status !== "ready" || state.data.legalStatus !== "PENDING" || autoStartAttempted.current === submissionId) return;

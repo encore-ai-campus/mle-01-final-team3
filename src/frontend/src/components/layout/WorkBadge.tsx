@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { DataProvider } from "../../types/api";
 import { withRouteContext } from "../../utils/routeContext";
 import { countActionableReviews, type WorkDepartment } from "../../utils/workBadge";
+import { NOTIFICATIONS_READ_ALL_EVENT } from "../../utils/notificationReadAll";
 
 interface WorkBadgeProps {
   provider: DataProvider;
@@ -38,8 +39,10 @@ export function WorkBadge({ provider, department, currentPath, currentSearch, on
       const timer = window.setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 30000);
       const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
       document.addEventListener("visibilitychange", onVisible);
+      const clearNow = () => { if (active) setCount(0); }; // [모두 읽음] 누르자마자 숫자를 없앤다
       window.addEventListener("notifications-changed", refresh);
-      return () => { active = false; window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("notifications-changed", refresh); };
+      window.addEventListener(NOTIFICATIONS_READ_ALL_EVENT, clearNow);
+      return () => { active = false; window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("notifications-changed", refresh); window.removeEventListener(NOTIFICATIONS_READ_ALL_EVENT, clearNow); };
     }
     void provider.listReviews({}).then((result) => {
       if (!active) return;

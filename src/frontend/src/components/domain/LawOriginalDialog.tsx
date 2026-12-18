@@ -1,27 +1,32 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toApiError } from "../../api/errors";
-import { lawKindLabel, type LawDetail, type LibraryApi } from "../../api/libraryApi";
+import { lawKindLabel, type LawDetail, type LawRow, type LibraryApi } from "../../api/libraryApi";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { useReviewToast } from "../ui/reviewToastContext";
 
-/** 법령 원문 팝업 (시안 LR-5·6): 같은 조·별표 전체와 목차, [조문 복사]. */
+/** 법령 원문 팝업 (시안 LR-5·6): 같은 조·별표 전체와 목차, [조문 복사].
+ * 열 때 그 법령 문서 전체를 한 번 받아 두고, 목차를 누르면 서버에 다시 묻지 않고 바로 바꾼다 (터널 왕복이 길어서). */
 export function LawOriginalDialog({ api, provisionId, onClose }: { api: LibraryApi; provisionId: string | null; onClose: () => void }) {
   const { showToast } = useReviewToast();
+  const docs = useRef<LawDetail[]>([]); // 이번 화면에서 받은 문서 (다시 열면 바로 보인다)
   const [currentId, setCurrentId] = useState(provisionId);
   const [detail, setDetail] = useState<LawDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => { setCurrentId(provisionId); }, [provisionId]);
   useEffect(() => {
-    if (!currentId) return;
+    setCurrentId(provisionId);
+    if (!provisionId) return;
+    const cached = docs.current.find((doc) => doc.rows.some((row) => row.provisionId === provisionId));
+    if (cached) { setDetail(cached); setError(null); return; }
     let active = true;
-    setError(null);
-    api.getLaw(currentId).then((value) => { if (active) setDetail(value); }).catch((cause) => { if (active) setError(toApiError(cause).message); });
+    setDetail(null); setError(null);
+    api.getLaw(provisionId).then((value) => { docs.current.push(value); if (active) setDetail(value); }).catch((cause) => { if (active) setError(toApiError(cause).message); });
     return () => { active = false; };
-  }, [api, currentId]);
+  }, [api, provisionId]);
 
-  const selected = detail?.provision;
+  const view = useMemo(() => (detail && currentId ? documentView(detail, currentId) : null), [detail, currentId]);
+  const selected = view?.selected;
   const copy = async () => {
     if (!selected) return;
     try {
@@ -33,14 +38,14 @@ export function LawOriginalDialog({ api, provisionId, onClose }: { api: LibraryA
   return (
     <Dialog open={provisionId !== null} size="wide" title={selected ? selected.docTitle : "법령 원문"} description={selected ? `${lawKindLabel[selected.docKind]}${selected.heading ? ` · ${selected.heading}` : ""}` : undefined} onClose={onClose}>
       {error ? <div role="alert" className="banner--bad">{error}</div> : null}
-      {!detail && !error ? <p role="status">불러오는 중</p> : null}
-      {detail && selected ? <div className="law-original">
-        {detail.toc.length > 1 ? <nav className="law-original__toc" aria-label="목차">
+      {!view && !error ? <p role="status">불러오는 중</p> : null}
+      {view && selected ? <div className="law-original">
+        {view.toc.length > 1 ? <nav className="law-original__toc" aria-label="목차">
           <b>목차</b>
-          {detail.toc.map((item) => <button key={item.provisionId} type="button" className={detail.group.some((g) => g.provisionId === item.provisionId) ? "is-on" : undefined} onClick={() => setCurrentId(item.provisionId)}>{item.ref}{item.heading ? <span>{item.heading}</span> : null}</button>)}
+          {view.toc.map((item) => <button key={item.provisionId} type="button" aria-current={item.groupId === selected.groupId ? "true" : undefined} className={item.groupId === selected.groupId ? "is-on" : undefined} onClick={() => setCurrentId(item.provisionId)}>{item.ref}{item.heading ? <span>{item.heading}</span> : null}</button>)}
         </nav> : null}
         <div className="law-original__body">
-          {detail.group.map((row) => <p key={row.provisionId} className={`law-original__row law-original__row--d${row.depth}${row.provisionId === selected.provisionId ? " is-selected" : ""}`}>{row.text}</p>)}
+          {view.group.map((row) => <p key={row.provisionId} className={`law-original__row law-original__row--d${row.depth}${row.provisionId === selected.provisionId ? " is-selected" : ""}`}>{row.text}</p>)}
           <div className="actions">
             <Button variant="secondary" type="button" onClick={() => { void copy(); }}>조문 복사</Button>
           </div>
@@ -48,4 +53,19 @@ export function LawOriginalDialog({ api, provisionId, onClose }: { api: LibraryA
       </div> : null}
     </Dialog>
   );
+}
+
+type Selected = LawRow & { docTitle: string; docKind: LawDetail["provision"]["docKind"] };
+
+/** 문서 줄에서 고른 줄, 같은 조·별표(group), 목차(조·별표마다 번호 있는 첫 줄, 400개까지)를 만든다 */
+function documentView(detail: LawDetail, currentId: string): { selected: Selected; group: LawRow[]; toc: LawRow[] } | null {
+  const { rows, provision } = detail;
+  const index = rows.findIndex((row) => row.provisionId === currentId);
+  if (index < 0) return null;
+  const row = rows[index];
+  let group = rows.filter((item) => item.groupId === row.groupId);
+  if (group.length <= 1 && !row.ref) group = rows.slice(Math.max(0, index - 5), index + 11); // 번호 없는 고시 문단은 앞뒤 문단을 함께
+  const seen = new Set<string>();
+  const toc = rows.filter((item) => item.ref && !seen.has(item.groupId) && seen.add(item.groupId)).slice(0, 400);
+  return { selected: { ...row, docTitle: provision.docTitle, docKind: provision.docKind }, group, toc };
 }

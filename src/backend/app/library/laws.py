@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 
 IMPORT_NAME = "text_chunks"
 # 행을 만드는 방식(iter_provisions)을 바꾸면 올린다. 파일이 그대로여도 지문이 달라져 다시 넣는다
-FORMAT_VERSION = "1"
+FORMAT_VERSION = "3"  # 2: 삭제된 조문 빼기, 3: "5의2." 같은 호 번호의 의N 살리기
 ADVISORY_LOCK_KEY = 735_100_001  # 백엔드 여러 개가 동시에 켜져도 한 곳만 넣는다
 BATCH = 1000
 
@@ -40,6 +40,17 @@ SUBITEM_LETTERS = "가나다라마바사아자차카타파하"
 # 법률·시행령·시행규칙의 guide 청크는 머리말(시행일·소관 부처)이라 뺀다. 고시는 본문이 guide 청크다.
 SKIP_TYPES = {"case"}
 _ARTICLE_TITLE = re.compile(r"^제\d+조(?:의\d+)?\(([^)]{1,200})\)")
+_LEAD_NO = re.compile(r"^\s*(?:제\d+조(?:의\d+)?|[①-⑳]|\d+[.)]|[가-하][.)])?\s*")  # 조·항·호·목 번호
+
+_DELETED = re.compile(r"^<?삭제(?:$|[\s<>&\[\d])")  # "삭제 <날짜>"·"삭제<날짜>"·"<삭제>". "삭제한 …"은 아니다
+
+
+def is_deleted(text: str) -> bool:
+    """번호 뒤가 "삭제 <2019.7.9>"·"<삭제>"뿐인 조문. 현행 내용이 없어 검색·원문에 넣지 않는다."""
+    first = _LEAD_NO.sub("", text, count=1).split("\n")[0].strip()
+    return bool(_DELETED.match(first)) and len(first) <= 40
+
+
 _WRAPPED_LINE = re.compile(r"[ \t]{2,}\n[ \t]*")  # 별표 PDF의 줄바꿈 자국: "표시ㆍ광고의 표         \n  시"
 
 
@@ -88,13 +99,18 @@ def _current_documents(files: LawFiles) -> dict[str, str]:
     return {d: titles[d] for d in current if titles.get(d)}
 
 
+_ITEM_SUB = re.compile(r"^\s*(\d+)의(\d+)\.")
+
+
 def _ref(c: dict) -> str:
     if c.get("article") is not None:
         ref = f"제{c['article']}조" + (f"의{c['article_sub']}" if c.get("article_sub") else "")
         if c.get("paragraph") is not None:
             ref += f"제{c['paragraph']}항"
         if c.get("item") is not None:
-            ref += f"제{c['item']}호"
+            # 데이터에 호의 가지번호 칸이 없어 본문 앞 "5의2."에서 읽는다
+            m = _ITEM_SUB.match(c.get("text") or "") if c.get("subitem") is None else None
+            ref += f"제{c['item']}호" + (f"의{m.group(2)}" if m and int(m.group(1)) == c["item"] else "")
         sub = c.get("subitem")
         if isinstance(sub, int) and 1 <= sub <= len(SUBITEM_LETTERS):
             ref += f" {SUBITEM_LETTERS[sub - 1]}목"
@@ -143,7 +159,7 @@ def iter_provisions(files: LawFiles) -> Iterator[dict]:
                 continue
             if ctype == "guide" and kind != "NOTICE":
                 continue
-            if not raw:
+            if not raw or is_deleted(raw):
                 continue
             body = _WRAPPED_LINE.sub("", raw) if ctype in ("appendix", "table") else raw
             # 조 단위 묶음: 항·호·목은 같은 조(제8조의2는 따로)를, 별표 행은 부모 별표를 따른다
@@ -217,24 +233,54 @@ def _escape_like(word: str) -> str:
     return word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
-def search_provisions(db: DbSession, q: str, kind: str | None, limit: int) -> tuple[list[LawProvision], int]:
+def list_articles(db: DbSession, kind: str | None, limit: int, offset: int = 0) -> tuple[list[tuple[LawProvision, int]], int]:
+    """검색어가 없을 때의 처음 화면: 조·별표(group_id)마다 맨 앞 줄 하나와 그 아래 항·호·목 개수.
+
+    순서는 법률·시행령·시행규칙·고시 → 법령 이름 → 문서 안 순서. 건수(조·별표 수)와 목록을 한 번에 센다.
+    """
+    ranked = select(
+        LawProvision.id,
+        func.row_number().over(partition_by=LawProvision.group_id, order_by=LawProvision.seq).label("n"),
+        (func.count().over(partition_by=LawProvision.group_id) - 1).label("children"),
+    )
+    if kind:
+        ranked = ranked.where(LawProvision.doc_kind == kind)
+    ranked = ranked.subquery()
+    kind_rank = case({k: v for k, v in KIND_ORDER.items()}, value=LawProvision.doc_kind, else_=9)
+    rows = db.execute(
+        select(LawProvision, ranked.c.children, func.count().over().label("total"))
+        .join(ranked, ranked.c.id == LawProvision.id)
+        .where(ranked.c.n == 1)
+        .order_by(kind_rank, LawProvision.doc_title, LawProvision.seq)
+        .offset(offset)
+        .limit(limit)
+    ).all()
+    if not rows and offset:  # 끝을 넘겨 부르면 건수만 다시 센다
+        return [], db.scalar(select(func.count()).select_from(ranked).where(ranked.c.n == 1)) or 0
+    return [(r[0], r[1]) for r in rows], (rows[0].total if rows else 0)
+
+
+def search_provisions(db: DbSession, q: str, kind: str | None, limit: int, offset: int = 0) -> tuple[list[LawProvision], int]:
     """띄어쓰기로 나눈 낱말이 모두 들어간 조문 (법령 이름·조문 번호·본문 어디든). 대소문자는 가리지 않는다.
 
     앞에 오는 순서: 조문 번호·제목에 낱말이 있는 것 → 법령 이름에 있는 것 → 법률·시행령·시행규칙·고시 → 법령 이름 → 문서 안 순서.
+    검색어가 비면 (종류 필터만 건) 전체를 법률·시행령·시행규칙·고시 → 법령 이름 → 문서 안 순서로 준다.
     건수와 목록을 한 번에 센다 (표를 두 번 훑지 않게).
     """
     words = [_escape_like(w.lower()) for w in q.split() if w][:8]
     conds = [LawProvision.search_text.like(f"%{w}%", escape="\\") for w in words]
     if kind:
         conds.append(LawProvision.doc_kind == kind)
-    head = func.lower(LawProvision.ref + " " + LawProvision.heading)
-    head_hit = or_(*[head.like(f"%{w}%", escape="\\") for w in words])
-    title_hit = or_(*[func.lower(LawProvision.doc_title).like(f"%{w}%", escape="\\") for w in words])
     kind_rank = case({k: v for k, v in KIND_ORDER.items()}, value=LawProvision.doc_kind, else_=9)
+    order = [kind_rank, LawProvision.doc_title, LawProvision.seq]
+    if words:
+        head = func.lower(LawProvision.ref + " " + LawProvision.heading)
+        head_hit = or_(*[head.like(f"%{w}%", escape="\\") for w in words])
+        title_hit = or_(*[func.lower(LawProvision.doc_title).like(f"%{w}%", escape="\\") for w in words])
+        order = [head_hit.desc(), title_hit.desc(), *order]
     rows = db.execute(
-        select(LawProvision, func.count().over().label("total"))
-        .where(*conds)
-        .order_by(head_hit.desc(), title_hit.desc(), kind_rank, LawProvision.doc_title, LawProvision.seq)
-        .limit(limit)
+        select(LawProvision, func.count().over().label("total")).where(*conds).order_by(*order).offset(offset).limit(limit)
     ).all()
+    if not rows and offset:  # 끝을 넘겨 부르면 건수만 다시 센다
+        return [], db.scalar(select(func.count()).select_from(LawProvision).where(*conds)) or 0
     return [r[0] for r in rows], (rows[0].total if rows else 0)

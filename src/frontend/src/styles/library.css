@@ -5,35 +5,73 @@
 .library-search__box { flex: 1 1 22rem; min-height: 44px; }
 .library-chips, .library-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .library-chips button, .library-quick button { min-height: 36px; padding: 0 14px; border: 1px solid #DCE1EA; border-radius: 999px; background: #fff; color: #3A4458; font: inherit; font-size: 13px; cursor: pointer; }
-.library-chips button.is-on { border-color: #1E2B4A; background: #1E2B4A; color: #fff; font-weight: 700; }
+.library-chips button.is-on, .library-quick button.is-on { border-color: #8FA9D3; background: #E3ECF9; color: #1E2B4A; font-weight: 700; }
 .library-quick span { margin-right: 4px; font-size: 13px; }
 .library-quick button { background: #F5F7FA; }
+.library-search__clear { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-left: auto; border: 0; border-radius: 50%; background: none; color: #5A6478; cursor: pointer; }
+.library-search__clear:hover { background: #EDF0F5; color: #1E2B4A; }
 
 .library-count { margin: 0; color: #3A4458; font-size: 14px; }
 .library-state { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 28px 4px; color: #3A4458; }
 .library-state p { margin: 0; color: #5A6478; }
 
-.law-hits { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.law-hit { display: flex; width: 100%; flex-direction: column; gap: 6px; padding: 16px 18px; border: 1px solid #DCE1EA; border-radius: 12px; background: #fff; color: #1A2233; font: inherit; text-align: left; cursor: pointer; }
-.law-hit:hover { border-color: #9AA6BC; background: #FAFBFD; }
-.law-hit:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.law-hit__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.law-hit__text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-height: 1.6; white-space: pre-line; }
-.law-hit__doc { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 13px; }
-.law-hit__open { color: #1F4E8C; font-weight: 700; }
-
-.library-badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: #EDF0F5; color: #3A4458; font-size: 12px; font-weight: 700; white-space: nowrap; }
+/* 조문 한 줄씩 (처음 화면·검색 결과 같음) */
+.law-results { display: flex; flex-direction: column; gap: 14px; }
+.law-doc { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #C9D3E3; border-radius: 10px; background: #fff; }
+.law-doc__head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; padding: 10px 16px; background: #E8EEF8; color: #1E2B4A; font-size: 15px; font-weight: 700; }
+.law-doc__count { margin-left: auto; color: #5A6478; font-size: 12px; font-weight: 400; }
+.law-kind { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.law-kind--law { background: #1E2B4A; color: #fff; }
+.law-kind--decree { background: #DCE8F8; color: #1F4E8C; }
+.law-kind--rule { background: #DDEEF2; color: #1D5C6B; }
+.law-kind--notice { background: #E3E7EE; color: #3A4458; }
+.law-lines { margin: 0; padding: 0; list-style: none; }
+.law-line { display: grid; width: 100%; min-height: 44px; grid-template-columns: 150px 190px minmax(0, 1fr) 18px; align-items: center; gap: 14px; padding: 8px 16px; border: 0; border-top: 1px solid #EEF1F5; background: #fff; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.law-line:hover { background: #F3F7FD; }
+.law-line:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.law-line__ref { color: #1F4E8C; }
+.law-line__tail { color: #6B7588; font-weight: 400; }
+.law-line--article { background: #F1F5FB; }
+.law-line--article:hover { background: #E8EFF9; }
+.law-line__heading, .law-line__snippet { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.law-line__heading { color: #3A4458; }
+.law-line__snippet { color: #5A6478; }
+.law-line__snippet mark { padding: 0 2px; border-radius: 3px; background: #E3ECF9; color: #1E2B4A; font-weight: 700; }
+.law-hit__arrow { display: flex; color: #9AA6BC; }
+.law-article__row { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: stretch; border-top: 1px solid #EEF1F5; background: #F1F5FB; }
+.law-article__row .law-line { border-top: 0; padding-left: 4px; }
+.law-toggle { display: flex; align-items: center; justify-content: center; border: 0; background: transparent; color: #1F4E8C; cursor: pointer; }
+.law-toggle:hover { background: #E3ECF9; }
+.law-toggle:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.law-toggle svg { transition: transform 0.2s ease; transform: rotate(-90deg); }
+.law-article.is-open .law-toggle svg { transform: rotate(0deg); }
+.law-toggle--none { cursor: default; }
+/* 펼치기: 높이 0 → 내용 높이로 미끄러지듯 */
+.law-children { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.25s ease; }
+.law-article.is-open .law-children { grid-template-rows: 1fr; }
+.law-children__inner { overflow: hidden; min-height: 0; }
+.law-children .law-line { padding-left: 52px; }
+.law-children__state { margin: 0; padding: 10px 52px; border-top: 1px solid #EEF1F5; color: #5A6478; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .law-children, .law-toggle svg { transition: none; } }
+.law-line:hover .law-hit__arrow { color: #1E2B4A; }
+@media (max-width: 720px) { .law-line { grid-template-columns: minmax(0, 1fr) 18px; } .law-line__heading, .law-line__snippet { grid-column: 1; white-space: normal; } }
+.library-more { display: flex; justify-content: center; }
+.library-more__button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: #5A6478; font: inherit; font-size: 13px; cursor: pointer; }
+.library-more__button:hover { color: #1E2B4A; text-decoration: underline; }
 
 .dialog--wide { width: min(100%, 64rem); }
 .law-original { display: grid; grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr); gap: 20px; }
-.law-original__toc { display: flex; max-height: 60vh; flex-direction: column; gap: 2px; overflow: auto; padding-right: 8px; border-right: 1px solid #E1E6EE; }
-.law-original__toc b { padding: 0 8px 6px; color: #5A6478; font-size: 12px; }
-.law-original__toc button { display: flex; flex-direction: column; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: #3A4458; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
-.law-original__toc button span { color: #5A6478; font-size: 12px; }
-.law-original__toc button.is-on { background: #DFE4EE; color: #1E2B4A; font-weight: 700; }
+.law-original__toc { display: flex; max-height: 60vh; flex-direction: column; overflow: auto; padding-right: 8px; border-right: 1px solid #C9D3E3; }
+.law-original__toc b { padding: 0 10px 8px; color: #1E2B4A; font-size: 13px; }
+.law-original__toc button { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 0; border-top: 1px solid #E3E8F0; border-radius: 0; background: none; color: #1F4E8C; font: inherit; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; }
+.law-original__toc button span { color: #5A6478; font-size: 12px; font-weight: 400; }
+.law-original__toc button.is-on { background: #E3ECF9; color: #1E2B4A; }
+.law-original__toc button.is-on span { color: #1E2B4A; }
+.law-original__toc button:not(.is-on):hover { background: #F3F7FD; }
 .law-original__body { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
-.law-original__row { margin: 0; padding: 6px 10px; border-radius: 8px; line-height: 1.7; white-space: pre-line; }
+.law-original__row { margin: 0; padding: 6px 10px; border-radius: 4px; color: #2A3346; line-height: 1.7; white-space: pre-line; }
+.law-original__row--d0 { color: #1E2B4A; font-weight: 700; }
 .law-original__row--d1 { padding-left: 26px; }
 .law-original__row--d2 { padding-left: 42px; }
-.law-original__row.is-selected { background: #E7EFFA; box-shadow: inset 3px 0 0 #1F4E8C; }
+.law-original__row.is-selected { background: #E3ECF9; color: #1E2B4A; }
 @media (max-width: 720px) { .law-original { grid-template-columns: 1fr; } .law-original__toc { max-height: 10rem; border-right: 0; border-bottom: 1px solid #E1E6EE; } }
