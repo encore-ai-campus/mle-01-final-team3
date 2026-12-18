@@ -31,13 +31,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src.data_chunking import chunk_store as CS  # noqa: E402
+from src.data_chunking import law_pdf_parser as LP  # noqa: E402
 from src.data_extraction import normalization as N  # noqa: E402
 from src.data_extraction import source_meta as SM  # noqa: E402
 from src.data_extraction import provision_index as PI  # noqa: E402
 
 MAPPING_PATH = ROOT / "data" / "ontology_validation" / "law_violation_mapping.json"
 BACKEND_CODES_PATH = ROOT / "src" / "backend" / "app" / "reviews" / "codes.py"
-LAW_DOC = "7d237411cc7cb62e"      # 식품 등의 표시·광고에 관한 법률
+LAW_DOC = "91ecaf0c8f7a4dda"      # 식품 등의 표시·광고에 관한 법률 (법률 제21707호, 2026-11-27 시행. 옛 판 7d237411 은 그래프에 남겨 과거 날짜용)
 DECREE_DOC = "426e03491e10c123"   # 같은 법 시행령
 DECREE_ANNEX = f"{DECREE_DOC}:B001"
 
@@ -93,8 +94,15 @@ def backend_codes() -> set[str]:
 
 def _law_meta(document_id: str) -> dict:
     reg = PI._registry()[document_id]
-    info = json.loads((ROOT / reg["source_path"]).read_text(encoding="utf-8"))["법령"]["기본정보"]
+    data = json.loads((ROOT / reg["source_path"]).read_text(encoding="utf-8"))
     kind = "법률" if document_id == LAW_DOC else "대통령령"
+    if "법령" not in data:   # law_pdf_parser 형식(국가법령정보센터 본문 화면에서 받은 판)
+        doc = data["document"]
+        return {"source_id": document_id, "title": doc["title"].replace("ㆍ", "·"), "document_type": kind,
+                "promulgation_no": doc["notice_number"], "promulgated_at": doc["promulgated_date"],
+                "effective_from": doc["effective_date"], "source_path": reg["source_path"],
+                "source_url": doc.get("source_url"), "data_status": "실제 법령 원문"}
+    info = data["법령"]["기본정보"]
     ymd = lambda s: f"{s[:4]}-{s[4:6]}-{s[6:]}" if s and len(s) == 8 else s  # noqa: E731
     return {"source_id": document_id, "title": info["법령명_한글"].replace("ㆍ", "·"),
             "document_type": kind, "promulgation_no": f"{kind} 제{int(info['공포번호'])}호",
@@ -102,9 +110,13 @@ def _law_meta(document_id: str) -> dict:
             "source_path": reg["source_path"], "data_status": "실제 법령 원문"}
 
 
-def _chunk_node(chunk: dict) -> dict:
+def _chunk_node(chunk: dict, law_meta: dict | None = None) -> dict:
     """근거 조항 원문 청크의 Chunk 노드 속성. 키·출처 메타는 전수 적재 로더(extraction_loader)와 같다."""
     meta = SM.for_document(chunk["document_id"])
+    if not meta and law_meta:
+        # 새 법률 판의 청크/출처 메타는 로컬 생성물이라 CI 체크아웃에 없을 수 있다.
+        meta = {"law_name": law_meta["title"], "notice_no": law_meta["promulgation_no"],
+                "effective_from": law_meta["effective_from"], "effective_from_basis": "parsed_json"}
     return {"chunk_id": chunk["chunk_id"], "document_id": chunk["document_id"], "chunk_type": chunk.get("chunk_type"),
             "source_span": chunk.get("source_span"), "source_page": chunk.get("source_page"),
             **{k: meta.get(k) for k in ("law_name", "notice_no", "effective_from", "effective_from_basis")}}
@@ -121,6 +133,11 @@ def build() -> tuple[list[dict], list[dict], str]:
     rule_version = f"시행령 별표1({amended})"
     law_meta, decree_meta = _law_meta(LAW_DOC), _law_meta(DECREE_DOC)
     law_chunks = {r["chunk_id"]: r for r in CS.iter_chunks(document_id=LAW_DOC)}
+    if not law_chunks:
+        # text_chunks.jsonl은 Git 제외 파일이다. 커밋된 원문에서 동일한 ID의 청크를 재구성한다.
+        source = ROOT / law_meta["source_path"]
+        law_chunks = {r["chunk_id"]: r for r in LP.chunks(
+            json.loads(source.read_text(encoding="utf-8")), LAW_DOC, law_meta["source_path"])}
     annex_rows = {(r.get("annex_item"), r.get("annex_subitem")): r
                   for r in CS.iter_chunks(document_id=DECREE_DOC) if r.get("parent_id") == DECREE_ANNEX}
     in_backend = backend_codes()
@@ -136,13 +153,14 @@ def build() -> tuple[list[dict], list[dict], str]:
         lp = law_chunks[hit["provision_id"]]
         bases = [{
             "basis_level": "법 조항", "document_id": LAW_DOC, "effective_from": law_meta["effective_from"],
-            "chunk": _chunk_node(lp), "document": _document_node(LAW_DOC),
+            "chunk": _chunk_node(lp, law_meta), "document": _document_node(LAW_DOC),
             "provision": {"provision_id": hit["provision_id"], "citation_key": key, "law_name": law_name,
                           "article": mapping["article"], "paragraph": mapping["paragraph"], "item": item,
                           "label": f"법 제{mapping['article']}조제{mapping['paragraph']}항제{item}호",
                           "text": lp["text"], "effective_from": law_meta["effective_from"],
                           "source_chunk_id": lp["chunk_id"], "data_status": "실제 법령 원문"},
-            "evidence": {"evidence_id": f"EV-{code}", "source_id": LAW_DOC, "source_path": law_meta["source_path"],
+            "evidence": {"evidence_id": f"EV-{code}-{LAW_DOC[:8]}", "source_id": LAW_DOC,  # 판마다 다른 근거(옛 판 EV-{code}는 그대로 둔다)
+                          "source_path": law_meta["source_path"],
                          "source_chunk_id": lp["chunk_id"],
                          "locator": f"제{mapping['article']}조제{mapping['paragraph']}항제{item}호",
                          "quote": lp["text"], "review_status": "원문 대조", "assertion_type": "법령 규칙"},

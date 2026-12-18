@@ -19,7 +19,7 @@ def test_seed_rows_cover_all_codes_with_both_basis_levels():
     for code, r in by_code.items():
         levels = {b["basis_level"]: b["provision"] for b in r["bases"]}
         item = r["violation"]["law_item"]
-        assert levels["법 조항"]["provision_id"] == f"7d237411cc7cb62e:A008:P001:I{item:03d}"
+        assert levels["법 조항"]["provision_id"] == f"91ecaf0c8f7a4dda:A008:P001:I{item:03d}"
         if item <= 8:
             annex = levels["시행령 별표1 세부"]
             assert annex["provision_id"].startswith("426e03491e10c123:B001:R")
