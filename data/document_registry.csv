@@ -457,3 +457,8 @@ fdb75433e5ba9e14,"data/data_parsing/해설서, 사례/합본_식품_등_온라�
 cf7ed93b4c3a165f,data/data_parsing/law/수입식품안전관리 특별법.json,수입식품안전관리 특별법,법률 제21525호,data/data_chunking/text_chunks.jsonl,법령 원문 추가(처분 인용 연결용)
 b0923ed1253ad031,data/data_parsing/law/축산물 위생관리법 시행령.json,축산물 위생관리법 시행령,대통령령 제36575호,data/data_chunking/text_chunks.jsonl,법령 원문 추가(처분 인용 연결용)
 3fdb96cdeaac6ef0,data/data_parsing/law/축산물 위생관리법.json,축산물 위생관리법,법률 제21525호,data/data_chunking/text_chunks.jsonl,법령 원문 추가(처분 인용 연결용)
+91ecaf0c8f7a4dda,data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률(법률)(제21707호)(20261127).json,식품 등의 표시ㆍ광고에 관한 법률,법률 제21707호,data/data_chunking/text_chunks.jsonl,법령 원문 추가(처분 인용 연결용)
+b218b80df5a2845b,data/data_parsing/law/방문판매 등에 관한 법률 시행령(대통령령)(제36900호)(20261201).json,방문판매 등에 관한 법률 시행령,대통령령 제36900호,data/data_chunking/text_chunks.jsonl,법령 원문 추가(처분 인용 연결용)
+295c2954a9ca1824,data/data_parsing/law/방문판매 등에 관한 법률 시행규칙(총리령)(제2179호)(20261210).json,방문판매 등에 관한 법률 시행규칙,총리령 제2179호,data/data_chunking/text_chunks.jsonl,법령 원문 추가(처분 인용 연결용)
+9a642c9820d081ad,data/data_parsing/law/친환경농어업 육성 및 유기식품 등의 관리ㆍ지원에 관한 법률(법률)(제21923호)(20260915).json,친환경농어업 육성 및 유기식품 등의 관리ㆍ지원에 관한 법률,법률 제21923호,data/data_chunking/text_chunks.jsonl,법령 원문 추가(처분 인용 연결용)
+7d220f707bc9e05e,data/data_parsing/law/부당한 표시 또는 광고로 보지 아니하는 식품등의 기능성 표시 또는 광고에 관한 규정(식품의약품안전처고시)(제2024-62호)(20250101).json,부당한 표시 또는 광고로 보지 아니하는 식품등의 기능성 표시 또는 광고에 관한 규정,식품의약품안전처고시 제2024-62호,data/data_chunking/text_chunks.jsonl,법령 원문 추가(처분 인용 연결용)

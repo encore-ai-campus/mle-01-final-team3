@@ -67,15 +67,15 @@ class TestGlobalIds(unittest.TestCase):
         _, p2, _ = L.violation_with_provision("5-아", _src("doc-b", "doc-b:c2"), "q")
         _, p3, _ = L.violation_with_provision("법8-1-10", _src(), "q")
         self.assertEqual(p1["entity_id"], p2["entity_id"])
-        self.assertEqual(p1["entity_id"], "legalprovision:7d237411cc7cb62e:A008:P001:I005")
-        self.assertEqual(p1["official_id"], "7d237411cc7cb62e:A008:P001:I005")
+        self.assertEqual(p1["entity_id"], "legalprovision:91ecaf0c8f7a4dda:A008:P001:I005")
+        self.assertEqual(p1["official_id"], "91ecaf0c8f7a4dda:A008:P001:I005")
         self.assertEqual(p1["attributes"]["citation_key"], "식품 등의 표시·광고에 관한 법률|8||1|5|")
-        self.assertEqual(p3["entity_id"], "legalprovision:7d237411cc7cb62e:A008:P001:I010")
+        self.assertEqual(p3["entity_id"], "legalprovision:91ecaf0c8f7a4dda:A008:P001:I010")
         self.assertEqual(r1["predicate"], "DEFINED_BY")
         self.assertIsNone(violation_code_to_citation("5-아")["subitem"])
 
     def test_law_chunk_and_citation_produce_same_provision_node(self):
-        chunk = {"document_id": "7d237411cc7cb62e", "chunk_id": "7d237411cc7cb62e:A008:P001:I005",
+        chunk = {"document_id": "91ecaf0c8f7a4dda", "chunk_id": "91ecaf0c8f7a4dda:A008:P001:I005",
                  "chunk_type": "item", "text": "5. 질병의 예방·치료에 효능이 있는 것으로 인식할 우려가 있는 표시 또는 광고",
                  "article": 8, "paragraph": 1, "item": 5, "subitem": None}
         rec = L.from_law_chunk(chunk)
@@ -83,7 +83,7 @@ class TestGlobalIds(unittest.TestCase):
         _, cited, _ = L.violation_with_provision("5-아", _src(), "q")
         self.assertEqual(prov["entity_id"], cited["entity_id"])
         part_of = rec["relationships"][0]
-        self.assertEqual((part_of["predicate"], part_of["object_id"]), ("PART_OF", "legaldocument:7d237411cc7cb62e"))
+        self.assertEqual((part_of["predicate"], part_of["object_id"]), ("PART_OF", "legaldocument:91ecaf0c8f7a4dda"))
 
     def test_versions_are_separate_provision_nodes(self):
         # 같은 고시 제2조라도 버전(문서)마다 다른 노드. 인용은 현행(현재 폴더·최신 고시번호) 버전으로 해석.
@@ -162,7 +162,7 @@ class TestCitationContext(unittest.TestCase):
                                   "paragraph": 1, "item": 3, "subitem": "하"})  # 3호에 하목은 없다
         self.assertEqual(res["resolution"], "resolved_parent")
         self.assertEqual(res["citation_key"], "식품 등의 표시·광고에 관한 법률|4||1|3|14")
-        self.assertTrue(res["provision_id"].startswith("7d237411cc7cb62e:A004"))
+        self.assertTrue(res["provision_id"].startswith("91ecaf0c8f7a4dda:A004"))  # 현행 판(법률 제21707호) 우선
         prov = L.provision_entity_for(res, _src(), "q")
         self.assertIsNone(prov["attributes"].get("subitem"))
         self.assertEqual(prov["attributes"]["citation_key"], res["matched_key"])
@@ -203,7 +203,7 @@ class TestEnforcementViolationChain(unittest.TestCase):
         self.assertEqual(by_type["ViolationType"][0]["entity_id"], "violationtype:3")
         self.assertIn("rule_version", by_type["ViolationType"][0]["attributes"])
         preds = [(r["predicate"], r["object_id"]) for r in rec["relationships"]]
-        self.assertIn(("DEFINED_BY", "legalprovision:7d237411cc7cb62e:A008:P001:I003"), preds)
+        self.assertIn(("DEFINED_BY", "legalprovision:91ecaf0c8f7a4dda:A008:P001:I003"), preds)
         self.assertEqual(sum(1 for p, o in preds if p == "INDICATES_RISK_OF" and o == "violationtype:3"), 2)
 
     def test_item_candidate_when_mok_is_unspecified(self):
