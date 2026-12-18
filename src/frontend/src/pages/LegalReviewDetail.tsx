@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import type { DataProvider } from "../types/api";
 import type { LegalSubmissionDetail } from "../api/reviewFlowTypes";
 import type { DataState } from "../types/domain";
+import { OPINION_MAX } from "../utils/inputLimits";
 import { mapLegalSubmissionDetailToDomain } from "../api/reviewFlowMappers";
 import { PageHeader } from "../components/layout/PageHeader";
 import { Button } from "../components/ui/Button";
@@ -93,7 +94,7 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
     <BackendReportSheet legalView detail={mapped} reviewFlow={provider.reviewFlow} workflowRole="legal" trace={provider.reviewFlow ? <InferenceTrace reviewFlow={provider.reviewFlow} runId={detail.reportRunId} mode="legal" adCopy={detail.report.reviewedText} hierarchies={hierarchies} finished /> : null} footer={footer} />
     <Dialog open={confirmOpen} title="검토 의견 작성" description="의견은 마케팅 담당자에게 바로 전달됩니다. 최종 판단은 마케팅 담당자가 합니다." onClose={() => { if (!pending) setConfirmOpen(false); }}>
       <div className="marketing-dialog-summary"><b>{detail.title}</b><span>{versionText}</span></div>
-      <div className="field"><div className="field__label-row"><label htmlFor="legal-opinion">검토 의견</label><span className="field__hint">필수</span></div><textarea id="legal-opinion" value={opinion} onChange={(event) => setOpinion(event.target.value)} placeholder="마케팅 담당자에게 전달할 검토 의견을 적어 주세요." rows={5} required /></div>
+      <div className="field"><div className="field__label-row"><label htmlFor="legal-opinion">검토 의견</label><span className="field__hint">필수</span></div><textarea id="legal-opinion" value={opinion} onChange={(event) => setOpinion(event.target.value)} placeholder="마케팅 담당자에게 전달할 검토 의견을 적어 주세요." rows={5} maxLength={OPINION_MAX} required /></div>
       <div className="actions"><Button variant="secondary" disabled={pending} onClick={() => setConfirmOpen(false)}>취소</Button><Button disabled={pending || !opinion.trim()} onClick={() => void send()}>{pending ? "전송 중…" : "전송"}</Button></div>
     </Dialog>
   </div>;

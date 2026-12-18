@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { CheckDataProvider } from "../types/api";
 import type { CheckInput, DataState, CheckStartResult, CheckDraftResult } from "../types/domain";
+import { INGREDIENT_COUNT_MAX, INGREDIENT_MAX } from "../utils/inputLimits";
 import { PageHeader } from "../components/layout/PageHeader";
 import { useReviewToast } from "../components/ui/reviewToastContext";
 import { AdCheckForm } from "../components/domain/AdCheckForm";
@@ -29,6 +30,9 @@ export function CheckFormPage({ provider }: { provider: CheckDataProvider }) {
     if (!value.copy.trim()) nextErrors.copy = "광고 문구를 입력해 주세요.";
     if (!value.productType) nextErrors.productType = "식품 분류를 선택해 주세요.";
     if (!value.channel) nextErrors.channel = "게시 채널을 선택해 주세요.";
+    const ingredients = value.ingredient.split(",").map((item) => item.trim()).filter(Boolean);
+    if (ingredients.length > INGREDIENT_COUNT_MAX) nextErrors.ingredient = `주요 원료는 ${INGREDIENT_COUNT_MAX}개까지 입력할 수 있습니다.`;
+    else if (ingredients.some((item) => item.length > INGREDIENT_MAX)) nextErrors.ingredient = `원료명은 하나에 ${INGREDIENT_MAX}자까지 입력할 수 있습니다.`;
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };

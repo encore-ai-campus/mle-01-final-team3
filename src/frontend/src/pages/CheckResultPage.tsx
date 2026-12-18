@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import type { CheckDataProvider } from "../types/api";
 import type { CheckAttachment, CheckResult } from "../types/domain";
+import { isGuardrailCode } from "../api/errors";
 import { useDataState } from "../hooks/useDataState";
 import { PageHeader } from "../components/layout/PageHeader";
 import { Card } from "../components/ui/Card";
@@ -82,7 +83,7 @@ function RunState({ result, onRetry, search, reviewFlow }: { result: CheckResult
         <p>{result.title} · {runStatusLabel[status] ?? "확인 중"} <span className="run-wait__code">{status}</span></p>
       </div>
     </div>
-    {failed ? <div className="banner banner--bad" role="alert"><Icon name="info" size={16} /><span><strong>{result.runError?.code ?? "RUN_FAILED"}</strong> {result.runError?.message ?? "AI 심의에 실패했습니다."}</span></div>
+    {failed ? <div className="banner banner--bad" role="alert"><Icon name="info" size={16} /><span>{isGuardrailCode(result.runError?.code) ? null : <><strong>{result.runError?.code ?? "RUN_FAILED"}</strong> </>}{result.runError?.message ?? "AI 심의에 실패했습니다."}</span></div>
       : <div className="note"><Icon name="info" size={16} /><span role="status">심의 단계별 중간 결과가 아래에 실시간으로 쌓입니다.</span></div>}
     {reviewFlow && result.runId ? <InferenceTrace reviewFlow={reviewFlow} runId={result.runId} mode="marketing" adCopy={result.copy} /> : null}
     <div className="actions"><button className="button button--secondary" type="button" onClick={onRetry}>상태 새로고침</button><Link className="button" to={failed ? `/reviews/${encodeURIComponent(result.reviewId ?? result.id)}${search}` : `/progress/${encodeURIComponent(result.id)}${search}`}>{failed ? "보고서에서 다시 검토" : "진행 상황 보기"}</Link></div>

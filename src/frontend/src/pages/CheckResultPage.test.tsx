@@ -88,6 +88,16 @@ describe("CheckResultPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("검토 시간이 초과되었습니다.");
     expect(screen.getByText("RUN_TIMEOUT")).toBeInTheDocument();
   });
+  it("shows only the guidance message when the guardrail blocks the copy", async () => {
+    const provider = new FixtureCheckProvider();
+    vi.spyOn(provider, "getResult").mockResolvedValue({ status: "ready", data: {
+      id: "review-1", title: "광고", productType: "general-food", ingredient: "", channel: "SNS", copy: "문구", attachments: [], findings: [], reviewId: "review-1", nextStep: "대기", runStatus: "FAILED", reportReady: false,
+      runError: { code: "GUARDRAIL_PROMPT_INJECTION", message: "입력 내용 때문에 심의할 수 없습니다. 문구를 확인해 주세요.", retryable: false },
+    } });
+    render(<MemoryRouter initialEntries={["/checks/review-1"]}><Routes><Route path="/checks/:checkId" element={<CheckResultPage provider={provider} />} /></Routes></MemoryRouter>);
+    expect(await screen.findByRole("alert")).toHaveTextContent("입력 내용 때문에 심의할 수 없습니다.");
+    expect(screen.queryByText(/GUARDRAIL_/)).not.toBeInTheDocument();
+  });
   it("renders findings, evidence, alternatives, and report links", async () => {
     render(
       <MemoryRouter initialEntries={["/checks/fixture-check-1"]}>

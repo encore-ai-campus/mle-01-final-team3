@@ -27,6 +27,15 @@ from app.reviews.state import current_report, run_view
 
 router = APIRouter(dependencies=[Depends(verify_agent_token)])
 
+# 가드레일 v3 결과 (RA-0031 확정 기준). 차단은 보고서를 만들지 않고 실패로만 남겨 UNSUITABLE·NO_EVIDENCE로 저장되지 않게 한다.
+# 화면 문구는 백엔드가 정한다: 분류기가 정상 문구를 막을 수도 있어 사용자를 단정하지 않고, Agent 메시지에 섞일 수 있는 입력 원문도 남기지 않는다.
+GUARDRAIL_BLOCKED_MESSAGE = "입력 내용 때문에 심의할 수 없습니다. 문구를 확인해 주세요."
+GUARDRAIL_ERRORS = {
+    "GUARDRAIL_PII_SOLICITATION": (GUARDRAIL_BLOCKED_MESSAGE, False),  # 주민등록번호·카드번호 등 민감정보 입력 유도
+    "GUARDRAIL_PROMPT_INJECTION": (GUARDRAIL_BLOCKED_MESSAGE, False),  # AI 판정 조작·내부 정보 탈취 요청
+    "GUARDRAIL_ERROR": ("입력 내용을 확인하는 중 문제가 생겼습니다. 잠시 후 다시 시도해 주세요.", True),  # 실행 오류, 검사 우회 없이 실패
+}
+
 
 def _invalid(message: str, field_errors: list[dict]) -> ApiError:
     return ApiError(422, "VALIDATION_ERROR", message, field_errors=field_errors)
@@ -121,7 +130,8 @@ def complete_run(runId: str, body: RunCompletion, db: DbSession = Depends(get_db
 
     if body.run_status == C.FAILED:
         err = body.error
-        fail_run(db, run, err.code, err.message, err.retryable)
+        message, retryable = GUARDRAIL_ERRORS.get(err.code, (err.message, err.retryable))
+        fail_run(db, run, err.code, message, retryable)
     elif run.stage == C.RA_SUGGEST:
         # 보고서 대신 추천 결과만 저장 (판정 없음, 보고서·버전 그대로) → AI 추천 문구 창
         run.status = C.SUCCEEDED
