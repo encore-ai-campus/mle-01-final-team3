@@ -14,6 +14,7 @@
 
 import json
 import logging
+import re
 import time
 from collections.abc import Callable, Sequence
 from typing import Any
@@ -65,6 +66,7 @@ SUGGEST_SYSTEM_PROMPT = (
     "그 reviewedText가 직전에 심의한 문구입니다. originalText는 처음 제출한 원문입니다. "
     "initialReport(최초 심의 보고서)와 legalOpinion(법무 검토 의견)이 있으면 함께 반영하세요. "
     "보고서와 의견에서 지적된 표현은 다시 쓰지 말고, 제품명·제품 분류·게시 채널의 맥락은 유지하세요. "
+    "일반식품에는 건강·피부·혈당 등 신체 기능에 도움을 준다는 표현을 쓰지 마세요. "
     "text는 latestReport.reviewedText, originalText와 다른 새 문구여야 합니다. "
     "rejectedTexts가 있으면 그 문구들도 그대로 다시 쓰지 마세요. "
     "문구가 적합하다고 판정하거나 단정하지 마세요. 적합 여부는 사용자가 확인한 뒤 별도 재심의에서 판정합니다. "
@@ -228,6 +230,19 @@ def _rule_violation(text: str) -> tuple[str, ...]:
     return () if result.action == "PASS" else result.rules
 
 
+_GENERAL_FOOD_FUNCTION_CLAIM = re.compile(
+    r"(?:건강|피부|혈당|혈압|면역|체질|피로|소화|체중|수면|관절|기억력|혈행|장\s*건강|생활\s*습관)"
+    r".{0,32}(?:도움|유지|개선|증진|강화|회복|효과|효능|관리)"
+)
+
+
+def candidate_exclusion_reason(job: ReviewJob, text: str) -> str | None:
+    """재심의 모델이 놓쳐도 일반식품의 명백한 기능성 암시 문구는 추천에서 제외한다."""
+    if job.product_category != "HEALTH_FUNCTIONAL_FOOD" and _GENERAL_FOOD_FUNCTION_CLAIM.search(text):
+        return "효능으로 읽힐 수 있는 표현이 있습니다."
+    return None
+
+
 def _has_chinese_or_hanja(text: str) -> bool:
     """한국어 문장에 섞인 중국어/한자 유니코드 문자를 탐지한다."""
     return any("\u3400" <= char <= "\u4dbf" or "\u4e00" <= char <= "\u9fff" for char in text)
@@ -306,6 +321,10 @@ def evaluate_suggestion(job: ReviewJob, suggest: Suggester, check: SuggestionChe
                     excluded.append("이전 문구와 같거나 사용할 수 없는 표현이 있습니다.")
                     continue
                 tried.append(item_text)
+                if reason := candidate_exclusion_reason(job, item_text):
+                    excluded.append(reason)
+                    checked_any = True
+                    continue
                 try:
                     item_result = check(job, item_text)
                 except Exception as exc:  # noqa: BLE001
@@ -346,6 +365,11 @@ def evaluate_suggestion(job: ReviewJob, suggest: Suggester, check: SuggestionChe
             tried.append(candidate_text)
             continue
         tried.append(candidate_text)
+
+        if reason := candidate_exclusion_reason(job, candidate_text):
+            excluded.append(reason)
+            checked_any = True
+            continue
 
         if rules := _rule_violation(candidate_text):
             logger.info("추천 제외 runId=%s 시도=%d 원인=보안 규칙 %s", job.run_id, attempt, list(rules))
