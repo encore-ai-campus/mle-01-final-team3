@@ -59,14 +59,15 @@ def test_death_during_job_is_reported_as_failure(resident):
 
 def test_serve_prepares_once_and_keeps_going_after_error(monkeypatch, capsys):
     assert queue_worker.REPLY == review_worker.REPLY
-    calls = {"store": 0, "prewarm": 0, "jobs": []}
+    calls = {"store": 0, "prewarm": 0, "guard_prewarm": 0, "jobs": [], "guards": set()}
 
     def store(url):
         calls["store"] += 1
         return types.SimpleNamespace(elapsed_seconds=lambda run_id: 1.0)
 
-    def process(parser, args, token, store, timer, checkpointer):
+    def process(parser, args, token, store, timer, checkpointer, job_guard):
         calls["jobs"].append((args.run_id, timer.worker_mode))
+        calls["guards"].add(id(job_guard))  # 입력 보안 분류기는 프로세스당 하나를 다시 쓴다
         print("안내 문구")
         if args.run_id == "boom":
             raise ValueError("x")
@@ -77,11 +78,13 @@ def test_serve_prepares_once_and_keeps_going_after_error(monkeypatch, capsys):
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setattr(review_worker, "ReviewJobStore", store)
     monkeypatch.setattr(review_worker, "_prewarm", lambda *a: calls.__setitem__("prewarm", calls["prewarm"] + 1))
+    monkeypatch.setattr(review_worker, "_prewarm_guard", lambda guard: calls.__setitem__("guard_prewarm", calls["guard_prewarm"] + 1))
     monkeypatch.setattr(review_worker, "_process", process)
     monkeypatch.setattr(sys, "argv", ["review_worker", "--serve", "--env-file", "none.env"])
     monkeypatch.setattr(sys, "stdin", io.StringIO('"a"\n"boom"\n"b"\n'))
     assert review_worker.main() == 0
-    assert calls == {"store": 1, "prewarm": 1, "jobs": [(r, "worker:resident") for r in ("a", "boom", "b")]}
+    assert len(calls.pop("guards")) == 1
+    assert calls == {"store": 1, "prewarm": 1, "guard_prewarm": 1, "jobs": [(r, "worker:resident") for r in ("a", "boom", "b")]}
     replies = [json.loads(line[len(review_worker.REPLY):]) for line in capsys.readouterr().out.splitlines()]
     assert replies == [["a", 0], ["boom", 1], ["b", 0]]
 

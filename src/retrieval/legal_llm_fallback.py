@@ -65,6 +65,7 @@ import re
 import threading
 from pathlib import Path
 
+from src.guardrail.external_mask import mask_external
 from src.retrieval.legal_candidate_guard import ANNEX1_R012, clause_applicable
 from src.retrieval.legal_query_expansion import LegalQuery
 from src.retrieval.legal_recall_v16 import _affirmed
@@ -237,6 +238,11 @@ class LlmHypothesizer:
 
     def ask(self, text: str, category: str | None, recognized=()) -> dict:
         """{"suspects": [...], "exceptions": [...]} (v1은 exceptions가 늘 빈 목록)."""
+        # OpenAI로 나가는 광고 문구 사본만 이름·주민번호·카드번호·휴대전화번호를 가린다 (협의 ①). 별표 목록은 건드리지 않는다.
+        # 가릴 것이 없으면 원문과 같아 캐시도 그대로 맞는다
+        text, masked = mask_external(text)
+        if masked:
+            logger.info("외부 전송 마스킹 대상=legal_llm_fallback %s", masked)
         user = self._user(text, category, recognized)
         key = hashlib.sha256(f"{PROMPT_VERSION}|{self.model}|{self.system}|{user}".encode()).hexdigest()
         with self._lock:

@@ -1,4 +1,5 @@
-"""워커 main(): 저장한 완료 통지를 재전송할 때와 추천 문구 생성(RA_SUGGEST)에는 검색기(모델·색인)를 준비하지 않는다."""
+"""워커 main(): 저장한 완료 통지를 재전송할 때는 검색기(모델·색인)를 준비하지 않는다.
+추천 문구 생성(RA_SUGGEST)은 최종 검증에 검색기가 필요해 준비한다. 입력 가드레일은 켰을 때(AGENT_INPUT_GUARD) 모든 새 작업에 넘긴다."""
 
 import sys
 import types
@@ -46,6 +47,7 @@ def worker(monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, "src.retrieval.search_evidence", fake)
 
     def run_one(store, run_id, snapshot, judge, notify, search=None, suggest=None, progress=None, **options):
+        calls.setdefault("input_guard", []).append(options.pop("input_guard", None))
         calls["run_one"].append({"run_id": run_id, "search": search})
         calls.setdefault("options", []).append(options)
         calls.setdefault("suggest", []).append(suggest)
@@ -126,14 +128,46 @@ def test_fixed_mode_never_prepares_search(worker):
     assert worker.calls["run_one"][0]["search"] is None
 
 
-def test_suggest_job_skips_search_setup_even_if_it_would_fail(worker, monkeypatch):
-    monkeypatch.delenv("AGENT_SUGGEST_CHECK_ATTEMPTS", raising=False)  # 기본은 추천 문구 미리 심의를 하지 않는다
-    code = worker(stage="RA_SUGGEST", init_error=OSError("색인 없음"))
+def test_suggest_job_prepares_search_for_final_check_by_default(worker, monkeypatch):
+    monkeypatch.delenv("AGENT_SUGGEST_CHECK_ATTEMPTS", raising=False)  # 기본: 처음 생성 포함 최대 2회, 매번 검증
+    assert worker(stage="RA_SUGGEST") == 0
+    assert worker.calls["initialize"] == 1
+    extra = worker.calls["options"][0]
+    assert callable(extra["suggest_check"]) and extra["suggest_attempts"] == 2
+    assert callable(worker.calls["suggest"][0])  # 추천 모델 호출 함수도 넘긴다
 
-    assert code == 0
-    assert worker.calls["initialize"] == 0
-    assert worker.calls["run_one"] == [{"run_id": "run-1", "search": None}]
-    assert callable(worker.calls["suggest"][0])  # 추천 모델 호출 함수는 넘긴다
+
+def test_suggest_job_stops_when_search_for_final_check_cannot_be_prepared(worker):
+    assert worker(stage="RA_SUGGEST", init_error=OSError("색인 없음")) == 1
+    assert worker.calls["run_one"] == []
+
+
+def test_suggest_final_check_does_not_use_the_external_llm_strategy(worker, monkeypatch):
+    """guarded_v17_llm으로 설정해도 추천 문구 검증 검색은 OpenAI를 부르지 않는 guarded_v17로 한다."""
+    service = types.SimpleNamespace(legal_strategy="guarded_v17_llm")
+    seen = []
+
+    def search(request, **kwargs):
+        seen.append(service.legal_strategy)
+        return "response"
+
+    internal = review_worker._internal_search(service, search, "guarded_v17_llm")
+    assert internal("request") == "response"
+    assert seen == ["guarded_v17"] and service.legal_strategy == "guarded_v17_llm"  # 검색이 끝나면 되돌린다
+    assert review_worker._internal_search(service, search, "guarded_v17") is search
+
+
+def test_input_guard_is_off_by_default(worker, monkeypatch):
+    monkeypatch.delenv("AGENT_INPUT_GUARD", raising=False)
+    assert worker() == 0
+    assert worker.calls["input_guard"] == [None]
+
+
+def test_every_new_job_gets_the_input_guard_when_turned_on(worker, monkeypatch):
+    monkeypatch.setenv("AGENT_INPUT_GUARD", "model")
+    for stage in ("AI_SCREENING", "RA_RECHECK", "RA_SUGGEST"):
+        assert worker(stage=stage) == 0
+    assert len(worker.calls["input_guard"]) == 3 and all(callable(guard) for guard in worker.calls["input_guard"])
 
 
 def test_rechecks_still_prepare_search(worker):

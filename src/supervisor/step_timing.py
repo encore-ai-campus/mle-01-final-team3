@@ -1,6 +1,7 @@
 """심의 한 건의 단계별 걸린 시간을 재서 Langfuse로 보낸다 (기획보고서 FR-013의 첫 단계).
 
-- 보내는 것: runId, 작업 단계(stage), 단계 이름·시작·끝 시각, 오류 종류 이름. 광고 문구·검색 결과·판정 내용은 보내지 않는다
+- 보내는 것: runId, 작업 단계(stage), 단계 이름·시작·끝 시각, 오류 종류 이름, 입력 가드레일 처리·규칙 이름(annotate).
+  광고 문구·검색 결과·판정 내용은 보내지 않는다
 - 심의 중에는 시간을 메모리에만 적고, 완료 통지까지 끝난 뒤 한꺼번에 보낸다. Langfuse가 느리거나 멈춰도 심의는 그대로다
 - 켜기: .env에 LANGFUSE_PUBLIC_KEY·LANGFUSE_SECRET_KEY·LANGFUSE_BASE_URL. 키가 없으면 보내지 않는다
 - 잠시 끄기: LANGFUSE_TRACING_ENABLED=false
@@ -31,6 +32,7 @@ class StepTimer:
         self.skip = False  # True면 보내지 않는다
         self.started = time.time_ns()
         self.steps: list[dict] = []  # 시작한 순서. parent는 감싼 단계의 위치(없으면 None)
+        self.metadata: dict[str, str] = {}  # trace metadata로 보낼 짧은 값 (원문 없이, 예: 입력 가드레일 처리·규칙 이름)
         self._open: list[int] = []
 
     @contextmanager
@@ -48,6 +50,10 @@ class StepTimer:
         finally:
             entry["end"] = time.time_ns()
             self._open.remove(index)
+
+    def annotate(self, values: dict[str, str]) -> None:
+        """trace metadata를 더한다. 광고 문구 같은 원문은 넣지 않는다."""
+        self.metadata.update({key: str(value) for key, value in values.items()})
 
     def wrap(self, name: str, func):
         """func를 부를 때마다 단계로 기록한다. 기록을 켜지 않았으면 func를 그대로 돌려준다."""
@@ -98,7 +104,8 @@ class StepTimer:
         provider.add_span_processor(BatchSpanProcessor(exporter))
         tracer = provider.get_tracer("cosafy.step_timing")
         common = {"langfuse.trace.name": f"심의 {self.stage or ''}".strip(), "langfuse.trace.tags": [self.worker_mode],
-                  "langfuse.trace.metadata.runId": self.run_id, "langfuse.trace.metadata.workerMode": self.worker_mode}
+                  "langfuse.trace.metadata.runId": self.run_id, "langfuse.trace.metadata.workerMode": self.worker_mode,
+                  **{f"langfuse.trace.metadata.{key}": value for key, value in self.metadata.items()}}
 
         def span(name, start, parent=None):
             context = trace.set_span_in_context(parent) if parent is not None else None
