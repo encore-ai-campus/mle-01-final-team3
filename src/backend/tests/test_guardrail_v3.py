@@ -77,6 +77,18 @@ def test_screening_block_fails_without_report(mkt, agent_http, code):
     assert d["allowedActions"] == ["CANCEL"]  # 다시 시도 없음
 
 
+def test_unsupported_language_fails_without_retry(mkt, agent_http):
+    rev, run = new_review(mkt, text="Boost your immunity every day")
+    res = fail(agent_http, run, rev, {"code": "GUARDRAIL_UNSUPPORTED_LANGUAGE", "message": "unsupported", "retryable": True})
+    assert res["error"] == {
+        "code": "GUARDRAIL_UNSUPPORTED_LANGUAGE",
+        "message": "지원하지 않는 언어라서 심의할 수 없습니다. 한국어 광고 문구로 요청해 주세요.",
+        "retryable": False,
+    }
+    d = detail(mkt, rev)
+    assert d["report"] is None and d["allowedActions"] == ["CANCEL"]
+
+
 def test_guardrail_error_is_retryable_failure(mkt, agent_http):
     rev, run = new_review(mkt)
     res = fail(agent_http, run, rev, {"code": "GUARDRAIL_ERROR", "message": "timeout", "retryable": False})
