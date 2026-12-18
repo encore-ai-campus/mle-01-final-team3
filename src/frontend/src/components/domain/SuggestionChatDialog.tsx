@@ -285,7 +285,14 @@ function TurnBody({ turn, request, active, picked, onPick, onRetry, onAgain, onI
 
 function Excluded({ items }: { items: { reason: string }[] }) {
   const counts = new Map<string, number>();
-  for (const item of items) counts.set(item.reason, (counts.get(item.reason) ?? 0) + 1);
+  for (const item of items) {
+    const reason = /효능|기능성/.test(item.reason)
+      ? "효능으로 읽힐 수 있는 표현이 있어 검증에서 제외했습니다."
+      : /부적합|위반 유형/.test(item.reason)
+        ? "재심의에서 부적합으로 판정된 표현이 있어 검증에서 제외했습니다."
+        : item.reason;
+    counts.set(reason, (counts.get(reason) ?? 0) + 1);
+  }
   return <div className="chat__excluded"><b>검증에서 제외한 문구 {items.length}개</b><ul>{[...counts].map(([reason, count]) => <li key={reason}>{reason} ({count}개)</li>)}</ul></div>;
 }
 
