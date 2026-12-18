@@ -337,7 +337,7 @@ def test_completion_retry_resends_the_saved_suggestion_without_regenerating():
     with pytest.raises(httpx.ConnectError):
         run_one(store, "run_sug_001", None, unused_judge, interrupted, suggest=suggest, suggest_check=passing_check)
     saved = store.pending_completion("run_sug_001")
-    assert saved["suggestion"]["reason"] == "1번째 생성"
+    assert "검증을 통과한 문구가 1개뿐이어서" in saved["suggestion"]["reason"]
 
     resent = []
 
