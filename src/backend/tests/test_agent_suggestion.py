@@ -1,8 +1,8 @@
 """Supervisor RA_SUGGEST 경로 → 백엔드 완료 통지 계약 (check_shape: RA_SUGGEST 성공은 suggestion만).
 
 백엔드가 실제로 만든 RA_SUGGEST 작업 요청을 Agent 접수 서버·큐에 넣고, 워커 run_one이 추천 모델(가짜 HTTP)로
-추천 문구를 만들어 진짜 완료 통지 API로 보낸다. 추천 문구는 판정하지 않으므로 보고서 버전은 그대로이고,
-재심의(RA_RECHECK)는 사용자가 [재작성]을 눌러야 만들어진다.
+추천 문구를 만들어 진짜 완료 통지 API로 보낸다. 추천 문구는 최종 검증(가짜 검증기)을 통과한 것만 보내며
+보고서 버전은 그대로이고, 재심의(RA_RECHECK)는 사용자가 [재작성]을 눌러야 만들어진다.
 """
 
 import json
@@ -24,8 +24,17 @@ SUGGESTED = "하루 한 포, 맛있게 즐기는 건강한 습관."
 RATIONALE = "기능성 표현을 빼고 섭취 습관 중심으로 바꿨습니다."
 
 
+INGREDIENTS = ["유산균"]  # 주원료가 없으면 추천 문구를 만들지 않고 NEEDS_INFO로 답한다
+
+
 def unused_judge(job, search):
     pytest.fail("RA_SUGGEST는 판정 모델을 부르지 않는다")
+
+
+def passing_check(job, text):
+    """추천 문구 최종 검증(재심의와 같은 검색·판정)을 통과했다고 답하는 가짜 검증기."""
+    return {"schemaVersion": "1.0", "reviewId": job.review_id, "runStatus": "SUCCEEDED",
+            "report": {"decision": "SUITABLE", "summary": "요약", "improvementNote": None, "findings": []}}
 
 
 def request_suggestion(mkt, agent, agent_db):
@@ -63,14 +72,15 @@ def backend_notify(agent_http, codes=None):
 
 
 def test_suggestion_reaches_backend_without_report_or_auto_recheck(mkt, agent, agent_http, agent_db):
-    rev, run = new_review(mkt)
+    rev, run = new_review(mkt, mainIngredients=INGREDIENTS)
     finish(agent_http, run, rev, "UNSUITABLE")  # v1
     mkt.review_id = rev
     sug_run, job, store = request_suggestion(mkt, agent, agent_db)
     jobs_before = len(agent.jobs)
     seen, codes = [], []
 
-    assert run_one(store, sug_run, None, unused_judge, backend_notify(agent_http, codes), suggest=model_suggester(seen))
+    assert run_one(store, sug_run, None, unused_judge, backend_notify(agent_http, codes), suggest=model_suggester(seen),
+                   suggest_check=passing_check)
     assert codes == [200]
 
     prompt = seen[0]
@@ -89,11 +99,12 @@ def test_suggestion_reaches_backend_without_report_or_auto_recheck(mkt, agent, a
 
 
 def test_suggestion_after_recheck_and_legal_opinion_uses_both_reports(mkt, agent, agent_http, agent_db):
-    rev, run = new_review(mkt)
+    rev, run = new_review(mkt, mainIngredients=INGREDIENTS)
     mkt.review_id = rev
     finish(agent_http, run, rev, "UNSUITABLE")  # v1
     sug_run, _, store = request_suggestion(mkt, agent, agent_db)
-    assert run_one(store, sug_run, None, unused_judge, backend_notify(agent_http), suggest=model_suggester([]))
+    assert run_one(store, sug_run, None, unused_judge, backend_notify(agent_http), suggest=model_suggester([]),
+                   suggest_check=passing_check)
     recheck_run = mkt.post(f"{API}/reviews/{rev}/ra-runs/{sug_run}/recheck").json()["runId"]
     finish(agent_http, recheck_run, rev, "SUITABLE")  # v2 적합 → 법무 검토
     _send_to_legal_with_opinion(rev, recheck_run, mkt.user_id, "‘건강한 습관’도 효능 암시로 보일 수 있습니다.")
@@ -101,7 +112,8 @@ def test_suggestion_after_recheck_and_legal_opinion_uses_both_reports(mkt, agent
     second_run, job, store = request_suggestion(mkt, agent, agent_db)
     seen = []
     content = {"text": "하루 한 포, 깔끔한 맛을 즐겨 보세요.", "rationale": "법무 의견에 따라 효능 암시를 뺐습니다."}
-    assert run_one(store, second_run, None, unused_judge, backend_notify(agent_http), suggest=model_suggester(seen, content))
+    assert run_one(store, second_run, None, unused_judge, backend_notify(agent_http), suggest=model_suggester(seen, content),
+                   suggest_check=passing_check)
 
     prompt = seen[0]
     assert prompt["originalText"] == detail(mkt, rev)["text"]
@@ -116,17 +128,18 @@ def test_suggestion_after_recheck_and_legal_opinion_uses_both_reports(mkt, agent
     (None, "MODEL_FAILED"),
 ])
 def test_suggestion_failures_reach_backend_and_keep_the_report(mkt, agent, agent_http, agent_db, content, code):
-    rev, run = new_review(mkt)
+    rev, run = new_review(mkt, mainIngredients=INGREDIENTS)
     mkt.review_id = rev
     finish(agent_http, run, rev, "UNSUITABLE")
     sug_run, _, store = request_suggestion(mkt, agent, agent_db)
     if content is None:
-        def suggest(job):
+        def suggest(job, avoid=()):
             raise httpx.ReadTimeout("test timeout")
     else:
         suggest = model_suggester([], content)
 
-    assert run_one(store, sug_run, None, unused_judge, backend_notify(agent_http), suggest=suggest)
+    assert run_one(store, sug_run, None, unused_judge, backend_notify(agent_http), suggest=suggest,
+                   suggest_check=passing_check)
     execution = run_of(mkt, sug_run)
     assert execution["runStatus"] == "FAILED"
     assert (execution["error"]["code"], execution["error"]["message"], execution["error"]["retryable"]) == (code, *FAILURES[code])
@@ -135,7 +148,7 @@ def test_suggestion_failures_reach_backend_and_keep_the_report(mkt, agent, agent
 
 
 def test_suggestion_callback_retry_resends_without_regenerating(mkt, agent, agent_http, agent_db):
-    rev, run = new_review(mkt)
+    rev, run = new_review(mkt, mainIngredients=INGREDIENTS)
     mkt.review_id = rev
     finish(agent_http, run, rev, "UNSUITABLE")
     sug_run, _, store = request_suggestion(mkt, agent, agent_db)
@@ -144,11 +157,12 @@ def test_suggestion_callback_retry_resends_without_regenerating(mkt, agent, agen
         raise httpx.ConnectError("test connection error")
 
     with pytest.raises(httpx.ConnectError):
-        run_one(store, sug_run, None, unused_judge, interrupted, suggest=model_suggester([]))
+        run_one(store, sug_run, None, unused_judge, interrupted, suggest=model_suggester([]), suggest_check=passing_check)
     saved = store.pending_completion(sug_run)
-    assert saved["suggestion"] == {"text": SUGGESTED, "rationale": RATIONALE} and "report" not in saved
+    assert saved["suggestion"] == {"outcome": "SUGGESTED", "reason": RATIONALE, "items": [{"text": SUGGESTED, "reason": RATIONALE}],
+                                   "neededInfo": [], "excluded": []} and "report" not in saved
 
-    def regenerate(job):
+    def regenerate(job, avoid=()):
         pytest.fail("완료 통지 재전송은 추천을 다시 만들지 않는다")
 
     sent = []
@@ -158,7 +172,33 @@ def test_suggestion_callback_retry_resends_without_regenerating(mkt, agent, agen
         backend_notify(agent_http)(identifier, payload)
 
     restarted = ReviewJobStore(agent_db)
-    assert run_one(restarted, sug_run, None, unused_judge, notify, suggest=regenerate)
+    assert run_one(restarted, sug_run, None, unused_judge, notify, suggest=regenerate, suggest_check=passing_check)
     assert sent == [saved]
     assert restarted.pending_completion(sug_run) is None
     assert detail(mkt, rev)["suggestion"]["text"] == SUGGESTED
+
+
+def test_suggestion_without_ingredients_reaches_backend_as_needs_info(mkt, agent, agent_http, agent_db):
+    rev, run = new_review(mkt)  # 주원료 없음
+    mkt.review_id = rev
+    finish(agent_http, run, rev, "UNSUITABLE")
+    sug_run, _, store = request_suggestion(mkt, agent, agent_db)
+
+    def unused_suggest(job, avoid=()):
+        pytest.fail("제품 정보가 부족하면 추천 문구를 만들지 않는다")
+
+    codes = []
+    assert run_one(store, sug_run, None, unused_judge, backend_notify(agent_http, codes), suggest=unused_suggest,
+                   suggest_check=passing_check)
+    assert codes == [200] and run_of(mkt, sug_run)["runStatus"] == "SUCCEEDED"
+
+
+def test_suggestion_without_final_check_is_not_sent(mkt, agent, agent_http, agent_db):
+    rev, run = new_review(mkt, mainIngredients=INGREDIENTS)
+    mkt.review_id = rev
+    finish(agent_http, run, rev, "UNSUITABLE")
+    sug_run, _, store = request_suggestion(mkt, agent, agent_db)
+
+    assert run_one(store, sug_run, None, unused_judge, backend_notify(agent_http), suggest=model_suggester([]))
+    assert run_of(mkt, sug_run)["runStatus"] == "FAILED"
+    assert detail(mkt, rev)["suggestion"] is None  # 검증하지 못한 문구는 화면에 오지 않는다

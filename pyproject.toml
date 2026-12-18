@@ -11,6 +11,9 @@ dependencies = [
     # parquet 읽기 엔진. fastparquet는 커뮤니티 보고서의 findings 같은 중첩 열을 None으로 읽으므로 pyarrow를 씁니다.
     "pyarrow>=22",
     "numpy>=2.3,<2.5",
+    # 입력 가드레일 v3(KoELECTRA ONNX 보안 분류기, src/guardrail/security_model.py). 학습·전달 환경과 같은 버전으로 고정한다.
+    "onnxruntime==1.32.0",
+    "tokenizers==0.23.3",
     "python-dotenv>=1.0",
     # day46: 청킹 전략·RAPTOR
     #   LangChain 쪽은 Document·분할기·Chroma·OpenAI 모델을 쓴다.
