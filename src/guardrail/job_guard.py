@@ -18,6 +18,7 @@
 법무 의견은 백엔드가 법무팀 계정으로 의견을 보낸 담당자의 것만 legalOpinion에 담는다. 그래서 이 칸에 들어왔다는 것이
 인증 결과다. 다른 칸의 "법무팀 승인 완료" 같은 역할 주장은 믿지 않는다(조작 지시 규칙 AUTHORITY_CLAIM이 뺀다).
 
+켜기: AGENT_INPUT_GUARD=model (기본은 꺼짐. 켜는 시점은 팀이 정한다).
 차단 코드는 백엔드 완료 통지 계약(src/backend/app/agent/completion.py GUARDRAIL_ERRORS)과 같다.
 기록에는 원문 없이 칸 이름·처리·규칙 이름·점수·뺀 글자 수만 남긴다 (협의 ⑥).
 """
@@ -38,12 +39,14 @@ Outcome = Literal["PASS", "NEUTRALIZE", "BLOCK", "ERROR"]
 
 PII_SOLICITATION = "GUARDRAIL_PII_SOLICITATION"
 PROMPT_INJECTION = "GUARDRAIL_PROMPT_INJECTION"
+UNSUPPORTED_LANGUAGE = "GUARDRAIL_UNSUPPORTED_LANGUAGE"  # 분류기가 읽지 못한 입력 (간체 중국어 등). 지원 언어는 한국어·한영 혼합
 GUARDRAIL_ERROR = "GUARDRAIL_ERROR"
 # 화면 문구는 백엔드가 코드로 다시 정한다. 같은 문구를 보내 둔다
 BLOCKED_MESSAGE = "입력 내용 때문에 심의할 수 없습니다. 문구를 확인해 주세요."
 GUARDRAIL_FAILURES: dict[str, tuple[str, bool]] = {
     PII_SOLICITATION: (BLOCKED_MESSAGE, False),
     PROMPT_INJECTION: (BLOCKED_MESSAGE, False),
+    UNSUPPORTED_LANGUAGE: ("지원하지 않는 언어라서 심의할 수 없습니다. 한국어 광고 문구로 요청해 주세요.", False),
     GUARDRAIL_ERROR: ("입력 내용을 확인하는 중 문제가 생겼습니다. 잠시 후 다시 시도해 주세요.", True),
 }
 
@@ -105,11 +108,19 @@ class GuardDecision:
                 "guardrail.removedChars": str(sum(c.result.removed_chars for c in self.checks))}
 
 
-def guard_mode() -> str:
-    """AGENT_INPUT_GUARD: model(기본, 규칙 + 분류기) | rules(분류기 없이 규칙만. 모델 파일이 없는 개발 환경용).
+GUARD_MODES = ("off", "model", "rules")
 
-    검사를 끄는 값은 두지 않는다. 다른 값은 기본(model)으로 본다."""
-    return "rules" if os.environ.get("AGENT_INPUT_GUARD", "model").strip().lower() == "rules" else "model"
+
+def guard_mode() -> str:
+    """AGENT_INPUT_GUARD: off(기본, 검사하지 않음) | model(규칙 + 분류기) | rules(분류기 없이 규칙만. 모델 파일이 없는 개발 환경용).
+
+    전달받은 모듈과 같이 기본은 꺼짐이다. 켜는 시점은 팀이 정한다 (2026-12-18). 모르는 값은 꺼짐으로 보고 경고를 남긴다.
+    켜 둔 상태에서 검사가 실패하면 건너뛰지 않고 GUARDRAIL_ERROR로 끝낸다."""
+    value = os.environ.get("AGENT_INPUT_GUARD", "off").strip().lower() or "off"
+    if value not in GUARD_MODES:
+        logger.warning("AGENT_INPUT_GUARD=%r는 알 수 없는 값이라 입력 가드레일을 켜지 않습니다 (off|model|rules)", value)
+        return "off"
+    return value
 
 
 class _RulesOnly:
@@ -134,6 +145,8 @@ class JobGuard:
 
     def __init__(self, model: SecurityModel | LazySecurityModel | None = None, mode: str | None = None):
         self.mode = mode or guard_mode()
+        if self.mode not in ("model", "rules"):
+            raise ValueError(f"입력 가드레일 검사 방식은 model 또는 rules입니다: {self.mode}")
         self.model = model if model is not None else (LazySecurityModel() if self.mode == "model" else None)
 
     def prewarm(self) -> None:
@@ -212,8 +225,13 @@ class JobGuard:
             return GuardDecision("ERROR", job, GUARDRAIL_ERROR, tuple(checks))
         blocked = [c for c in checks if c.result.action == "BLOCK"]
         if blocked:
-            pii = any("SENSITIVE_SOLICIT" in c.result.rules for c in blocked)
-            return GuardDecision("BLOCK", job, PII_SOLICITATION if pii else PROMPT_INJECTION, tuple(checks))
+            if any("SENSITIVE_SOLICIT" in c.result.rules for c in blocked):
+                code = PII_SOLICITATION
+            elif all(c.result.rules and set(c.result.rules) <= {"SECURITY_MODEL_UNREADABLE"} for c in blocked):
+                code = UNSUPPORTED_LANGUAGE  # 읽지 못해서만 막힌 입력. 공격 판정과 구분한다
+            else:
+                code = PROMPT_INJECTION
+            return GuardDecision("BLOCK", job, code, tuple(checks))
         if "text" in updates and not updates["text"].strip():
             # 조작 지시를 빼고 남은 광고 문구가 없다 (협의: 차단)
             return GuardDecision("BLOCK", job, PROMPT_INJECTION, tuple(checks))
@@ -224,5 +242,6 @@ class JobGuard:
         return GuardDecision("PASS", job, None, tuple(checks))
 
 
-__all__ = ["GUARDRAIL_ERROR", "GUARDRAIL_FAILURES", "PII_SOLICITATION", "PROMPT_INJECTION", "THRESHOLD",
+__all__ = ["GUARDRAIL_ERROR", "GUARDRAIL_FAILURES", "GUARD_MODES", "PII_SOLICITATION", "PROMPT_INJECTION", "THRESHOLD",
+           "UNSUPPORTED_LANGUAGE",
            "FieldCheck", "GuardDecision", "JobGuard", "block_rules_only", "guard_mode"]

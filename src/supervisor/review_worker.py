@@ -355,14 +355,18 @@ def _prewarm(args: argparse.Namespace, checkpointer: Callable) -> None:
 
 
 def _job_guard():
-    """입력 가드레일 (AGENT_INPUT_GUARD: model 기본 | rules). 분류기는 처음 검사할 때 올린다."""
-    from src.guardrail.job_guard import JobGuard
+    """입력 가드레일 (AGENT_INPUT_GUARD: off 기본 | model | rules). 꺼져 있으면 None. 분류기는 처음 검사할 때 올린다."""
+    from src.guardrail.job_guard import JobGuard, guard_mode
 
-    return JobGuard()
+    mode = guard_mode()
+    return None if mode == "off" else JobGuard(mode=mode)
 
 
 def _prewarm_guard(job_guard) -> None:
     """입력 보안 분류기를 미리 올린다. 실패해도 워커는 뜨고, 그 뒤 작업은 검사할 때 다시 올려 보고 안 되면 GUARDRAIL_ERROR로 끝난다."""
+    if job_guard is None:
+        logger.warning("입력 가드레일이 꺼져 있습니다 (AGENT_INPUT_GUARD=model로 켬). 입력을 검사하지 않고 심의합니다.")
+        return
     started = time.monotonic()
     try:
         job_guard.prewarm()
@@ -406,7 +410,7 @@ def _serve(parser: argparse.ArgumentParser, args: argparse.Namespace, token: str
 def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: str, store: ReviewJobStore,
              timer: StepTimer, checkpointer: Callable | None = None, job_guard=None) -> int:
     """작업 한 건. checkpointer(계속 떠 있을 때)를 주면 그 연결을 다시 쓰고, 없으면 새로 열었다 닫는다.
-    job_guard(계속 떠 있을 때)를 주면 올려 둔 입력 보안 분류기를 다시 쓰고, 없으면 이 작업에서 새로 만든다."""
+    job_guard(계속 떠 있을 때)를 주면 올려 둔 입력 보안 분류기를 다시 쓰고, 없으면 설정을 읽어 새로 만든다 (꺼져 있으면 검사 없음)."""
     # 추천 문구 최종 검증: 처음 생성 포함 최대 생성 횟수. 팀 결정 2 (1이면 다시 만들지 않지만 검증은 한다. 2보다 크게 줄 수 없다)
     suggest_attempts = int(os.environ.get("AGENT_SUGGEST_CHECK_ATTEMPTS", "2"))
     search: Search | None = None
@@ -485,13 +489,17 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
                     return evaluate_with_search(probe, check_search, judge,
                                                 **({"supplement": supplement} if supplement is not None else {}))
 
-        guard = job_guard or _job_guard()
-
-        def input_guard(job):
-            with timer.step("입력 가드레일"):
-                decision = guard.check(job)
-            timer.annotate(decision.summary())  # 원문 없이 처리·규칙 이름만 Langfuse trace metadata로 (협의 ⑥)
-            return decision
+        guard = job_guard if job_guard is not None else _job_guard()
+        input_guard = None
+        if guard is None:
+            logger.warning("입력 가드레일 꺼짐 runId=%s (AGENT_INPUT_GUARD=model로 켬)", args.run_id)
+            timer.annotate({"guardrail.outcome": "OFF"})
+        else:
+            def input_guard(job):
+                with timer.step("입력 가드레일"):
+                    decision = guard.check(job)
+                timer.annotate(decision.summary())  # 원문 없이 처리·규칙 이름만 Langfuse trace metadata로 (협의 ⑥)
+                return decision
 
         def send_events(run_id: str, events: list[dict]) -> None:
             # 진행 기록 전용 연결 (보내기 스레드에서 쓴다). 늦어도 심의를 붙잡지 않게 짧게 기다린다

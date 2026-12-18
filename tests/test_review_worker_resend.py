@@ -1,5 +1,5 @@
 """워커 main(): 저장한 완료 통지를 재전송할 때는 검색기(모델·색인)를 준비하지 않는다.
-추천 문구 생성(RA_SUGGEST)은 최종 검증에 검색기가 필요해 준비한다. 모든 새 작업에 입력 가드레일을 넘긴다."""
+추천 문구 생성(RA_SUGGEST)은 최종 검증에 검색기가 필요해 준비한다. 입력 가드레일은 켰을 때(AGENT_INPUT_GUARD) 모든 새 작업에 넘긴다."""
 
 import sys
 import types
@@ -157,7 +157,14 @@ def test_suggest_final_check_does_not_use_the_external_llm_strategy(worker, monk
     assert review_worker._internal_search(service, search, "guarded_v17") is search
 
 
-def test_every_new_job_gets_the_input_guard(worker):
+def test_input_guard_is_off_by_default(worker, monkeypatch):
+    monkeypatch.delenv("AGENT_INPUT_GUARD", raising=False)
+    assert worker() == 0
+    assert worker.calls["input_guard"] == [None]
+
+
+def test_every_new_job_gets_the_input_guard_when_turned_on(worker, monkeypatch):
+    monkeypatch.setenv("AGENT_INPUT_GUARD", "model")
     for stage in ("AI_SCREENING", "RA_RECHECK", "RA_SUGGEST"):
         assert worker(stage=stage) == 0
     assert len(worker.calls["input_guard"]) == 3 and all(callable(guard) for guard in worker.calls["input_guard"])
