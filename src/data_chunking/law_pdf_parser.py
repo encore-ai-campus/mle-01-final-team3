@@ -39,7 +39,7 @@ CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳㉑㉒㉓
 HANGUL_ORDER = "가나다라마바사아자차카타파하"
 
 FOOTER_RE = re.compile(r"^법제처\s+\d+\s+국가법령정보센터$")
-HEADER_META_RE = re.compile(r"\[시행\s*(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.\]\s*\[(\S+)\s+제(\d+)호,\s*"
+HEADER_META_RE = re.compile(r"\[시행\s*(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.\]\s*\[(\S+)\s+제(\d+(?:-\d+)?)호,\s*"
                             r"(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.,\s*([^\]]+)\]")
 ARTICLE_RE = re.compile(r"^제(\d+)조(?:의(\d+))?(?:\(([^)]*)\)\s*(.*)|\s+(삭제.*))$")
 PARA_RE = re.compile(rf"^([{CIRCLED}])\s*(.*)$")
@@ -197,7 +197,7 @@ def parse_lines(title: str, lines: list[tuple[int, str]]) -> dict:
 
     return {
         "document": {
-            "title": title, "law_kind": kind, "notice_number": f"{kind} 제{int(number)}호",
+            "title": title, "law_kind": kind, "notice_number": f"{kind} 제{number if '-' in number else int(number)}호",
             "promulgated_date": promulgated, "effective_date": effective,
             "source_pdf": None, "source_pdf_sha256": None,
             "extraction_method": "pdfplumber+rule_law_structure", "parser": PARSER_NAME,

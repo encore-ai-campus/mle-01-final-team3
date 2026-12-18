@@ -1,0 +1,6436 @@
+{
+ "description": "옛 판 청크 ID → 새 판 청크 ID. match: same(본문 같음)/changed(본문 바뀜, 확인 필요)/none(짝 없음: 별표·쪽 단위 청크 등)",
+ "created": "2026-12-18",
+ "pairs": {
+  "7d237411cc7cb62e": "91ecaf0c8f7a4dda",
+  "e106ae6d4dc75efa": "b218b80df5a2845b",
+  "7bef278a65d4e45a": "295c2954a9ca1824",
+  "caa14f8565f4921f": "7d220f707bc9e05e"
+ },
+ "summary": {
+  "7d237411cc7cb62e": {
+   "new_document_id": "91ecaf0c8f7a4dda",
+   "same": 233,
+   "changed": 1,
+   "none": 0
+  },
+  "e106ae6d4dc75efa": {
+   "new_document_id": "b218b80df5a2845b",
+   "same": 312,
+   "changed": 4,
+   "none": 77
+  },
+  "7bef278a65d4e45a": {
+   "new_document_id": "295c2954a9ca1824",
+   "same": 69,
+   "changed": 2,
+   "none": 158
+  },
+  "caa14f8565f4921f": {
+   "new_document_id": "7d220f707bc9e05e",
+   "same": 0,
+   "changed": 31,
+   "none": 27
+  }
+ },
+ "map": {
+  "7d237411cc7cb62e:A001": {
+   "new": "91ecaf0c8f7a4dda:A001",
+   "match": "same",
+   "where": "제1조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A002": {
+   "new": "91ecaf0c8f7a4dda:A002",
+   "match": "same",
+   "where": "제2조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A002:I001": {
+   "new": "91ecaf0c8f7a4dda:A002:I001",
+   "match": "same",
+   "where": "제2조 제1호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A002:I002": {
+   "new": "91ecaf0c8f7a4dda:A002:I002",
+   "match": "same",
+   "where": "제2조 제2호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A002:I003": {
+   "new": "91ecaf0c8f7a4dda:A002:I003",
+   "match": "same",
+   "where": "제2조 제3호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A002:I004": {
+   "new": "91ecaf0c8f7a4dda:A002:I004",
+   "match": "same",
+   "where": "제2조 제4호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A002:I005": {
+   "new": "91ecaf0c8f7a4dda:A002:I005",
+   "match": "same",
+   "where": "제2조 제5호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A002:I006": {
+   "new": "91ecaf0c8f7a4dda:A002:I006",
+   "match": "same",
+   "where": "제2조 제6호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A002:I007": {
+   "new": "91ecaf0c8f7a4dda:A002:I007",
+   "match": "same",
+   "where": "제2조 제7호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A002:I008": {
+   "new": "91ecaf0c8f7a4dda:A002:I008",
+   "match": "same",
+   "where": "제2조 제8호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A002:I009": {
+   "new": "91ecaf0c8f7a4dda:A002:I009",
+   "match": "same",
+   "where": "제2조 제9호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A002:I010": {
+   "new": "91ecaf0c8f7a4dda:A002:I010",
+   "match": "same",
+   "where": "제2조 제10호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A002:I011": {
+   "new": "91ecaf0c8f7a4dda:A002:I011",
+   "match": "same",
+   "where": "제2조 제11호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A002:I011:M001": {
+   "new": "91ecaf0c8f7a4dda:A002:I011:M001",
+   "match": "same",
+   "where": "제2조 제11호 가목",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A002:I011:M002": {
+   "new": "91ecaf0c8f7a4dda:A002:I011:M002",
+   "match": "same",
+   "where": "제2조 제11호 나목",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A002:I011:M003": {
+   "new": "91ecaf0c8f7a4dda:A002:I011:M003",
+   "match": "same",
+   "where": "제2조 제11호 다목",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A002:I011:M004": {
+   "new": "91ecaf0c8f7a4dda:A002:I011:M004",
+   "match": "same",
+   "where": "제2조 제11호 라목",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A002:I012": {
+   "new": "91ecaf0c8f7a4dda:A002:I012",
+   "match": "same",
+   "where": "제2조 제12호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A003": {
+   "new": "91ecaf0c8f7a4dda:A003",
+   "match": "same",
+   "where": "제3조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004": {
+   "new": "91ecaf0c8f7a4dda:A004",
+   "match": "same",
+   "where": "제4조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001": {
+   "new": "91ecaf0c8f7a4dda:A004:P001",
+   "match": "same",
+   "where": "제4조 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001:I001": {
+   "new": "91ecaf0c8f7a4dda:A004:P001:I001",
+   "match": "same",
+   "where": "제4조 제1항 제1호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001:I001:M001": {
+   "new": "91ecaf0c8f7a4dda:A004:P001:I001:M001",
+   "match": "same",
+   "where": "제4조 제1항 제1호 가목",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001:I001:M002": {
+   "new": "91ecaf0c8f7a4dda:A004:P001:I001:M002",
+   "match": "same",
+   "where": "제4조 제1항 제1호 나목",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001:I001:M003": {
+   "new": "91ecaf0c8f7a4dda:A004:P001:I001:M003",
+   "match": "same",
+   "where": "제4조 제1항 제1호 다목",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001:I001:M004": {
+   "new": "91ecaf0c8f7a4dda:A004:P001:I001:M004",
+   "match": "same",
+   "where": "제4조 제1항 제1호 라목",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001:I001:M005": {
+   "new": "91ecaf0c8f7a4dda:A004:P001:I001:M005",
+   "match": "same",
+   "where": "제4조 제1항 제1호 마목",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001:I002": {
+   "new": "91ecaf0c8f7a4dda:A004:P001:I002",
+   "match": "same",
+   "where": "제4조 제1항 제2호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001:I002:M001": {
+   "new": "91ecaf0c8f7a4dda:A004:P001:I002:M001",
+   "match": "same",
+   "where": "제4조 제1항 제2호 가목",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001:I002:M002": {
+   "new": "91ecaf0c8f7a4dda:A004:P001:I002:M002",
+   "match": "same",
+   "where": "제4조 제1항 제2호 나목",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001:I002:M003": {
+   "new": "91ecaf0c8f7a4dda:A004:P001:I002:M003",
+   "match": "same",
+   "where": "제4조 제1항 제2호 다목",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001:I002:M004": {
+   "new": "91ecaf0c8f7a4dda:A004:P001:I002:M004",
+   "match": "same",
+   "where": "제4조 제1항 제2호 라목",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001:I003": {
+   "new": "91ecaf0c8f7a4dda:A004:P001:I003",
+   "match": "same",
+   "where": "제4조 제1항 제3호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001:I003:M001": {
+   "new": "91ecaf0c8f7a4dda:A004:P001:I003:M001",
+   "match": "same",
+   "where": "제4조 제1항 제3호 가목",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001:I003:M002": {
+   "new": "91ecaf0c8f7a4dda:A004:P001:I003:M002",
+   "match": "same",
+   "where": "제4조 제1항 제3호 나목",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001:I003:M003": {
+   "new": "91ecaf0c8f7a4dda:A004:P001:I003:M003",
+   "match": "same",
+   "where": "제4조 제1항 제3호 다목",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001:I003:M004": {
+   "new": "91ecaf0c8f7a4dda:A004:P001:I003:M004",
+   "match": "same",
+   "where": "제4조 제1항 제3호 라목",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001:I003:M005": {
+   "new": "91ecaf0c8f7a4dda:A004:P001:I003:M005",
+   "match": "same",
+   "where": "제4조 제1항 제3호 마목",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001:I003:M006": {
+   "new": "91ecaf0c8f7a4dda:A004:P001:I003:M006",
+   "match": "same",
+   "where": "제4조 제1항 제3호 바목",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001:I003:M007": {
+   "new": "91ecaf0c8f7a4dda:A004:P001:I003:M007",
+   "match": "same",
+   "where": "제4조 제1항 제3호 사목",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001:I003:M008": {
+   "new": "91ecaf0c8f7a4dda:A004:P001:I003:M008",
+   "match": "same",
+   "where": "제4조 제1항 제3호 아목",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P002": {
+   "new": "91ecaf0c8f7a4dda:A004:P002",
+   "match": "same",
+   "where": "제4조 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P003": {
+   "new": "91ecaf0c8f7a4dda:A004:P003",
+   "match": "same",
+   "where": "제4조 제3항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:V002": {
+   "new": "91ecaf0c8f7a4dda:A004:S002",
+   "match": "same",
+   "where": "제4조의2",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P001:V002": {
+   "new": "91ecaf0c8f7a4dda:A004:S002:P001",
+   "match": "same",
+   "where": "제4조의2 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P002:V002": {
+   "new": "91ecaf0c8f7a4dda:A004:S002:P002",
+   "match": "same",
+   "where": "제4조의2 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A004:P003:V002": {
+   "new": "91ecaf0c8f7a4dda:A004:S002:P003",
+   "match": "same",
+   "where": "제4조의2 제3항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A005": {
+   "new": "91ecaf0c8f7a4dda:A005",
+   "match": "same",
+   "where": "제5조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A005:P001": {
+   "new": "91ecaf0c8f7a4dda:A005:P001",
+   "match": "same",
+   "where": "제5조 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A005:P002": {
+   "new": "91ecaf0c8f7a4dda:A005:P002",
+   "match": "same",
+   "where": "제5조 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A005:P003": {
+   "new": "91ecaf0c8f7a4dda:A005:P003",
+   "match": "same",
+   "where": "제5조 제3항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A006": {
+   "new": "91ecaf0c8f7a4dda:A006",
+   "match": "same",
+   "where": "제6조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A006:P001": {
+   "new": "91ecaf0c8f7a4dda:A006:P001",
+   "match": "same",
+   "where": "제6조 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A006:P002": {
+   "new": "91ecaf0c8f7a4dda:A006:P002",
+   "match": "same",
+   "where": "제6조 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A006:P003": {
+   "new": "91ecaf0c8f7a4dda:A006:P003",
+   "match": "same",
+   "where": "제6조 제3항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A007": {
+   "new": "91ecaf0c8f7a4dda:A007",
+   "match": "same",
+   "where": "제7조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A007:P001": {
+   "new": "91ecaf0c8f7a4dda:A007:P001",
+   "match": "same",
+   "where": "제7조 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A007:P002": {
+   "new": "91ecaf0c8f7a4dda:A007:P002",
+   "match": "same",
+   "where": "제7조 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A008": {
+   "new": "91ecaf0c8f7a4dda:A008",
+   "match": "same",
+   "where": "제8조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A008:P001": {
+   "new": "91ecaf0c8f7a4dda:A008:P001",
+   "match": "same",
+   "where": "제8조 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A008:P001:I001": {
+   "new": "91ecaf0c8f7a4dda:A008:P001:I001",
+   "match": "same",
+   "where": "제8조 제1항 제1호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A008:P001:I002": {
+   "new": "91ecaf0c8f7a4dda:A008:P001:I002",
+   "match": "same",
+   "where": "제8조 제1항 제2호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A008:P001:I003": {
+   "new": "91ecaf0c8f7a4dda:A008:P001:I003",
+   "match": "same",
+   "where": "제8조 제1항 제3호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A008:P001:I004": {
+   "new": "91ecaf0c8f7a4dda:A008:P001:I004",
+   "match": "same",
+   "where": "제8조 제1항 제4호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A008:P001:I005": {
+   "new": "91ecaf0c8f7a4dda:A008:P001:I005",
+   "match": "same",
+   "where": "제8조 제1항 제5호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A008:P001:I006": {
+   "new": "91ecaf0c8f7a4dda:A008:P001:I006",
+   "match": "same",
+   "where": "제8조 제1항 제6호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A008:P001:I007": {
+   "new": "91ecaf0c8f7a4dda:A008:P001:I007",
+   "match": "same",
+   "where": "제8조 제1항 제7호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A008:P001:I008": {
+   "new": "91ecaf0c8f7a4dda:A008:P001:I008",
+   "match": "same",
+   "where": "제8조 제1항 제8호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A008:P001:I009": {
+   "new": "91ecaf0c8f7a4dda:A008:P001:I009",
+   "match": "same",
+   "where": "제8조 제1항 제9호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A008:P001:I010": {
+   "new": "91ecaf0c8f7a4dda:A008:P001:I010",
+   "match": "same",
+   "where": "제8조 제1항 제10호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A008:P002": {
+   "new": "91ecaf0c8f7a4dda:A008:P002",
+   "match": "same",
+   "where": "제8조 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A008:V002": {
+   "new": "91ecaf0c8f7a4dda:A008:S002",
+   "match": "same",
+   "where": "제8조의2",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A008:P001:V002": {
+   "new": "91ecaf0c8f7a4dda:A008:S002:P001",
+   "match": "same",
+   "where": "제8조의2 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A008:P002:V002": {
+   "new": "91ecaf0c8f7a4dda:A008:S002:P002",
+   "match": "same",
+   "where": "제8조의2 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A008:P003": {
+   "new": "91ecaf0c8f7a4dda:A008:S002:P003",
+   "match": "same",
+   "where": "제8조의2 제3항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A009": {
+   "new": "91ecaf0c8f7a4dda:A009",
+   "match": "same",
+   "where": "제9조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A009:P001": {
+   "new": "91ecaf0c8f7a4dda:A009:P001",
+   "match": "same",
+   "where": "제9조 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A009:P002": {
+   "new": "91ecaf0c8f7a4dda:A009:P002",
+   "match": "same",
+   "where": "제9조 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A009:P003": {
+   "new": "91ecaf0c8f7a4dda:A009:P003",
+   "match": "same",
+   "where": "제9조 제3항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A009:P004": {
+   "new": "91ecaf0c8f7a4dda:A009:P004",
+   "match": "same",
+   "where": "제9조 제4항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A009:P005": {
+   "new": "91ecaf0c8f7a4dda:A009:P005",
+   "match": "same",
+   "where": "제9조 제5항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A009:P006": {
+   "new": "91ecaf0c8f7a4dda:A009:P006",
+   "match": "same",
+   "where": "제9조 제6항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A009:P007": {
+   "new": "91ecaf0c8f7a4dda:A009:P007",
+   "match": "same",
+   "where": "제9조 제7항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A010": {
+   "new": "91ecaf0c8f7a4dda:A010",
+   "match": "same",
+   "where": "제10조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A010:P001": {
+   "new": "91ecaf0c8f7a4dda:A010:P001",
+   "match": "same",
+   "where": "제10조 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A010:P002": {
+   "new": "91ecaf0c8f7a4dda:A010:P002",
+   "match": "same",
+   "where": "제10조 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A010:P002:I001": {
+   "new": "91ecaf0c8f7a4dda:A010:P002:I001",
+   "match": "same",
+   "where": "제10조 제2항 제1호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A010:P002:I002": {
+   "new": "91ecaf0c8f7a4dda:A010:P002:I002",
+   "match": "same",
+   "where": "제10조 제2항 제2호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A010:P002:I003": {
+   "new": "91ecaf0c8f7a4dda:A010:P002:I003",
+   "match": "same",
+   "where": "제10조 제2항 제3호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A010:P002:I004": {
+   "new": "91ecaf0c8f7a4dda:A010:P002:I004",
+   "match": "same",
+   "where": "제10조 제2항 제4호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A010:P003": {
+   "new": "91ecaf0c8f7a4dda:A010:P003",
+   "match": "same",
+   "where": "제10조 제3항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A010:P004": {
+   "new": "91ecaf0c8f7a4dda:A010:P004",
+   "match": "same",
+   "where": "제10조 제4항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A010:P005": {
+   "new": "91ecaf0c8f7a4dda:A010:P005",
+   "match": "same",
+   "where": "제10조 제5항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A010:P006": {
+   "new": "91ecaf0c8f7a4dda:A010:P006",
+   "match": "same",
+   "where": "제10조 제6항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A010:P007": {
+   "new": "91ecaf0c8f7a4dda:A010:P007",
+   "match": "same",
+   "where": "제10조 제7항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A010:P007:I001": {
+   "new": "91ecaf0c8f7a4dda:A010:P007:I001",
+   "match": "same",
+   "where": "제10조 제7항 제1호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A010:P007:I002": {
+   "new": "91ecaf0c8f7a4dda:A010:P007:I002",
+   "match": "same",
+   "where": "제10조 제7항 제2호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A010:P007:I003": {
+   "new": "91ecaf0c8f7a4dda:A010:P007:I003",
+   "match": "same",
+   "where": "제10조 제7항 제3호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A010:P008": {
+   "new": "91ecaf0c8f7a4dda:A010:P008",
+   "match": "same",
+   "where": "제10조 제8항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A011": {
+   "new": "91ecaf0c8f7a4dda:A011",
+   "match": "same",
+   "where": "제11조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A011:I001": {
+   "new": "91ecaf0c8f7a4dda:A011:I001",
+   "match": "same",
+   "where": "제11조 제1호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A011:I002": {
+   "new": "91ecaf0c8f7a4dda:A011:I002",
+   "match": "same",
+   "where": "제11조 제2호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A011:I003": {
+   "new": "91ecaf0c8f7a4dda:A011:I003",
+   "match": "same",
+   "where": "제11조 제3호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A011:I004": {
+   "new": "91ecaf0c8f7a4dda:A011:I004",
+   "match": "same",
+   "where": "제11조 제4호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A011:I005": {
+   "new": "91ecaf0c8f7a4dda:A011:I005",
+   "match": "same",
+   "where": "제11조 제5호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A012": {
+   "new": "91ecaf0c8f7a4dda:A012",
+   "match": "same",
+   "where": "제12조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A012:P001": {
+   "new": "91ecaf0c8f7a4dda:A012:P001",
+   "match": "same",
+   "where": "제12조 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A012:P002": {
+   "new": "91ecaf0c8f7a4dda:A012:P002",
+   "match": "same",
+   "where": "제12조 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A012:P002:I001": {
+   "new": "91ecaf0c8f7a4dda:A012:P002:I001",
+   "match": "same",
+   "where": "제12조 제2항 제1호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A012:P002:I002": {
+   "new": "91ecaf0c8f7a4dda:A012:P002:I002",
+   "match": "same",
+   "where": "제12조 제2항 제2호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A012:P002:I003": {
+   "new": "91ecaf0c8f7a4dda:A012:P002:I003",
+   "match": "same",
+   "where": "제12조 제2항 제3호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A013": {
+   "new": "91ecaf0c8f7a4dda:A013",
+   "match": "same",
+   "where": "제13조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A013:P001": {
+   "new": "91ecaf0c8f7a4dda:A013:P001",
+   "match": "same",
+   "where": "제13조 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A013:P002": {
+   "new": "91ecaf0c8f7a4dda:A013:P002",
+   "match": "same",
+   "where": "제13조 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A013:P003": {
+   "new": "91ecaf0c8f7a4dda:A013:P003",
+   "match": "same",
+   "where": "제13조 제3항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A013:V002": {
+   "new": "91ecaf0c8f7a4dda:A013:S002",
+   "match": "same",
+   "where": "제13조의2",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A013:P001:V002": {
+   "new": "91ecaf0c8f7a4dda:A013:S002:P001",
+   "match": "same",
+   "where": "제13조의2 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A013:P002:V002": {
+   "new": "91ecaf0c8f7a4dda:A013:S002:P002",
+   "match": "same",
+   "where": "제13조의2 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A013:P003:V002": {
+   "new": "91ecaf0c8f7a4dda:A013:S002:P003",
+   "match": "same",
+   "where": "제13조의2 제3항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A013:P004": {
+   "new": "91ecaf0c8f7a4dda:A013:S002:P004",
+   "match": "same",
+   "where": "제13조의2 제4항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A013:V003": {
+   "new": "91ecaf0c8f7a4dda:A013:S003",
+   "match": "same",
+   "where": "제13조의3",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A013:P001:V003": {
+   "new": "91ecaf0c8f7a4dda:A013:S003:P001",
+   "match": "same",
+   "where": "제13조의3 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A013:P002:V003": {
+   "new": "91ecaf0c8f7a4dda:A013:S003:P002",
+   "match": "same",
+   "where": "제13조의3 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A013:V004": {
+   "new": "91ecaf0c8f7a4dda:A013:S004",
+   "match": "same",
+   "where": "제13조의4",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A013:P001:V004": {
+   "new": "91ecaf0c8f7a4dda:A013:S004:P001",
+   "match": "same",
+   "where": "제13조의4 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A013:P002:V004": {
+   "new": "91ecaf0c8f7a4dda:A013:S004:P002",
+   "match": "same",
+   "where": "제13조의4 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A013:V005": {
+   "new": "91ecaf0c8f7a4dda:A013:S005",
+   "match": "same",
+   "where": "제13조의5",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A013:P001:V005": {
+   "new": "91ecaf0c8f7a4dda:A013:S005:P001",
+   "match": "same",
+   "where": "제13조의5 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A013:P001:I001": {
+   "new": "91ecaf0c8f7a4dda:A013:S005:P001:I001",
+   "match": "same",
+   "where": "제13조의5 제1항 제1호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A013:P001:I002": {
+   "new": "91ecaf0c8f7a4dda:A013:S005:P001:I002",
+   "match": "same",
+   "where": "제13조의5 제1항 제2호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A013:P002:V005": {
+   "new": "91ecaf0c8f7a4dda:A013:S005:P002",
+   "match": "same",
+   "where": "제13조의5 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A013:P003:V003": {
+   "new": "91ecaf0c8f7a4dda:A013:S005:P003",
+   "match": "same",
+   "where": "제13조의5 제3항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A014": {
+   "new": "91ecaf0c8f7a4dda:A014",
+   "match": "same",
+   "where": "제14조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A014:I001": {
+   "new": "91ecaf0c8f7a4dda:A014:I001",
+   "match": "same",
+   "where": "제14조 제1호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A014:I002": {
+   "new": "91ecaf0c8f7a4dda:A014:I002",
+   "match": "same",
+   "where": "제14조 제2호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A014:I003": {
+   "new": "91ecaf0c8f7a4dda:A014:I003",
+   "match": "same",
+   "where": "제14조 제3호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A014:I004": {
+   "new": "91ecaf0c8f7a4dda:A014:I004",
+   "match": "same",
+   "where": "제14조 제4호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A015": {
+   "new": "91ecaf0c8f7a4dda:A015",
+   "match": "same",
+   "where": "제15조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A015:P001": {
+   "new": "91ecaf0c8f7a4dda:A015:P001",
+   "match": "same",
+   "where": "제15조 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A015:P002": {
+   "new": "91ecaf0c8f7a4dda:A015:P002",
+   "match": "same",
+   "where": "제15조 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A015:P003": {
+   "new": "91ecaf0c8f7a4dda:A015:P003",
+   "match": "same",
+   "where": "제15조 제3항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A015:P004": {
+   "new": "91ecaf0c8f7a4dda:A015:P004",
+   "match": "same",
+   "where": "제15조 제4항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A016": {
+   "new": "91ecaf0c8f7a4dda:A016",
+   "match": "same",
+   "where": "제16조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A016:P001": {
+   "new": "91ecaf0c8f7a4dda:A016:P001",
+   "match": "same",
+   "where": "제16조 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A016:P001:I001": {
+   "new": "91ecaf0c8f7a4dda:A016:P001:I001",
+   "match": "same",
+   "where": "제16조 제1항 제1호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A016:P001:I002": {
+   "new": "91ecaf0c8f7a4dda:A016:P001:I002",
+   "match": "same",
+   "where": "제16조 제1항 제2호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A016:P001:I003": {
+   "new": "91ecaf0c8f7a4dda:A016:P001:I003",
+   "match": "same",
+   "where": "제16조 제1항 제3호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A016:P001:I004": {
+   "new": "91ecaf0c8f7a4dda:A016:P001:I004",
+   "match": "same",
+   "where": "제16조 제1항 제4호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A016:P001:I005": {
+   "new": "91ecaf0c8f7a4dda:A016:P001:I005",
+   "match": "same",
+   "where": "제16조 제1항 제5호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A016:P001:I006": {
+   "new": "91ecaf0c8f7a4dda:A016:P001:I006",
+   "match": "same",
+   "where": "제16조 제1항 제6호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A016:P002": {
+   "new": "91ecaf0c8f7a4dda:A016:P002",
+   "match": "same",
+   "where": "제16조 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A016:P003": {
+   "new": "91ecaf0c8f7a4dda:A016:P003",
+   "match": "same",
+   "where": "제16조 제3항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A016:P003:I001": {
+   "new": "91ecaf0c8f7a4dda:A016:P003:I001",
+   "match": "same",
+   "where": "제16조 제3항 제1호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A016:P003:I002": {
+   "new": "91ecaf0c8f7a4dda:A016:P003:I002",
+   "match": "same",
+   "where": "제16조 제3항 제2호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A016:P003:I003": {
+   "new": "91ecaf0c8f7a4dda:A016:P003:I003",
+   "match": "same",
+   "where": "제16조 제3항 제3호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A016:P003:I004": {
+   "new": "91ecaf0c8f7a4dda:A016:P003:I004",
+   "match": "same",
+   "where": "제16조 제3항 제4호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A016:P003:I005": {
+   "new": "91ecaf0c8f7a4dda:A016:P003:I005",
+   "match": "same",
+   "where": "제16조 제3항 제5호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A016:P003:I006": {
+   "new": "91ecaf0c8f7a4dda:A016:P003:I006",
+   "match": "same",
+   "where": "제16조 제3항 제6호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A016:P004": {
+   "new": "91ecaf0c8f7a4dda:A016:P004",
+   "match": "same",
+   "where": "제16조 제4항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A016:P005": {
+   "new": "91ecaf0c8f7a4dda:A016:P005",
+   "match": "same",
+   "where": "제16조 제5항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A017": {
+   "new": "91ecaf0c8f7a4dda:A017",
+   "match": "same",
+   "where": "제17조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A017:P001": {
+   "new": "91ecaf0c8f7a4dda:A017:P001",
+   "match": "same",
+   "where": "제17조 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A017:P001:I001": {
+   "new": "91ecaf0c8f7a4dda:A017:P001:I001",
+   "match": "same",
+   "where": "제17조 제1항 제1호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A017:P001:I002": {
+   "new": "91ecaf0c8f7a4dda:A017:P001:I002",
+   "match": "same",
+   "where": "제17조 제1항 제2호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A017:P002": {
+   "new": "91ecaf0c8f7a4dda:A017:P002",
+   "match": "same",
+   "where": "제17조 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A018": {
+   "new": "91ecaf0c8f7a4dda:A018",
+   "match": "same",
+   "where": "제18조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A019": {
+   "new": "91ecaf0c8f7a4dda:A019",
+   "match": "same",
+   "where": "제19조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A019:P001": {
+   "new": "91ecaf0c8f7a4dda:A019:P001",
+   "match": "same",
+   "where": "제19조 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A019:P002": {
+   "new": "91ecaf0c8f7a4dda:A019:P002",
+   "match": "same",
+   "where": "제19조 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A019:P002:I001": {
+   "new": "91ecaf0c8f7a4dda:A019:P002:I001",
+   "match": "same",
+   "where": "제19조 제2항 제1호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A019:P002:I002": {
+   "new": "91ecaf0c8f7a4dda:A019:P002:I002",
+   "match": "same",
+   "where": "제19조 제2항 제2호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A019:P002:I003": {
+   "new": "91ecaf0c8f7a4dda:A019:P002:I003",
+   "match": "same",
+   "where": "제19조 제2항 제3호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A019:P003": {
+   "new": "91ecaf0c8f7a4dda:A019:P003",
+   "match": "same",
+   "where": "제19조 제3항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A019:P003:I001": {
+   "new": "91ecaf0c8f7a4dda:A019:P003:I001",
+   "match": "same",
+   "where": "제19조 제3항 제1호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A019:P003:I002": {
+   "new": "91ecaf0c8f7a4dda:A019:P003:I002",
+   "match": "same",
+   "where": "제19조 제3항 제2호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A019:P003:I003": {
+   "new": "91ecaf0c8f7a4dda:A019:P003:I003",
+   "match": "same",
+   "where": "제19조 제3항 제3호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A019:P003:I004": {
+   "new": "91ecaf0c8f7a4dda:A019:P003:I004",
+   "match": "same",
+   "where": "제19조 제3항 제4호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A019:P004": {
+   "new": "91ecaf0c8f7a4dda:A019:P004",
+   "match": "same",
+   "where": "제19조 제4항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A019:P004:I001": {
+   "new": "91ecaf0c8f7a4dda:A019:P004:I001",
+   "match": "same",
+   "where": "제19조 제4항 제1호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A019:P004:I002": {
+   "new": "91ecaf0c8f7a4dda:A019:P004:I002",
+   "match": "same",
+   "where": "제19조 제4항 제2호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A019:P004:I003": {
+   "new": "91ecaf0c8f7a4dda:A019:P004:I003",
+   "match": "same",
+   "where": "제19조 제4항 제3호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A019:P005": {
+   "new": "91ecaf0c8f7a4dda:A019:P005",
+   "match": "same",
+   "where": "제19조 제5항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A019:P006": {
+   "new": "91ecaf0c8f7a4dda:A019:P006",
+   "match": "same",
+   "where": "제19조 제6항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A020": {
+   "new": "91ecaf0c8f7a4dda:A020",
+   "match": "same",
+   "where": "제20조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A020:P001": {
+   "new": "91ecaf0c8f7a4dda:A020:P001",
+   "match": "same",
+   "where": "제20조 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A020:P002": {
+   "new": "91ecaf0c8f7a4dda:A020:P002",
+   "match": "same",
+   "where": "제20조 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A020:P002:I001": {
+   "new": "91ecaf0c8f7a4dda:A020:P002:I001",
+   "match": "same",
+   "where": "제20조 제2항 제1호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A020:P002:I002": {
+   "new": "91ecaf0c8f7a4dda:A020:P002:I002",
+   "match": "same",
+   "where": "제20조 제2항 제2호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A020:P002:I003": {
+   "new": "91ecaf0c8f7a4dda:A020:P002:I003",
+   "match": "same",
+   "where": "제20조 제2항 제3호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A020:P003": {
+   "new": "91ecaf0c8f7a4dda:A020:P003",
+   "match": "same",
+   "where": "제20조 제3항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A020:P004": {
+   "new": "91ecaf0c8f7a4dda:A020:P004",
+   "match": "same",
+   "where": "제20조 제4항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A020:P005": {
+   "new": "91ecaf0c8f7a4dda:A020:P005",
+   "match": "same",
+   "where": "제20조 제5항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A021": {
+   "new": "91ecaf0c8f7a4dda:A021",
+   "match": "same",
+   "where": "제21조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A021:P001": {
+   "new": "91ecaf0c8f7a4dda:A021:P001",
+   "match": "same",
+   "where": "제21조 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A021:P002": {
+   "new": "91ecaf0c8f7a4dda:A021:P002",
+   "match": "same",
+   "where": "제21조 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A022": {
+   "new": "91ecaf0c8f7a4dda:A022",
+   "match": "same",
+   "where": "제22조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A023": {
+   "new": "91ecaf0c8f7a4dda:A023",
+   "match": "same",
+   "where": "제23조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A024": {
+   "new": "91ecaf0c8f7a4dda:A024",
+   "match": "same",
+   "where": "제24조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A024:P001": {
+   "new": "91ecaf0c8f7a4dda:A024:P001",
+   "match": "same",
+   "where": "제24조 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A024:P002": {
+   "new": "91ecaf0c8f7a4dda:A024:P002",
+   "match": "same",
+   "where": "제24조 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A025": {
+   "new": "91ecaf0c8f7a4dda:A025",
+   "match": "same",
+   "where": "제25조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A025:P001": {
+   "new": "91ecaf0c8f7a4dda:A025:P001",
+   "match": "same",
+   "where": "제25조 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A025:P002": {
+   "new": "91ecaf0c8f7a4dda:A025:P002",
+   "match": "same",
+   "where": "제25조 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A026": {
+   "new": "91ecaf0c8f7a4dda:A026",
+   "match": "same",
+   "where": "제26조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A026:P001": {
+   "new": "91ecaf0c8f7a4dda:A026:P001",
+   "match": "same",
+   "where": "제26조 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A026:P002": {
+   "new": "91ecaf0c8f7a4dda:A026:P002",
+   "match": "same",
+   "where": "제26조 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A026:P003": {
+   "new": "91ecaf0c8f7a4dda:A026:P003",
+   "match": "same",
+   "where": "제26조 제3항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A027": {
+   "new": "91ecaf0c8f7a4dda:A027",
+   "match": "same",
+   "where": "제27조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A027:I001": {
+   "new": "91ecaf0c8f7a4dda:A027:I001",
+   "match": "same",
+   "where": "제27조 제1호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A027:I002": {
+   "new": "91ecaf0c8f7a4dda:A027:I002",
+   "match": "changed",
+   "where": "제27조 제2호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A027:I003": {
+   "new": "91ecaf0c8f7a4dda:A027:I003",
+   "match": "same",
+   "where": "제27조 제3호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A027:I004": {
+   "new": "91ecaf0c8f7a4dda:A027:I004",
+   "match": "same",
+   "where": "제27조 제4호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A027:I005": {
+   "new": "91ecaf0c8f7a4dda:A027:I005",
+   "match": "same",
+   "where": "제27조 제5호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A027:I006": {
+   "new": "91ecaf0c8f7a4dda:A027:I006",
+   "match": "same",
+   "where": "제27조 제6호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A027:I007": {
+   "new": "91ecaf0c8f7a4dda:A027:I007",
+   "match": "same",
+   "where": "제27조 제7호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A028": {
+   "new": "91ecaf0c8f7a4dda:A028",
+   "match": "same",
+   "where": "제28조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A028:I001": {
+   "new": "91ecaf0c8f7a4dda:A028:I001",
+   "match": "same",
+   "where": "제28조 제1호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A028:I002": {
+   "new": "91ecaf0c8f7a4dda:A028:I002",
+   "match": "same",
+   "where": "제28조 제2호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A028:I003": {
+   "new": "91ecaf0c8f7a4dda:A028:I003",
+   "match": "same",
+   "where": "제28조 제3호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A028:I004": {
+   "new": "91ecaf0c8f7a4dda:A028:I004",
+   "match": "same",
+   "where": "제28조 제4호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A028:I005": {
+   "new": "91ecaf0c8f7a4dda:A028:I005",
+   "match": "same",
+   "where": "제28조 제5호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A028:I006": {
+   "new": "91ecaf0c8f7a4dda:A028:I006",
+   "match": "same",
+   "where": "제28조 제6호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A028:I007": {
+   "new": "91ecaf0c8f7a4dda:A028:I007",
+   "match": "same",
+   "where": "제28조 제7호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A029": {
+   "new": "91ecaf0c8f7a4dda:A029",
+   "match": "same",
+   "where": "제29조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A029:I001": {
+   "new": "91ecaf0c8f7a4dda:A029:I001",
+   "match": "same",
+   "where": "제29조 제1호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A029:I002": {
+   "new": "91ecaf0c8f7a4dda:A029:I002",
+   "match": "same",
+   "where": "제29조 제2호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A030": {
+   "new": "91ecaf0c8f7a4dda:A030",
+   "match": "same",
+   "where": "제30조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A031": {
+   "new": "91ecaf0c8f7a4dda:A031",
+   "match": "same",
+   "where": "제31조",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A031:P001": {
+   "new": "91ecaf0c8f7a4dda:A031:P001",
+   "match": "same",
+   "where": "제31조 제1항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A031:P001:I001": {
+   "new": "91ecaf0c8f7a4dda:A031:P001:I001",
+   "match": "same",
+   "where": "제31조 제1항 제1호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A031:P001:I002": {
+   "new": "91ecaf0c8f7a4dda:A031:P001:I002",
+   "match": "same",
+   "where": "제31조 제1항 제2호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A031:P001:I003": {
+   "new": "91ecaf0c8f7a4dda:A031:P001:I003",
+   "match": "same",
+   "where": "제31조 제1항 제3호",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A031:P002": {
+   "new": "91ecaf0c8f7a4dda:A031:P002",
+   "match": "same",
+   "where": "제31조 제2항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "7d237411cc7cb62e:A031:P003": {
+   "new": "91ecaf0c8f7a4dda:A031:P003",
+   "match": "same",
+   "where": "제31조 제3항",
+   "old_document_id": "7d237411cc7cb62e",
+   "new_document_id": "91ecaf0c8f7a4dda"
+  },
+  "e106ae6d4dc75efa:A001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A001:V002": {
+   "new": "b218b80df5a2845b:A001",
+   "match": "same",
+   "where": "제1조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A002": {
+   "new": "b218b80df5a2845b:A002",
+   "match": "same",
+   "where": "제2조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A002:P001": {
+   "new": "b218b80df5a2845b:A002:P001",
+   "match": "same",
+   "where": "제2조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A002:P001:I001": {
+   "new": "b218b80df5a2845b:A002:P001:I001",
+   "match": "same",
+   "where": "제2조 제1항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A002:P001:I002": {
+   "new": "b218b80df5a2845b:A002:P001:I002",
+   "match": "same",
+   "where": "제2조 제1항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A002:P002": {
+   "new": "b218b80df5a2845b:A002:P002",
+   "match": "same",
+   "where": "제2조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A003": {
+   "new": "b218b80df5a2845b:A003",
+   "match": "same",
+   "where": "제3조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A003:I001": {
+   "new": "b218b80df5a2845b:A003:I001",
+   "match": "same",
+   "where": "제3조 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A003:I002": {
+   "new": "b218b80df5a2845b:A003:I002",
+   "match": "same",
+   "where": "제3조 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A003:I003": {
+   "new": "b218b80df5a2845b:A003:I003",
+   "match": "same",
+   "where": "제3조 제3호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A004": {
+   "new": "b218b80df5a2845b:A004",
+   "match": "same",
+   "where": "제4조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A004:I001": {
+   "new": "b218b80df5a2845b:A004:I001",
+   "match": "same",
+   "where": "제4조 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A004:I002": {
+   "new": "b218b80df5a2845b:A004:I002",
+   "match": "same",
+   "where": "제4조 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A004:I003": {
+   "new": "b218b80df5a2845b:A004:I003",
+   "match": "same",
+   "where": "제4조 제3호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A004:I004": {
+   "new": "b218b80df5a2845b:A004:I004",
+   "match": "same",
+   "where": "제4조 제4호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A004:I005": {
+   "new": "b218b80df5a2845b:A004:I005",
+   "match": "same",
+   "where": "제4조 제5호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A005": {
+   "new": "b218b80df5a2845b:A005",
+   "match": "same",
+   "where": "제5조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A005:P001": {
+   "new": "b218b80df5a2845b:A005:P001",
+   "match": "same",
+   "where": "제5조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A005:P001:I001": {
+   "new": "b218b80df5a2845b:A005:P001:I001",
+   "match": "same",
+   "where": "제5조 제1항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A005:P001:I001:M001": {
+   "new": "b218b80df5a2845b:A005:P001:I001:M001",
+   "match": "same",
+   "where": "제5조 제1항 제1호 가목",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A005:P001:I001:M002": {
+   "new": "b218b80df5a2845b:A005:P001:I001:M002",
+   "match": "same",
+   "where": "제5조 제1항 제1호 나목",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A005:P001:I001:M003": {
+   "new": "b218b80df5a2845b:A005:P001:I001:M003",
+   "match": "same",
+   "where": "제5조 제1항 제1호 다목",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A005:P001:I001:M004": {
+   "new": "b218b80df5a2845b:A005:P001:I001:M004",
+   "match": "same",
+   "where": "제5조 제1항 제1호 라목",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A005:P001:I002": {
+   "new": "b218b80df5a2845b:A005:P001:I002",
+   "match": "same",
+   "where": "제5조 제1항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A005:P001:I002:M001": {
+   "new": "b218b80df5a2845b:A005:P001:I002:M001",
+   "match": "same",
+   "where": "제5조 제1항 제2호 가목",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A005:P001:I002:M002": {
+   "new": "b218b80df5a2845b:A005:P001:I002:M002",
+   "match": "same",
+   "where": "제5조 제1항 제2호 나목",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A005:P002": {
+   "new": "b218b80df5a2845b:A005:P002",
+   "match": "same",
+   "where": "제5조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A005:P002:I001": {
+   "new": "b218b80df5a2845b:A005:P002:I001",
+   "match": "same",
+   "where": "제5조 제2항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A005:P002:I002": {
+   "new": "b218b80df5a2845b:A005:P002:I002",
+   "match": "same",
+   "where": "제5조 제2항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A006": {
+   "new": "b218b80df5a2845b:A006",
+   "match": "same",
+   "where": "제6조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A006:I001": {
+   "new": "b218b80df5a2845b:A006:I001",
+   "match": "same",
+   "where": "제6조 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A006:I002": {
+   "new": "b218b80df5a2845b:A006:I002",
+   "match": "same",
+   "where": "제6조 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A007": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A007:V002": {
+   "new": "b218b80df5a2845b:A007",
+   "match": "same",
+   "where": "제7조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A008": {
+   "new": "b218b80df5a2845b:A008",
+   "match": "same",
+   "where": "제8조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A008:P001": {
+   "new": "b218b80df5a2845b:A008:P001",
+   "match": "same",
+   "where": "제8조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A008:P002": {
+   "new": "b218b80df5a2845b:A008:P002",
+   "match": "same",
+   "where": "제8조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A008:P002:I001": {
+   "new": "b218b80df5a2845b:A008:P002:I001",
+   "match": "same",
+   "where": "제8조 제2항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A008:P002:I002": {
+   "new": "b218b80df5a2845b:A008:P002:I002",
+   "match": "same",
+   "where": "제8조 제2항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A008:P003": {
+   "new": "b218b80df5a2845b:A008:P003",
+   "match": "same",
+   "where": "제8조 제3항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A008:P004": {
+   "new": "b218b80df5a2845b:A008:P004",
+   "match": "same",
+   "where": "제8조 제4항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A008:P005": {
+   "new": "b218b80df5a2845b:A008:P005",
+   "match": "same",
+   "where": "제8조 제5항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A008:P006": {
+   "new": "b218b80df5a2845b:A008:P006",
+   "match": "same",
+   "where": "제8조 제6항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A008:P007": {
+   "new": "b218b80df5a2845b:A008:P007",
+   "match": "same",
+   "where": "제8조 제7항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A008:P008": {
+   "new": "b218b80df5a2845b:A008:P008",
+   "match": "same",
+   "where": "제8조 제8항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A009": {
+   "new": "b218b80df5a2845b:A009",
+   "match": "same",
+   "where": "제9조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A009:I001": {
+   "new": "b218b80df5a2845b:A009:I001",
+   "match": "same",
+   "where": "제9조 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A009:I002": {
+   "new": "b218b80df5a2845b:A009:I002",
+   "match": "same",
+   "where": "제9조 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A010": {
+   "new": "b218b80df5a2845b:A010",
+   "match": "same",
+   "where": "제10조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A011": {
+   "new": "b218b80df5a2845b:A011",
+   "match": "same",
+   "where": "제11조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A011:I001": {
+   "new": "b218b80df5a2845b:A011:I001",
+   "match": "same",
+   "where": "제11조 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A011:I002": {
+   "new": "b218b80df5a2845b:A011:I002",
+   "match": "same",
+   "where": "제11조 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A012": {
+   "new": "b218b80df5a2845b:A012",
+   "match": "same",
+   "where": "제12조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A013": {
+   "new": "b218b80df5a2845b:A013",
+   "match": "same",
+   "where": "제13조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A014": {
+   "new": "b218b80df5a2845b:A014",
+   "match": "same",
+   "where": "제14조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A015": {
+   "new": "b218b80df5a2845b:A015",
+   "match": "same",
+   "where": "제15조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A015:P001": {
+   "new": "b218b80df5a2845b:A015:P001",
+   "match": "same",
+   "where": "제15조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A015:P001:I001": {
+   "new": "b218b80df5a2845b:A015:P001:I001",
+   "match": "same",
+   "where": "제15조 제1항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A015:P001:I002": {
+   "new": "b218b80df5a2845b:A015:P001:I002",
+   "match": "same",
+   "where": "제15조 제1항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A015:P002": {
+   "new": "b218b80df5a2845b:A015:P002",
+   "match": "same",
+   "where": "제15조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A015:P003": {
+   "new": "b218b80df5a2845b:A015:P003",
+   "match": "same",
+   "where": "제15조 제3항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A016": {
+   "new": "b218b80df5a2845b:A016",
+   "match": "same",
+   "where": "제16조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A016:P001": {
+   "new": "b218b80df5a2845b:A016:P001",
+   "match": "same",
+   "where": "제16조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A016:P001:I001": {
+   "new": "b218b80df5a2845b:A016:P001:I001",
+   "match": "same",
+   "where": "제16조 제1항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A016:P001:I002": {
+   "new": "b218b80df5a2845b:A016:P001:I002",
+   "match": "same",
+   "where": "제16조 제1항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A016:P002": {
+   "new": "b218b80df5a2845b:A016:P002",
+   "match": "same",
+   "where": "제16조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A017": {
+   "new": "b218b80df5a2845b:A017",
+   "match": "same",
+   "where": "제17조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A018": {
+   "new": "b218b80df5a2845b:A018",
+   "match": "same",
+   "where": "제18조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A018:I001": {
+   "new": "b218b80df5a2845b:A018:I001",
+   "match": "same",
+   "where": "제18조 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A018:I002": {
+   "new": "b218b80df5a2845b:A018:I002",
+   "match": "same",
+   "where": "제18조 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A019": {
+   "new": "b218b80df5a2845b:A019",
+   "match": "same",
+   "where": "제19조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A019:I001": {
+   "new": "b218b80df5a2845b:A019:I001",
+   "match": "same",
+   "where": "제19조 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A019:I001:M001": {
+   "new": "b218b80df5a2845b:A019:I001:M001",
+   "match": "changed",
+   "where": "제19조 제1호 가목",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A019:I001:M002": {
+   "new": "b218b80df5a2845b:A019:I001:M002",
+   "match": "same",
+   "where": "제19조 제1호 나목",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A019:I001:M003": {
+   "new": "b218b80df5a2845b:A019:I001:M003",
+   "match": "same",
+   "where": "제19조 제1호 다목",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A019:I001:M004": {
+   "new": "b218b80df5a2845b:A019:I001:M004",
+   "match": "same",
+   "where": "제19조 제1호 라목",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A019:I002": {
+   "new": "b218b80df5a2845b:A019:I002",
+   "match": "same",
+   "where": "제19조 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A020": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A020:V002": {
+   "new": "b218b80df5a2845b:A020",
+   "match": "same",
+   "where": "제20조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A020:P001": {
+   "new": "b218b80df5a2845b:A020:P001",
+   "match": "same",
+   "where": "제20조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A020:P002": {
+   "new": "b218b80df5a2845b:A020:P002",
+   "match": "same",
+   "where": "제20조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A020:P003": {
+   "new": "b218b80df5a2845b:A020:P003",
+   "match": "same",
+   "where": "제20조 제3항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A020:P004": {
+   "new": "b218b80df5a2845b:A020:P004",
+   "match": "same",
+   "where": "제20조 제4항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A020:P005": {
+   "new": "b218b80df5a2845b:A020:P005",
+   "match": "same",
+   "where": "제20조 제5항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A020:P006": {
+   "new": "b218b80df5a2845b:A020:P006",
+   "match": "same",
+   "where": "제20조 제6항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A021": {
+   "new": "b218b80df5a2845b:A021",
+   "match": "same",
+   "where": "제21조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A022": {
+   "new": "b218b80df5a2845b:A022",
+   "match": "same",
+   "where": "제22조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A022:P001": {
+   "new": "b218b80df5a2845b:A022:P001",
+   "match": "same",
+   "where": "제22조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A022:P001:I001": {
+   "new": "b218b80df5a2845b:A022:P001:I001",
+   "match": "same",
+   "where": "제22조 제1항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A022:P001:I002": {
+   "new": "b218b80df5a2845b:A022:P001:I002",
+   "match": "same",
+   "where": "제22조 제1항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A022:P001:I003": {
+   "new": "b218b80df5a2845b:A022:P001:I003",
+   "match": "same",
+   "where": "제22조 제1항 제3호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A022:P001:I004": {
+   "new": "b218b80df5a2845b:A022:P001:I004",
+   "match": "same",
+   "where": "제22조 제1항 제4호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A022:P001:I005": {
+   "new": "b218b80df5a2845b:A022:P001:I005",
+   "match": "same",
+   "where": "제22조 제1항 제5호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A022:P002": {
+   "new": "b218b80df5a2845b:A022:P002",
+   "match": "same",
+   "where": "제22조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A023": {
+   "new": "b218b80df5a2845b:A023",
+   "match": "same",
+   "where": "제23조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A024": {
+   "new": "b218b80df5a2845b:A024",
+   "match": "same",
+   "where": "제24조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A024:I001": {
+   "new": "b218b80df5a2845b:A024:I001",
+   "match": "same",
+   "where": "제24조 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A024:I002": {
+   "new": "b218b80df5a2845b:A024:I002",
+   "match": "same",
+   "where": "제24조 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A025": {
+   "new": "b218b80df5a2845b:A025",
+   "match": "same",
+   "where": "제25조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A025:I001": {
+   "new": "b218b80df5a2845b:A025:I001",
+   "match": "same",
+   "where": "제25조 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A025:I002": {
+   "new": "b218b80df5a2845b:A025:I002",
+   "match": "same",
+   "where": "제25조 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A025:I003": {
+   "new": "b218b80df5a2845b:A025:I003",
+   "match": "same",
+   "where": "제25조 제3호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A025:I004": {
+   "new": "b218b80df5a2845b:A025:I004",
+   "match": "same",
+   "where": "제25조 제4호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A026": {
+   "new": "b218b80df5a2845b:A026",
+   "match": "same",
+   "where": "제26조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A026:I001": {
+   "new": "b218b80df5a2845b:A026:I001",
+   "match": "same",
+   "where": "제26조 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A026:I002": {
+   "new": "b218b80df5a2845b:A026:I002",
+   "match": "same",
+   "where": "제26조 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A027": {
+   "new": "b218b80df5a2845b:A027",
+   "match": "same",
+   "where": "제27조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A027:P001": {
+   "new": "b218b80df5a2845b:A027:P001",
+   "match": "same",
+   "where": "제27조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A027:P001:I001": {
+   "new": "b218b80df5a2845b:A027:P001:I001",
+   "match": "same",
+   "where": "제27조 제1항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A027:P001:I002": {
+   "new": "b218b80df5a2845b:A027:P001:I002",
+   "match": "same",
+   "where": "제27조 제1항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A027:P002": {
+   "new": "b218b80df5a2845b:A027:P002",
+   "match": "same",
+   "where": "제27조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A027:P003": {
+   "new": "b218b80df5a2845b:A027:P003",
+   "match": "same",
+   "where": "제27조 제3항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A028": {
+   "new": "b218b80df5a2845b:A028",
+   "match": "same",
+   "where": "제28조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A028:P001": {
+   "new": "b218b80df5a2845b:A028:P001",
+   "match": "same",
+   "where": "제28조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A028:P002": {
+   "new": "b218b80df5a2845b:A028:P002",
+   "match": "same",
+   "where": "제28조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A028:P003": {
+   "new": "b218b80df5a2845b:A028:P003",
+   "match": "same",
+   "where": "제28조 제3항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A029": {
+   "new": "b218b80df5a2845b:A029",
+   "match": "same",
+   "where": "제29조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A030": {
+   "new": "b218b80df5a2845b:A030",
+   "match": "same",
+   "where": "제30조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A031": {
+   "new": "b218b80df5a2845b:A031",
+   "match": "same",
+   "where": "제31조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A031:I001": {
+   "new": "b218b80df5a2845b:A031:I001",
+   "match": "same",
+   "where": "제31조 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A031:I002": {
+   "new": "b218b80df5a2845b:A031:I002",
+   "match": "same",
+   "where": "제31조 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A031:I003": {
+   "new": "b218b80df5a2845b:A031:I003",
+   "match": "same",
+   "where": "제31조 제3호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A032": {
+   "new": "b218b80df5a2845b:A032",
+   "match": "same",
+   "where": "제32조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A032:I001": {
+   "new": "b218b80df5a2845b:A032:I001",
+   "match": "same",
+   "where": "제32조 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A032:I001:M001": {
+   "new": "b218b80df5a2845b:A032:I001:M001",
+   "match": "changed",
+   "where": "제32조 제1호 가목",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A032:I001:M002": {
+   "new": "b218b80df5a2845b:A032:I001:M002",
+   "match": "same",
+   "where": "제32조 제1호 나목",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A032:I001:M003": {
+   "new": "b218b80df5a2845b:A032:I001:M003",
+   "match": "same",
+   "where": "제32조 제1호 다목",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A032:I001:M004": {
+   "new": "b218b80df5a2845b:A032:I001:M004",
+   "match": "same",
+   "where": "제32조 제1호 라목",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A032:I002": {
+   "new": "b218b80df5a2845b:A032:I002",
+   "match": "same",
+   "where": "제32조 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A033": {
+   "new": "b218b80df5a2845b:A033",
+   "match": "same",
+   "where": "제33조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A033:I001": {
+   "new": "b218b80df5a2845b:A033:I001",
+   "match": "same",
+   "where": "제33조 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A033:I002": {
+   "new": "b218b80df5a2845b:A033:I002",
+   "match": "same",
+   "where": "제33조 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A033:I003": {
+   "new": "b218b80df5a2845b:A033:I003",
+   "match": "same",
+   "where": "제33조 제3호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A033:I004": {
+   "new": "b218b80df5a2845b:A033:I004",
+   "match": "same",
+   "where": "제33조 제4호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A034": {
+   "new": "b218b80df5a2845b:A034",
+   "match": "same",
+   "where": "제34조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A034:P001": {
+   "new": "b218b80df5a2845b:A034:P001",
+   "match": "same",
+   "where": "제34조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A034:P001:I001": {
+   "new": "b218b80df5a2845b:A034:P001:I001",
+   "match": "same",
+   "where": "제34조 제1항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A034:P001:I002": {
+   "new": "b218b80df5a2845b:A034:P001:I002",
+   "match": "same",
+   "where": "제34조 제1항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A034:P001:I003": {
+   "new": "b218b80df5a2845b:A034:P001:I003",
+   "match": "same",
+   "where": "제34조 제1항 제3호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A034:P002": {
+   "new": "b218b80df5a2845b:A034:P002",
+   "match": "same",
+   "where": "제34조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A034:P002:I001": {
+   "new": "b218b80df5a2845b:A034:P002:I001",
+   "match": "same",
+   "where": "제34조 제2항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A034:P002:I002": {
+   "new": "b218b80df5a2845b:A034:P002:I002",
+   "match": "same",
+   "where": "제34조 제2항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A034:P002:I003": {
+   "new": "b218b80df5a2845b:A034:P002:I003",
+   "match": "same",
+   "where": "제34조 제2항 제3호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A035": {
+   "new": "b218b80df5a2845b:A035",
+   "match": "same",
+   "where": "제35조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A036": {
+   "new": "b218b80df5a2845b:A036",
+   "match": "same",
+   "where": "제36조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A037": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A037:V002": {
+   "new": "b218b80df5a2845b:A037",
+   "match": "same",
+   "where": "제37조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A038": {
+   "new": "b218b80df5a2845b:A038",
+   "match": "same",
+   "where": "제38조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A039": {
+   "new": "b218b80df5a2845b:A039",
+   "match": "same",
+   "where": "제39조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A040": {
+   "new": "b218b80df5a2845b:A040",
+   "match": "same",
+   "where": "제40조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A041": {
+   "new": "b218b80df5a2845b:A041",
+   "match": "same",
+   "where": "제41조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A041:P001": {
+   "new": "b218b80df5a2845b:A041:P001",
+   "match": "same",
+   "where": "제41조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A041:P002": {
+   "new": "b218b80df5a2845b:A041:P002",
+   "match": "same",
+   "where": "제41조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A041:P003": {
+   "new": "b218b80df5a2845b:A041:P003",
+   "match": "same",
+   "where": "제41조 제3항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A042": {
+   "new": "b218b80df5a2845b:A042",
+   "match": "same",
+   "where": "제42조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A043": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A043:V002": {
+   "new": "b218b80df5a2845b:A043",
+   "match": "same",
+   "where": "제43조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A043:P001": {
+   "new": "b218b80df5a2845b:A043:P001",
+   "match": "same",
+   "where": "제43조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A043:P001:I001": {
+   "new": "b218b80df5a2845b:A043:P001:I001",
+   "match": "same",
+   "where": "제43조 제1항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A043:P001:I002": {
+   "new": "b218b80df5a2845b:A043:P001:I002",
+   "match": "same",
+   "where": "제43조 제1항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A043:P001:I003": {
+   "new": "b218b80df5a2845b:A043:P001:I003",
+   "match": "same",
+   "where": "제43조 제1항 제3호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A043:P001:I004": {
+   "new": "b218b80df5a2845b:A043:P001:I004",
+   "match": "same",
+   "where": "제43조 제1항 제4호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A043:P002": {
+   "new": "b218b80df5a2845b:A043:P002",
+   "match": "same",
+   "where": "제43조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A043:P003": {
+   "new": "b218b80df5a2845b:A043:P003",
+   "match": "same",
+   "where": "제43조 제3항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A044": {
+   "new": "b218b80df5a2845b:A044",
+   "match": "same",
+   "where": "제44조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A044:P001": {
+   "new": "b218b80df5a2845b:A044:P001",
+   "match": "same",
+   "where": "제44조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A044:P001:I001": {
+   "new": "b218b80df5a2845b:A044:P001:I001",
+   "match": "same",
+   "where": "제44조 제1항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A044:P001:I002": {
+   "new": "b218b80df5a2845b:A044:P001:I002",
+   "match": "same",
+   "where": "제44조 제1항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A044:P001:I003": {
+   "new": "b218b80df5a2845b:A044:P001:I003",
+   "match": "same",
+   "where": "제44조 제1항 제3호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A044:P001:I004": {
+   "new": "b218b80df5a2845b:A044:P001:I004",
+   "match": "same",
+   "where": "제44조 제1항 제4호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A044:P001:I005": {
+   "new": "b218b80df5a2845b:A044:P001:I005",
+   "match": "same",
+   "where": "제44조 제1항 제5호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A044:P001:I006": {
+   "new": "b218b80df5a2845b:A044:P001:I006",
+   "match": "same",
+   "where": "제44조 제1항 제6호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A044:P001:I007": {
+   "new": "b218b80df5a2845b:A044:P001:I007",
+   "match": "same",
+   "where": "제44조 제1항 제7호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A044:P001:I008": {
+   "new": "b218b80df5a2845b:A044:P001:I008",
+   "match": "same",
+   "where": "제44조 제1항 제8호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A044:P001:I009": {
+   "new": "b218b80df5a2845b:A044:P001:I009",
+   "match": "same",
+   "where": "제44조 제1항 제9호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A044:P001:I009:M001": {
+   "new": "b218b80df5a2845b:A044:P001:I009:M001",
+   "match": "same",
+   "where": "제44조 제1항 제9호 가목",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A044:P001:I009:M002": {
+   "new": "b218b80df5a2845b:A044:P001:I009:M002",
+   "match": "same",
+   "where": "제44조 제1항 제9호 나목",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A044:P002": {
+   "new": "b218b80df5a2845b:A044:P002",
+   "match": "same",
+   "where": "제44조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A044:P003": {
+   "new": "b218b80df5a2845b:A044:P003",
+   "match": "same",
+   "where": "제44조 제3항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A045": {
+   "new": "b218b80df5a2845b:A045",
+   "match": "same",
+   "where": "제45조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A045:P001": {
+   "new": "b218b80df5a2845b:A045:P001",
+   "match": "same",
+   "where": "제45조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A045:P002": {
+   "new": "b218b80df5a2845b:A045:P002",
+   "match": "same",
+   "where": "제45조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A046": {
+   "new": "b218b80df5a2845b:A046",
+   "match": "same",
+   "where": "제46조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047": {
+   "new": "b218b80df5a2845b:A047",
+   "match": "same",
+   "where": "제47조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:I001": {
+   "new": "b218b80df5a2845b:A047:I001",
+   "match": "same",
+   "where": "제47조 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:I002": {
+   "new": "b218b80df5a2845b:A047:I002",
+   "match": "same",
+   "where": "제47조 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:I003": {
+   "new": "b218b80df5a2845b:A047:I003",
+   "match": "same",
+   "where": "제47조 제3호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:I004": {
+   "new": "b218b80df5a2845b:A047:I004",
+   "match": "same",
+   "where": "제47조 제4호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:I005": {
+   "new": "b218b80df5a2845b:A047:I005",
+   "match": "same",
+   "where": "제47조 제5호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:I006": {
+   "new": "b218b80df5a2845b:A047:I006",
+   "match": "same",
+   "where": "제47조 제6호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:I007": {
+   "new": "b218b80df5a2845b:A047:I007",
+   "match": "same",
+   "where": "제47조 제7호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:I008": {
+   "new": "b218b80df5a2845b:A047:I008",
+   "match": "same",
+   "where": "제47조 제8호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:I009": {
+   "new": "b218b80df5a2845b:A047:I009",
+   "match": "same",
+   "where": "제47조 제9호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:I010": {
+   "new": "b218b80df5a2845b:A047:I010",
+   "match": "same",
+   "where": "제47조 제10호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:I011": {
+   "new": "b218b80df5a2845b:A047:I011",
+   "match": "same",
+   "where": "제47조 제11호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:I012": {
+   "new": "b218b80df5a2845b:A047:I012",
+   "match": "same",
+   "where": "제47조 제12호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:I013": {
+   "new": "b218b80df5a2845b:A047:I013",
+   "match": "same",
+   "where": "제47조 제13호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:I014": {
+   "new": "b218b80df5a2845b:A047:I014",
+   "match": "same",
+   "where": "제47조 제14호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:I015": {
+   "new": "b218b80df5a2845b:A047:I015",
+   "match": "same",
+   "where": "제47조 제15호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:I016": {
+   "new": "b218b80df5a2845b:A047:I016",
+   "match": "same",
+   "where": "제47조 제16호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:V002": {
+   "new": "b218b80df5a2845b:A047:S002",
+   "match": "same",
+   "where": "제47조의2",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:P001:V002": {
+   "new": "b218b80df5a2845b:A047:S002:P001",
+   "match": "same",
+   "where": "제47조의2 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:P002": {
+   "new": "b218b80df5a2845b:A047:S002:P002",
+   "match": "same",
+   "where": "제47조의2 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:P003": {
+   "new": "b218b80df5a2845b:A047:S002:P003",
+   "match": "same",
+   "where": "제47조의2 제3항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:V003": {
+   "new": "b218b80df5a2845b:A047:S003",
+   "match": "same",
+   "where": "제47조의3",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:P001:V003": {
+   "new": "b218b80df5a2845b:A047:S003:P001",
+   "match": "same",
+   "where": "제47조의3 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:P002:V002": {
+   "new": "b218b80df5a2845b:A047:S003:P002",
+   "match": "same",
+   "where": "제47조의3 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:P003:V002": {
+   "new": "b218b80df5a2845b:A047:S003:P003",
+   "match": "same",
+   "where": "제47조의3 제3항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:P004": {
+   "new": "b218b80df5a2845b:A047:S003:P004",
+   "match": "same",
+   "where": "제47조의3 제4항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:P005": {
+   "new": "b218b80df5a2845b:A047:S003:P005",
+   "match": "same",
+   "where": "제47조의3 제5항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:P005:I001": {
+   "new": "b218b80df5a2845b:A047:S003:P005:I001",
+   "match": "same",
+   "where": "제47조의3 제5항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:P005:I002": {
+   "new": "b218b80df5a2845b:A047:S003:P005:I002",
+   "match": "same",
+   "where": "제47조의3 제5항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:P005:I003": {
+   "new": "b218b80df5a2845b:A047:S003:P005:I003",
+   "match": "same",
+   "where": "제47조의3 제5항 제3호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:P005:I004": {
+   "new": "b218b80df5a2845b:A047:S003:P005:I004",
+   "match": "same",
+   "where": "제47조의3 제5항 제4호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:P005:I005": {
+   "new": "b218b80df5a2845b:A047:S003:P005:I005",
+   "match": "same",
+   "where": "제47조의3 제5항 제5호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:P005:I006": {
+   "new": "b218b80df5a2845b:A047:S003:P005:I006",
+   "match": "same",
+   "where": "제47조의3 제5항 제6호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A047:P005:I007": {
+   "new": "b218b80df5a2845b:A047:S003:P005:I007",
+   "match": "same",
+   "where": "제47조의3 제5항 제7호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A048": {
+   "new": "b218b80df5a2845b:A048",
+   "match": "same",
+   "where": "제48조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A048:P001": {
+   "new": "b218b80df5a2845b:A048:P001",
+   "match": "same",
+   "where": "제48조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A048:P002": {
+   "new": "b218b80df5a2845b:A048:P002",
+   "match": "same",
+   "where": "제48조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A048:P003": {
+   "new": "b218b80df5a2845b:A048:P003",
+   "match": "same",
+   "where": "제48조 제3항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A049": {
+   "new": "b218b80df5a2845b:A049",
+   "match": "same",
+   "where": "제49조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A049:P001": {
+   "new": "b218b80df5a2845b:A049:P001",
+   "match": "same",
+   "where": "제49조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A049:P002": {
+   "new": "b218b80df5a2845b:A049:P002",
+   "match": "same",
+   "where": "제49조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A049:P002:I001": {
+   "new": "b218b80df5a2845b:A049:P002:I001",
+   "match": "same",
+   "where": "제49조 제2항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A049:P002:I002": {
+   "new": "b218b80df5a2845b:A049:P002:I002",
+   "match": "same",
+   "where": "제49조 제2항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A049:P003": {
+   "new": "b218b80df5a2845b:A049:P003",
+   "match": "same",
+   "where": "제49조 제3항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A050": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A050:V002": {
+   "new": "b218b80df5a2845b:A050",
+   "match": "same",
+   "where": "제50조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A050:P001": {
+   "new": "b218b80df5a2845b:A050:P001",
+   "match": "same",
+   "where": "제50조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A050:P002": {
+   "new": "b218b80df5a2845b:A050:P002",
+   "match": "same",
+   "where": "제50조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A050:P003": {
+   "new": "b218b80df5a2845b:A050:P003",
+   "match": "same",
+   "where": "제50조 제3항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A050:V003": {
+   "new": "b218b80df5a2845b:A050:S002",
+   "match": "same",
+   "where": "제50조의2",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A050:P001:V002": {
+   "new": "b218b80df5a2845b:A050:S002:P001",
+   "match": "same",
+   "where": "제50조의2 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A050:P001:I001": {
+   "new": "b218b80df5a2845b:A050:S002:P001:I001",
+   "match": "same",
+   "where": "제50조의2 제1항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A050:P001:I002": {
+   "new": "b218b80df5a2845b:A050:S002:P001:I002",
+   "match": "same",
+   "where": "제50조의2 제1항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A050:P001:I003": {
+   "new": "b218b80df5a2845b:A050:S002:P001:I003",
+   "match": "same",
+   "where": "제50조의2 제1항 제3호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A050:P001:I004": {
+   "new": "b218b80df5a2845b:A050:S002:P001:I004",
+   "match": "same",
+   "where": "제50조의2 제1항 제4호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A050:P002:V002": {
+   "new": "b218b80df5a2845b:A050:S002:P002",
+   "match": "same",
+   "where": "제50조의2 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A050:P003:V002": {
+   "new": "b218b80df5a2845b:A050:S002:P003",
+   "match": "same",
+   "where": "제50조의2 제3항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A050:P003:I001": {
+   "new": "b218b80df5a2845b:A050:S002:P003:I001",
+   "match": "same",
+   "where": "제50조의2 제3항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A050:P003:I002": {
+   "new": "b218b80df5a2845b:A050:S002:P003:I002",
+   "match": "same",
+   "where": "제50조의2 제3항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A050:P003:I003": {
+   "new": "b218b80df5a2845b:A050:S002:P003:I003",
+   "match": "same",
+   "where": "제50조의2 제3항 제3호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A050:P003:I004": {
+   "new": "b218b80df5a2845b:A050:S002:P003:I004",
+   "match": "same",
+   "where": "제50조의2 제3항 제4호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A051": {
+   "new": "b218b80df5a2845b:A051",
+   "match": "same",
+   "where": "제51조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A051:P001": {
+   "new": "b218b80df5a2845b:A051:P001",
+   "match": "changed",
+   "where": "제51조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A051:P002": {
+   "new": "b218b80df5a2845b:A051:P002",
+   "match": "same",
+   "where": "제51조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A051:P003": {
+   "new": "b218b80df5a2845b:A051:P003",
+   "match": "same",
+   "where": "제51조 제3항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A051:P004": {
+   "new": "b218b80df5a2845b:A051:P004",
+   "match": "changed",
+   "where": "제51조 제4항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A051:P005": {
+   "new": "b218b80df5a2845b:A051:P005",
+   "match": "same",
+   "where": "제51조 제5항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A051:P006": {
+   "new": "b218b80df5a2845b:A051:P006",
+   "match": "same",
+   "where": "제51조 제6항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A052": {
+   "new": "b218b80df5a2845b:A052",
+   "match": "same",
+   "where": "제52조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A052:P001": {
+   "new": "b218b80df5a2845b:A052:P001",
+   "match": "same",
+   "where": "제52조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A052:P002": {
+   "new": "b218b80df5a2845b:A052:P002",
+   "match": "same",
+   "where": "제52조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A053": {
+   "new": "b218b80df5a2845b:A053",
+   "match": "same",
+   "where": "제53조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A053:P001": {
+   "new": "b218b80df5a2845b:A053:P001",
+   "match": "same",
+   "where": "제53조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A053:P001:I001": {
+   "new": "b218b80df5a2845b:A053:P001:I001",
+   "match": "same",
+   "where": "제53조 제1항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A053:P001:I002": {
+   "new": "b218b80df5a2845b:A053:P001:I002",
+   "match": "same",
+   "where": "제53조 제1항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A053:P001:I003": {
+   "new": "b218b80df5a2845b:A053:P001:I003",
+   "match": "same",
+   "where": "제53조 제1항 제3호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A053:P001:I004": {
+   "new": "b218b80df5a2845b:A053:P001:I004",
+   "match": "same",
+   "where": "제53조 제1항 제4호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A053:P001:I005": {
+   "new": "b218b80df5a2845b:A053:P001:I005",
+   "match": "same",
+   "where": "제53조 제1항 제5호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A053:P002": {
+   "new": "b218b80df5a2845b:A053:P002",
+   "match": "same",
+   "where": "제53조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A054": {
+   "new": "b218b80df5a2845b:A054",
+   "match": "same",
+   "where": "제54조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A055": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A055:V002": {
+   "new": "b218b80df5a2845b:A055",
+   "match": "same",
+   "where": "제55조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A055:I001": {
+   "new": "b218b80df5a2845b:A055:I001",
+   "match": "same",
+   "where": "제55조 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A055:I002": {
+   "new": "b218b80df5a2845b:A055:I002",
+   "match": "same",
+   "where": "제55조 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A055:I003": {
+   "new": "b218b80df5a2845b:A055:I003",
+   "match": "same",
+   "where": "제55조 제3호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A056": {
+   "new": "b218b80df5a2845b:A056",
+   "match": "same",
+   "where": "제56조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A057": {
+   "new": "b218b80df5a2845b:A057",
+   "match": "same",
+   "where": "제57조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A057:I001": {
+   "new": "b218b80df5a2845b:A057:I001",
+   "match": "same",
+   "where": "제57조 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A057:I002": {
+   "new": "b218b80df5a2845b:A057:I002",
+   "match": "same",
+   "where": "제57조 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A057:I003": {
+   "new": "b218b80df5a2845b:A057:I003",
+   "match": "same",
+   "where": "제57조 제3호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A058": {
+   "new": "b218b80df5a2845b:A058",
+   "match": "same",
+   "where": "제58조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A058:P001": {
+   "new": "b218b80df5a2845b:A058:P001",
+   "match": "same",
+   "where": "제58조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A058:P002": {
+   "new": "b218b80df5a2845b:A058:P002",
+   "match": "same",
+   "where": "제58조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A058:V002": {
+   "new": "b218b80df5a2845b:A058:S002",
+   "match": "same",
+   "where": "제58조의2",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A059": {
+   "new": "b218b80df5a2845b:A059",
+   "match": "same",
+   "where": "제59조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A059:P001": {
+   "new": "b218b80df5a2845b:A059:P001",
+   "match": "same",
+   "where": "제59조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A059:P002": {
+   "new": "b218b80df5a2845b:A059:P002",
+   "match": "same",
+   "where": "제59조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A060": {
+   "new": "b218b80df5a2845b:A060",
+   "match": "same",
+   "where": "제60조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A060:I001": {
+   "new": "b218b80df5a2845b:A060:I001",
+   "match": "same",
+   "where": "제60조 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A060:I002": {
+   "new": "b218b80df5a2845b:A060:I002",
+   "match": "same",
+   "where": "제60조 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A060:I003": {
+   "new": "b218b80df5a2845b:A060:I003",
+   "match": "same",
+   "where": "제60조 제3호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A061": {
+   "new": "b218b80df5a2845b:A061",
+   "match": "same",
+   "where": "제61조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A061:P001": {
+   "new": "b218b80df5a2845b:A061:P001",
+   "match": "same",
+   "where": "제61조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A061:P002": {
+   "new": "b218b80df5a2845b:A061:P002",
+   "match": "same",
+   "where": "제61조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:V002": {
+   "new": "b218b80df5a2845b:A062",
+   "match": "same",
+   "where": "제62조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001": {
+   "new": "b218b80df5a2845b:A062:P001",
+   "match": "same",
+   "where": "제62조 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001:I001": {
+   "new": "b218b80df5a2845b:A062:P001:I001",
+   "match": "same",
+   "where": "제62조 제1항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001:I002": {
+   "new": "b218b80df5a2845b:A062:P001:I002",
+   "match": "same",
+   "where": "제62조 제1항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001:I003": {
+   "new": "b218b80df5a2845b:A062:P001:I003",
+   "match": "same",
+   "where": "제62조 제1항 제3호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001:I004": {
+   "new": "b218b80df5a2845b:A062:P001:I004",
+   "match": "same",
+   "where": "제62조 제1항 제4호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001:I005": {
+   "new": "b218b80df5a2845b:A062:P001:I005",
+   "match": "same",
+   "where": "제62조 제1항 제5호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001:I006": {
+   "new": "b218b80df5a2845b:A062:P001:I006",
+   "match": "same",
+   "where": "제62조 제1항 제6호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001:I007": {
+   "new": "b218b80df5a2845b:A062:P001:I007",
+   "match": "same",
+   "where": "제62조 제1항 제7호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P002": {
+   "new": "b218b80df5a2845b:A062:P002",
+   "match": "same",
+   "where": "제62조 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P002:I001": {
+   "new": "b218b80df5a2845b:A062:P002:I001",
+   "match": "same",
+   "where": "제62조 제2항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P002:I002": {
+   "new": "b218b80df5a2845b:A062:P002:I002",
+   "match": "same",
+   "where": "제62조 제2항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P003": {
+   "new": "b218b80df5a2845b:A062:P003",
+   "match": "same",
+   "where": "제62조 제3항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:V003": {
+   "new": "b218b80df5a2845b:A062:S002",
+   "match": "same",
+   "where": "제62조의2",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001:V002": {
+   "new": "b218b80df5a2845b:A062:S002:P001",
+   "match": "same",
+   "where": "제62조의2 제1항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001:I001:V002": {
+   "new": "b218b80df5a2845b:A062:S002:P001:I001",
+   "match": "same",
+   "where": "제62조의2 제1항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001:I002:V002": {
+   "new": "b218b80df5a2845b:A062:S002:P001:I002",
+   "match": "same",
+   "where": "제62조의2 제1항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P002:V002": {
+   "new": "b218b80df5a2845b:A062:S002:P002",
+   "match": "same",
+   "where": "제62조의2 제2항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P002:I001:V002": {
+   "new": "b218b80df5a2845b:A062:S002:P002:I001",
+   "match": "same",
+   "where": "제62조의2 제2항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P002:I002:V002": {
+   "new": "b218b80df5a2845b:A062:S002:P002:I002",
+   "match": "same",
+   "where": "제62조의2 제2항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P002:I003": {
+   "new": "b218b80df5a2845b:A062:S002:P002:I003",
+   "match": "same",
+   "where": "제62조의2 제2항 제3호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P003:V002": {
+   "new": "b218b80df5a2845b:A062:S002:P003",
+   "match": "same",
+   "where": "제62조의2 제3항",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:V004": {
+   "new": "b218b80df5a2845b:A062:S003",
+   "match": "same",
+   "where": "제62조의3",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001:I001:V003": {
+   "new": "b218b80df5a2845b:A062:S003:I001",
+   "match": "same",
+   "where": "제62조의3 제1항 제1호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001:I002:V003": {
+   "new": "b218b80df5a2845b:A062:S003:I002",
+   "match": "same",
+   "where": "제62조의3 제1항 제2호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001:I003:V002": {
+   "new": "b218b80df5a2845b:A062:S003:I003",
+   "match": "same",
+   "where": "제62조의3 제1항 제3호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001:I004:V002": {
+   "new": "b218b80df5a2845b:A062:S003:I004",
+   "match": "same",
+   "where": "제62조의3 제1항 제4호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001:I005:V002": {
+   "new": "b218b80df5a2845b:A062:S003:I005",
+   "match": "same",
+   "where": "제62조의3 제1항 제5호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001:I006:V002": {
+   "new": "b218b80df5a2845b:A062:S003:I006",
+   "match": "same",
+   "where": "제62조의3 제1항 제6호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001:I007:V002": {
+   "new": "b218b80df5a2845b:A062:S003:I007",
+   "match": "same",
+   "where": "제62조의3 제1항 제7호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001:I008": {
+   "new": "b218b80df5a2845b:A062:S003:I008",
+   "match": "same",
+   "where": "제62조의3 제1항 제8호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001:I009": {
+   "new": "b218b80df5a2845b:A062:S003:I009",
+   "match": "same",
+   "where": "제62조의3 제1항 제9호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001:I010": {
+   "new": "b218b80df5a2845b:A062:S003:I010",
+   "match": "same",
+   "where": "제62조의3 제1항 제10호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A062:P001:I011": {
+   "new": "b218b80df5a2845b:A062:S003:I011",
+   "match": "same",
+   "where": "제62조의3 제1항 제11호",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A063": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:A063:V002": {
+   "new": "b218b80df5a2845b:A063",
+   "match": "same",
+   "where": "제63조",
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B001:R001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B001:R002": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B001:R003": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B001:R004": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B001:R005": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B001:R006": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B001:R007": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B001:R008": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B001:R009": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B001:R010": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B002": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B002:R001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B002:R002": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B002:R003": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B002:R004": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B002:R005": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B002:R006": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B002:R007": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B002:R008": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B002:R009": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B002:R010": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B002:R011": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B002:R012": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B002:R013": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B002:R014": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B002:R015": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B003": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B003:R001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B003:R002": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B003:R003": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B003:R004": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B003:R005": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B003:R006": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B003:R007": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B003:R008": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B003:R009": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B003:R010": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B003:R011": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R002": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R003": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R004": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R005": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R006": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R007": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R008": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R009": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R010": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R011": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R012": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R013": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R014": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R015": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R016": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R017": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R018": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R019": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R020": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R021": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R022": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R023": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R024": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R025": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R026": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R027": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "e106ae6d4dc75efa:B004:R028": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "e106ae6d4dc75efa",
+   "new_document_id": "b218b80df5a2845b"
+  },
+  "7bef278a65d4e45a:A001": {
+   "new": "295c2954a9ca1824:A001",
+   "match": "same",
+   "where": "제1조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A002": {
+   "new": "295c2954a9ca1824:A002",
+   "match": "same",
+   "where": "제2조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A002:I001": {
+   "new": "295c2954a9ca1824:A002:I001",
+   "match": "same",
+   "where": "제2조 제1호",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A002:I002": {
+   "new": "295c2954a9ca1824:A002:I002",
+   "match": "same",
+   "where": "제2조 제2호",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A002:I003": {
+   "new": "295c2954a9ca1824:A002:I003",
+   "match": "same",
+   "where": "제2조 제3호",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A002:I004": {
+   "new": "295c2954a9ca1824:A002:I004",
+   "match": "same",
+   "where": "제2조 제4호",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A003": {
+   "new": "295c2954a9ca1824:A003",
+   "match": "same",
+   "where": "제3조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A003:I001": {
+   "new": "295c2954a9ca1824:A003:I001",
+   "match": "same",
+   "where": "제3조 제1호",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A003:I002": {
+   "new": "295c2954a9ca1824:A003:I002",
+   "match": "same",
+   "where": "제3조 제2호",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A003:I003": {
+   "new": "295c2954a9ca1824:A003:I003",
+   "match": "same",
+   "where": "제3조 제3호",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A004": {
+   "new": "295c2954a9ca1824:A004",
+   "match": "same",
+   "where": "제4조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A004:P001": {
+   "new": "295c2954a9ca1824:A004:P001",
+   "match": "same",
+   "where": "제4조 제1항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A004:P001:I001": {
+   "new": "295c2954a9ca1824:A004:P001:I001",
+   "match": "same",
+   "where": "제4조 제1항 제1호",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A004:P001:I002": {
+   "new": "295c2954a9ca1824:A004:P001:I002",
+   "match": "same",
+   "where": "제4조 제1항 제2호",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A004:P002": {
+   "new": "295c2954a9ca1824:A004:P002",
+   "match": "same",
+   "where": "제4조 제2항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A005": {
+   "new": "295c2954a9ca1824:A005",
+   "match": "same",
+   "where": "제5조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A005:P001": {
+   "new": "295c2954a9ca1824:A005:P001",
+   "match": "same",
+   "where": "제5조 제1항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A005:P002": {
+   "new": "295c2954a9ca1824:A005:P002",
+   "match": "same",
+   "where": "제5조 제2항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A005:P003": {
+   "new": "295c2954a9ca1824:A005:P003",
+   "match": "same",
+   "where": "제5조 제3항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A006": {
+   "new": "295c2954a9ca1824:A006",
+   "match": "same",
+   "where": "제6조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A006:I001": {
+   "new": "295c2954a9ca1824:A006:I001",
+   "match": "same",
+   "where": "제6조 제1호",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A006:I002": {
+   "new": "295c2954a9ca1824:A006:I002",
+   "match": "same",
+   "where": "제6조 제2호",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A006:I003": {
+   "new": "295c2954a9ca1824:A006:I003",
+   "match": "same",
+   "where": "제6조 제3호",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A007": {
+   "new": "295c2954a9ca1824:A007",
+   "match": "same",
+   "where": "제7조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A007:P001": {
+   "new": "295c2954a9ca1824:A007:P001",
+   "match": "same",
+   "where": "제7조 제1항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A007:P002": {
+   "new": "295c2954a9ca1824:A007:P002",
+   "match": "changed",
+   "where": "제7조 제2항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A007:P003": {
+   "new": "295c2954a9ca1824:A007:P003",
+   "match": "same",
+   "where": "제7조 제3항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A008": {
+   "new": "295c2954a9ca1824:A008",
+   "match": "same",
+   "where": "제8조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A008:P001": {
+   "new": "295c2954a9ca1824:A008:P001",
+   "match": "same",
+   "where": "제8조 제1항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A008:P002": {
+   "new": "295c2954a9ca1824:A008:P002",
+   "match": "same",
+   "where": "제8조 제2항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A009": {
+   "new": "295c2954a9ca1824:A009",
+   "match": "same",
+   "where": "제9조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A009:P001": {
+   "new": "295c2954a9ca1824:A009:P001",
+   "match": "same",
+   "where": "제9조 제1항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A009:P002": {
+   "new": "295c2954a9ca1824:A009:P002",
+   "match": "same",
+   "where": "제9조 제2항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A010": {
+   "new": "295c2954a9ca1824:A010",
+   "match": "same",
+   "where": "제10조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A011": {
+   "new": "295c2954a9ca1824:A011",
+   "match": "same",
+   "where": "제11조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A011:P001": {
+   "new": "295c2954a9ca1824:A011:P001",
+   "match": "same",
+   "where": "제11조 제1항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A011:P002": {
+   "new": "295c2954a9ca1824:A011:P002",
+   "match": "same",
+   "where": "제11조 제2항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A011:P003": {
+   "new": "295c2954a9ca1824:A011:P003",
+   "match": "same",
+   "where": "제11조 제3항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A011:P004": {
+   "new": "295c2954a9ca1824:A011:P004",
+   "match": "same",
+   "where": "제11조 제4항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A011:P005": {
+   "new": "295c2954a9ca1824:A011:P005",
+   "match": "same",
+   "where": "제11조 제5항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A011:P005:I001": {
+   "new": "295c2954a9ca1824:A011:P005:I001",
+   "match": "same",
+   "where": "제11조 제5항 제1호",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A011:P005:I002": {
+   "new": "295c2954a9ca1824:A011:P005:I002",
+   "match": "same",
+   "where": "제11조 제5항 제2호",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A011:P005:I003": {
+   "new": "295c2954a9ca1824:A011:P005:I003",
+   "match": "same",
+   "where": "제11조 제5항 제3호",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A011:P006": {
+   "new": "295c2954a9ca1824:A011:P006",
+   "match": "same",
+   "where": "제11조 제6항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A012": {
+   "new": "295c2954a9ca1824:A012",
+   "match": "same",
+   "where": "제12조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A012:I001": {
+   "new": "295c2954a9ca1824:A012:I001",
+   "match": "same",
+   "where": "제12조 제1호",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A012:I002": {
+   "new": "295c2954a9ca1824:A012:I002",
+   "match": "same",
+   "where": "제12조 제2호",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A012:I003": {
+   "new": "295c2954a9ca1824:A012:I003",
+   "match": "same",
+   "where": "제12조 제3호",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A013": {
+   "new": "295c2954a9ca1824:A013",
+   "match": "same",
+   "where": "제13조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A014": {
+   "new": "295c2954a9ca1824:A014",
+   "match": "same",
+   "where": "제14조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A015": {
+   "new": "295c2954a9ca1824:A015",
+   "match": "same",
+   "where": "제15조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A015:P001": {
+   "new": "295c2954a9ca1824:A015:P001",
+   "match": "same",
+   "where": "제15조 제1항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A015:P002": {
+   "new": "295c2954a9ca1824:A015:P002",
+   "match": "same",
+   "where": "제15조 제2항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A015:P003": {
+   "new": "295c2954a9ca1824:A015:P003",
+   "match": "same",
+   "where": "제15조 제3항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A016": {
+   "new": "295c2954a9ca1824:A016",
+   "match": "same",
+   "where": "제16조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A017": {
+   "new": "295c2954a9ca1824:A017",
+   "match": "same",
+   "where": "제17조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A017:P001": {
+   "new": "295c2954a9ca1824:A017:P001",
+   "match": "same",
+   "where": "제17조 제1항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A017:P002": {
+   "new": "295c2954a9ca1824:A017:P002",
+   "match": "same",
+   "where": "제17조 제2항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A018": {
+   "new": "295c2954a9ca1824:A018",
+   "match": "same",
+   "where": "제18조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A018:I001": {
+   "new": "295c2954a9ca1824:A018:I001",
+   "match": "same",
+   "where": "제18조 제1호",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A018:I002": {
+   "new": "295c2954a9ca1824:A018:I002",
+   "match": "same",
+   "where": "제18조 제2호",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A019": {
+   "new": "295c2954a9ca1824:A019",
+   "match": "same",
+   "where": "제19조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A020": {
+   "new": "295c2954a9ca1824:A020",
+   "match": "same",
+   "where": "제20조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A021": {
+   "new": "295c2954a9ca1824:A021",
+   "match": "changed",
+   "where": "제21조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A022": {
+   "new": "295c2954a9ca1824:A022",
+   "match": "same",
+   "where": "제22조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A023": {
+   "new": "295c2954a9ca1824:A023",
+   "match": "same",
+   "where": "제23조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A023:P001": {
+   "new": "295c2954a9ca1824:A023:P001",
+   "match": "same",
+   "where": "제23조 제1항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A023:P002": {
+   "new": "295c2954a9ca1824:A023:P002",
+   "match": "same",
+   "where": "제23조 제2항",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A024": {
+   "new": "295c2954a9ca1824:A024",
+   "match": "same",
+   "where": "제24조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A025": {
+   "new": "295c2954a9ca1824:A025",
+   "match": "same",
+   "where": "제25조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:A026": {
+   "new": "295c2954a9ca1824:A026",
+   "match": "same",
+   "where": "제26조",
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B001:R001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B001:R002": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B001:R003": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B001:R004": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B001:R005": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B001:R006": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B001:R007": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B001:R008": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B001:R009": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B001:R010": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B002": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B002:R001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B002:R002": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B002:R003": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B003": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B003:R001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B003:R002": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B003:R003": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B004": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B004:R001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B004:R002": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B004:R003": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B004:R004": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B004:R005": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B004:R006": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B004:R007": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B004:R008": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B004:R009": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B004:R010": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B005": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B005:R001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B005:R002": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B005:R003": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B005:R004": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B005:R005": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B005:R006": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B005:R007": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B005:R008": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B005:R009": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B005:R010": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B006": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B006:R001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B006:R002": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B006:R003": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B006:R004": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B006:R005": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B006:R006": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B006:R007": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B006:R008": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B007": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B007:R001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B007:R002": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B007:R003": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B007:R004": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B007:R005": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B007:R006": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B007:R007": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B007:R008": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B007:R009": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B007:R010": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B007:R011": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B007:R012": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B007:R013": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B007:R014": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B007:R015": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B007:R016": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B007:R017": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B007:R018": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B007:R019": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B008": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B008:R001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B008:R002": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B008:R003": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B008:R004": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B008:R005": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B008:R006": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B008:R007": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B008:R008": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B008:R009": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B008:R010": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B009": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B009:R001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B009:R002": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B009:R003": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B009:R004": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B009:R005": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B009:R006": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B009:R007": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B010": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B010:R001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B010:R002": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B010:R003": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B010:R004": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B010:R005": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B010:R006": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B010:R007": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B011": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B011:R001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B011:R002": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B011:R003": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B011:R004": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B011:R005": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B011:R006": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B011:R007": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B011:R008": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B012": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B012:R001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B012:R002": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B012:R003": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B012:R004": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B012:R005": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B012:R006": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B012:R007": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B012:R008": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R002": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R003": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R004": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R005": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R006": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R007": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R008": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R009": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R010": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R011": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R012": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R013": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R014": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R015": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R016": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R017": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R018": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R019": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R020": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R021": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R022": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R023": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R024": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R025": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R026": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R027": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B013:R028": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B014": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B014:R001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B014:R002": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B014:R003": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B014:R004": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B014:R005": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B014:R006": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B014:R007": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B014:R008": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B014:R009": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B014:R010": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B014:R011": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B014:R012": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "7bef278a65d4e45a:B014:R013": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "7bef278a65d4e45a",
+   "new_document_id": "295c2954a9ca1824"
+  },
+  "caa14f8565f4921f:PG001:S0001": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG001:S0002": {
+   "new": "7d220f707bc9e05e:A001",
+   "match": "changed",
+   "where": "제1조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG001:S0003": {
+   "new": "7d220f707bc9e05e:A008",
+   "match": "changed",
+   "where": "제8조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG001:S0004": {
+   "new": "7d220f707bc9e05e:A003",
+   "match": "changed",
+   "where": "제3조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG001:S0005": {
+   "new": "7d220f707bc9e05e:A002",
+   "match": "changed",
+   "where": "제2조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG002:S0006": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG002:S0007": {
+   "new": "7d220f707bc9e05e:A003",
+   "match": "changed",
+   "where": "제3조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG002:S0008": {
+   "new": "7d220f707bc9e05e:A003",
+   "match": "changed",
+   "where": "제3조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG002:S0009": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG003:S0010": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG003:S0011": {
+   "new": "7d220f707bc9e05e:A004",
+   "match": "changed",
+   "where": "제4조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG003:S0012": {
+   "new": "7d220f707bc9e05e:A004",
+   "match": "changed",
+   "where": "제4조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG004:S0013": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG004:S0014": {
+   "new": "7d220f707bc9e05e:A005",
+   "match": "changed",
+   "where": "제5조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG004:S0015": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG004:S0016": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG005:S0017": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG005:S0018": {
+   "new": "7d220f707bc9e05e:A002",
+   "match": "changed",
+   "where": "제2조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG005:S0019": {
+   "new": "7d220f707bc9e05e:A004",
+   "match": "changed",
+   "where": "제4조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG005:S0020": {
+   "new": "7d220f707bc9e05e:A004",
+   "match": "changed",
+   "where": "제4조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG005:S0021": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG005:S0022": {
+   "new": "7d220f707bc9e05e:A002",
+   "match": "changed",
+   "where": "제2조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG005:S0023": {
+   "new": "7d220f707bc9e05e:A004",
+   "match": "changed",
+   "where": "제4조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG006:S0024": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG006:S0025": {
+   "new": "7d220f707bc9e05e:A005",
+   "match": "changed",
+   "where": "제5조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG006:S0026": {
+   "new": "7d220f707bc9e05e:A006",
+   "match": "changed",
+   "where": "제6조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG007:S0027": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG007:S0028": {
+   "new": "7d220f707bc9e05e:A006",
+   "match": "changed",
+   "where": "제6조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG007:S0029": {
+   "new": "7d220f707bc9e05e:A007",
+   "match": "changed",
+   "where": "제7조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG007:S0030": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG008:S0031": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG008:S0032": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG008:S0033": {
+   "new": "7d220f707bc9e05e:A008",
+   "match": "changed",
+   "where": "제8조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG008:S0034": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG008:S0035": {
+   "new": "7d220f707bc9e05e:A001",
+   "match": "changed",
+   "where": "제1조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG008:S0036": {
+   "new": "7d220f707bc9e05e:A002",
+   "match": "changed",
+   "where": "제2조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG008:S0037": {
+   "new": "7d220f707bc9e05e:A004",
+   "match": "changed",
+   "where": "제4조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG008:S0038": {
+   "new": "7d220f707bc9e05e:A004",
+   "match": "changed",
+   "where": "제4조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG008:S0039": {
+   "new": "7d220f707bc9e05e:A003",
+   "match": "changed",
+   "where": "제3조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG008:S0040": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG008:S0041": {
+   "new": "7d220f707bc9e05e:A006",
+   "match": "changed",
+   "where": "제6조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG008:S0042": {
+   "new": "7d220f707bc9e05e:A004",
+   "match": "changed",
+   "where": "제4조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG009:S0043": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG009:S0044": {
+   "new": "7d220f707bc9e05e:A001",
+   "match": "changed",
+   "where": "제1조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG009:S0045": {
+   "new": "7d220f707bc9e05e:A001",
+   "match": "changed",
+   "where": "제1조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG009:S0046": {
+   "new": "7d220f707bc9e05e:A002",
+   "match": "changed",
+   "where": "제2조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG009:S0047": {
+   "new": "7d220f707bc9e05e:A003",
+   "match": "changed",
+   "where": "제3조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG010:S0048": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG011:S0049": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG012:S0050": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG013:S0051": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG014:S0052": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG015:S0053": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG016:S0054": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG017:S0055": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG018:S0056": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG018:S0057": {
+   "new": "7d220f707bc9e05e:A004",
+   "match": "changed",
+   "where": "제4조",
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  },
+  "caa14f8565f4921f:PG018:S0058": {
+   "new": null,
+   "match": "none",
+   "where": null,
+   "old_document_id": "caa14f8565f4921f",
+   "new_document_id": "7d220f707bc9e05e"
+  }
+ }
+}
