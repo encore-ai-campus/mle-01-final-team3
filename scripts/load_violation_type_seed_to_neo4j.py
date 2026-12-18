@@ -37,7 +37,7 @@ from src.data_extraction import provision_index as PI  # noqa: E402
 
 MAPPING_PATH = ROOT / "data" / "ontology_validation" / "law_violation_mapping.json"
 BACKEND_CODES_PATH = ROOT / "src" / "backend" / "app" / "reviews" / "codes.py"
-LAW_DOC = "7d237411cc7cb62e"      # 식품 등의 표시·광고에 관한 법률
+LAW_DOC = "91ecaf0c8f7a4dda"      # 식품 등의 표시·광고에 관한 법률 (법률 제21707호, 2026-11-27 시행. 옛 판 7d237411 은 그래프에 남겨 과거 날짜용)
 DECREE_DOC = "426e03491e10c123"   # 같은 법 시행령
 DECREE_ANNEX = f"{DECREE_DOC}:B001"
 
@@ -93,8 +93,15 @@ def backend_codes() -> set[str]:
 
 def _law_meta(document_id: str) -> dict:
     reg = PI._registry()[document_id]
-    info = json.loads((ROOT / reg["source_path"]).read_text(encoding="utf-8"))["법령"]["기본정보"]
+    data = json.loads((ROOT / reg["source_path"]).read_text(encoding="utf-8"))
     kind = "법률" if document_id == LAW_DOC else "대통령령"
+    if "법령" not in data:   # law_pdf_parser 형식(국가법령정보센터 본문 화면에서 받은 판)
+        doc = data["document"]
+        return {"source_id": document_id, "title": doc["title"].replace("ㆍ", "·"), "document_type": kind,
+                "promulgation_no": doc["notice_number"], "promulgated_at": doc["promulgated_date"],
+                "effective_from": doc["effective_date"], "source_path": reg["source_path"],
+                "source_url": doc.get("source_url"), "data_status": "실제 법령 원문"}
+    info = data["법령"]["기본정보"]
     ymd = lambda s: f"{s[:4]}-{s[4:6]}-{s[6:]}" if s and len(s) == 8 else s  # noqa: E731
     return {"source_id": document_id, "title": info["법령명_한글"].replace("ㆍ", "·"),
             "document_type": kind, "promulgation_no": f"{kind} 제{int(info['공포번호'])}호",
@@ -142,7 +149,8 @@ def build() -> tuple[list[dict], list[dict], str]:
                           "label": f"법 제{mapping['article']}조제{mapping['paragraph']}항제{item}호",
                           "text": lp["text"], "effective_from": law_meta["effective_from"],
                           "source_chunk_id": lp["chunk_id"], "data_status": "실제 법령 원문"},
-            "evidence": {"evidence_id": f"EV-{code}", "source_id": LAW_DOC, "source_path": law_meta["source_path"],
+            "evidence": {"evidence_id": f"EV-{code}-{LAW_DOC[:8]}", "source_id": LAW_DOC,  # 판마다 다른 근거(옛 판 EV-{code}는 그대로 둔다)
+                          "source_path": law_meta["source_path"],
                          "source_chunk_id": lp["chunk_id"],
                          "locator": f"제{mapping['article']}조제{mapping['paragraph']}항제{item}호",
                          "quote": lp["text"], "review_status": "원문 대조", "assertion_type": "법령 규칙"},
