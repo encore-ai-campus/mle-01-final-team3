@@ -69,7 +69,8 @@ def passing_check(job, text):
 
 
 def suggested(text, reason):
-    return {"outcome": "SUGGESTED", "reason": reason, "items": [{"text": text, "reason": reason}],
+    overall_reason = f"추천 문구를 3개 생성하려 했지만, 최종 검증을 통과한 문구가 1개뿐이어서 검증을 통과한 문구만 제공합니다. {reason}"
+    return {"outcome": "SUGGESTED", "reason": overall_reason, "items": [{"text": text, "reason": reason}],
             "neededInfo": [], "excluded": []}
 
 
