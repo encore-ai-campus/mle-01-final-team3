@@ -324,9 +324,9 @@ class ChatbotAgent:
         if not reason:
             return "검증에서 제외되었습니다."
         if any(word in reason.lower() for word in ("효능", "기능", "violation")):
-            return "효능으로 읽힐 수 있는 표현이 있어 검증에서 제외했습니다."
+            return "효능으로 읽힐 수 있는 표현이 있습니다."
         if any(word in reason for word in ("부적합", "위반 유형")):
-            return "재심의에서 부적합으로 판정된 표현이 있어 검증에서 제외했습니다."
+            return "재심의에서 부적합으로 판정된 표현이 있습니다."
         return reason
 
     @staticmethod

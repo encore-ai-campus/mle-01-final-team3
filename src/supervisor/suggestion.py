@@ -211,7 +211,7 @@ def _suggested(job: ReviewJob, output: SuggestionOutput, excluded: list[str] | N
             + reason
         )
     return {**_identity(job), "suggestion": {
-        "outcome": "SUGGESTED", "reason": items[0]["reason"], "items": items,
+        "outcome": "SUGGESTED", "reason": reason, "items": items,
         "neededInfo": [], "excluded": [{"reason": reason} for reason in (excluded or [])]}}
 
 
