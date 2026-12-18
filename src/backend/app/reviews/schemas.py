@@ -33,6 +33,11 @@ Decision = Literal["SUITABLE", "UNSUITABLE"]
 TITLE_MAX = 200  # reviews.title String(200)
 RECHECK_TEXT_MAX = 2000  # 재심의할 문구. 화면 입력란의 제한과 같다
 ERROR_CODE_MAX = 50  # review_runs.error_code String(50)
+# 가드레일 v3 입력 상한 (Agent 입력 스키마와 같다). 넘으면 잘라내지 않고 422
+AD_TEXT_MAX = 2000  # 최초 광고 원문. 화면 입력란의 제한과 같다
+INGREDIENT_COUNT_MAX = 20  # 주요 원료 개수
+INGREDIENT_MAX = 100  # 주요 원료 한 항목
+REQUEST_CHARS_MAX = 8000  # 한 요청에 들어 있는 문자열 길이 합계
 
 
 def _no_blank(v: str | None) -> str | None:
@@ -43,6 +48,22 @@ def _no_blank(v: str | None) -> str | None:
 
 # null을 허용하는 문자열. 빈 문자열·공백은 받지 않는다.
 OptText = Annotated[str | None, AfterValidator(_no_blank)]
+
+
+def _total_chars(value) -> int:
+    if isinstance(value, str):
+        return len(value)
+    if isinstance(value, dict):
+        return sum(_total_chars(k) + _total_chars(v) for k, v in value.items())
+    if isinstance(value, (list, tuple)):
+        return sum(_total_chars(v) for v in value)
+    return 0
+
+
+def check_request_chars(model: CamelModel) -> None:
+    """여러 칸에 나눠 넣은 긴 입력도 막는다. 칸마다 상한이 있어도 합계를 한 번 더 본다."""
+    if _total_chars(model.model_dump()) > REQUEST_CHARS_MAX:
+        raise ValueError(f"입력 내용이 너무 깁니다. 모두 합쳐 {REQUEST_CHARS_MAX:,}자까지 보낼 수 있습니다")
 
 
 # ---------- 검토 요청 ----------
@@ -63,10 +84,17 @@ class ReviewCreate(CamelModel):
     title: Annotated[Text, Field(max_length=TITLE_MAX)]  # 제품명
     product_category: ProductCategory
     channel: Channel  # 게시 채널 (필수)
-    main_ingredients: list[Text] = []  # 주요 원료명 (선택). 빈 문자열 원료는 422
+    main_ingredients: Annotated[
+        list[Annotated[Text, Field(max_length=INGREDIENT_MAX)]], Field(max_length=INGREDIENT_COUNT_MAX)
+    ] = []  # 주요 원료명 (선택). 빈 문자열 원료는 422
     recognition_no: OptText = None  # 기능성원료 인정번호 (선택, 건강기능식품만). 저장·전달은 YYYY-N
-    text: Text  # 광고 문구 원문
+    text: Annotated[Text, Field(max_length=AD_TEXT_MAX)]  # 광고 문구 원문
     attachment_ids: list[str] = []  # POST /attachments로 올린 파일 ID
+
+    @model_validator(mode="after")
+    def _request_chars(self):
+        check_request_chars(self)
+        return self
 
     @field_validator("recognition_no")
     @classmethod
@@ -92,6 +120,11 @@ class SuggestRequest(CamelModel):
     base_copy: Annotated[Text, Field(max_length=RECHECK_TEXT_MAX)] | None = None  # 바탕 문구. 새로 추천받으면 null
     additional_product_info: dict[NeededInfoCode, Annotated[Text, Field(max_length=PRODUCT_INFO_MAX)]] = {}
     skipped_info: list[NeededInfoCode] = []  # [이 내용 빼고 추천받기]로 뺀 정보. 기록 표시용이며 Agent에는 보내지 않는다
+
+    @model_validator(mode="after")
+    def _request_chars(self):
+        check_request_chars(self)
+        return self
 
     @field_validator("emphasis_points", "skipped_info")
     @classmethod

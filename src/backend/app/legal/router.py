@@ -11,7 +11,10 @@ POST /legal-submissions/{submissionId}/opinion  검토 의견 [전송] (IN_REVIE
 법무 요청 행보다 검토 건 행을 먼저 잠근다. 담당 건 이관(reviews → legal_submissions)과 순서가 같아야 교착이 없다.
 """
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends
+from pydantic import Field
 from sqlalchemy.orm import Session as DbSession
 
 from app.core.activity import log_activity
@@ -30,8 +33,11 @@ from app.reviews.state import report_of_version, report_view, user_ref
 router = APIRouter(prefix="/legal-submissions")
 
 
+OPINION_MAX = 1000  # 법무 검토 의견. 넘으면 잘라내지 않고 422
+
+
 class OpinionRequest(CamelModel):
-    reason: Text  # 검토 의견 (필수). 적합·부적합 값은 보내지 않는다
+    reason: Annotated[Text, Field(max_length=OPINION_MAX)]  # 검토 의견 (필수). 적합·부적합 값은 보내지 않는다
 
 
 def get_submission_or_404(db: DbSession, submission_id: str, *, lock: bool = False) -> LegalSubmission:

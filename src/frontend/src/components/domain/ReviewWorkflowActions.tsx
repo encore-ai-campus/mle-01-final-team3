@@ -3,6 +3,7 @@ import type { AllowedAction } from "../../api/reviewFlowTypes";
 import type { ReviewJudgment, ReviewStatus, ReviewWorkflowAction, ReviewWorkflowRole } from "../../types/domain";
 import { Button } from "../ui/Button";
 import { useReviewToast } from "../ui/reviewToastContext";
+import { OPINION_MAX } from "../../utils/inputLimits";
 
 interface ReviewWorkflowActionsProps {
   reviewId: string;
@@ -37,7 +38,7 @@ export function ReviewWorkflowActions({ status, judgment, role, onAction, onClos
       {has("CANCEL") ? <Button variant="danger" onClick={() => allowedAction("CANCEL")} disabled={pending}>{pending ? "처리 중..." : "심의 취소"}</Button> : null}
       {has("PUBLISH") ? <Button onClick={() => allowedAction("PUBLISH")} disabled={pending}>게시 및 완료</Button> : null}
       {has("START_LEGAL_REVIEW") ? <Button onClick={() => allowedAction("START_LEGAL_REVIEW")} disabled={pending}>검토 시작</Button> : null}
-      {has("SEND_OPINION") ? <><label className="field"><span>의견 <span aria-hidden="true">*</span></span><textarea aria-label="의견" value={legalOpinion} onChange={(event) => setLegalOpinion(event.target.value)} required disabled={pending} /></label><Button onClick={submitOpinion} disabled={pending}>검토 의견 전송</Button></> : null}
+      {has("SEND_OPINION") ? <><label className="field"><span>의견 <span aria-hidden="true">*</span></span><textarea aria-label="의견" value={legalOpinion} onChange={(event) => setLegalOpinion(event.target.value)} maxLength={OPINION_MAX} required disabled={pending} /></label><Button onClick={submitOpinion} disabled={pending}>검토 의견 전송</Button></> : null}
       {allowedActions.length === 0 ? <p className="field__hint" role="status">현재 처리할 수 있는 작업이 없습니다.</p> : null}
     </div>;
   }
@@ -48,7 +49,7 @@ export function ReviewWorkflowActions({ status, judgment, role, onAction, onClos
       if (!legalOpinion.trim()) { showToast("error", "의견을 입력해 주세요."); return; }
       action(next);
     };
-    return <div className="workflow-actions"><label className="field"><span>의견 <span aria-hidden="true">*</span></span><textarea aria-label="의견" value={legalOpinion} onChange={(event) => setLegalOpinion(event.target.value)} required disabled={pending} /></label><div className="workflow-actions"><Button onClick={() => complete("complete-legal-needs-revision")} disabled={pending}>보완 필요</Button><Button onClick={() => complete("complete-legal-continuable")} disabled={pending}>진행 가능</Button><Button variant="secondary" onClick={() => action("close-review")} disabled={pending}>닫기</Button></div></div>;
+    return <div className="workflow-actions"><label className="field"><span>의견 <span aria-hidden="true">*</span></span><textarea aria-label="의견" value={legalOpinion} onChange={(event) => setLegalOpinion(event.target.value)} maxLength={OPINION_MAX} required disabled={pending} /></label><div className="workflow-actions"><Button onClick={() => complete("complete-legal-needs-revision")} disabled={pending}>보완 필요</Button><Button onClick={() => complete("complete-legal-continuable")} disabled={pending}>진행 가능</Button><Button variant="secondary" onClick={() => action("close-review")} disabled={pending}>닫기</Button></div></div>;
   }
   if (legalReview) return <div className="workflow-actions"><Button variant="secondary" onClick={onClose}>닫기</Button><p className="field__hint">법무팀 직원만 검토 결과를 처리할 수 있습니다.</p></div>;
 
