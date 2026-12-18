@@ -62,7 +62,7 @@ function LiveTracePage({ result, reviewFlow, search, onRetry }: { result: CheckR
     <PageHeader title="검사 결과" description="법적 판단이 아닌 위반 의심 사전 점검 결과입니다." actions={<Link className="button button--secondary" to={`/checks/new${search}`}>다시 검사하기</Link>} />
     <section className="card trace-card" aria-live="polite">
       <h2>{result.title}</h2>
-      <InferenceTrace reviewFlow={reviewFlow} runId={result.runId!} mode="marketing" adCopy={result.copy} hierarchies={hierarchies} finished={done} />
+      <InferenceTrace reviewFlow={reviewFlow} runId={result.runId!} mode="marketing" adCopy={result.copy} hierarchies={hierarchies} finished={done} errorCode={result.runError?.code} />
       {failed ? <div className="trace-banner trace-banner--bad" role="alert"><span><strong>AI 심의에 실패했습니다.</strong> {result.runError?.message ?? ""}</span><Link className="button" to={reportHref}>보고서에서 다시 검토</Link></div>
         : result.reportReady !== false ? <div className="trace-banner" role="status"><span>심의가 끝났습니다. 보고서를 불러옵니다.</span><Link className="button" to={reportHref}>보고서 보기</Link></div>
         : <div className="trace-foot"><button className="button button--secondary" type="button" onClick={onRetry}>상태 새로고침</button></div>}
@@ -85,7 +85,7 @@ function RunState({ result, onRetry, search, reviewFlow }: { result: CheckResult
     </div>
     {failed ? <div className="banner banner--bad" role="alert"><Icon name="info" size={16} /><span>{isGuardrailCode(result.runError?.code) ? null : <><strong>{result.runError?.code ?? "RUN_FAILED"}</strong> </>}{result.runError?.message ?? "AI 심의에 실패했습니다."}</span></div>
       : <div className="note"><Icon name="info" size={16} /><span role="status">심의 단계별 중간 결과가 아래에 실시간으로 쌓입니다.</span></div>}
-    {reviewFlow && result.runId ? <InferenceTrace reviewFlow={reviewFlow} runId={result.runId} mode="marketing" adCopy={result.copy} /> : null}
+    {reviewFlow && result.runId ? <InferenceTrace reviewFlow={reviewFlow} runId={result.runId} mode="marketing" adCopy={result.copy} errorCode={result.runError?.code} /> : null}
     <div className="actions"><button className="button button--secondary" type="button" onClick={onRetry}>상태 새로고침</button><Link className="button" to={failed ? `/reviews/${encodeURIComponent(result.reviewId ?? result.id)}${search}` : `/progress/${encodeURIComponent(result.id)}${search}`}>{failed ? "보고서에서 다시 검토" : "진행 상황 보기"}</Link></div>
   </section>;
 }
