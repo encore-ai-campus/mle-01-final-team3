@@ -60,9 +60,9 @@ SuggestionCheck = Callable[[ReviewJob, str], dict]
 CHECK_BUDGET_SECONDS = 90  # 이 시간이 지나면 다시 만들지 않는다 (백엔드 실행 제한 180초 안에 끝내기 위해)
 
 SUGGEST_SYSTEM_PROMPT = (
-    "서로 다른 대안 문구를 2개에서 3개 작성하세요. items 배열을 사용하는 JSON 형식 "
+    "서로 다른 대안 문구를 3개 작성하세요. items 배열을 사용하는 JSON 형식 "
     "{\"items\":[{\"text\":\"...\",\"rationale\":\"...\"}]}으로 반환하세요. "
-    "식품 광고 문구의 대안 문구를 2~3개 작성하세요. 각 문구와 변경 이유를 items 배열로 반환하세요. latestReport는 가장 최근 심의 보고서이고, "
+    "식품 광고 문구의 대안 문구를 정확히 3개 작성하세요. 각 문구와 변경 이유를 items 배열로 반환하세요. latestReport는 가장 최근 심의 보고서이고, "
     "그 reviewedText가 직전에 심의한 문구입니다. originalText는 처음 제출한 원문입니다. "
     "initialReport(최초 심의 보고서)와 legalOpinion(법무 검토 의견)이 있으면 함께 반영하세요. "
     "보고서와 의견에서 지적된 표현은 다시 쓰지 말고, 제품명·제품 분류·게시 채널의 맥락은 유지하세요. "
@@ -234,11 +234,14 @@ _GENERAL_FOOD_FUNCTION_CLAIM = re.compile(
     r"(?:건강|피부|혈당|혈압|면역|체질|피로|소화|체중|수면|관절|기억력|혈행|장\s*건강|생활\s*습관)"
     r".{0,32}(?:도움|유지|개선|증진|강화|회복|효과|효능|관리)"
 )
+_GENERAL_FOOD_PURPOSE_CLAIM = re.compile(r"(?:건강한\s*)?(?:피부|혈당|혈압|면역|체질|관절|장\s*건강).{0,16}위한")
 
 
 def candidate_exclusion_reason(job: ReviewJob, text: str) -> str | None:
     """재심의 모델이 놓쳐도 일반식품의 명백한 기능성 암시 문구는 추천에서 제외한다."""
-    if job.product_category != "HEALTH_FUNCTIONAL_FOOD" and _GENERAL_FOOD_FUNCTION_CLAIM.search(text):
+    if job.product_category != "HEALTH_FUNCTIONAL_FOOD" and (
+        _GENERAL_FOOD_FUNCTION_CLAIM.search(text) or _GENERAL_FOOD_PURPOSE_CLAIM.search(text)
+    ):
         return "효능으로 읽힐 수 있는 표현이 있습니다."
     return None
 
@@ -301,12 +304,6 @@ def evaluate_suggestion(job: ReviewJob, suggest: Suggester, check: SuggestionChe
         if not output.items:
             return _fail(job, "INVALID_MODEL_OUTPUT", "추천 결과에 text와 rationale이 모두 있는 문구가 없습니다")
 
-        # 추천 문구뿐 아니라 화면에 그대로 노출되는 rationale도 검증한다.
-        if any(_has_chinese_or_hanja(item.text) or _has_chinese_or_hanja(item.rationale)
-               for item in output.items):
-            excluded.append(f"추천 문구 {attempt}의 설명에 중국어 또는 한자가 포함되어 다시 생성합니다.")
-            continue
-
         # items가 여러 개이면 각 문구를 기존 재심의 검증 흐름으로 개별 검증한다.
         # 검증을 통과한 문구만 반환하므로 2·3번째 문구가 미검증 상태로 노출되지 않는다.
         if len(output.items) > 1:
@@ -315,6 +312,10 @@ def evaluate_suggestion(job: ReviewJob, suggest: Suggester, check: SuggestionChe
             rejected_text = None
             for item in output.items:
                 item_text = item.text
+                if _has_chinese_or_hanja(item_text) or _has_chinese_or_hanja(item.rationale):
+                    excluded.append("추천 문구에 한자 또는 중국어가 포함되어 있습니다.")
+                    checked_any = True
+                    continue
                 if (_repeats_input(job, item_text)
                         or any(_same_text(item_text, text) for text in tried)
                         or _rule_violation(item_text)):
@@ -359,10 +360,15 @@ def evaluate_suggestion(job: ReviewJob, suggest: Suggester, check: SuggestionChe
             continue
 
         candidate_text = _output_text(output)
+        if _has_chinese_or_hanja(candidate_text) or _has_chinese_or_hanja(output.items[0].rationale):
+            excluded.append("추천 문구에 한자 또는 중국어가 포함되어 있습니다.")
+            checked_any = True
+            continue
         if _repeats_input(job, candidate_text) or any(_same_text(candidate_text, text) for text in tried):
             # 재심의한 문구나 앞서 거절한 문구를 그대로 다시 내놓은 것은 추천이 아니다
             logger.info("추천 제외 runId=%s 시도=%d 원인=직전 심의 문구·원문·이전 후보와 같음", job.run_id, attempt)
             tried.append(candidate_text)
+            excluded.append("이전 문구와 같은 표현이 있습니다.")
             continue
         tried.append(candidate_text)
 
