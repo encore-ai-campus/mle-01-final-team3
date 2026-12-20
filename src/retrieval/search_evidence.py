@@ -33,7 +33,7 @@ from src.retrieval.evidence_contract import (
 )
 from src.retrieval.fusion import FusedRetriever, rrf_fuse
 from src.retrieval.graph_expansion import GraphExpander, GraphLink, graph_expander_from_env
-from src.retrieval.evidence_paths import EvidencePath, PathStep, seed_path, pair_path
+from src.retrieval.evidence_paths import EvidencePath, PathStep, seed_path, pair_path, reference_path
 from src.retrieval.evidence_hierarchy import build_hierarchy
 from src.retrieval.candidate_audit import CandidateAuditCollector
 from src.retrieval.audit_safety import audit_failure, optional_audit
@@ -84,6 +84,7 @@ from src.supervisor.violation_codes import allowed_codes, load_annex1_codes
 
 logger = logging.getLogger(__name__)
 _SCOPES = {"LEGAL_PROVISION": "law", "REFERENCE_CASE": "reference"}
+HOP_REF_CAP = 3  # hop_items: 찾은 조항 하나가 가리키는 인용 조항을 최대 몇 개까지 붙일지 (3홉, 비OpenAI)
 _FUSED_PREFIX = f"bm25-{TOKENIZER_VERSION}+"
 JUDGMENT_SLOTS = 3
 LEGAL_STRATEGIES = ("v7.1", "guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14",
@@ -1012,6 +1013,79 @@ class EvidenceSearchService:
                 results.append(evidence.model_copy(update={"supportingSources": [SupportingSource(
                     documentId=origin.documentId, chunkId=origin.chunkId, source=origin.source)]}))
         logger.info("annex item lookup", extra={"request_id": parsed.requestId, "head_chunk_ids": head_chunk_ids,
+                    "added": [item.chunkId for item in results]})
+        status = TargetStatus(status="FOUND" if results else "NO_MATCH", count=len(results), failure=None)
+        return SearchResult(requestId=parsed.requestId, sentenceId=parsed.claim.sentenceId,
+            asOfDate=parsed.asOfDate, datePolicy=parsed.datePolicy, indexVersion=bundle.version,
+            status=status.status, targetStatuses={"LEGAL_PROVISION": status}, results=results, failure=None)
+
+    def hop_items(self, request: SearchRequest | dict, base_chunk_ids: list[str],
+                  exclude: list[str] | tuple = ()) -> SearchResult:
+        """3홉 확장(비OpenAI): 찾은 법령 조항이 REFERENCES로 가리키는 인용 조항을 LEGAL_PROVISION 후보로 돌려준다.
+
+        재검색 루프가 회차마다 아직 따라가지 않은 법령 조항을 출발점으로 호출한다(review_retry). annex_items와 같은 규칙:
+        그래프에서 인용 조항을 찾아 같은 날짜·범위 정책과 원문 검증을 거치고, 검증을 통과한 것만 돌려준다.
+        출발 조항마다 최대 HOP_REF_CAP개. supportingSources·evidencePaths에 출발 조항과 3홉 경로를 담는다.
+        exclude(이미 응답에 있는 chunkId)는 다시 돌려주지 않고, 출발 조항별 상한에도 세지 않는다.
+        그래프가 없거나(self.graph) REFERENCES가 없으면 빈 결과다. 그래프 장애는 빈 결과로, 검색 실패가 아니다.
+        요청은 LEGAL_PROVISION만 대상으로 해야 하며 기존 search_evidence() 동작은 바꾸지 않는다.
+        """
+        raw = request.model_dump() if isinstance(request, SearchRequest) else request
+        try:
+            parsed = SearchRequest.model_validate(raw)
+            self._validate_filters(parsed)
+            if list(parsed.searchTargets) != ["LEGAL_PROVISION"]:
+                raise SearchFailure("INVALID_REQUEST", "hop_items supports only searchTargets=[LEGAL_PROVISION]")
+            bundle = self._bundle(parsed.indexVersion)
+        except ValidationError as exc:
+            return _failed(raw, SearchError(code="INVALID_REQUEST", message=str(exc), retryable=False))
+        except SearchFailure as exc:
+            return _failed(raw, exc.error)
+
+        def empty() -> SearchResult:
+            status = TargetStatus(status="NO_MATCH", count=0, failure=None)
+            return SearchResult(requestId=parsed.requestId, sentenceId=parsed.claim.sentenceId,
+                asOfDate=parsed.asOfDate, datePolicy=parsed.datePolicy, indexVersion=bundle.version,
+                status="NO_MATCH", targetStatuses={"LEGAL_PROVISION": status}, results=[], failure=None)
+
+        lookup = getattr(self.graph, "referenced_provisions", None)
+        base = list(dict.fromkeys(cid for cid in base_chunk_ids if cid))
+        if lookup is None or not base:
+            return empty()
+        try:
+            links = lookup(base)  # 그래프 확장기가 장애 시 빈 목록을 돌려준다 (예외 아님)
+        except Exception:  # noqa: BLE001 - 그래프 장애는 검색을 막지 않는다
+            logger.exception("hop reference expansion failed", extra={"request_id": parsed.requestId})
+            return empty()
+        r = bundle.retriever
+        present, seen, per_origin, results = set(base) | set(exclude or ()), set(), {}, []
+        for link in links:
+            cid = link.chunk_id
+            chunk = bundle.chunks.get(cid)
+            origin_chunk = bundle.chunks.get(link.origin_chunk_id)
+            if cid in present or cid in seen or chunk is None or origin_chunk is None:
+                continue
+            if per_origin.get(link.origin_chunk_id, 0) >= HOP_REF_CAP:
+                continue
+            if not candidate_indices([chunk], r.statuses, _SCOPES["LEGAL_PROVISION"],
+                                     temporal_metadata=r.temporal_metadata, as_of_date=parsed.asOfDate,
+                                     date_policy=parsed.datePolicy, filters=parsed.filters):
+                continue
+            try:
+                origin = self._evidence(make_hit(origin_chunk, 0, 0.0, r.titles, r.statuses, r.temporal_metadata,
+                                                 parsed.asOfDate), "LEGAL_PROVISION", bundle)
+                hit = make_hit(chunk, len(results) + 1, 0.0, r.titles, r.statuses, r.temporal_metadata,
+                               parsed.asOfDate)
+                evidence = self._evidence(hit, "LEGAL_PROVISION", bundle)
+            except SearchFailure:
+                logger.warning("hop item source unverifiable", extra={"chunk_id": cid})
+                continue
+            per_origin[link.origin_chunk_id] = per_origin.get(link.origin_chunk_id, 0) + 1
+            seen.add(cid)
+            results.append(evidence.model_copy(update={"supportingSources": [SupportingSource(
+                documentId=origin.documentId, chunkId=origin.chunkId, source=origin.source)],
+                "evidencePaths": [reference_path(origin, evidence, link.code)]}))
+        logger.info("hop reference lookup", extra={"request_id": parsed.requestId, "base": base,
                     "added": [item.chunkId for item in results]})
         status = TargetStatus(status="FOUND" if results else "NO_MATCH", count=len(results), failure=None)
         return SearchResult(requestId=parsed.requestId, sentenceId=parsed.claim.sentenceId,
