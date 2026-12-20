@@ -131,9 +131,16 @@ def test_checkpointer_saves_state_under_run_id():
 
 
 def test_graph_has_expected_nodes():
+    from src.supervisor.review_retry import RetryPolicy
+
+    # 안전장치(rescue)와 재검색 루프(retry)는 둘 중 하나만 생긴다 (루프를 켜면 rescue 대신 돈다)
     nodes = build_review_graph(make_job(), raise_error, unused_judge, supplement=lambda *a: a[2],
                                planner=lambda job: {}).get_graph().nodes
-    assert set(NODES) <= set(nodes)
+    assert set(NODES) - {"retry"} <= set(nodes) and "retry" not in nodes
+    looped = build_review_graph(make_job(), raise_error, unused_judge, supplement=lambda *a: a[2],
+                                planner=lambda job: {}, search_with=lambda s: raise_error,
+                                retry=RetryPolicy()).get_graph().nodes
+    assert set(NODES) - {"rescue"} <= set(looped) and "rescue" not in looped
     plain = build_review_graph(make_job(), raise_error, unused_judge).get_graph().nodes
     assert not {"plan", "rescue", "supplement"} & set(plain)  # 옵션을 안 주면 예전 그래프 그대로
 
