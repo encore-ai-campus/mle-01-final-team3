@@ -89,7 +89,7 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
             suggest: Suggester | None = None, supplement=None,
             progress: Callable[[str], ProgressSink | None] | None = None, use_graph: bool = False,
             checkpointer=None, run_timeout: float | None = None, planner=None, search_with=None,
-            suggest_check: SuggestionCheck | None = None, suggest_attempts: int = 2,
+            retry=None, hop=None, suggest_check: SuggestionCheck | None = None, suggest_attempts: int = 2,
             chatbot_generator: Generator | None = None, input_guard=None) -> bool | str:
     """작업 한 건을 단계별로 처리하고 완료 통지를 보낸다.
 
@@ -195,6 +195,9 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
                     options["planner"] = planner
                     if search_with is not None:
                         options["search_with"] = search_with
+                    if retry is not None:  # 재검색 루프 (AGENT_REVIEW_RETRY=on). 안전장치 대신 돈다
+                        options["retry"] = retry
+                        options["hop"] = hop
             try:
                 completion = flow(job, search, judge, supplement=supplement, **options)
             finally:
@@ -419,7 +422,7 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
     suggest_attempts = int(os.environ.get("AGENT_SUGGEST_CHECK_ATTEMPTS", "2"))
     search: Search | None = None
     supplement = None
-    planner = search_with = None
+    planner = search_with = retry = hop = None
     with timer.step("작업 상태 확인"):
         resend = args.search == "live" and store.pending_completion(args.run_id) is not None
         queued_stage = store.queued_stage(args.run_id) if args.search == "live" and not resend else None
@@ -458,6 +461,13 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
                 supplement = R3bSupplement(service.annex_items)
             planner = partial(plan_review, configured_strategy=strategy, supplement_available=True)
             search_with = _strategy_switch(service, search_evidence, strategy)
+            if _on("AGENT_REVIEW_RETRY"):
+                # 판정 전 재검색 루프 (반복 추론 루프). 켜면 안전장치(rescue) 대신 돈다 (review_retry)
+                # 찾은 법령 조항에서 3홉 인용 조항 확장(비OpenAI, 연쇄), 법령 0건이면 LLM 보조 전략(OpenAI, llmAllowed일 때만)
+                from .review_retry import make_hop_augmenter, policy_from_env
+                retry = policy_from_env()
+                hop = make_hop_augmenter(service.hop_items)
+                logger.info("판정 전 재검색 루프를 켭니다 runId=%s 상한=%d (3홉 확장 + LLM)", args.run_id, retry.limit)
     backend_url = os.environ.get("AGENT_BACKEND_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
     model_url = os.environ.get("AGENT_MODEL_BASE_URL")
     model_name = os.environ.get("AGENT_MODEL_NAME")
@@ -543,6 +553,9 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
                 if planner is not None:  # 계획 단계 (AGENT_REVIEW_PLAN=on, 기본 off)
                     options["planner"] = planner
                     options["search_with"] = search_with
+                    if retry is not None:  # 재검색 루프 (AGENT_REVIEW_RETRY=on, 기본 off)
+                        options["retry"] = retry
+                        options["hop"] = hop
             # 백엔드 시간 제한에 맞추기도 설정했을 때만 (AGENT_RUN_TIMEOUT_SECONDS, 백엔드 180초보다 조금 짧게)
             if (timeout := _run_timeout(parser)) is not None:
                 options["run_timeout"] = timeout

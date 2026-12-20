@@ -45,3 +45,19 @@ def pair_path(origin, target, code, name=None, rule_version=None):
                  fromId=code, toId=target.chunkId, direction="OUTGOING"),
         PathStep(kind="CHUNK", id=target.chunkId, nodeType="LEGAL_PROVISION",
                  label=f"{target.documentTitle} {target.citation or ''}".strip())])
+
+
+def reference_path(origin, target, citation=""):
+    """3홉 경로: 찾은 조항 —REFERENCES→ 인용 조항. origin의 기존 경로(2홉까지)를 이어 붙인다.
+
+    citation에는 인용 표기(예: '제2조 각 호')가 들어간다. 모델이 쓰는 문장이 아니라 그래프에서 관측한 관계다.
+    """
+    start = origin.evidencePaths[0] if origin.evidencePaths else None
+    steps = list(start.steps) if start else [PathStep(kind="CHUNK", id=origin.chunkId,
+                                                   label=origin.citation or origin.documentTitle)]
+    return EvidencePath(originChunkId=start.originChunkId if start else origin.chunkId,
+                        targetChunkId=target.chunkId, steps=[*steps,
+        PathStep(kind="RELATION", id="REFERENCES", label="인용 조항 →" + (f" ({citation})" if citation else ""),
+                 fromId=origin.chunkId, toId=target.chunkId, direction="OUTGOING"),
+        PathStep(kind="CHUNK", id=target.chunkId, nodeType="LEGAL_PROVISION",
+                 label=f"{target.documentTitle} {target.citation or ''}".strip())])
