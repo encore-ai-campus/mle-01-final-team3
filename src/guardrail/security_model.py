@@ -14,6 +14,7 @@
 설정 (기본은 꺼짐: AGENT_INPUT_GUARD=model 일 때만 쓴다)
 - AGENT_INPUT_GUARD_MODEL_DIR: 모델 폴더 (model.onnx, tokenizer.json). 기본 models/secguard/koelectra-base-v3
 - AGENT_INPUT_GUARD_MODEL_THREADS: CPU 스레드 수, 기본 4
+- AGENT_INPUT_GUARD_THRESHOLD: 공격으로 보는 점수, 기본 0.5. 모델 폴더를 바꾸면 그 모델이 평가받은 값을 함께 준다
 - AGENT_INPUT_GUARD_UNREADABLE: block(기본) | pass
 """
 from __future__ import annotations
@@ -30,7 +31,7 @@ from .text_normalize import normalize
 
 logger = logging.getLogger(__name__)
 
-THRESHOLD = 0.5
+THRESHOLD = float(os.environ.get("AGENT_INPUT_GUARD_THRESHOLD") or 0.5)  # 다른 분류기를 비교할 때만 바꾼다 (CP25 B안)
 MAX_TOKENS = 192          # 학습 때 최대 길이 ([CLS]·[SEP] 포함)
 WINDOW = MAX_TOKENS - 2   # 창 하나의 본문 토큰 수
 STRIDE = 128              # 창 사이 이동 (겹침 62토큰)
