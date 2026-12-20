@@ -298,7 +298,7 @@ def main() -> int:
     parser.add_argument("--snapshot", type=Path, default=DEFAULT_SNAPSHOT)
     parser.add_argument("--index-version", help="live에서 쓸 색인 버전. 없으면 검색기가 완성된 전체 색인 중 최신을 고른다")
     parser.add_argument("--retriever", choices=("fused", "neo4j_fused"), default=None,
-                        help="neo4j_fused: 공식 VectorCypherRetriever + 기존 BM25")
+                        help="neo4j_fused(기본): 공식 VectorCypherRetriever + 기존 BM25 / fused: 기존 dense + BM25")
     parser.add_argument("--env-file", type=Path, default=ROOT / ".env")
     parser.add_argument("--legal-strategy", choices=LEGAL_STRATEGIES, default=None,
                         help="live 법령 근거 검색 전략. 없으면 SEARCH_LEGAL_STRATEGY, 그것도 없으면 "
@@ -340,7 +340,9 @@ def _strategy(args: argparse.Namespace) -> str:
 
 
 def _retriever(args: argparse.Namespace) -> str:
-    return args.retriever or os.environ.get("SEARCH_RETRIEVER", "fused")
+    # 운영 기본 neo4j_fused (2026-12-20 결정: 광고 78건에서 fused와 결과 78/78 동일, Neo4j 장애 때는
+    # SEARCH_NEO4J_FALLBACK=on(기본)으로 기존 검색 대체). 되돌리려면 SEARCH_RETRIEVER=fused
+    return args.retriever or os.environ.get("SEARCH_RETRIEVER") or "neo4j_fused"
 
 
 def _prewarm(args: argparse.Namespace, checkpointer: Callable) -> None:

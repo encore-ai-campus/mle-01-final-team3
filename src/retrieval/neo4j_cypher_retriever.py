@@ -3,6 +3,15 @@
 Snapshot-specific labels keep different embedding releases separate. Metadata
 pre-filtering happens BEFORE top_k; filtering a global ANN top_k afterwards can
 lose all legal candidates. Original text always comes from the verified corpus.
+
+Neo4j 장애 대체 (SEARCH_NEO4J_FALLBACK, 기본 on, 2026-12-20 결정)
+- 시작할 때 Neo4j에 연결하지 못하거나 검색 벡터 스냅숏이 없으면, 검색기는 만들되 기존 dense(pgvector)로 찾는다.
+  잠시(FALLBACK_COOLDOWN_SECONDS) 뒤 다시 연결해 본다. 스냅숏 불일치처럼 데이터 문제면 다시 시도해도 대체가 계속된다.
+- 검색 중 Neo4j 호출이 실패하면 그 요청은 기존 dense로 찾고, 잠시 Neo4j를 부르지 않는다.
+- 대체한 결과에는 retrieval_methods에 FALLBACK_METHOD를 남기고 경고 로그를 쓴다 (조용히 대체하지 않는다).
+  그래프 짝 조항은 기존 fused와 같이 그래프 확장기가 붙인다.
+- 근거: 2026-12-20 광고 78건 재측정에서 fused와 neo4j_fused 결과가 78/78 순서까지 같았다
+  (docs/experiments/neo4j_fused_광고78건_재측정_2026-12-20.md). 끄면(off) 예전처럼 Neo4j 실패가 검색 실패다.
 """
 from dataclasses import replace
 import hashlib
@@ -10,10 +19,19 @@ import json
 import logging
 import math
 import os
+import time
 
 from src.retrieval.bm25_retriever import make_hit, validate_k
 
 logger = logging.getLogger(__name__)
+FALLBACK_COOLDOWN_SECONDS = 60.0
+FALLBACK_METHOD = "dense-fallback"  # Neo4j 대신 기존 dense로 찾았다는 표시 (근거 경로의 검색 방식에 보인다)
+
+
+def fallback_enabled(env=None) -> bool:
+    """SEARCH_NEO4J_FALLBACK (on 기본 | off)."""
+    env = os.environ if env is None else env
+    return (env.get("SEARCH_NEO4J_FALLBACK") or "on").strip().lower() != "off"
 
 RETRIEVAL_QUERY = """WITH node, score,
      collect { MATCH (v:ViolationType)-[:DEFINED_BY]->
@@ -52,8 +70,15 @@ def connection_config(env=None):
 
 
 class Neo4jCypherDense:
-    def __init__(self, dense, official, driver=None):
+    """official=None이면 아직 Neo4j에 연결하지 못한 상태다 (fallback=True일 때만). connect로 다시 연결해 본다."""
+
+    def __init__(self, dense, official, driver=None, *, fallback=False, connect=None,
+                 cooldown=FALLBACK_COOLDOWN_SECONDS, clock=None):
         self.original, self.official, self.driver = dense, official, driver
+        self.fallback, self._connect, self.cooldown = fallback, connect, cooldown
+        self._clock = clock or (lambda: time.monotonic())
+        self._paused_until = 0.0 if official is not None else self._clock() + cooldown
+        self.fallback_count = 0
         self.expand_graph = True
         for attr in ("chunks", "titles", "statuses", "temporal_metadata", "embedder", "article_headings"):
             setattr(self, attr, getattr(dense, attr, None))
@@ -65,6 +90,42 @@ class Neo4jCypherDense:
 
     def search(self, query, k=10, scope="all", current_only=False, *, as_of_date=None,
                date_policy=None, filters=None, allowed_chunk_ids=None):
+        kw = dict(as_of_date=as_of_date, date_policy=date_policy, filters=filters, allowed_chunk_ids=allowed_chunk_ids)
+        if not self.fallback:
+            return self._search_neo4j(query, k, scope, current_only, **kw)
+        if self._clock() < self._paused_until or not self._ensure_connected():
+            return self._search_fallback(query, k, scope, current_only, reason="Neo4j 쉬는 중", **kw)
+        try:
+            return self._search_neo4j(query, k, scope, current_only, **kw)
+        except Exception as exc:  # noqa: BLE001 - Neo4j 장애는 기존 dense 검색으로 대체한다
+            self._paused_until = self._clock() + self.cooldown
+            return self._search_fallback(query, k, scope, current_only, reason=f"{type(exc).__name__}: {exc}", **kw)
+
+    def _ensure_connected(self) -> bool:
+        if self.official is not None:
+            return True
+        if self._connect is None:
+            return False
+        try:
+            self.official, self.driver = self._connect()
+        except Exception as exc:  # noqa: BLE001 - 아직 연결할 수 없다. 잠시 뒤 다시 시도한다
+            self._paused_until = self._clock() + self.cooldown
+            logger.warning("Neo4j 검색 벡터에 다시 연결하지 못했습니다. %.0f초 동안 기존 검색으로 찾습니다: %s: %s",
+                           self.cooldown, type(exc).__name__, exc)
+            return False
+        logger.warning("Neo4j 검색 벡터에 다시 연결했습니다. 공식 VectorCypherRetriever로 돌아갑니다.")
+        return True
+
+    def _search_fallback(self, query, k, scope, current_only, *, reason, **kw):
+        self.fallback_count += 1
+        logger.warning("Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 %d회째, 이유: %s)",
+                       self.fallback_count, reason)
+        hits = self.original.search(query, k, scope, current_only, **kw)
+        return [replace(h, retrieval_methods=tuple(dict.fromkeys((*h.retrieval_methods, FALLBACK_METHOD))))
+                for h in hits]
+
+    def _search_neo4j(self, query, k=10, scope="all", current_only=False, *, as_of_date=None,
+                      date_policy=None, filters=None, allowed_chunk_ids=None):
         validate_k(k)
         candidates = self.original._candidates(scope, current_only, as_of_date=as_of_date,
                                                date_policy=date_policy, filters=filters)
@@ -105,7 +166,8 @@ def ensure_filter_metadata(official):
         official._node_embedding_property = official._embedding_node_property
 
 
-def from_env(dense):
+def _connect(dense):
+    """Neo4j에 연결하고 이 색인의 검색 스냅숏을 확인한다. (official, driver). 실패하면 예외."""
     from neo4j import GraphDatabase
     from neo4j_graphrag.retrievers import VectorCypherRetriever
     uri, user, password, database = connection_config()
@@ -124,7 +186,25 @@ def from_env(dense):
         official = VectorCypherRetriever(driver, index_name=index, retrieval_query=RETRIEVAL_QUERY,
                                          neo4j_database=database)
         ensure_filter_metadata(official)
-        return Neo4jCypherDense(dense, official, driver)
+        return official, driver
     except Exception:
         driver.close()
         raise
+
+
+def from_env(dense, fallback=None):
+    """neo4j_fused의 벡터 검색기. fallback(기본: SEARCH_NEO4J_FALLBACK, on)이면 Neo4j 장애 때 기존 dense로 찾는다.
+
+    fallback이 꺼져 있으면 예전처럼 연결·스냅숏 문제를 바로 예외로 알린다 (검색기 준비 실패).
+    """
+    fallback = fallback_enabled() if fallback is None else fallback
+    if not fallback:
+        official, driver = _connect(dense)
+        return Neo4jCypherDense(dense, official, driver)
+    try:
+        official, driver = _connect(dense)
+    except Exception as exc:  # noqa: BLE001 - 시작 점검 실패: 기존 dense로 시작하고 잠시 뒤 다시 연결해 본다
+        logger.warning("Neo4j 검색 벡터를 쓸 수 없어 기존 검색(dense+BM25)으로 시작합니다. "
+                       "%.0f초마다 다시 연결해 봅니다: %s: %s", FALLBACK_COOLDOWN_SECONDS, type(exc).__name__, exc)
+        return Neo4jCypherDense(dense, None, None, fallback=True, connect=lambda: _connect(dense))
+    return Neo4jCypherDense(dense, official, driver, fallback=True, connect=lambda: _connect(dense))

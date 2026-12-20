@@ -79,12 +79,12 @@ def test_new_job_prepares_search_by_default(worker):
     assert worker.calls["initialize"] == 1
     assert worker.calls["run_one"][0]["search"] is sys.modules["src.retrieval.search_evidence"].search_evidence
     assert worker.calls["legal_strategy"] == ["guarded_v17_llm"]
-    assert worker.calls["retriever"] == ["fused"]
+    assert worker.calls["retriever"] == ["neo4j_fused"]  # 운영 기본 (2026-12-20)
 
 
 def test_new_job_passes_selected_retriever(worker):
-    assert worker("--retriever", "neo4j_fused") == 0
-    assert worker.calls["retriever"] == ["neo4j_fused"]
+    assert worker("--retriever", "fused") == 0
+    assert worker.calls["retriever"] == ["fused"]           # 되돌리기용 선택
 
 
 def test_new_job_uses_updated_env_file_over_inherited_worker_settings(worker, monkeypatch, tmp_path):
