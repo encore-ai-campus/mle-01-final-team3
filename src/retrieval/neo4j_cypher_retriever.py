@@ -77,7 +77,7 @@ class Neo4jCypherDense:
         self.original, self.official, self.driver = dense, official, driver
         self.fallback, self._connect, self.cooldown = fallback, connect, cooldown
         self._clock = clock or (lambda: time.monotonic())
-        self._paused_until = 0.0 if official is not None else clock() + cooldown
+        self._paused_until = 0.0 if official is not None else self._clock() + cooldown
         self.fallback_count = 0
         self.expand_graph = True
         for attr in ("chunks", "titles", "statuses", "temporal_metadata", "embedder", "article_headings"):
