@@ -358,7 +358,7 @@ def main() -> int:
     parser.add_argument("--limit", type=int, help="앞에서 N건만 잰다 (시험용)")
     parser.add_argument("--conditions", nargs="+", choices=CONDITIONS, default=list(CONDITIONS))
     parser.add_argument("--legal-strategy", default=os.environ.get("SEARCH_LEGAL_STRATEGY") or "guarded_v17_llm")
-    parser.add_argument("--retriever", default=os.environ.get("SEARCH_RETRIEVER", "fused"))
+    parser.add_argument("--retriever", default=os.environ.get("SEARCH_RETRIEVER") or "neo4j_fused")  # 워커 기본과 같게
     parser.add_argument("--index-version")
     parser.add_argument("--prompt-variant", default="baseline")
     parser.add_argument("--retry-limit", type=int, default=DEFAULT_RETRY_LIMIT)

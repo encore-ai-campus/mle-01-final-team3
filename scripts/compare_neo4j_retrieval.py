@@ -30,6 +30,10 @@ def main():
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--limit", type=int)
     parser.add_argument("--local", action="store_true", help="use only NEO4J_LOCAL_* and kgeval")
+    parser.add_argument("--fair-timing", action="store_true",
+                        help="warm up both services on the first case (not recorded) and alternate run order per case")
+    parser.add_argument("--case-category", action="store_true",
+                        help="use each case's product_category (ad-copy sets) instead of GENERAL_FOOD")
     args = parser.parse_args()
     load_dotenv(args.env_file, override=False)
     if args.local:
@@ -57,13 +61,24 @@ def main():
         service.initialize(args.index_version)
         services[mode] = service
         init[mode] = round(time.perf_counter() - started, 3)
+    def make_request(case):
+        job = ReviewJob(schemaVersion="1.0", runId=f"compare-{case['case_id']}", reviewId="compare",
+            stage="AI_SCREENING", title="검색 비교", channel="DETAIL_PAGE", text=case["query"],
+            productCategory=case.get("product_category") or "GENERAL_FOOD" if args.case_category else "GENERAL_FOOD")
+        return retrieval_request(job, date.fromisoformat(args.as_of_date))
+
+    if args.fair_timing:  # 첫 호출의 준비 비용(캐시·연결)이 한쪽에만 실리지 않게 둘 다 한 번 돌리고 버린다
+        for service in services.values():
+            service.search_evidence(make_request(cases[0]))
     rows = []
     for count, case in enumerate(cases, 1):
-        job = ReviewJob(schemaVersion="1.0", runId=f"compare-{case['case_id']}", reviewId="compare",
-            stage="AI_SCREENING", title="검색 비교", productCategory="GENERAL_FOOD", channel="DETAIL_PAGE", text=case["query"])
-        request = retrieval_request(job, date.fromisoformat(args.as_of_date))
-        row = {"caseId": case["case_id"], "split": case["split"]}
-        for mode, service in services.items():
+        request = make_request(case)
+        row = {"caseId": case["case_id"], "split": case.get("split")}
+        order = list(services.items())
+        if args.fair_timing and count % 2 == 0:  # 먼저 돈 쪽이 데운 캐시를 나중 쪽이 쓰는 편향을 번갈아 상쇄한다
+            order.reverse()
+        row["order"] = [mode for mode, _ in order]
+        for mode, service in order:
             started = time.perf_counter()
             result = service.search_evidence(request).model_dump(mode="json")
             row[mode] = {"status": result["status"], "seconds": round(time.perf_counter()-started, 3),
@@ -87,7 +102,8 @@ def main():
     report = {"createdAt": datetime.now(timezone.utc).isoformat(), "indexVersion": args.index_version,
         "evalSha256": file_sha256(args.eval_path), "asOfDate": args.as_of_date,
         "legalStrategy": args.legal_strategy, "n": len(rows), "initSeconds": init,
-        "note": "retrieval only; 40-case evaluation is provisional and has correlated query variants",
+        "evalPath": args.eval_path.name, "caseCategory": args.case_category, "fairTiming": args.fair_timing,
+        "note": "retrieval only; same scorer for both retrievers (strict = relevant_chunk_ids)",
         "summary": summary, "rows": rows}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
