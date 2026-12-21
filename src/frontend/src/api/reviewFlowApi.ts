@@ -12,6 +12,7 @@ import {
   parseNotificationListResponse,
   parseNotificationReadAllResponse,
   parseNotificationSummary,
+  parseReportVersions,
   parseReviewListResponse,
   type AttachmentUploadResult,
   type BackendReviewDetail,
@@ -24,6 +25,7 @@ import {
   type LegalSubmissionListResponse,
   type NotificationListResponse,
   type NotificationSummary,
+  type ReportVersions,
   type ReviewAccepted,
   type ReviewClosed,
   type ReviewCloseType,
@@ -71,7 +73,12 @@ export interface ReviewFlowApi {
   markMenuSeen(menu: "INBOX" | "SENT_LIST"): Promise<NotificationSummary>;
   getDashboard(): Promise<BackendDashboard>;
   getReview(reviewId: string): Promise<BackendReviewDetail>;
-  downloadReport(reviewId: string, submissionId?: string): Promise<Blob>;
+  /** version을 주면 그 이전 버전의 PDF */
+  downloadReport(reviewId: string, submissionId?: string, version?: number): Promise<Blob>;
+  /** 버전 이력 (마케팅) */
+  getReviewVersions(reviewId: string): Promise<ReportVersions>;
+  /** 버전 이력 (법무, 요청받은 버전까지). 검토를 시작시키지 않는다 */
+  getSubmissionVersions(submissionId: string): Promise<ReportVersions>;
   getLegalSubmission(submissionId: string): Promise<LegalSubmissionDetail>;
   getRun(runId: string): Promise<ReviewRun>;
   getRunEvents(runId: string, afterSeq?: number): Promise<RunEventsResponse>;
@@ -164,11 +171,19 @@ export class RestReviewFlowApi implements ReviewFlowApi {
     return parseBackendReviewDetail((await this.client.request<unknown>(`reviews/${encodeURIComponent(reviewId)}`)).data);
   }
 
-  public async downloadReport(reviewId: string, submissionId?: string): Promise<Blob> {
+  public async downloadReport(reviewId: string, submissionId?: string, version?: number): Promise<Blob> {
     const path = submissionId
       ? `legal-submissions/${encodeURIComponent(submissionId)}/report.pdf`
       : `reviews/${encodeURIComponent(reviewId)}/report.pdf`;
-    return (await this.client.requestBlob(path)).data;
+    return (await this.client.requestBlob(`${path}${toQuery({ version })}`)).data;
+  }
+
+  public async getReviewVersions(reviewId: string): Promise<ReportVersions> {
+    return parseReportVersions((await this.client.request<unknown>(`reviews/${encodeURIComponent(reviewId)}/versions`)).data);
+  }
+
+  public async getSubmissionVersions(submissionId: string): Promise<ReportVersions> {
+    return parseReportVersions((await this.client.request<unknown>(`legal-submissions/${encodeURIComponent(submissionId)}/versions`)).data);
   }
 
   public async getLegalSubmission(submissionId: string): Promise<LegalSubmissionDetail> {

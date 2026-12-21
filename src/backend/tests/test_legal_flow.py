@@ -3,6 +3,7 @@
 적합 보고서는 완료 통지 때 법무 검토 요청이 자동으로 생긴다 (업무 흐름 변경: 적합 시 법무 검토 자동 전환).
 """
 
+import pytest
 from sqlalchemy import select
 
 from app.core.db import SessionLocal
@@ -291,7 +292,8 @@ def test_report_pdf(mkt, mkt_b, legal, agent_http):
     assert mkt.get(f"{API}/legal-submissions/{sid}/report.pdf").status_code == 403
 
 
-def test_report_preserves_source_location_and_document_version(mkt, agent_http):
+@pytest.mark.parametrize('conditions', [None, ['유효 여부 미확인']])
+def test_report_preserves_source_location_and_document_version(mkt, agent_http, conditions):
     rid, run_id = new_review(mkt)
     source = {
         **LAW,
@@ -302,9 +304,13 @@ def test_report_preserves_source_location_and_document_version(mkt, agent_http):
         "sourceSpan": "3~5행",
         "documentVersion": "2026-11판",
     }
+    if conditions is not None:
+        source['conditions'] = conditions
     completion = complete(agent_http, run_id, rid, report=report(findings=[finding(sources=[source])]))
     assert completion.status_code == 200
-    assert detail(mkt, rid)["report"]["findings"][0]["sources"] == [{**source, "hierarchy": None}]
+    assert detail(mkt, rid)["report"]["findings"][0]["sources"] == [
+        {**source, "hierarchy": None, "conditions": conditions or []}
+    ]
 
     response = mkt.get(f"{API}/reviews/{rid}/report.pdf")
     assert response.status_code == 200

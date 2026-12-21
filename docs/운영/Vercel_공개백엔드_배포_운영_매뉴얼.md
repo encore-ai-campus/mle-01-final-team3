@@ -1,5 +1,7 @@
 # Vercel 프런트엔드·공개 백엔드 운영 매뉴얼
 
+> **2026-12-21 변경:** `src/frontend/vercel.json`은 이제 Cloudflare 터널 대신 AWS 주소(`https://d3d1trx039lyri.cloudfront.net`)로 API 요청을 보낸다. 따라서 호스트 PC와 터널에 관한 2·3·5절은 이전 방식이다. Vercel 프로젝트 설정은 4절을 그대로 따른다. AWS 백엔드의 `CORS_ORIGINS`에는 실제 Vercel 주소가 들어 있어야 로그인된다. 이전 주소 `foodad-audit.vercel.app`은 2026-12-21 현재 배포가 없어 404를 반환한다.
+
 기준일: 2026-12-09. 현재 구성은 **팀 시연용**이다. 프런트엔드는 Vercel에 배포하고, 한 대의 호스트 PC에서 실행하는 FastAPI를 Cloudflare Quick Tunnel로 공개한다. DB 접속 정보와 모델 키는 호스트 PC의 루트 `.env`에만 둔다. 팀원이 화면을 보는 데에는 각자 DB 터널이나 백엔드를 실행할 필요가 없다.
 
 ## 1. 요청 경로

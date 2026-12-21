@@ -12,7 +12,7 @@ import { useReviewToast } from "./components/ui/reviewToastContext";
 import { AccountPage } from "./pages/AccountPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
-import { ReviewDetailPage } from "./pages/ReviewDetailPage";
+import { ReviewDetailRoute } from "./pages/ReviewDetailRoute";
 import { ReviewsPage } from "./pages/ReviewsPage";
 import { CheckFormPage } from "./pages/CheckFormPage";
 import { CheckResultPage } from "./pages/CheckResultPage";
@@ -69,7 +69,7 @@ function AppRoutes() {
       <Route path="/progress" element={canUseMarketingRoutes ? <ProgressPage provider={checkProvider} /> : accessDenied} />
       <Route path="/progress/:checkId" element={canUseMarketingRoutes ? <ProgressPage provider={checkProvider} /> : accessDenied} />
       <Route path="/reviews" element={canUseMarketingRoutes ? <ReviewsPage provider={provider} /> : accessDenied} />
-      <Route path="/reviews/:reviewId" element={canUseMarketingRoutes ? <ReviewDetailPage provider={provider} workflowRole={workflowRole} /> : accessDenied} />
+      <Route path="/reviews/:reviewId" element={canUseMarketingRoutes ? <ReviewDetailRoute provider={provider} workflowRole={workflowRole} /> : accessDenied} />
       <Route path="/reviews/:reviewId/reports/:reportStage" element={canUseMarketingRoutes ? <ReviewReportPage provider={provider} /> : accessDenied} />
       <Route path="/legal-submissions" element={canUseLegalSubmissions ? <LegalSubmissionsPage provider={provider} /> : accessDenied} />
       <Route path="/legal-submissions/:submissionId" element={canUseLegalSubmissions ? <LegalSubmissionsPage provider={provider} /> : accessDenied} />

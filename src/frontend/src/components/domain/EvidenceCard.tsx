@@ -20,6 +20,10 @@ const CASE_SHOWN = 3;
 type EvidenceItem = CheckFinding["evidence"][number];
 /** 근거 위치 한 줄: 소속 계층이 있으면 "별표 1 › 18~19행"(문서 이름은 제목에 있어 뺀다), 없으면 원문 위치·쪽 */
 function location(item: EvidenceItem): string {
+  if (item.documentId === "48310e25251a7f7a" || item.chunkId?.startsWith("48310e25251a7f7a:")) {
+    const number = item.sourcePage ?? Number(/:PG(\d+)/.exec(item.chunkId ?? "")?.[1] ?? 0);
+    return number ? `자료 순번 ${number} (원문 쪽 아님)` : "원문 쪽 미확인";
+  }
   if (item.chunkId && evidencePlace("", item.chunkId)) return evidencePlace("", item.chunkId);
   const trail = item.hierarchy ? hierarchyTrail(item.hierarchy) : [];
   if (trail.length > 1) return trail.slice(trail[0] === item.label ? 1 : 0).join(" › ");
@@ -99,6 +103,7 @@ export function EvidenceCard({ finding }: { finding: CheckFinding }) {
                   {location(item) ? <li><b>위치</b><span>{location(item)}</span></li> : null}
                   {item.lawText ? <li className="evidence-mini__law"><b>내용</b><span>{cleanLawText(item.lawText)}</span></li> : null}
                   {item.effectiveDate ? <li><b>시행</b><span>{item.effectiveDate}</span></li> : null}
+                  {item.conditions?.includes("유효 여부 미확인") ? <li><b>유효 상태</b><span>유효 여부 미확인</span></li> : null}
                   {item.noticeNo ? <li><b>고시</b><span>{item.noticeNo}</span></li> : null}
                   {item.documentVersion ? <li><b>버전</b><span>{item.documentVersion}</span></li> : null}
                 </ul>

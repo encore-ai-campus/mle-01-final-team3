@@ -70,6 +70,48 @@ def test_retry_reuses_saved_search_across_connections(agent_db):
     assert completion["runStatus"] == "SUCCEEDED"
 
 
+def test_isolated_agent_worker_reuses_search_after_model_failure(agent_db, caplog):
+    import logging
+    from uuid import uuid4
+    from fastapi.testclient import TestClient
+    from psycopg2 import sql
+    from src.supervisor.fixed_review import ModelUnavailable
+    from src.supervisor.main import create_app
+    from src.supervisor.review_worker import run_one
+
+    schema = "test_queue_" + uuid4().hex
+    conn = psycopg2.connect(ReviewJobStore(agent_db).dsn)
+    with conn, conn.cursor() as cur:
+        cur.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+    conn.close()
+    isolated = ReviewJobStore(agent_db, queue_schema=schema)
+    production = ReviewJobStore(agent_db, queue_schema="public")
+    sent = []
+    first, retry = make_job(), make_job(runId="run_ret_002")
+    client = TestClient(create_app(isolated, "token"))
+    headers = {"Authorization": "Bearer token"}
+
+    def fail_judge(job, evidence):
+        raise ModelUnavailable
+
+    assert client.post("/internal/v1/review-jobs", headers=headers,
+                       json=first.model_dump(mode="json", by_alias=True)).status_code == 202
+    assert production.next_actionable_run_id() is None
+    with open_checkpointer(agent_db) as saver:
+        assert run_one(isolated, first.run_id, None, fail_judge, lambda rid, value: sent.append(value),
+                       search=lambda request: recorded(), use_graph=True, checkpointer=saver)
+        assert sent[-1]["error"]["code"] == "MODEL_FAILED"
+        assert client.post("/internal/v1/review-jobs", headers=headers,
+                           json=retry.model_dump(mode="json", by_alias=True)).status_code == 202
+        with caplog.at_level(logging.INFO, logger="src.supervisor.review_graph"):
+            assert run_one(isolated, retry.run_id, None, law_judge, lambda rid, value: sent.append(value),
+                           search=lambda request: pytest.fail("재시도에서 검색하면 안 됩니다"),
+                           use_graph=True, checkpointer=saver)
+    assert sent[-1]["runStatus"] == "SUCCEEDED"
+    assert "runId=run_ret_002 이전 runId=run_ret_001" in caplog.text
+    assert production.next_actionable_run_id() is None
+
+
 def test_cleanup_deletes_only_expired_runs(agent_db):
     store = ReviewJobStore(agent_db)
     old, fresh = make_job(runId="run_old"), make_job(runId="run_fresh")

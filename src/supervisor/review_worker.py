@@ -276,6 +276,14 @@ def _on(name: str) -> bool:
     return os.environ.get(name, "off").strip().lower() == "on"
 
 
+def _test_failure_run_id(store: ReviewJobStore) -> str:
+    """테스트 전용 큐에서 지정한 단일 실행에만 판정 실패를 주입한다."""
+    run_id = os.environ.get("AGENT_TEST_FAIL_RUN_ID", "").strip()
+    if run_id and getattr(store, "queue_schema", None) != "agent_test_queue":
+        raise RuntimeError("Failure injection requires the agent_test_queue schema")
+    return run_id
+
+
 def _run_timeout(parser: argparse.ArgumentParser) -> float | None:
     value = os.environ.get("AGENT_RUN_TIMEOUT_SECONDS", "").strip()
     if not value:
@@ -421,6 +429,7 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
     """작업 한 건. checkpointer(계속 떠 있을 때)를 주면 그 연결을 다시 쓰고, 없으면 새로 열었다 닫는다.
     job_guard(계속 떠 있을 때)를 주면 올려 둔 입력 보안 분류기를 다시 쓰고, 없으면 설정을 읽어 새로 만든다 (꺼져 있으면 검사 없음)."""
     # 추천 문구 최종 검증: 처음 생성 포함 최대 생성 횟수. 팀 결정 2 (1이면 다시 만들지 않지만 검증은 한다. 2보다 크게 줄 수 없다)
+    test_failure_run_id = _test_failure_run_id(store)
     suggest_attempts = int(os.environ.get("AGENT_SUGGEST_CHECK_ATTEMPTS", "2"))
     search: Search | None = None
     supplement = None
@@ -483,6 +492,9 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
 
     with httpx.Client(timeout=60) as client, httpx.Client(timeout=3) as events_client:
         def judge(job, search):
+            if test_failure_run_id and job.run_id == test_failure_run_id:
+                logger.info("테스트 전용 판정 실패 주입 runId=%s", job.run_id)
+                raise ModelUnavailable
             if not model_url or not model_name:
                 raise ModelUnavailable
             return judge_with_http(client, model_url, model_name, job, search, model_key,

@@ -163,6 +163,7 @@ const topCandidates = (items: Record<string, unknown>[], titles: Titles, legal: 
 const reviewTable = (events: RunEvent[], titles: Titles) => {
   const states = new Map<string, { label: string; adopted: boolean; linked: boolean }>();
   const cited = new Set<string>();
+  const kinds = kindIndex(events);
   for (const event of events) {
     const data = asObject(event.data);
     if (event.step === "LEGAL_TRACE" && (event.kind === "SELECTED" || event.kind === "DROPPED")) {
@@ -176,7 +177,7 @@ const reviewTable = (events: RunEvent[], titles: Titles) => {
     if (event.step === "JUDGED" && Array.isArray(data.citedIds)) data.citedIds.forEach((id) => { if (typeof id === "string") cited.add(id); });
   }
   return [...states.entries()].filter(([, row]) => row.adopted)
-    .map(([id, row]) => ({ ...row, cited: cited.has(id) }))
+    .map(([id, row]) => ({ ...row, id, isCase: kinds.get(id) === "CASE", cited: cited.has(id) }))
     .sort((a, b) => Number(b.cited) - Number(a.cited) || Number(a.linked) - Number(b.linked));
 };
 /** 후보 목록 요약: 문서별 건수 ("「건강기능식품의 기준 및 규격」 24건, 「시행령」 3건") */
@@ -199,7 +200,7 @@ const judgedText = (event: RunEvent): string => {
 const phaseOf = (index: number) => index < 3 ? "근거 검색" : index === 3 ? "법령 탐색" : "AI 판정";
 const toTime = (value: string) => { const time = Date.parse(value); return Number.isNaN(time) ? null : time; };
 
-export function InferenceTrace({ reviewFlow, runId, mode, adCopy = "광고 문구", finished = false, errorCode }: { reviewFlow: ReviewFlowApi; runId: string; mode: "marketing" | "legal"; adCopy?: string; /** 예전 호출 호환용 (그래프는 진행 기록만 씀) */ hierarchies?: EvidenceHierarchy[]; /** 화면이 실행 종료(성공·실패)를 이미 알면 true */ finished?: boolean; /** 실패한 실행의 오류 코드. GUARDRAIL_*면 입력 확인 단계에서 멈춘 것으로 보여 준다 */ errorCode?: string | null }) {
+export function InferenceTrace({ reviewFlow, runId, mode, adCopy = "광고 문구", finished = false, errorCode, onOpenLaw }: { reviewFlow: ReviewFlowApi; runId: string; mode: "marketing" | "legal"; adCopy?: string; /** 예전 호출 호환용 (그래프는 진행 기록만 씀) */ hierarchies?: EvidenceHierarchy[]; /** 화면이 실행 종료(성공·실패)를 이미 알면 true */ finished?: boolean; /** 실패한 실행의 오류 코드. GUARDRAIL_*면 입력 확인 단계에서 멈춘 것으로 보여 준다 */ errorCode?: string | null; /** 근거 검토표의 법령을 누르면 부른다 (법무, 원문 팝업) */ onOpenLaw?: (chunkId: string) => void }) {
   const [received, setReceived] = useState<RunEvent[]>([]);
   // 에이전트는 탐색 기록을 끝난 뒤 한꺼번에 보내므로, 심의 중에 연 화면은 한 칸씩 차례로 재생한다
   const [shown, setShown] = useState(0);
@@ -251,7 +252,7 @@ export function InferenceTrace({ reviewFlow, runId, mode, adCopy = "광고 문�
   const done = (finished || runStatus === "SUCCEEDED" || runStatus === "FAILED") && caughtUp;
   // 받은 기록을 다 그린 뒤에 실패로 표시한다 (재생 도중에 엉뚱한 단계에 ✕가 붙지 않게)
   const failed = runStatus === "FAILED" && caughtUp;
-  const view = <MarketingTrace events={events} adCopy={adCopy} done={done} failed={failed} blockedCode={failed && isGuardrailCode(errorCode) ? errorCode! : null} legal={mode === "legal"} />;
+  const view = <MarketingTrace events={events} adCopy={adCopy} done={done} failed={failed} blockedCode={failed && isGuardrailCode(errorCode) ? errorCode! : null} legal={mode === "legal"} onOpenLaw={onOpenLaw} />;
   if (mode === "marketing") return <div className="trace">{errorBox}{view}</div>;
   // 법무: 마케팅팀이 심의 중에 본 화면을 그대로 다시 보여 준다
   return <div className="trace trace--legal">{errorBox}{view}</div>;
@@ -265,7 +266,7 @@ const blockedDetail = (code: string) => code === "GUARDRAIL_ERROR" ? "입력 내
   : code === "GUARDRAIL_PROMPT_INJECTION" ? "광고 문구가 아닌 AI 지시 문장이 있어 심의를 시작하지 않았습니다"
   : "입력 내용 때문에 심의를 시작하지 않았습니다";
 
-function MarketingTrace({ events, adCopy, done, failed, blockedCode = null, legal = false }: { events: RunEvent[]; adCopy: string; done: boolean; failed: boolean; /** 가드레일(GUARDRAIL_*) 코드. 있으면 판정 전 입력 확인에서 멈춘 것 */ blockedCode?: string | null; /** 법무 용어로 표시 */ legal?: boolean }) {
+function MarketingTrace({ events, adCopy, done, failed, blockedCode = null, legal = false, onOpenLaw }: { events: RunEvent[]; adCopy: string; done: boolean; failed: boolean; /** 가드레일(GUARDRAIL_*) 코드. 있으면 판정 전 입력 확인에서 멈춘 것 */ blockedCode?: string | null; /** 법무 용어로 표시 */ legal?: boolean; onOpenLaw?: (chunkId: string) => void }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -361,10 +362,10 @@ function MarketingTrace({ events, adCopy, done, failed, blockedCode = null, lega
     </section>
     {legal ? <section className="trace-table" aria-labelledby="trace-table-title">
       <h3 id="trace-table-title">근거 검토표</h3>
-      {table.length ? <table><thead><tr><th scope="col">채택한 근거</th><th scope="col">구분</th></tr></thead><tbody>{table.map((row, index) => <tr key={index}><td>{row.label}</td><td><span className="trace-badges">{row.cited ? <span className="trace-verdict trace-verdict--adopted">판정 인용</span> : null}{row.linked
+      {table.length ? <table><thead><tr><th scope="col">채택한 근거</th><th scope="col">구분</th></tr></thead><tbody>{table.map((row, index) => <tr key={index}><td>{onOpenLaw && !row.isCase ? <button type="button" className="trace-table__law" title="법령 원문 보기" onClick={() => onOpenLaw(row.id)}>{row.label}<Icon name="book" size={14} /></button> : row.label}</td><td><span className="trace-badges">{row.cited ? <span className="trace-verdict trace-verdict--adopted">판정 인용</span> : null}{row.linked
         ? <span className="trace-verdict trace-verdict--linked"><Icon name="link" size={12} strokeWidth={2} />연결 조문</span>
         : <span className="trace-verdict trace-verdict--direct"><Icon name="search" size={12} strokeWidth={2} />직접 검색</span>}</span></td></tr>)}</tbody></table> : <p className="trace-empty">채택한 근거가 없습니다.</p>}
-      {table.length ? <p className="trace-table__note">판정 인용: AI가 판정에 인용한 근거 · 직접 검색: 광고 문구로 찾은 근거 · 연결 조문: 채택 조문에서 이어 확인한 조문</p> : null}
+      {table.length ? <p className="trace-table__note">판정 인용: AI가 판정에 인용한 근거 · 직접 검색: 광고 문구로 찾은 근거 · 연결 조문: 채택 조문에서 이어 확인한 조문{onOpenLaw ? " · 법령을 누르면 원문을 볼 수 있습니다." : ""}</p> : null}
     </section> : null}
     <section className="trace-process" aria-labelledby="trace-process-title">
       <h3 id="trace-process-title">{legal ? "검토 과정" : "추론 과정"}</h3>

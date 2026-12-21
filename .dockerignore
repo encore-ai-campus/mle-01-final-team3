@@ -1,0 +1,11 @@
+# 이미지에는 코드만 넣는다. 비밀값(.env)과 data·색인·모델은 실행할 때 연결한다(compose.yaml).
+*
+!docker
+!src
+src/frontend
+src/backend/storage
+src/backend/tests
+**/.env*
+**/__pycache__
+**/node_modules
+**/.DS_Store

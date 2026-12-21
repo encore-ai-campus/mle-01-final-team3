@@ -27,7 +27,14 @@
         "kind": "text",
         "document_id": null,
         "record_count": 25740,
+        "record_count": 25740,
         "chunk_types": {
+          "guide": 7350,
+          "article": 1930,
+          "paragraph": 2975,
+          "item": 3740,
+          "subitem": 381,
+          "appendix": 3824,
           "guide": 7350,
           "article": 1930,
           "paragraph": 2975,
@@ -37,6 +44,8 @@
           "table": 87,
           "case": 5453
         },
+        "file_size_bytes": 26016903,
+        "sha256": "34d7a18eeaa1828213d638be35232861da38fe7714e8742d23c3d95c8e8f9102",
         "file_size_bytes": 26016903,
         "sha256": "34d7a18eeaa1828213d638be35232861da38fe7714e8742d23c3d95c8e8f9102",
         "storage_uri": "https://drive.google.com/drive/u/0/folders/1U2_29IQEot6Rj7uvYbVzXIkl5rX0jaFq"

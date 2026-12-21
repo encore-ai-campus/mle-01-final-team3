@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     # 백엔드 → Agent 작업 요청 주소. POST {AGENT_URL}/internal/v1/review-jobs
     agent_url: str = "http://localhost:9000"
 
+    # 별도 테스트 백엔드 인스턴스에서만 켠다. 이 인스턴스의 최초 요청과 재시도는 모두 테스트 Agent로 간다.
+    agent_test_mode: bool = False
+    agent_test_url: str = ""
+
     # 작업 요청이 실패하면 같은 runId로 다시 보내기 전에 기다리는 시간(초). 모두 3번 보낸다.
     agent_send_retry_seconds: float = 1.0
 

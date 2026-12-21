@@ -1,0 +1,22 @@
+# 큐 워커(검색·판정) 실행에 필요한 패키지. 버전은 루트 uv.lock과 맞춘다. torch는 Dockerfile에서 CPU용으로 받는다.
+httpx==0.28.1
+kiwipiepy==0.23.2
+langchain-core==1.8.4
+langfuse==4.14.0
+langgraph==1.2.24
+langgraph-checkpoint-postgres==3.3.0
+neo4j==6.2.0
+neo4j-graphrag==1.18.0
+numpy==2.4.6
+onnxruntime==1.32.0
+openai==2.54.0
+opentelemetry-api==1.45.2
+psycopg[binary]==3.3.10
+psycopg2-binary==2.9.13
+pydantic==2.14.4
+python-dotenv==1.2.4
+rank-bm25==0.2.2
+sentence-transformers==6.1.0
+tokenizers==0.23.3
+torch==2.14.0
+transformers==5.17.0

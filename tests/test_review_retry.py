@@ -393,6 +393,30 @@ def test_scope_list_filter_requires_distinct_origins_and_explicit_scope_heading(
     assert _hop_scope_list_ids(common, chunks) == set()
 
 
+@pytest.mark.parametrize("parent,candidate,expected", [
+    ({"document_id": "d", "text": "제2조(적용 대상) 다음 각 호의 대상을 말한다."}, {"document_id": "d"}, True),
+    ({"document_id": "other", "text": "제2조(적용 대상) 다음 각 호의 사항을 말한다."}, {"document_id": "d"}, False),
+    ({"document_id": "d", "text": "제2조(적용 대상) 이 법에 따른다."}, {"document_id": "d"}, False),
+    ({"document_id": "d", "text": "제2조(위반행위) 다음 각 호의 대상을 말한다."}, {"document_id": "d"}, False),
+])
+def test_scope_list_filter_requires_matching_parent_and_both_text_markers(parent, candidate, expected):
+    from src.retrieval.search_evidence import _hop_scope_list_ids
+
+    cid = "d:A002:I001"
+    chunks = {"d:A002": parent, cid: candidate}
+    links = [GraphLink("x:1", cid, "ref"), GraphLink("x:2", cid, "ref")]
+    assert (cid in _hop_scope_list_ids(links, chunks)) is expected
+
+
+def test_scope_list_filter_keeps_candidate_when_parent_or_candidate_is_missing():
+    from src.retrieval.search_evidence import _hop_scope_list_ids
+
+    cid = "d:A002:I001"
+    links = [GraphLink("x:1", cid, "ref"), GraphLink("x:2", cid, "ref")]
+    assert _hop_scope_list_ids(links, {"d:A002": {"document_id": "d", "text": "제2조(대상) 다음 각 호의 사항"}}) == set()
+    assert _hop_scope_list_ids(links, {cid: {"document_id": "d"}}) == set()
+
+
 def test_hop_filter_does_not_change_default_or_consume_origin_cap(annex_adapter, monkeypatch):
     service, out = annex_adapter
     import src.retrieval.search_evidence as adapter
