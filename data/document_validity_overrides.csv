@@ -1,0 +1,19 @@
+﻿document_id,status,basis,effective_from,effective_to,validity_verified,superseded_by,note,evidence_url
+caa14f8565f4921f,past,manual:law.go.kr 2026-12-18,2023-03-08,2025-01-01,True,7d220f707bc9e05e,고시 제2023-20호,
+7bef278a65d4e45a,past,manual:law.go.kr 2026-12-18,2026-03-17,2026-12-10,True,295c2954a9ca1824,총리령 제2101호,
+e106ae6d4dc75efa,past,manual:law.go.kr 2026-12-18,2026-07-01,2026-12-01,True,b218b80df5a2845b,대통령령 제36416호,
+7d237411cc7cb62e,past,manual:law.go.kr 2026-12-18,2025-09-19,2026-11-27,True,91ecaf0c8f7a4dda,법률 제20826호. 2026-11-27부터 제21707호로 개정,
+91ecaf0c8f7a4dda,current,manual:law.go.kr 2026-12-18,2026-11-27,,True,,법률 제21707호(제8조제1항제11호 신설),
+b218b80df5a2845b,current,manual:law.go.kr 2026-12-18,2026-12-01,,True,,대통령령 제36900호(별표 제외),
+295c2954a9ca1824,current,manual:law.go.kr 2026-12-18,2026-12-10,,True,,총리령 제2179호(별표·서식 제외),
+7d220f707bc9e05e,current,manual:law.go.kr 2026-12-18,2025-01-01,2028-01-01,True,b0936351581da6bb,고시 제2024-62호(별표 제외). 2028-01-01부터 제2026-70호,
+9a642c9820d081ad,current,manual:law.go.kr 2026-12-18,2026-09-15,,True,,법률 제21923호,
+426e03491e10c123,current,manual:law.go.kr 2026-12-21,2025-09-19,,True,,대통령령 제35734호,https://www.law.go.kr/법령/식품등의표시ㆍ광고에관한법률시행령
+bc579008458506dd,current,manual:law.go.kr 2026-12-21,2025-12-04,,True,,식약처고시 제2025-79호,https://www.law.go.kr/행정규칙/식품등의부당한표시또는광고의내용기준
+cbfc8683ba236d34,current,manual:law.go.kr 2026-12-21,2025-12-04,,True,,식약처고시 제2025-79호,https://www.law.go.kr/행정규칙/식품등의부당한표시또는광고의내용기준
+35c6eb7df4669a2b,current,manual:law.go.kr 2026-12-21,2026-10-08,,True,,법률 제21525호,https://www.law.go.kr/법령/식품위생법
+00574f5e3233450c,current,manual:law.go.kr 2026-12-21,2026-09-01,,True,,총리령 제2150호,https://www.law.go.kr/법령/식품위생법시행규칙
+0265d6e9e6e846f8,current,manual:law.go.kr 2026-12-21,2026-10-08,,True,,법률 제21525호,https://www.law.go.kr/법령/건강기능식품에관한법률
+a8849fd047eb965b,current,manual:law.go.kr 2026-12-21,2025-01-03,,True,,대통령령 제35174호,https://www.law.go.kr/법령/건강기능식품에관한법률시행령
+6a65a41e5979de6c,current,manual:law.go.kr 2026-12-21,2025-08-29,2028-01-01,True,,식약처고시 제2025-61호. 2028-01-01부터 제2026-66호,https://www.law.go.kr/행정규칙/건강기능식품의표시기준
+61e69650dda6b19d,current,manual:law.go.kr 2026-12-21,2025-01-21,,True,,법률 제20712호,https://www.law.go.kr/법령/표시ㆍ광고의공정화에관한법률

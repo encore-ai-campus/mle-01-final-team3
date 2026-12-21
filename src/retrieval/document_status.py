@@ -17,6 +17,11 @@ status
   4. law/ 폴더인데 메타데이터 없음 → current(추정)
   5. 그 밖의 법령 범위 문서 → unknown, 법령 범위 밖 → not_applicable
 
+시행 기간 검수(data/document_validity_overrides.csv)
+  사람이 law.go.kr 원문과 대조해 승인한 시행 기간·검증 여부. build 가 위 판정 뒤에 덮어쓴다.
+  validity_verified 는 build 가 자동으로 True 로 만들지 않으므로, 이 파일에 없는 문서는 다시 만들 때 False 다.
+  다시 만들어도 검수 결과가 사라지지 않게 하려고 표에 직접 고치지 않고 이 파일에 남긴다.
+
 사용:
   python -m src.retrieval.document_status build [--as-of 2026-12-01]
 """
@@ -32,6 +37,9 @@ from src.retrieval.bm25_retriever import ROOT, is_law_chunk
 
 REGISTRY_PATH = ROOT / "data" / "document_registry.csv"
 STATUS_PATH = ROOT / "data" / "document_status.csv"
+VALIDITY_OVERRIDES_PATH = ROOT / "data" / "document_validity_overrides.csv"
+OVERRIDE_FIELDS = ["document_id", "status", "basis", "effective_from", "effective_to", "validity_verified",
+                   "superseded_by", "note", "evidence_url"]
 TEMPORAL_FIELDS = ["effective_from", "effective_to", "validity_verified"]
 FIELDS = ["document_id", "status", "basis", "effective_date", "superseded_by", "as_of", "note", "source_path", *TEMPORAL_FIELDS]
 FILTERED_OUT_BY_CURRENT = frozenset({"past", "scheduled"})
@@ -172,9 +180,53 @@ def load_temporal_metadata(path: Path = STATUS_PATH) -> dict[str, dict]:
         return out
 
 
-def build(as_of: date, registry: Path = REGISTRY_PATH, out: Path = STATUS_PATH) -> list[dict]:
+def load_validity_overrides(path: Path = VALIDITY_OVERRIDES_PATH) -> dict[str, dict]:
+    """document_id → 사람이 승인한 시행 기간 행. 파일이 없으면 빈 dict."""
+    if not path.exists():
+        return {}
+    with path.open(encoding="utf-8-sig", newline="") as fh:
+        reader = csv.DictReader(fh)
+        missing = set(OVERRIDE_FIELDS) - set(reader.fieldnames or [])
+        if missing:
+            raise ValueError(f"validity overrides missing columns: {sorted(missing)}")
+        out = {}
+        for row in reader:
+            doc_id = row["document_id"]
+            if doc_id in out:
+                raise ValueError(f"duplicate document_id in validity overrides: {doc_id}")
+            if row["validity_verified"] not in ("True", "False"):
+                raise ValueError(f"validity_verified must be True or False: {doc_id}")
+            if not row["basis"]:
+                raise ValueError(f"validity override needs basis: {doc_id}")
+            for key in ("effective_from", "effective_to"):
+                if row[key] and _fmt(row[key]) != row[key]:
+                    raise ValueError(f"{key} must be YYYY-MM-DD: {doc_id}")
+            temporal_status(row, "2000-01-01")  # 시작일·종료일 순서 확인
+            out[doc_id] = row
+        return out
+
+
+def apply_validity_override(row: dict, override: dict) -> dict:
+    """classify 결과에 승인된 시행 기간을 덮어쓴다. status·superseded_by·note 가 비어 있으면 기존 값을 둔다."""
+    updated = {**row, "basis": override["basis"], "effective_from": override["effective_from"],
+               "effective_to": override["effective_to"], "validity_verified": override["validity_verified"] == "True",
+               "effective_date": override["effective_from"]}
+    for key in ("status", "superseded_by", "note"):
+        if override[key]:
+            updated[key] = override[key]
+    return updated
+
+
+def build(as_of: date, registry: Path = REGISTRY_PATH, out: Path = STATUS_PATH,
+          overrides: Path = VALIDITY_OVERRIDES_PATH) -> list[dict]:
     with registry.open(encoding="utf-8-sig", newline="") as fh:
         rows = [classify(r["document_id"], r.get("source_path") or "", as_of) for r in csv.DictReader(fh)]
+    approved = load_validity_overrides(overrides)
+    unknown = set(approved) - {r["document_id"] for r in rows}
+    if unknown:
+        raise ValueError(f"validity overrides name documents not in registry: {sorted(unknown)}")
+    rows = [apply_validity_override(r, approved[r["document_id"]]) if r["document_id"] in approved else r
+            for r in rows]
     with out.open("w", encoding="utf-8-sig", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=FIELDS, lineterminator="\n")
         w.writeheader()

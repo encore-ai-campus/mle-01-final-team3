@@ -1,12 +1,12 @@
 ﻿document_id,status,basis,effective_date,superseded_by,as_of,note,source_path,effective_from,effective_to,validity_verified
 bb51bc2a5017baec,past,path:과거,,,2026-12-01,,data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/과거/식품등의 부당한 표시 또는 광고의 내용 기준_제2021-89호.json,,,False
-cbfc8683ba236d34,current,path:현재,,,2026-12-01,,"data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/현재/★++「식품등의+부당한+표시+또는+광고의+내용+기준」+고시+전문(제2025-79호,+2025.12.4.json",,,False
+cbfc8683ba236d34,current,manual:law.go.kr 2026-12-21,2025-12-04,,2026-12-01,식약처고시 제2025-79호,"data/data_parsing/00_공통_표시광고-20261123T025100Z-1-001/현재/★++「식품등의+부당한+표시+또는+광고의+내용+기준」+고시+전문(제2025-79호,+2025.12.4.json",2025-12-04,,True
 5080265feb5e1e6f,scheduled,path:시행예정,,,2026-12-01,,data/data_parsing/01_건강기능식품/법령_고시/원본 데이터/시행예정/2028/건강기능식품의 표시기준(식품의약품안전처고시)(제2026-66호)(20280101).json,,,False
 c8e42509e89badab,current,path:현재,,,2026-12-01,,data/data_parsing/01_건강기능식품/법령_고시/현재/기준규격/제2026-43호/건강기능식품의 기준 및 규격(식품의약품안전처고시)(제2026-43호)(20260611).json,,,False
 c6e1f86dbab0f4c7,current,path:현재,,,2026-12-01,,data/data_parsing/01_건강기능식품/법령_고시/현재/기준규격/제2026-43호/건강기능식품의 기준 및 규격_(제1~제3)_개정.json,,,False
 7721de8f3c4fa1a9,current,path:현재,,,2026-12-01,,data/data_parsing/01_건강기능식품/법령_고시/현재/기준규격/제2026-43호/건강기능식품의 기준 및 규격_(제4).json,,,False
 ccb21ee852a2ed89,current,path:현재,,,2026-12-01,,data/data_parsing/01_건강기능식품/법령_고시/현재/기준규격/제2026-43호/건강기능식품의 기준 및 규격_(제5).json,,,False
-6a65a41e5979de6c,current,path:현재,,,2026-12-01,,"data/data_parsing/01_건강기능식품/법령_고시/현재/표시기준/★건강기능식품의 표시기준 고시전문(고시 제2025-61호, 2025.8.29.).json",,,False
+6a65a41e5979de6c,current,manual:law.go.kr 2026-12-21,2025-08-29,,2026-12-01,식약처고시 제2025-61호. 2028-01-01부터 제2026-66호,"data/data_parsing/01_건강기능식품/법령_고시/현재/표시기준/★건강기능식품의 표시기준 고시전문(고시 제2025-61호, 2025.8.29.).json",2025-08-29,2028-01-01,True
 3422fc7d2d8aad23,not_applicable,reference,,,2026-12-01,,data/data_parsing/01_건강기능식품/원본 데이터/개별인정-20261123T031709Z-1-001/건강기능식품_개별인정형_정보.json,,,False
 389128677e1eb090,not_applicable,reference,,,2026-12-01,,data/data_parsing/01_건강기능식품/원본 데이터/기능성원료-20261123T031711Z-1-001/건강기능식품_기능성_원료인정현황.json,,,False
 0bc0c317599574e5,not_applicable,reference,,,2026-12-01,,data/data_parsing/01_건강기능식품/원본 데이터/기능성원료-20261123T031711Z-1-001/원료별정보/개별인정원료/1047338_제2015-18호 건강기능식품 기능성 원료 소비자 리포트_밀배유추출물.txt,,,False
@@ -427,15 +427,15 @@ cf8d6313492fa1c6,current,path:현재,,,2026-12-01,,data/data_parsing/03_어린�
 8beddd917de081dd,current,path:현재,,,2026-12-01,,data/data_parsing/03_어린이 기호식품/법령_고시/현재/품질인증/어린이 기호식품 품질인증기준(식품의약품안전처고시)(제2026-61호)(20260814).json,,,False
 e5b90c83fe342dd5,past,manual,,bc579008458506dd,2026-12-01,「식품등의 부당한 표시 또는 광고의 내용 기준」 제2024-23호. 제2025-79호(2025.12.4.)로 대체,data/data_parsing/law/☆+「식품등의+부당한+표시+또는+광고의+내용+기준」+고시+전문(제2024-23호，+2024.6.11.).json,,,False
 c7db9cc3644c38da,current,api:시행일자,2026-06-02,,2026-12-01,,data/data_parsing/law/건강기능식품에 관한 법률 시행규칙.json,2026-06-02,,False
-a8849fd047eb965b,current,api:시행일자,2025-01-03,,2026-12-01,,data/data_parsing/law/건강기능식품에 관한 법률 시행령.json,2025-01-03,,False
-0265d6e9e6e846f8,current,api:시행일자,2026-10-08,,2026-12-01,,data/data_parsing/law/건강기능식품에 관한 법률.json,2026-10-08,,False
+a8849fd047eb965b,current,manual:law.go.kr 2026-12-21,2025-01-03,,2026-12-01,대통령령 제35174호,data/data_parsing/law/건강기능식품에 관한 법률 시행령.json,2025-01-03,,True
+0265d6e9e6e846f8,current,manual:law.go.kr 2026-12-21,2026-10-08,,2026-12-01,법률 제21525호,data/data_parsing/law/건강기능식품에 관한 법률.json,2026-10-08,,True
 4875117b2d645c67,current,manual,,,2026-12-01,건강기능식품의 기준 및 규격 일부개정고시 제2026-43호(2026.6.11.). 01_건강기능식품/현재/제2026-43호와 같은 판,"data/data_parsing/law/건강기능식품의+기준+및+규격+일부개정고시(제2026-43호,+2026.6.11.).json",,,False
 296150b7d07cdce2,current,api:시행일자,2026-06-29,,2026-12-01,,data/data_parsing/law/농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리ㆍ지원에 관한 법률 시행규칙.json,2026-06-29,,False
 7bef278a65d4e45a,past,manual:law.go.kr 2026-12-18,2026-03-17,295c2954a9ca1824,2026-12-01,총리령 제2101호,data/data_parsing/law/방문판매 등에 관한 법률 시행규칙.json,2026-03-17,2026-12-10,True
 e106ae6d4dc75efa,past,manual:law.go.kr 2026-12-18,2026-07-01,b218b80df5a2845b,2026-12-01,대통령령 제36416호,data/data_parsing/law/방문판매 등에 관한 법률 시행령.json,2026-07-01,2026-12-01,True
 4c74f0c78b46fb75,current,api:시행일자,2026-10-02,,2026-12-01,,data/data_parsing/law/방문판매법 등에 관한 법률.json,2026-10-02,,False
-426e03491e10c123,current,api:시행일자,2025-09-19,,2026-12-01,,data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json,2025-09-19,,False
-bc579008458506dd,current,api:현행여부=Y,2025-12-04,,2026-12-01,,data/data_parsing/law/식품등의 부당한 표시 또는 광고의 내용 기준.json,2025-12-04,,False
+426e03491e10c123,current,manual:law.go.kr 2026-12-21,2025-09-19,,2026-12-01,대통령령 제35734호,data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json,2025-09-19,,True
+bc579008458506dd,current,manual:law.go.kr 2026-12-21,2025-12-04,,2026-12-01,식약처고시 제2025-79호,data/data_parsing/law/식품등의 부당한 표시 또는 광고의 내용 기준.json,2025-12-04,,True
 7d237411cc7cb62e,past,manual:law.go.kr 2026-12-18,2025-09-19,91ecaf0c8f7a4dda,2026-12-01,법률 제20826호. 2026-11-27부터 제21707호로 개정,data/data_parsing/law/식품등의표시광고에관한법률_본문.json,2025-09-19,2026-11-27,True
 3190e5dbd6aefd6a,current,api:시행일자,2024-02-26,,2026-12-01,,data/data_parsing/law/어린이 식생활안전관리 특별법 시행규칙.json,2024-02-26,,False
 41d87c15dc0db197,current,api:시행일자,2026-05-12,,2026-12-01,,data/data_parsing/law/어린이 식생활안전관리 특별법 시행령.json,2026-05-12,,False
@@ -443,7 +443,7 @@ bc579008458506dd,current,api:현행여부=Y,2025-12-04,,2026-12-01,,data/data_pa
 db4a52405f29b6c2,current,api:시행일자,2023-12-12,,2026-12-01,,data/data_parsing/law/친환경농어업 육성 및 유기식품 등의 관리ㆍ지원에 관한 법률 시행령.json,2023-12-12,,False
 df71ee26b065bf5b,current,api:시행일자,2026-06-29,,2026-12-01,파일 이름은 친환경농어업법 본법이나 내용은 농림축산식품부 시행규칙(296150b7과 같은 판). 본법은 9a642c98,data/data_parsing/law/친환경농어업 육성 및 유기식품 등의 관리ㆍ지원에 관한 법률.json,2026-06-29,,False
 DOC_표시·광고의 공정화에 관한 법,current,api:현행여부=Y,2026-07-01,,2026-12-01,,data/data_parsing/law/표시·광고의 공정화에 관한 법률 위반사업자등에 대한 과징금부과 세부기준 등에 관한 고시.json,2026-07-01,,False
-61e69650dda6b19d,current,api:시행일자,2025-01-21,,2026-12-01,,data/data_parsing/law/표시·광고의 공정화에 관한 법률_본문.json,2025-01-21,,False
+61e69650dda6b19d,current,manual:law.go.kr 2026-12-21,2025-01-21,,2026-12-01,법률 제20712호,data/data_parsing/law/표시·광고의 공정화에 관한 법률_본문.json,2025-01-21,,True
 4b2f1b9f022f5d8d,current,api:시행일자,2026-07-01,,2026-12-01,,data/data_parsing/law/표시ㆍ광고의 공정화에 관한 법률 시행령.json,2026-07-01,,False
 6f78edebfe4eb8c9,current,api:시행일자,2026-04-29,,2026-12-01,해양수산부령 제732호. 2025-04-28은 공포일,data/data_parsing/law/해양수산부 소관 친환경농어업 육성 및 유기식품 등의 관리ㆍ지원에 관한 법률 시행규칙.json,2026-04-29,,False
 f32c7bd98edadb61,not_applicable,reference,,,2026-12-01,,"data/data_parsing/해설서, 사례/20210225_식품등_부당한_광고_판단기준_가이드라인(판단안내서)_수정.json",,,False
@@ -452,8 +452,8 @@ bb1dc11e08c909cb,not_applicable,reference,,,2026-12-01,,"data/data_parsing/해�
 a2947897a2a8b301,not_applicable,reference,,,2026-12-01,,"data/data_parsing/해설서, 사례/광고심의 기준 및 가이드라인.json",,,False
 e25157ee2a78cbf1,not_applicable,reference,,,2026-12-01,,"data/data_parsing/해설서, 사례/식품관련법 위반사례_식품안전나라.json",,,False
 fdb75433e5ba9e14,not_applicable,reference,,,2026-12-01,,"data/data_parsing/해설서, 사례/합본_식품_등_온라인_부당광고_사례집.json",,,False
-35c6eb7df4669a2b,current,assumed:law_folder,,,2026-12-01,"law/ 폴더 법령, 원본에 효력 메타데이터 없음 → 현행으로 추정",data/data_parsing/law/식품위생법.json,,,False
-00574f5e3233450c,current,assumed:law_folder,,,2026-12-01,"law/ 폴더 법령, 원본에 효력 메타데이터 없음 → 현행으로 추정",data/data_parsing/law/식품위생법 시행규칙.json,,,False
+35c6eb7df4669a2b,current,manual:law.go.kr 2026-12-21,2026-10-08,,2026-12-01,법률 제21525호,data/data_parsing/law/식품위생법.json,2026-10-08,,True
+00574f5e3233450c,current,manual:law.go.kr 2026-12-21,2026-09-01,,2026-12-01,총리령 제2150호,data/data_parsing/law/식품위생법 시행규칙.json,2026-09-01,,True
 cf7ed93b4c3a165f,current,assumed:law_folder,,,2026-12-01,"law/ 폴더 법령, 원본에 효력 메타데이터 없음 → 현행으로 추정",data/data_parsing/law/수입식품안전관리 특별법.json,,,False
 b0923ed1253ad031,current,assumed:law_folder,,,2026-12-01,"law/ 폴더 법령, 원본에 효력 메타데이터 없음 → 현행으로 추정",data/data_parsing/law/축산물 위생관리법 시행령.json,,,False
 3fdb96cdeaac6ef0,current,assumed:law_folder,,,2026-12-01,"law/ 폴더 법령, 원본에 효력 메타데이터 없음 → 현행으로 추정",data/data_parsing/law/축산물 위생관리법.json,,,False
