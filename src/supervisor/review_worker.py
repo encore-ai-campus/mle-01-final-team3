@@ -468,7 +468,8 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
                 # 찾은 법령 조항에서 3홉 인용 조항 확장(비OpenAI, 연쇄), 법령 0건이면 LLM 보조 전략(OpenAI, llmAllowed일 때만)
                 from .review_retry import make_hop_augmenter, policy_from_env
                 retry = policy_from_env()
-                hop = make_hop_augmenter(service.hop_items)
+                hop_lookup = partial(service.hop_items, filter_hubs=True) if _on("AGENT_REVIEW_RETRY_HUB_FILTER") else service.hop_items
+                hop = make_hop_augmenter(hop_lookup)
                 logger.info("판정 전 재검색 루프를 켭니다 runId=%s 상한=%d (3홉 확장 + LLM)", args.run_id, retry.limit)
     backend_url = os.environ.get("AGENT_BACKEND_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
     model_url = os.environ.get("AGENT_MODEL_BASE_URL")

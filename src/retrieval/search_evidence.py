@@ -85,6 +85,31 @@ from src.supervisor.violation_codes import allowed_codes, load_annex1_codes
 logger = logging.getLogger(__name__)
 _SCOPES = {"LEGAL_PROVISION": "law", "REFERENCE_CASE": "reference"}
 HOP_REF_CAP = 3  # hop_items: 찾은 조항 하나가 가리키는 인용 조항을 최대 몇 개까지 붙일지 (3홉, 비OpenAI)
+
+
+def _hop_scope_list_ids(links, chunks):
+    """공통 인용이고 상위 조항이 적용 대상 열거임을 명시한 후보만 제외한다."""
+    origins = {}
+    for link in links:
+        origins.setdefault(link.chunk_id, set()).add(link.origin_chunk_id)
+    excluded = set()
+    for cid, refs in origins.items():
+        if len(refs) < 2 or cid not in chunks:
+            continue
+        match = re.match(r"^([^:]+:A\d+(?:-\d+)?)", cid)
+        if not match:
+            continue
+        parent = chunks.get(match.group(1))
+        if not parent or parent.get("document_id") != chunks[cid].get("document_id"):
+            continue
+        text = parent.get("text") or ""
+        heading = re.match(r"^\s*제\s*\d+\s*조(?:의\s*\d+)?\s*\(([^)]*)\)", text)
+        if (heading and "대상" in heading.group(1)
+                and re.search(r"다음\s*각\s*호(?:의)?\s*(?:사항|대상)", text)):
+            excluded.add(cid)
+    return excluded
+
+
 _FUSED_PREFIX = f"bm25-{TOKENIZER_VERSION}+"
 JUDGMENT_SLOTS = 3
 LEGAL_STRATEGIES = ("v7.1", "guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14",
@@ -1020,7 +1045,7 @@ class EvidenceSearchService:
             status=status.status, targetStatuses={"LEGAL_PROVISION": status}, results=results, failure=None)
 
     def hop_items(self, request: SearchRequest | dict, base_chunk_ids: list[str],
-                  exclude: list[str] | tuple = ()) -> SearchResult:
+                  exclude: list[str] | tuple = (), *, filter_hubs: bool = False) -> SearchResult:
         """3홉 확장(비OpenAI): 찾은 법령 조항이 REFERENCES로 가리키는 인용 조항을 LEGAL_PROVISION 후보로 돌려준다.
 
         재검색 루프가 회차마다 아직 따라가지 않은 법령 조항을 출발점으로 호출한다(review_retry). annex_items와 같은 규칙:
@@ -1058,9 +1083,12 @@ class EvidenceSearchService:
             logger.exception("hop reference expansion failed", extra={"request_id": parsed.requestId})
             return empty()
         r = bundle.retriever
+        filtered = _hop_scope_list_ids(links, bundle.chunks) if filter_hubs else set()
         present, seen, per_origin, results = set(base) | set(exclude or ()), set(), {}, []
         for link in links:
             cid = link.chunk_id
+            if cid in filtered:
+                continue
             chunk = bundle.chunks.get(cid)
             origin_chunk = bundle.chunks.get(link.origin_chunk_id)
             if cid in present or cid in seen or chunk is None or origin_chunk is None:
