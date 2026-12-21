@@ -55,9 +55,16 @@ def _version(model, corpus_sha, metadata, ids, smoke, text_format=INDEX_TEXT_FOR
 
 
 def _same_text_sha(path, expected):
-    """파일 SHA-256 비교. Windows 체크아웃의 CRLF는 LF로 바꿔서도 비교한다."""
+    """파일 SHA-256을 비교하며 LF와 CRLF 줄바꿈 차이를 허용한다."""
     data = Path(path).read_bytes()
-    return expected in (hashlib.sha256(data).hexdigest(), hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest())
+    lf = data.replace(b"\r\n", b"\n")
+    crlf = lf.replace(b"\n", b"\r\n")
+
+    return expected in (
+        hashlib.sha256(data).hexdigest(),
+        hashlib.sha256(lf).hexdigest(),
+        hashlib.sha256(crlf).hexdigest(),
+    )
 
 
 def _validate_vectors(vectors, n, dim):
