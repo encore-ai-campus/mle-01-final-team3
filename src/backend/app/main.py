@@ -31,6 +31,7 @@ from app.reviews.dashboard import router as dashboard_router
 from app.reviews.lists import router as lists_router
 from app.reviews.pdf import router as pdf_router
 from app.reviews.router import router as reviews_router
+from app.reviews.versions import router as versions_router
 
 API_PREFIX = "/api/v1"
 INTERNAL_PREFIX = "/internal/v1"  # Agent 연동 (서비스 인증)
@@ -70,6 +71,7 @@ app.include_router(run_events_router, prefix=API_PREFIX, tags=["검토 흐름"])
 app.include_router(attachments_router, prefix=API_PREFIX, tags=["검토 흐름"])
 app.include_router(review_actions_router, prefix=API_PREFIX, tags=["검토 흐름"])
 app.include_router(lists_router, prefix=API_PREFIX, tags=["검토함 목록"])
+app.include_router(versions_router, prefix=API_PREFIX, tags=["버전 이력"])
 app.include_router(legal_router, prefix=API_PREFIX, tags=["법무 검토"])
 app.include_router(library_router, prefix=API_PREFIX, tags=["자료실"])
 app.include_router(notifications_router, prefix=API_PREFIX, tags=["알림"])

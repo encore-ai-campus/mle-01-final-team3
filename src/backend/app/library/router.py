@@ -10,8 +10,9 @@ GET   /library/laws/{provisionId}                   원문 팝업: 고른 조문
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session as DbSession
+from sqlalchemy.orm import defer
 
 from app.core.deps import Lawyer, get_db
 from app.core.errors import ApiError
@@ -72,9 +73,14 @@ def get_law_children(provisionId: str, user: Lawyer, db: DbSession = Depends(get
             description="고른 조문(provision)과 그 조문이 든 법령 문서 전체(rows, 문서 안 순서). "
             "화면은 rows로 같은 조·별표(groupId)와 목차를 만들고, 목차를 눌러도 다시 부르지 않는다 (터널 왕복을 줄이려고 질의 1번)")  # fmt: skip
 def get_law(provisionId: str, user: Lawyer, db: DbSession = Depends(get_db)):
-    doc = select(LawProvision.document_id).where(LawProvision.id == provisionId).scalar_subquery()
-    rows = db.scalars(select(LawProvision).where(LawProvision.document_id == doc).order_by(LawProvision.seq)).all()
-    p = next((r for r in rows if r.id == provisionId), None)
+    # 보고서 근거는 별표 전체(부모 청크)일 수도 있다. 사본에는 별표의 행만 있으므로 그 별표의 첫 행을 고른다
+    doc = select(LawProvision.document_id).where(or_(LawProvision.id == provisionId, LawProvision.group_id == provisionId)).limit(1).scalar_subquery()
+    # 검색용 글(search_text)은 본문과 거의 같은 내용이라 가져오지 않는다 (DB에서 받는 양이 절반 가까이 준다)
+    rows = db.scalars(
+        select(LawProvision).options(defer(LawProvision.search_text, raiseload=True))
+        .where(LawProvision.document_id == doc).order_by(LawProvision.seq)
+    ).all()  # fmt: skip
+    p = next((r for r in rows if r.id == provisionId), None) or next((r for r in rows if r.group_id == provisionId), None)
     if p is None:
         raise ApiError(404, "NOT_FOUND", "조문을 찾을 수 없습니다. 법령 사본이 새로 들어왔을 수 있으니 다시 검색해 주세요.")
     return {"provision": provision_view(p), "rows": [row_view(r) for r in rows]}

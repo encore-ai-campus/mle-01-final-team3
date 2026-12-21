@@ -150,6 +150,23 @@ export interface LegalInfo {
   reason: string | null;
 }
 
+/** 버전 이력의 보고서 한 건. legal은 그 보고서로 한 법무 요청 */
+export interface ReportVersion extends ReviewReport {
+  createdAt: string | null;
+  legal: LegalInfo | null;
+}
+
+export interface ReportVersions {
+  reviewId: string;
+  title: string;
+  productCategory: ProductCategory;
+  author: ReviewAuthor | null;
+  /** 검토 건의 가장 최근 버전. 법무는 요청받은 버전까지만 items로 받으므로 items[0]보다 클 수 있다 */
+  latestVersion: number | null;
+  /** 최신 버전부터 */
+  items: ReportVersion[];
+}
+
 export interface BackendReviewDetail {
   reviewId: string;
   recognitionNo?: string | null;
@@ -217,6 +234,8 @@ export interface LegalSubmissionListItem {
   submissionId: string;
   reviewId: string;
   title: string | null;
+  /** 요청한 보고서 버전. 2 이상이면 이전 버전이 있다. 예전 백엔드 응답에는 없다 */
+  version?: number | null;
   reportRunId: string | null;
   stage: "AI_SCREENING" | "RA_RECHECK" | null;
   decision: ReportDecision | null;
@@ -515,6 +534,25 @@ export function parseLegalSubmissionDetail(payload: unknown): LegalSubmissionDet
   };
 }
 
+export function parseReportVersions(payload: unknown): ReportVersions {
+  const record = requireRecord(payload, "버전 이력 응답");
+  return {
+    reviewId: readString(record.reviewId, "reviewId", payload),
+    title: readString(record.title, "title", payload),
+    productCategory: readEnum(record.productCategory, ["HEALTH_FUNCTIONAL_FOOD", "GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD"], "productCategory", payload),
+    author: record.author === null ? null : parseAuthor(record.author, payload),
+    latestVersion: readNullableNumber(record.latestVersion, "latestVersion", payload),
+    items: readArray(record.items, "items", payload).map((value) => {
+      const item = requireRecord(value, "items[]");
+      return {
+        ...parseReport(item, payload),
+        createdAt: readNullableString(item.createdAt, "items[].createdAt", payload),
+        legal: item.legal === null ? null : parseLegalInfo(item.legal, payload),
+      };
+    }),
+  };
+}
+
 export function parseLegalActionResult(payload: unknown): LegalActionResult {
   const record = requireRecord(payload, "법무 검토 시작 응답");
   return {
@@ -570,6 +608,7 @@ function parseLegalSubmissionListItem(value: unknown, parent: unknown): LegalSub
     submissionId: readString(record.submissionId, "submissionId", parent),
     reviewId: readString(record.reviewId, "reviewId", parent),
     title: record.title === null ? null : readString(record.title, "title", parent),
+    version: readNullableNumber(record.version ?? null, "version", parent),
     reportRunId: readNullableString(record.reportRunId, "reportRunId", parent),
     stage: readNullableEnum(record.stage, ["AI_SCREENING", "RA_RECHECK"], "stage", parent),
     decision: readNullableEnum(record.decision, ["SUITABLE", "UNSUITABLE"], "decision", parent),

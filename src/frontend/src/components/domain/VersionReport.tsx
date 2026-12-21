@@ -1,0 +1,44 @@
+import type { ReactNode } from "react";
+import type { ReviewFlowApi } from "../../api/reviewFlowApi";
+import { mapReviewFindingToDomain } from "../../api/reviewFlowMappers";
+import type { ReportVersion } from "../../api/reviewFlowTypes";
+import { ChunkNamesContext, useRunChunkNames } from "./chunkNamesContext";
+import { readableReason } from "./evidenceFormat";
+import { LegalCheckMark } from "./LegalCheckMark";
+import { categoryLabel, decisionLabel, dotDate } from "./reportFormat";
+import { ReportFindings } from "./ReportFindings";
+
+export interface VersionReportMeta { title: string; category: string; author: string }
+
+/** 한 버전의 보고서 (읽기 전용). 나란히 볼 때는 칸마다 높이를 맞추려고 구역 순서가 늘 같다: 머리글 → 문구 → 요약 → 근거 → 법무 의견 */
+export function VersionReport({ version, meta, reviewFlow, legalView = false, bar, label, showOpinion = true }: { version: ReportVersion; meta: VersionReportMeta; reviewFlow?: ReviewFlowApi | null; legalView?: boolean; /** 비교 화면의 맨 위 줄 (최신 버전 / 이전 버전 고르기) */ bar?: ReactNode; label: string; showOpinion?: boolean }) {
+  const chunkNames = useRunChunkNames(reviewFlow, version.runId);
+  const findings = version.findings.map(mapReviewFindingToDomain);
+  const suitable = version.decision === "SUITABLE";
+  const opinion = showOpinion && version.legal?.legalStatus === "OPINION_SENT" ? version.legal : null;
+  return <article className="card ai-report-sheet version-report" aria-label={label}>
+    {bar ? <div className="version-report__bar">{bar}</div> : null}
+    <header className="ai-report-sheet__header">
+      <div>
+        <div className="ai-report-chips"><span className="ai-report-chip">{version.version}차 심의{version.stage === "RA_RECHECK" ? " · 추천 문구" : ""}</span>{version.legalCheckFlags?.length ? <LegalCheckMark /> : null}</div>
+        <h2>{meta.title}</h2>
+        <dl className="ai-report-facts">
+          <div><dt className="sr-only">분류</dt><dd>{categoryLabel[meta.category] ?? meta.category}</dd></div>
+          <div><dt>작성자</dt><dd>{meta.author}</dd></div>
+          {version.createdAt ? <div><dt>심의일</dt><dd>{dotDate(version.createdAt)}</dd></div> : null}
+          {bar ? null : <div><dt>버전</dt><dd>v{version.version}</dd></div>}
+        </dl>
+      </div>
+      <div className={suitable ? "ai-report-verdict ai-report-verdict--suitable" : "ai-report-verdict ai-report-verdict--unsuitable"}><span>판정 결과</span><strong>{decisionLabel(version.decision)}</strong></div>
+    </header>
+    <section className="ai-report-sheet__section version-report__copy"><h3>검토한 광고 문구</h3><p className="ai-report-copybox report-copy">{version.reviewedText}</p></section>
+    <section className="ai-report-sheet__section ai-report-sheet__section--summary version-report__summary"><h3>검토 요약</h3><p>{version.summary ? readableReason(version.summary, findings.flatMap((finding) => finding.evidence)) : "요약이 없습니다."}</p></section>
+    <section className="ai-report-sheet__section version-report__findings"><h3>판단 근거 및 개선 의견</h3>
+      <ChunkNamesContext.Provider value={legalView ? { ...chunkNames, showPages: true } : chunkNames}>
+        {version.improvementNote ? <p>{version.improvementNote}</p> : null}
+        {findings.length ? <ReportFindings findings={findings} /> : !version.improvementNote ? <p className="ai-report-muted">연결된 AI 근거가 없습니다.</p> : null}
+      </ChunkNamesContext.Provider>
+    </section>
+    {opinion ? <section className="ai-report-sheet__section version-report__opinion"><h3>법무팀 검토 의견</h3><p className="ai-report-copybox ai-report-copybox--opinion report-copy">{opinion.reason}</p><p className="version-report__by">{[opinion.reviewer?.name, dotDate(opinion.decidedAt)].filter(Boolean).join(" · ")}</p></section> : null}
+  </article>;
+}

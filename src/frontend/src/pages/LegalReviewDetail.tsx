@@ -13,6 +13,9 @@ import { PdfAction } from "../components/domain/PdfAction";
 import { useReviewToast } from "../components/ui/reviewToastContext";
 import { BackendReportSheet } from "../components/domain/BackendReportSheet";
 import { Icon } from "../components/ui/Icon";
+import { LawOriginalDialog } from "../components/domain/LawOriginalDialog";
+import { ReportWithVersions } from "../components/domain/ReportWithVersions";
+import { dotDate } from "../components/domain/reportFormat";
 import { InferenceTrace } from "../components/domain/InferenceTrace";
 
 
@@ -24,8 +27,11 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
   const [opinion, setOpinion] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, setPending] = useState(false);
+  const [lawId, setLawId] = useState<string | null>(null);
+  const closeLaw = useCallback(() => setLawId(null), []);
   const autoStartAttempted = useRef<string | null>(null);
   const load = useCallback(() => setRevision((value) => value + 1), []);
+  const loadVersions = useCallback(() => provider.reviewFlow ? provider.reviewFlow.getSubmissionVersions(submissionId) : Promise.reject(new Error("버전 이력을 조회할 수 없습니다.")), [provider.reviewFlow, submissionId]);
 
   useEffect(() => {
     if (!provider.reviewFlow) { setState({ status: "not-configured", message: "법무 검토 API가 설정되지 않았습니다." }); return; }
@@ -79,26 +85,34 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
   if (state.status !== "ready") return <div className="page-stack ai-report-page legal-report-page">{header()}<StateView state={state} onRetry={load} /></div>;
   const detail = state.data;
   const mapped = mapLegalSubmissionDetailToDomain(detail);
-  const canStart = detail.allowedActions.includes("START_LEGAL_REVIEW");
   const canSend = detail.allowedActions.includes("SEND_OPINION");
   const sent = detail.legalStatus === "OPINION_SENT";
   const hierarchies = (mapped.findings ?? []).flatMap((finding) => finding.evidence.flatMap((item) => item.hierarchy ? [item.hierarchy] : []));
-  const versionText = `${detail.report.version}차 ${detail.decision === "SUITABLE" ? "적합" : "부적합"}`;
-  const noteText = sent
-    ? "검토 의견을 보낸 보고서입니다. 의견은 마케팅팀에 전달되었고, 최종 판단은 마케팅 담당자가 합니다."
-    : canSend ? "검토 의견을 작성해 전송해 주세요. 최종 판단은 마케팅 담당자가 합니다."
-      : "다른 담당자가 검토 중인 보고서입니다. 검토 의견은 담당자만 보낼 수 있습니다.";
-  const footer = <div className="marketing-report-footer">
-    <div className="note"><Icon name="info" size={16} />{noteText}</div>
-    {canStart || canSend ? <div className="actions">{canStart ? <Button variant="secondary" disabled={pending} onClick={() => void start()}>검토 시작</Button> : null}{canSend ? <Button disabled={pending} onClick={() => setConfirmOpen(true)}>검토 의견 작성</Button> : null}</div> : null}
-  </div>;
+  const hint = <p className="opinion-panel__hint">의견은 마케팅 담당자에게 전달되며, 최종 판단은 마케팅 담당자가 합니다.</p>;
+  const opinionPanel = <section className="card opinion-panel">
+    <h2>{sent ? "보낸 의견" : "검토 의견"}</h2>
+    {sent ? <div className="opinion-panel__body">
+      <p className="opinion-panel__sent"><Icon name="check" size={18} strokeWidth={2.2} />의견을 전송했습니다.</p>
+      {detail.reason ? <p className="ai-report-copybox ai-report-copybox--opinion report-copy">{detail.reason}</p> : null}
+      <p className="opinion-panel__hint">{[detail.reviewer?.name, dotDate(detail.decidedAt)].filter(Boolean).join(" · ")}</p>
+    </div> : canSend ? <div className="opinion-panel__body opinion-panel__body--form">
+      <textarea aria-label="검토 의견" value={opinion} onChange={(event) => setOpinion(event.target.value)} placeholder="마케팅 담당자에게 전달할 의견을 작성해 주세요." maxLength={OPINION_MAX} />
+      {hint}
+      <Button disabled={pending || !opinion.trim()} onClick={() => setConfirmOpen(true)}>의견 전송</Button>
+    </div> : detail.legalStatus === "PENDING" ? <div className="opinion-panel__body">
+      <p className="opinion-panel__hint">검토를 시작하면 의견을 작성할 수 있습니다.</p>
+      <Button variant="secondary" disabled={pending} onClick={() => void start()}>검토 시작</Button>
+    </div> : <div className="opinion-panel__body"><p className="opinion-panel__hint">다른 담당자가 검토 중인 보고서입니다. 검토 의견은 담당자만 보낼 수 있습니다.</p></div>}
+  </section>;
+  const library = provider.library;
   return <div className="page-stack ai-report-page legal-report-page">
     {header(provider.reviewFlow ? <PdfAction pdfUrl={null} download={() => provider.reviewFlow!.downloadReport(detail.reviewId, detail.submissionId)} filename={`legal-report-${detail.reviewId}.pdf`} /> : null)}
-    <BackendReportSheet legalView detail={mapped} reviewFlow={provider.reviewFlow} workflowRole="legal" trace={provider.reviewFlow ? <InferenceTrace reviewFlow={provider.reviewFlow} runId={detail.reportRunId} mode="legal" adCopy={detail.report.reviewedText} hierarchies={hierarchies} finished /> : null} footer={footer} />
-    <Dialog open={confirmOpen} title="검토 의견 작성" description="의견은 마케팅 담당자에게 바로 전달됩니다. 최종 판단은 마케팅 담당자가 합니다." onClose={() => { if (!pending) setConfirmOpen(false); }}>
-      <div className="marketing-dialog-summary"><b>{detail.title}</b><span>{versionText}</span></div>
-      <div className="field"><div className="field__label-row"><label htmlFor="legal-opinion">검토 의견</label><span className="field__hint">필수</span></div><textarea id="legal-opinion" value={opinion} onChange={(event) => setOpinion(event.target.value)} placeholder="마케팅 담당자에게 전달할 검토 의견을 적어 주세요." rows={5} maxLength={OPINION_MAX} required /></div>
-      <div className="actions"><Button variant="secondary" disabled={pending} onClick={() => setConfirmOpen(false)}>취소</Button><Button disabled={pending || !opinion.trim()} onClick={() => void send()}>{pending ? "전송 중…" : "전송"}</Button></div>
+    <ReportWithVersions legalView report={detail.report} meta={{ title: detail.title, category: detail.productCategory, author: detail.sender?.name ?? "미지정" }} reviewFlow={provider.reviewFlow} loadVersions={loadVersions} side={opinionPanel}
+      sheet={<BackendReportSheet legalView detail={mapped} reviewFlow={provider.reviewFlow} workflowRole="legal" trace={provider.reviewFlow ? <InferenceTrace reviewFlow={provider.reviewFlow} runId={detail.reportRunId} mode="legal" adCopy={detail.report.reviewedText} hierarchies={hierarchies} finished onOpenLaw={library ? setLawId : undefined} /> : null} footer={null} />} />
+    {library ? <LawOriginalDialog api={library} provisionId={lawId} onClose={closeLaw} notFoundText="자료실에 원문이 없는 근거입니다. 현행 법률·시행령·시행규칙·고시의 조문만 볼 수 있습니다." /> : null}
+    <Dialog open={confirmOpen} title="검토 의견을 전송할까요?" description="마케팅 담당자에게 바로 전달됩니다. 전송한 의견은 수정할 수 없습니다." onClose={() => { if (!pending) setConfirmOpen(false); }}>
+      <p className="ai-report-copybox ai-report-copybox--opinion report-copy">{opinion.trim()}</p>
+      <div className="actions"><Button variant="secondary" disabled={pending} onClick={() => setConfirmOpen(false)}>취소</Button><Button disabled={pending} onClick={() => void send()}>{pending ? "전송 중…" : "전송"}</Button></div>
     </Dialog>
   </div>;
 }
