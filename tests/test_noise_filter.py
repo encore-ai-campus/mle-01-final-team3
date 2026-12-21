@@ -89,6 +89,14 @@ def test_drop_noise_off_options_keep_everything():
     assert run_drop({SINGLE_LIST}, hits[1:]) == ["kids:B20"]
 
 
+def test_drop_noise_without_registry_uses_hit_title():
+    parsed = SimpleNamespace(product=SimpleNamespace(productCategory="GENERAL_FOOD"),
+                             claim=SimpleNamespace(text="바삭한 과자"))
+    hits = [hit("law:A1", {}), hit("eco:B17", {}, title=ORGANIC_LAW)]
+    kept = service_with({CATEGORY, ORGANIC})._drop_noise(hits, SimpleNamespace(), parsed)
+    assert [h.chunk_id for h in kept] == ["law:A1"]
+
+
 def test_drop_noise_organic_uses_ad_text():
     hits = [hit("law:A1", {"bm25": {}, "dense": {}}), hit("eco:B17", {"bm25": {}, "dense": {}}, title="")]
     assert run_drop({ORGANIC}, hits) == ["law:A1"]

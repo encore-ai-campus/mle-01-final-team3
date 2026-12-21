@@ -757,7 +757,8 @@ class EvidenceSearchService:
         organic: 유기·친환경을 말하지 않는 광고에 친환경농어업법 문서 → 관련성 낮음.
         """
         document_id = hit.chunk_id.split(":", 1)[0]
-        title = bundle.registry.get(document_id, {}).get("title") or hit.document_title
+        registry = getattr(bundle, "registry", None) or {}  # 문서 목록표가 없으면 검색 결과의 제목을 쓴다
+        title = registry.get(document_id, {}).get("title") or hit.document_title
         if CATEGORY in self.noise_filter and category_mismatch(title, parsed.product.productCategory):
             return ("LEGAL_GUARD", "PRODUCT_CONFLICT")
         if ORGANIC in self.noise_filter and organic_unrelated(title, parsed.claim.text):
