@@ -372,3 +372,60 @@ def test_hop_items_skips_excluded_chunks_and_handles_missing_graph(annex_adapter
     assert service.hop_items(req(out.name), [HEAD], exclude=[ITEM_A, ITEM_B]).status == "NO_MATCH"
     service.graph = None
     assert service.hop_items(req(out.name), [HEAD]).status == "NO_MATCH"  # 그래프가 없어도 실패가 아니다
+
+
+def test_scope_list_filter_requires_distinct_origins_and_explicit_scope_heading():
+    from src.retrieval.search_evidence import _hop_scope_list_ids
+
+    parent = "d:A002"
+    candidate = parent + ":I001"
+    chunks = {
+        parent: {"document_id": "d", "text": "제2조(적용 대상) 다음 각 호의 사항을 말한다."},
+        candidate: {"document_id": "d", "text": "1. 표시 사항"},
+    }
+    duplicate = [GraphLink("x:1", candidate, "ref"), GraphLink("x:1", candidate, "ref")]
+    common = duplicate + [GraphLink("x:2", candidate, "ref")]
+    assert _hop_scope_list_ids(duplicate, chunks) == set()
+    assert _hop_scope_list_ids(common, chunks) == {candidate}
+    chunks[parent]["text"] = "제2조(위반행위) 다음 각 호의 사항을 금지한다."
+    assert _hop_scope_list_ids(common, chunks) == set()
+    del chunks[parent]
+    assert _hop_scope_list_ids(common, chunks) == set()
+
+
+@pytest.mark.parametrize("parent,candidate,expected", [
+    ({"document_id": "d", "text": "제2조(적용 대상) 다음 각 호의 대상을 말한다."}, {"document_id": "d"}, True),
+    ({"document_id": "other", "text": "제2조(적용 대상) 다음 각 호의 사항을 말한다."}, {"document_id": "d"}, False),
+    ({"document_id": "d", "text": "제2조(적용 대상) 이 법에 따른다."}, {"document_id": "d"}, False),
+    ({"document_id": "d", "text": "제2조(위반행위) 다음 각 호의 대상을 말한다."}, {"document_id": "d"}, False),
+])
+def test_scope_list_filter_requires_matching_parent_and_both_text_markers(parent, candidate, expected):
+    from src.retrieval.search_evidence import _hop_scope_list_ids
+
+    cid = "d:A002:I001"
+    chunks = {"d:A002": parent, cid: candidate}
+    links = [GraphLink("x:1", cid, "ref"), GraphLink("x:2", cid, "ref")]
+    assert (cid in _hop_scope_list_ids(links, chunks)) is expected
+
+
+def test_scope_list_filter_keeps_candidate_when_parent_or_candidate_is_missing():
+    from src.retrieval.search_evidence import _hop_scope_list_ids
+
+    cid = "d:A002:I001"
+    links = [GraphLink("x:1", cid, "ref"), GraphLink("x:2", cid, "ref")]
+    assert _hop_scope_list_ids(links, {"d:A002": {"document_id": "d", "text": "제2조(대상) 다음 각 호의 사항"}}) == set()
+    assert _hop_scope_list_ids(links, {cid: {"document_id": "d"}}) == set()
+
+
+def test_hop_filter_does_not_change_default_or_consume_origin_cap(annex_adapter, monkeypatch):
+    service, out = annex_adapter
+    import src.retrieval.search_evidence as adapter
+    from test_annex_item_lookup import OTHER_HO
+
+    links = [GraphLink(HEAD, ITEM_A, "ref"), GraphLink(ITEM_B, ITEM_A, "ref"),
+             GraphLink(HEAD, OTHER_HO, "ref")]
+    service.graph = ReferenceGraph(links)
+    monkeypatch.setattr(adapter, "HOP_REF_CAP", 1)
+    monkeypatch.setattr(adapter, "_hop_scope_list_ids", lambda links, chunks: {ITEM_A})
+    assert [r.chunkId for r in service.hop_items(req(out.name), [HEAD, ITEM_B]).results] == [ITEM_A]
+    assert [r.chunkId for r in service.hop_items(req(out.name), [HEAD, ITEM_B], filter_hubs=True).results] == [OTHER_HO]

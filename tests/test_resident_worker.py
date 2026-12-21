@@ -22,6 +22,15 @@ for line in sys.stdin:
 """
 
 
+def test_failure_injection_requires_isolated_queue(monkeypatch):
+    monkeypatch.setenv("AGENT_TEST_FAIL_RUN_ID", "run_test_1")
+    with pytest.raises(RuntimeError, match="agent_test_queue"):
+        review_worker._test_failure_run_id(types.SimpleNamespace(queue_schema="public"))
+    assert review_worker._test_failure_run_id(types.SimpleNamespace(queue_schema="agent_test_queue")) == "run_test_1"
+    monkeypatch.delenv("AGENT_TEST_FAIL_RUN_ID")
+    assert review_worker._test_failure_run_id(types.SimpleNamespace(queue_schema="public")) == ""
+
+
 @pytest.fixture
 def resident(tmp_path, monkeypatch):
     monkeypatch.setenv("PYTHONIOENCODING", "utf-8")

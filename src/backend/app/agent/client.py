@@ -10,6 +10,7 @@ Agent 응답 (Agent 담당과 합의)
 """
 
 import httpx
+from urllib.parse import urlsplit
 
 from app.core.config import settings
 
@@ -22,8 +23,18 @@ class AgentRejected(Exception):
 
 def send_review_job(job: dict) -> None:
     """202·200이면 그대로 끝, 연결 오류·응답 없음·그 밖의 응답이면 예외."""
+    agent_url = settings.agent_url
+    if settings.agent_test_mode:
+        agent_url = settings.agent_test_url.strip()
+        target = urlsplit(agent_url)
+        production = urlsplit(settings.agent_url)
+        if (target.scheme != "http" or target.hostname not in {"127.0.0.1", "localhost", "::1"}
+                or not target.port or target.path not in ("", "/") or target.query or target.fragment
+                or target.username is not None or (production.hostname in {"127.0.0.1", "localhost", "::1"}
+                                                   and target.port == (production.port or 80))):
+            raise AgentRejected("테스트 Agent에는 별도의 로컬 주소가 필요합니다")
     resp = httpx.post(
-        f"{settings.agent_url.rstrip('/')}/internal/v1/review-jobs",
+        f"{agent_url.rstrip('/')}/internal/v1/review-jobs",
         json=job,
         headers={"Authorization": f"Bearer {settings.agent_token}"},
         timeout=10,

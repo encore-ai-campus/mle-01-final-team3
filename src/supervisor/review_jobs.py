@@ -10,6 +10,7 @@
 import hashlib
 import json
 import os
+import re
 import threading
 import time
 from datetime import datetime
@@ -21,6 +22,7 @@ from urllib.parse import urlsplit
 import psycopg2
 from psycopg2.extensions import cursor as Cursor
 from psycopg2.extras import Json
+from psycopg2 import sql
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from pydantic.alias_generators import to_camel
 
@@ -98,9 +100,12 @@ class RunIdConflict(Exception):
 
 
 class ReviewJobStore:
-    def __init__(self, url: str) -> None:
+    def __init__(self, url: str, *, queue_schema: str | None = None) -> None:
         # 백엔드 .env처럼 SQLAlchemy 형식(postgresql+psycopg2://)으로 적어도 받는다
         self.dsn = url.replace("postgresql+psycopg2://", "postgresql://", 1)
+        self.queue_schema = queue_schema if queue_schema is not None else os.environ.get("AGENT_QUEUE_SCHEMA", "public")
+        if not re.fullmatch(r"[a-z_][a-z0-9_]{0,62}", self.queue_schema):
+            raise ValueError("Invalid agent queue schema")
         self._lock = threading.Lock()  # 접수 서버는 여러 스레드가 같은 store를 쓴다
         self._conn = None
         self._used_at = 0.0
@@ -151,7 +156,18 @@ class ReviewJobStore:
                 except (psycopg2.OperationalError, psycopg2.InterfaceError):
                     self._discard()
             if self._conn is None:
-                self._conn = psycopg2.connect(self.dsn)
+                conn = psycopg2.connect(self.dsn)
+                try:
+                    conn.autocommit = True
+                    with conn.cursor() as cur:
+                        cur.execute("SELECT 1 FROM pg_namespace WHERE nspname = %s", (self.queue_schema,))
+                        if cur.fetchone() is None:
+                            raise RuntimeError("Agent queue schema does not exist")
+                        cur.execute(sql.SQL("SET search_path TO {}").format(sql.Identifier(self.queue_schema)))
+                    self._conn = conn
+                except Exception:
+                    conn.close()
+                    raise
             try:
                 yield self._conn
             except (psycopg2.OperationalError, psycopg2.InterfaceError):

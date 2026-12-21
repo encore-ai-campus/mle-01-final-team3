@@ -1,0 +1,6 @@
+# Agent 접수 서버 실행에 필요한 패키지. 버전은 루트 uv.lock과 맞춘다.
+fastapi==0.163.2
+psycopg2-binary==2.9.13
+pydantic==2.14.4
+python-dotenv==1.2.4
+uvicorn==0.54.0
