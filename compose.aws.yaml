@@ -1,0 +1,24 @@
+# AWS(EC2)용 추가 설정. DB 터널이 서버의 127.0.0.1에만 열려 있어 서버 네트워크를 그대로 쓴다.
+# 실행: docker compose -f compose.yaml -f compose.aws.yaml up -d --build
+services:
+  backend:
+    network_mode: host
+    ports: !reset []
+    extra_hosts: !reset []
+    command: ["uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000"]
+    environment:
+      DB_HOST: ""
+      AGENT_URL: http://127.0.0.1:9000
+      PUBLIC_BASE_URL: http://127.0.0.1:8000
+  agent:
+    network_mode: host
+    extra_hosts: !reset []
+    command: ["uvicorn", "src.supervisor.main:create_app_from_env", "--factory", "--host", "127.0.0.1", "--port", "9000", "--env-file", "/app/.env"]
+    environment:
+      DB_HOST: ""
+  worker:
+    network_mode: host
+    extra_hosts: !reset []
+    environment:
+      DB_HOST: ""
+      AGENT_BACKEND_BASE_URL: http://127.0.0.1:8000
