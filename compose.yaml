@@ -53,7 +53,8 @@ services:
       - ./data:/app/data:ro
       - retrieval-cache:/app/tmp/retrieval
       - ./tmp/retrieval/dense:/app/tmp/retrieval/dense:ro
-      - ${KURE_MODEL_DIR:-${HOME}/.cache/huggingface/hub/models--nlpai-lab--KURE-v1}:/home/app/.cache/huggingface/hub/models--nlpai-lab--KURE-v1:ro
+      # 모델 폴더가 hub/blobs를 링크로 가리킬 수 있어 hub 전체를 연결한다
+      - ${HF_HUB_DIR:-${HOME}/.cache/huggingface/hub}:/home/app/.cache/huggingface/hub:ro
     depends_on:
       backend: {condition: service_healthy}
       agent: {condition: service_healthy}
