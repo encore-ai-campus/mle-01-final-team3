@@ -295,6 +295,7 @@ def _report(job: ReviewJob, prediction: Prediction, evidence: list[FixedEvidence
         "sources": [{
             "title": item.document_title, "reference": item.citation, "url": item.source.url,
             "lawText": item.quote, "noticeNo": item.notice_no, "effectiveDate": item.effective_from,
+            "conditions": item.conditions,
             "documentId": item.document_id, "chunkId": item.chunk_id, "evidenceId": item.result_id,
             "sourcePage": item.source.page, "sourceSpan": item.source.span, "documentVersion": item.document_version,
             **({"hierarchy": item.hierarchy.model_dump()} if item.hierarchy else {}),

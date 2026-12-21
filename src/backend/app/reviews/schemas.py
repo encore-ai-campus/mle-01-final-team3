@@ -218,6 +218,7 @@ class Source(CamelModel):
     law_text: OptText = None  # 근거 법령 조문 원문
     notice_no: OptText = None  # 고시 발령번호. 법률·시행령이면 null
     effective_date: OptText = None  # 시행일 YYYY-MM-DD
+    conditions: list[Text] = Field(default_factory=list)
     document_id: OptText = None
     chunk_id: OptText = None
     evidence_id: OptText = None

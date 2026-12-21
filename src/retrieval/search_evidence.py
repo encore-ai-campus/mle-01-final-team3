@@ -87,6 +87,38 @@ from src.supervisor.violation_codes import allowed_codes, load_annex1_codes
 
 logger = logging.getLogger(__name__)
 _SCOPES = {"LEGAL_PROVISION": "law", "REFERENCE_CASE": "reference"}
+
+
+def _is_legal_information_question(text: str) -> bool:
+    """Keep information-seeking questions out of advertising-violation reranking."""
+    question = bool(re.search(r"[?？]|무엇|어떻게|어떤|언제|알려\s*주|확인해\s*주", text))
+    legal_topic = bool(re.search(r"기준|법령|법률|시행|조항|근거|표시사항|예외|금지", text))
+    return question and legal_topic
+
+
+def _merge_verified_notice_duplicates(items):
+    """Merge corresponding, identical chunks from the reviewed duplicate editions."""
+    editions = {"5840bab5b8cfa0a8", "459be586daf265c7"}
+    out, seen = [], {}
+    for item in items:
+        if item.documentId not in editions or item.evidenceType != "LEGAL_PROVISION":
+            out.append(item)
+            continue
+        suffix = item.chunkId.partition(":")[2]
+        key = (suffix, re.sub(r"\s+", "", item.quote), item.temporalStatus,
+               item.effectiveFrom, item.effectiveTo)
+        if key not in seen:
+            seen[key] = len(out)
+            out.append(item)
+        else:
+            pos = seen[key]
+            original = out[pos]
+            if original.documentId == item.documentId:
+                out.append(item)
+                continue
+            source = SupportingSource(documentId=item.documentId, chunkId=item.chunkId, source=item.source)
+            out[pos] = original.model_copy(update={"supportingSources": [*original.supportingSources, source]})
+    return out
 HOP_REF_CAP = 3  # hop_items: 찾은 조항 하나가 가리키는 인용 조항을 최대 몇 개까지 붙일지 (3홉, 비OpenAI)
 
 
@@ -455,15 +487,21 @@ class EvidenceSearchService:
             registry = bundle.registry.get(chunk["document_id"], {})
             span = chunk.get("source_span") or None
             citation = _legal_citation(span) if target == "LEGAL_PROVISION" else None
+            display_page = chunk.get("source_page")
+            display_span = span
+            if chunk.get("document_id") == "48310e25251a7f7a" and display_page is not None:
+                display_span = re.sub(r"^page\s+\d+", f"자료 순번 {display_page} (원문 쪽 아님)", span or "")
+                display_page = None
             return Evidence(
                 evidenceType=target, documentId=chunk["document_id"], chunkId=hit.chunk_id,
                 documentTitle=registry.get("title") or hit.document_title,
                 documentVersion=registry.get("version") or None, citation=citation,
                 quote=text, quoteStartOffset=0, quoteEndOffset=len(text),
                 source={"url": source_url(chunk, self.source_root), "path": path,
-                        "page": chunk.get("source_page"), "span": span},
+                        "page": display_page, "span": display_span},
                 effectiveFrom=hit.effective_from, effectiveTo=hit.effective_to,
-                temporalStatus=hit.temporal_status, applicability="UNVERIFIED", conditions=scope_conditions(path),
+                temporalStatus=hit.temporal_status, applicability="UNVERIFIED",
+                conditions=scope_conditions(path) + (["유효 여부 미확인"] if hit.temporal_status == "UNKNOWN" else []),
                 score={"retrieval": float(hit.score), "rerank": None},
                 evidencePaths=([EvidencePath.model_validate(p) for p in hit.observed_paths] or
                                [seed_path(hit, registry.get("title") or hit.document_title, citation,
@@ -480,6 +518,16 @@ class EvidenceSearchService:
         depth = max(k, RERANK_DEPTH)
         options = dict(k=depth, scope=_SCOPES[target], as_of_date=parsed.asOfDate,
                        date_policy=parsed.datePolicy, filters=parsed.filters)
+        if target == "LEGAL_PROVISION" and _is_legal_information_question(parsed.claim.text):
+            # Advertising judgment reservations and citation-first sorting bury
+            # directly relevant notice pages and exceptions for legal questions.
+            with bundle.encoder_lock:
+                hits = bundle.retriever.search(query, **options)
+            if self.noise_filter:
+                hits = self._drop_noise(hits, bundle, parsed, audit)
+            if progress is not None:
+                progress.found(target, self._progress_method(), hits, [], {})
+            return [replace(hit, rank=rank) for rank, hit in enumerate(hits[:k], start=1)]
         v10 = self.legal_strategy in _V10_QUERIES
         v14 = self.legal_strategy in ("guarded_v14", *_V16_RULES)
         v16 = self.legal_strategy in _V16_RULES
@@ -1239,6 +1287,18 @@ class EvidenceSearchService:
                         raise
                 if target == "LEGAL_PROVISION":
                     mapped.extend(self._graph_pairs(bundle, parsed, hits, mapped,audit=audit,progress=progress))
+                    mapped = _merge_verified_notice_duplicates(mapped)
+                    requested = parsed.topK[target]
+                    fetch = requested
+                    while len(mapped) < requested and len(hits) >= fetch:
+                        fetch *= 2
+                        expanded = parsed.model_copy(update={"topK": {**parsed.topK, target: fetch}})
+                        hits = self._search_target(bundle, expanded, target, query, audit=audit, progress=progress)
+                        expanded_items = [self._evidence(hit, target, bundle) for hit in hits]
+                        expanded_items.extend(self._graph_pairs(bundle, parsed, hits, expanded_items,
+                                                               audit=audit, progress=progress))
+                        mapped = _merge_verified_notice_duplicates(expanded_items)
+                    mapped = mapped[:requested]
                 for item in mapped:
                     progress.selected(item)
                 statuses[target] = TargetStatus(status="FOUND" if mapped else "NO_MATCH", count=len(mapped), failure=None)

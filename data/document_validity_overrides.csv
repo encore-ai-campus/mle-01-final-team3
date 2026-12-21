@@ -18,3 +18,8 @@ a8849fd047eb965b,current,manual:law.go.kr 2026-12-21,2025-01-03,,True,,대통령
 6a65a41e5979de6c,current,manual:law.go.kr 2026-12-21,2025-08-29,2028-01-01,True,,식약처고시 제2025-61호. 2028-01-01부터 제2026-66호,https://www.law.go.kr/행정규칙/건강기능식품의표시기준
 61e69650dda6b19d,current,manual:law.go.kr 2026-12-21,2025-01-21,,True,,법률 제20712호,https://www.law.go.kr/법령/표시ㆍ광고의공정화에관한법률
 5840bab5b8cfa0a8,scheduled,manual:law.go.kr 2026-12-18,2028-01-01,,False,,2028-01-01 시행판 전체 스냅샷; 일부 개정 조항은 별도 시행일 확인 필요,https://www.law.go.kr/LSW/admRulInfoP.do?admRulSeq=2100000279014
+48310e25251a7f7a,current,manual:law.go.kr 2026-12-21,2025-08-29,2028-01-01,True,5840bab5b8cfa0a8,식약처고시 제2025-60호 통합본(제2025-27호 2026-01-01 시행분·제2025-56호 반영 확인). Ⅱ.1.너.8)은 2026-05-12부터 제2026-37호(chunk_validity_overrides.csv). 별표 1~6 미포함,https://www.law.go.kr/LSW/admRulInfoR.do?admRulSeq=2100000263558
+f37acf14bfbd422a,current,manual:law.go.kr 2026-12-21,2026-11-26,,True,,총리령 제2173호. 별표 1~8 포함(별표 6 <개정 2024. 1. 12.>),https://www.law.go.kr/LSW/lsInfoR.do?lsiSeq=292043&efYd=20261126
+459be586daf265c7,scheduled,manual:law.go.kr 2026-12-18,2028-01-01,,False,,"내용은 고시 제2026-37호(2028-01-01 시행판), 5840bab5와 같은 판. Ⅱ.1.너.8)은 2026-05-12부터(chunk_validity_overrides.csv)",https://www.law.go.kr/LSW/admRulInfoP.do?admRulSeq=2100000279014
+5080265feb5e1e6f,scheduled,manual:law.go.kr 2026-12-21,2028-01-01,,False,,제2026-66호의 2028-01-01 시행판; 경과·적용례는 별도 확인,https://www.law.go.kr/LSW/admRulInfoP.do?admRulSeq=2100000285156
+e5b90c83fe342dd5,past,manual:law.go.kr 2026-12-21,,2025-12-04,False,bc579008458506dd,제2024-23호 전문은 제2025-79호 시행판으로 대체; 시작일 미검증,https://www.law.go.kr/LSW/admRulInfoP.do?admRulSeq=2100000269428

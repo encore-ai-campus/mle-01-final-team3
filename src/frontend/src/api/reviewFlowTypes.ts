@@ -29,6 +29,7 @@ export interface ReviewSource {
   lawText: string | null;
   noticeNo: string | null;
   effectiveDate: string | null;
+  conditions?: string[];
   documentId?: string | null;
   chunkId?: string | null;
   evidenceId?: string | null;
@@ -790,6 +791,7 @@ function parseSource(value: unknown, parent: unknown): ReviewSource {
     lawText: readNullableString(record.lawText, "sources[].lawText", parent),
     noticeNo: readNullableString(record.noticeNo, "sources[].noticeNo", parent),
     effectiveDate: readNullableString(record.effectiveDate, "sources[].effectiveDate", parent),
+    conditions: Array.isArray(record.conditions) ? record.conditions.filter((v): v is string => typeof v === "string") : [],
     documentId: readNullableString(record.documentId ?? null, "sources[].documentId", parent),
     chunkId: readNullableString(record.chunkId ?? null, "sources[].chunkId", parent),
     evidenceId: readNullableString(record.evidenceId ?? null, "sources[].evidenceId", parent),

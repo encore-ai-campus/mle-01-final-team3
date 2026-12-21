@@ -5,6 +5,21 @@ import { ReviewEvidencePanel } from "./ReviewEvidencePanel";
 import type { CheckFinding, ReviewDetail } from "../../types/domain";
 
 describe("ReviewEvidencePanel", () => {
+  it("identifies 2025-60 source page as a sequence, not an original page", () => {
+    const finding = { id: "s1", severity: "safe", phrase: "광고", reason: "근거", allowedCopy: null,
+      alternatives: [], evidence: [{ label: "식품등의 표시기준", source: "page 23", href: null,
+        documentId: "48310e25251a7f7a", chunkId: "48310e25251a7f7a:PG023:S0251", sourcePage: 23 }] } satisfies CheckFinding;
+    render(<ReviewEvidencePanel detail={{ findings: [finding] } as unknown as ReviewDetail} />);
+    expect(screen.getByText("자료 순번 23 (원문 쪽 아님)")).toBeInTheDocument();
+    expect(screen.queryByText("23쪽")).not.toBeInTheDocument();
+  });
+  it("displays unverified validity on evidence", () => {
+    const finding = { id: "s1", severity: "safe", phrase: "광고", reason: "근거", allowedCopy: null,
+      alternatives: [], evidence: [{ label: "법령", source: "제1조", href: null,
+        conditions: ["유효 여부 미확인"] }] } satisfies CheckFinding;
+    render(<ReviewEvidencePanel detail={{ findings: [finding] } as unknown as ReviewDetail} />);
+    expect(screen.getByText("유효 상태").parentElement).toHaveTextContent("유효 여부 미확인");
+  });
   it("renders observed paths with chunk identities and hides them on old reports", () => {
     const finding = { id: "s1", severity: "safe", phrase: "광고", reason: "근거", allowedCopy: null,
       alternatives: [], evidence: [], evidencePaths: [{ originChunkId: "a", targetChunkId: "b", steps: [
