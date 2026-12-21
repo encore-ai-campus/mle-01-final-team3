@@ -41,6 +41,9 @@ from src.retrieval.progress import CANDIDATE_KINDS, ProgressReporter
 from src.retrieval.source_links import source_url
 from src.retrieval.legal_query_expansion import STRATEGY_VERSION, legal_queries
 from src.retrieval.legal_candidate_guard import ANNEX1_R012, codes_conflict_with_product, r012_eligible
+from src.retrieval.noise_filter import (
+    CATEGORY, ORGANIC, SINGLE_LIST, category_mismatch, noise_options, organic_unrelated, single_list,
+)
 from src.retrieval.legal_recall_v8 import (
     STRATEGY_VERSION as V8_STRATEGY_VERSION, hypothesis_queries,
     narrow_head_ids, narrow_query_heads, preserve_exception,
@@ -306,6 +309,8 @@ class EvidenceSearchService:
         self.graph = graph
         self.use_examples = use_examples
         self.legal_strategy = legal_strategy
+        # SEARCH_NOISE_FILTER(기본 category,organic, off면 끔): 관련성 낮은 법령 근거 거르기 (src/retrieval/noise_filter.py)
+        self.noise_filter = noise_options()
         self._llm = None  # guarded_v17_llm: 첫 요청 때 만든다
         # DENSE_VECTOR_BACKEND=pgvector면 로컬 색인 폴더 없이 Agent DB 적재본으로 검색한다.
         self.use_pgvector = backend_name() == "pgvector"
@@ -520,6 +525,8 @@ class EvidenceSearchService:
             progress.queries(query, expansions)
         with bundle.encoder_lock:
             hits = bundle.retriever.search(query, **options)
+            if target == "LEGAL_PROVISION" and self.noise_filter:
+                hits = self._drop_noise(hits, bundle, parsed, audit)
             subset_started = time.perf_counter()
             judgment = []
             example_hits = []
@@ -631,6 +638,13 @@ class EvidenceSearchService:
             selected = [hit for hit in selected if not self._product_conflict(hit, parsed)]
             if audit is not None:
                 audit.removed(before_guard,selected,target,"LEGAL_GUARD","PRODUCT_CONFLICT")
+        if target == "LEGAL_PROVISION" and self.noise_filter & {CATEGORY, ORGANIC}:
+            # 판정 행 예약·덧붙이기로 들어온 근거도 제품 분류·광고 문구로 한 번 더 거른다.
+            for reason in (("LEGAL_GUARD", "PRODUCT_CONFLICT"), ("NARROWING", "JUDGMENT_NARROWING")):
+                before_noise = selected
+                selected = [hit for hit in selected if self._unrelated_document(hit, bundle, parsed) != reason]
+                if audit is not None:
+                    audit.removed(before_noise,selected,target,*reason)
         if audit is not None:
             audit.removed(hits,selected,target,"FINAL_SELECTION","SELECTION_NOT_RETAINED")
             audit.removed(judgment,selected,target,"FINAL_SELECTION","SELECTION_NOT_RETAINED","judgment")
@@ -735,6 +749,38 @@ class EvidenceSearchService:
             logger.info("notice ingredient standard attached",
                         extra={"request_id": parsed.requestId, "chunk_ids": [h.chunk_id for h in added]})
         return [*selected, *added]
+
+    def _unrelated_document(self, hit, bundle, parsed):
+        """SEARCH_NOISE_FILTER의 문서 거르기에 걸리면 탈락 기록 (단계, 사유), 아니면 None.
+
+        category: 일반식품 광고에 어린이 기호식품 법령·자료 → 제품 불일치.
+        organic: 유기·친환경을 말하지 않는 광고에 친환경농어업법 문서 → 관련성 낮음.
+        """
+        document_id = hit.chunk_id.split(":", 1)[0]
+        title = bundle.registry.get(document_id, {}).get("title") or hit.document_title
+        if CATEGORY in self.noise_filter and category_mismatch(title, parsed.product.productCategory):
+            return ("LEGAL_GUARD", "PRODUCT_CONFLICT")
+        if ORGANIC in self.noise_filter and organic_unrelated(title, parsed.claim.text):
+            return ("NARROWING", "JUDGMENT_NARROWING")
+        return None
+
+    def _drop_noise(self, hits, bundle, parsed, audit=None):
+        """원 질의 법령 후보에서 관련성 낮은 후보를 뺀다 (SEARCH_NOISE_FILTER). 빠진 자리는 뒤 순위 후보가 채운다.
+
+        single_list·organic은 진행 기록에 '관련성 낮음'(JUDGMENT_NARROWING)으로, category는 제품 불일치로 남긴다.
+        """
+        kept = []
+        for hit in hits:
+            if SINGLE_LIST in self.noise_filter and single_list(hit):
+                reason = ("NARROWING", "JUDGMENT_NARROWING")
+            elif reason := self._unrelated_document(hit, bundle, parsed):
+                pass
+            else:
+                kept.append(hit)
+                continue
+            if audit is not None:
+                audit.record(hit.chunk_id, "LEGAL_PROVISION", *reason, hit=hit, source="original")
+        return kept
 
     def _product_conflict(self, hit, parsed) -> bool:
         """건강기능식품 건에 제3호(건강기능식품이 아닌 것…)만 가리키는 근거인지."""
