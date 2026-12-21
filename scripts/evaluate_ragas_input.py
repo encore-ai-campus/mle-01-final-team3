@@ -1,6 +1,7 @@
 """Prepare and evaluate the RAGAS 0.4.3 single-turn schema."""
 from __future__ import annotations
 import argparse, asyncio, json, os
+from datetime import date
 from pathlib import Path
 from openai import AsyncOpenAI
 from ragas.llms import llm_factory
@@ -8,10 +9,34 @@ from ragas.metrics.collections import ContextPrecision, ContextRecall, Faithfuln
 
 TARGETS = {"faithfulness": .85, "context_recall": .80, "context_precision": .80}
 
-def read(path): return [json.loads(x) for x in Path(path).read_text(encoding="utf-8-sig").splitlines() if x.strip()]
+def run_runtime(path, output, index_version, agent_url, agent_model, api_key=""):
+    import httpx
+    from src.retrieval.search_evidence import initialize_search
+    from src.supervisor.retrieval_evidence import retrieval_request, search_from_retrieval
+    from src.supervisor.fixed_review import judge_with_http
+    from src.supervisor.review_jobs import ReviewJob
+    rows = read(path)
+    service = initialize_search(index_version, retriever="neo4j_fused", graph_expansion=True, legal_strategy="guarded_v17")
+    with httpx.Client(timeout=120) as client:
+        for row in rows:
+            try:
+                meta = row.get("metadata", {}); facts = meta.get("product_facts") or {}
+                job = ReviewJob.model_validate({"schemaVersion":"1.0", "runId":f"ragas_{meta.get('source_case_id')}", "reviewId":f"ragas_{meta.get('source_case_id')}", "stage":"AI_SCREENING", "title":meta.get("source_case_id", "ragas"), "productCategory":meta.get("product_category", "GENERAL_FOOD"), "channel":"DETAIL_PAGE", "mainIngredients":facts.get("ingredients", []), "recognitionNo":facts.get("recognition_no"), "text":row["user_input"], "attachments":[]})
+                raw = service.search_evidence(retrieval_request(job, date.fromisoformat(meta.get("as_of_date", "2026-12-21")))).model_dump(mode="json")
+                fixed = search_from_retrieval(raw, job)
+                row["retrieved_contexts"] = [x["quote"] for x in fixed.results if x.get("quote")]
+                prediction = judge_with_http(client, agent_url, agent_model, job, fixed, api_key)
+                row["response"] = f"{prediction.decision}: {prediction.rationale}"
+                meta.update({"retrieval_status":"succeeded", "answer_status":"generated"})
+            except Exception as exc:
+                row.setdefault("metadata", {}).update({"retrieval_status":"failed", "runtime_error":f"{type(exc).__name__}: {exc}"})
+    write(output, rows)
+
+def clean_path(path): return Path(str(path).replace("\\\\", "\\"))
+def read(path): return [json.loads(x) for x in clean_path(path).read_text(encoding="utf-8-sig").splitlines() if x.strip()]
 def write(path, rows):
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    Path(path).write_text("".join(json.dumps(x, ensure_ascii=False)+"\n" for x in rows), encoding="utf-8")
+    clean_path(path).parent.mkdir(parents=True, exist_ok=True)
+    clean_path(path).write_text("".join(json.dumps(x, ensure_ascii=False)+"\n" for x in rows), encoding="utf-8")
 def find_file(directory, record_type):
     candidates = []
     for path in Path(directory).glob("*.jsonl"):
@@ -105,7 +130,15 @@ async def score(rows, model):
     return out
 
 def main():
+    # Runtime execution is exposed through the dedicated pipeline script to
+    # keep this evaluator backward compatible.
     p=argparse.ArgumentParser(); p.add_argument("--input",default="data/data_evaluation/ragas_input_v1.jsonl"); p.add_argument("--prepare",action="store_true"); p.add_argument("--prepared-input",default="data/data_evaluation/ragas_input_prepared_v1.jsonl"); p.add_argument("--redteam-input"); p.add_argument("--search-input-output"); p.add_argument("--retrieval-results"); p.add_argument("--agent-results"); p.add_argument("--chunk-id-map",default="data/data_evaluation/redteam_chunk_id_map_v1.json"); p.add_argument("--decision-output",default="data/data_evaluation/ragas_decision_only_v1.jsonl"); p.add_argument("--output",default="data/data_evaluation/ragas_results_v1.jsonl"); p.add_argument("--skipped-output",default="data/data_evaluation/ragas_skipped_v1.jsonl"); p.add_argument("--summary-output",default="data/data_evaluation/ragas_summary_v1.json"); p.add_argument("--model",default=os.getenv("RAGAS_EVAL_MODEL","gpt-4o-mini")); a=p.parse_args(); source=a.input
+    if os.getenv("RAGAS_RUN_RUNTIME") == "1":
+        if not os.getenv("RAGAS_INDEX_VERSION") or not os.getenv("AGENT_MODEL_BASE_URL") or not os.getenv("AGENT_MODEL_NAME"):
+            raise SystemExit("RAGAS_INDEX_VERSION, AGENT_MODEL_BASE_URL, AGENT_MODEL_NAME are required")
+        runtime_output = os.getenv("RAGAS_RUNTIME_OUTPUT", "data/data_evaluation/ragas_input_runtime_v1.jsonl")
+        run_runtime(source, runtime_output, os.environ["RAGAS_INDEX_VERSION"], os.environ["AGENT_MODEL_BASE_URL"], os.environ["AGENT_MODEL_NAME"], os.getenv("AGENT_MODEL_API_KEY", ""))
+        source = runtime_output
     if a.prepare:
         source=a.prepared_input; prepare(a.input,source,a.redteam_input or find_file(Path(a.input).parent,"redteam_case"))
         if a.search_input_output: search_input(source,a.search_input_output)
