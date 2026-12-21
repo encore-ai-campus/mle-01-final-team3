@@ -501,7 +501,8 @@ class EvidenceSearchService:
                         "page": display_page, "span": display_span},
                 effectiveFrom=hit.effective_from, effectiveTo=hit.effective_to,
                 temporalStatus=hit.temporal_status, applicability="UNVERIFIED",
-                conditions=scope_conditions(path) + (["유효 여부 미확인"] if hit.temporal_status == "UNKNOWN" else []),
+                conditions=scope_conditions(path) + (["유효 여부 미확인"]
+                    if target == "LEGAL_PROVISION" and hit.temporal_status == "UNKNOWN" else []),
                 score={"retrieval": float(hit.score), "rerank": None},
                 evidencePaths=([EvidencePath.model_validate(p) for p in hit.observed_paths] or
                                [seed_path(hit, registry.get("title") or hit.document_title, citation,
@@ -1286,7 +1287,6 @@ class EvidenceSearchService:
                         audit.record(hit.chunk_id,target,"SOURCE_VERIFICATION","SOURCE_UNVERIFIABLE",hit=hit)
                         raise
                 if target == "LEGAL_PROVISION":
-                    mapped.extend(self._graph_pairs(bundle, parsed, hits, mapped,audit=audit,progress=progress))
                     mapped = _merge_verified_notice_duplicates(mapped)
                     requested = parsed.topK[target]
                     fetch = requested
@@ -1295,10 +1295,13 @@ class EvidenceSearchService:
                         expanded = parsed.model_copy(update={"topK": {**parsed.topK, target: fetch}})
                         hits = self._search_target(bundle, expanded, target, query, audit=audit, progress=progress)
                         expanded_items = [self._evidence(hit, target, bundle) for hit in hits]
-                        expanded_items.extend(self._graph_pairs(bundle, parsed, hits, expanded_items,
-                                                               audit=audit, progress=progress))
                         mapped = _merge_verified_notice_duplicates(expanded_items)
                     mapped = mapped[:requested]
+                    selected_ids = {item.chunkId for item in mapped}
+                    selected_hits = [hit for hit in hits if hit.chunk_id in selected_ids]
+                    mapped.extend(self._graph_pairs(bundle, parsed, selected_hits, mapped,
+                                                    audit=audit, progress=progress))
+                    mapped = _merge_verified_notice_duplicates(mapped)
                 for item in mapped:
                     progress.selected(item)
                 statuses[target] = TargetStatus(status="FOUND" if mapped else "NO_MATCH", count=len(mapped), failure=None)
