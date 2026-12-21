@@ -145,3 +145,10 @@ def test_library_is_legal_only(laws, mkt, admin):
         assert c.get(f"{API}/library/laws", params={"q": "질병"}).status_code == 403
         assert c.get(f"{API}/library/laws/x").status_code == 403
         assert c.get(f"{API}/library/laws/x/children").status_code == 403
+
+
+def test_law_popup_opens_a_whole_annex(laws, legal):
+    """보고서 근거가 별표 전체(부모 청크)면 그 별표의 첫 행을 고른다."""
+    body = legal.get(f"{API}/library/laws/{DECREE}:B001").json()
+    assert body["provision"]["groupId"] == f"{DECREE}:B001"
+    assert body["provision"]["provisionId"] == body["rows"][0]["provisionId"]

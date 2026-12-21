@@ -16,6 +16,8 @@
 | 프론트 → 백엔드 | `POST /api/v1/reviews` | 신규 검토. 검토 건과 AI 심의 실행을 만든다 | 202 |
 | 프론트 → 백엔드 | `GET /api/v1/reviews/{reviewId}` | AI 검토 보고서 | 200 |
 | 프론트 → 백엔드 | `GET /api/v1/legal-submissions/{submissionId}` | 법무 상세·검토 건 첨부 목록 | 200 |
+| 프론트 → 백엔드 | `GET /api/v1/reviews/{reviewId}/versions` | 버전 이력(마케팅): 보고서 전체와 버전별 법무 의견, 최신 버전부터 | 200 |
+| 프론트 → 백엔드 | `GET /api/v1/legal-submissions/{submissionId}/versions` | 버전 이력(법무): 요청받은 버전까지. 상태를 바꾸지 않음 | 200 |
 | 프론트 → 백엔드 | `POST /api/v1/reviews/{reviewId}/ra-runs` | AI 추천 요청 (RA_SUGGEST). 본문(선택)으로 강조할 내용·바탕 문구·추가 제품 정보를 받는다. [AI 추천 문구 API 명세](AI추천문구_API_명세.md) | 202 |
 | 프론트 → 백엔드 | `POST /api/v1/reviews/{reviewId}/ra-runs/{runId}/recheck` | 추천 문구 [재작성] (RA_RECHECK). 본문 `{"text": "..."}`(선택)로 직접 수정한 문구를 보낼 수 있다 | 202 |
 | 프론트 → 백엔드 | `POST /api/v1/reviews/{reviewId}/ra-runs/{runId}/dismiss` | 추천 문구 [닫기] | 200 |

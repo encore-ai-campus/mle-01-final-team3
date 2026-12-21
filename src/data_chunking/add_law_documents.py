@@ -1,9 +1,15 @@
 """법령 원문을 코퍼스에 추가한다.
 
-입력 세 가지:
+입력 네 가지:
   - 국가법령정보센터 Open API 법령 본문 JSON(최상위 키 '법령') → reconcile_chunking_release.chunk_additional_law
   - 국가법령정보센터 법령 PDF → law_pdf_parser 로 구조 JSON 을 data/data_parsing/law/<법령명>.json 에 쓰고 그것을 청킹
   - law_pdf_parser 가 만든 구조 JSON → law_pdf_parser.chunks
+    (scripts/attach_law_annexes.py 로 '법령.별표' 를 붙였으면 별표마다 부모 청크 {doc}:B001… 도 만든다.
+     별표 행 청크는 그 뒤 split_law_annexes 를 실행해 만든다)
+  - scripts/build_admrul_pages_json.py 가 만든 행정규칙(고시) 쪽 형식 JSON(document + pages)
+    → 기존 PDF 고시와 같은 청커(reconcile_chunking_release.rebuild_ocr, ID {doc}:PG001:S0001…)
+
+조항별 시행일(부칙 단서 등)은 청킹 뒤 `python -m src.retrieval.chunk_validity apply` 로 다시 넣는다.
 
 처분 사례가 인용하지만 코퍼스에 없던 법(식품위생법 등)을 넣어 인용 → 원문 조항(LegalProvision) 연결이
 되게 하는 용도다. 청크는 팀 청커(reconcile_chunking_release.chunk_additional_law — 등록된 법령 API
@@ -50,7 +56,16 @@ def _rel(path: Path) -> str:
     return path.resolve().relative_to(ROOT).as_posix()
 
 
+def is_pages_notice(data: dict) -> bool:
+    """scripts/build_admrul_pages_json.py 가 만든 고시 쪽 형식(document + pages)."""
+    return isinstance(data.get("pages"), list) and "notice_number" in data.get("document", {})
+
+
 def law_meta(data: dict) -> dict:
+    if is_pages_notice(data):
+        d = data["document"]
+        return {"title": d["title"], "version": d["notice_number"].replace("고시 ", ""),
+                "promulgated": d.get("published_date"), "effective": d.get("effective_date")}
     if LP.is_parsed_law(data):
         d = data["document"]
         return {"title": d["title"], "version": d["notice_number"], "promulgated": d["promulgated_date"],
@@ -100,10 +115,25 @@ def prepare(path: Path) -> Path:
     return out
 
 
+def annex_parents(data: dict, doc_id: str, source_path: str) -> list[dict]:
+    """scripts/attach_law_annexes.py 로 붙인 별표 → 부모 청크({doc}:B001…). 행 청크는 split_law_annexes 가 만든다."""
+    units = data.get("법령", {}).get("별표", {}).get("별표단위", [])
+    rows = []
+    for i, unit in enumerate(units, 1):
+        lines = [str(x) for group in unit.get("별표내용", []) for x in (group if isinstance(group, list) else [group])]
+        cid = f"{doc_id}:B{i:03d}"
+        rows.append(LP._base(doc_id, cid, "appendix", unit["별표제목"] + "\n" + "\n".join(lines), source_path,
+                             None, None, f"별표 {int(unit['별표번호'])}"))
+    return rows
+
+
 def chunk_law(path: Path, doc_id: str) -> list[dict]:
     data = json.loads(path.read_text(encoding="utf-8"))
+    if is_pages_notice(data):   # 고시 쪽 형식: 기존 PDF 고시와 같은 청커(PG001:S0001…)
+        rows, _blank = RC.rebuild_ocr(doc_id, _rel(path), False)
+        return rows
     if LP.is_parsed_law(data):
-        return LP.chunks(data, doc_id, _rel(path))
+        return LP.chunks(data, doc_id, _rel(path)) + annex_parents(data, doc_id, _rel(path))
     if "법령" not in data:
         raise ValueError(f"국가법령정보센터 법령 본문 JSON(최상위 '법령')이 아님: {path}")
     return RC.chunk_additional_law(doc_id, _rel(path))   # 빈 본문은 청커가 건너뛴다

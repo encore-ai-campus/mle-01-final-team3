@@ -1,0 +1,101 @@
+/* 버전 이력 (시안 VH-1~23)과 법무 의견란. design.css 뒤에 불러온다 */
+
+/* ── 검토함: 이전 버전 펼치기 ── */
+.version-toggle { display: inline-flex; width: 36px; height: 36px; margin: -8px 0 -8px 4px; padding: 0; align-items: center; justify-content: center; vertical-align: middle; border: 0; border-radius: 8px; background: none; color: var(--color-muted); cursor: pointer; }
+.version-toggle:hover { background: var(--color-fill); color: var(--color-primary); }
+.version-toggle svg { transition: transform .2s; }
+.version-toggle[aria-expanded="true"] { color: var(--color-primary); }
+.version-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.data-table tr.is-open > td { border-bottom-color: var(--color-border-soft); }
+.data-table .data-table__expanded > td { padding: 0; background: #F9FAFC; text-align: left; white-space: normal; }
+.version-rows { margin: 0; padding: 0; list-style: none; }
+.version-rows li { display: grid; grid-template-columns: 22px 44px 64px minmax(0, 1fr) 92px auto; align-items: center; gap: 12px; padding: 14px 12px 14px 18px; color: var(--color-muted); }
+.version-rows li + li { border-top: 1px solid #E1E6EE; }
+.version-rows__text { color: var(--color-text); font-weight: 500; line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere; }
+.version-rows__text small { display: block; margin-top: 2px; color: var(--color-muted); font-size: 13px; font-weight: 400; }
+.version-rows__text .legal-check-mark { margin-left: 6px; vertical-align: -3px; }
+.version-rows__decision { justify-self: start; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.version-rows__decision--ok { background: #E6F4EA; color: #1E6B3F; }
+.version-rows__decision--bad { background: #FCEBE9; color: #8E1F16; }
+.version-rows__state { display: flex; margin: 0; padding: 18px; align-items: center; justify-content: space-between; gap: 12px; }
+.version-rows__state > span { display: flex; align-items: center; gap: 8px; color: var(--color-error-text); }
+.version-no { display: inline-flex; height: 26px; padding: 0 9px; align-items: center; justify-content: center; border-radius: 6px; background: var(--color-fill); color: #3A4458; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.version-no--current { background: var(--color-primary); color: #FFFFFF; }
+
+/* ── 보고서 배치: 본문 + 하단 버튼(마케팅) 또는 오른쪽 의견란(법무) ── */
+.ai-report-page:has(.report-layout--legal) { max-width: 1320px; }
+.ai-report-page:has(.report-layout.is-open) { max-width: 1480px; }
+.report-layout .ai-report-sheet { padding: 0; overflow: hidden; border: 1px solid var(--color-border); border-radius: 14px; box-shadow: none; }
+.report-layout__sheet[hidden] { display: none; }
+.report-layout__footer { margin-top: 20px; border: 1px solid var(--color-border); border-radius: 14px; background: #FFFFFF; }
+.report-layout__footer > .marketing-report-footer { padding: 20px 24px; }
+.report-layout__footer > .workflow-actions, .report-layout__footer > .card { padding: 20px 24px; border: 0; box-shadow: none; }
+.report-layout--legal { display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-items: start; gap: 20px; }
+.report-layout__side { position: sticky; top: 24px; }
+.opinion-panel { padding: 18px 22px 22px; }
+.opinion-panel h2 { margin: 0 0 12px; font-size: 17px; }
+.opinion-panel__body { display: flex; flex-direction: column; gap: 12px; }
+.opinion-panel__body p { margin: 0; }
+.opinion-panel__hint { color: var(--color-muted); font-size: 13px; }
+.opinion-panel__sent { display: flex; align-items: center; gap: 8px; color: var(--color-success); font-weight: 700; }
+.opinion-panel textarea { width: 100%; min-height: 260px; padding: 14px 16px; border: 1px solid #C9D0DC; border-radius: 10px; background: #FFFFFF; color: var(--color-text); font: inherit; font-size: 14px; line-height: 1.6; resize: vertical; }
+.opinion-panel textarea::placeholder { color: var(--color-muted); opacity: 1; }
+/* 비교 중에는 의견란이 두 보고서 아래 가로로 붙는다 */
+.report-layout--legal.is-open > .report-layout__columns, .report-layout--legal.is-open > .report-layout__side { grid-column: 1 / -1; }
+.report-layout.is-open > .report-layout__side { top: auto; bottom: 16px; z-index: 6; }
+.is-open .opinion-panel { box-shadow: 0 -4px 20px rgba(26, 34, 51, .14); }
+.is-open .opinion-panel__body--form { flex-direction: row; align-items: flex-end; }
+.is-open .opinion-panel__body--form .opinion-panel__hint { display: none; }
+.is-open .opinion-panel textarea { flex: 1; min-height: 84px; height: 84px; }
+
+/* ── 나란히 보기: 양쪽 구역의 높이를 줄마다 맞춘다 (맨 위 줄·머리글·문구·요약·근거·의견) ── */
+.report-layout__columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(6, auto); column-gap: 20px; }
+.report-layout__columns > .version-report { display: grid; min-width: 0; grid-row: 1 / span 6; grid-template-rows: subgrid; align-content: stretch; }
+.report-layout__columns > .version-report:last-child { animation: version-slide .38s cubic-bezier(.22, .8, .3, 1); }
+.report-layout__columns .ai-report-sheet__header { padding: 24px; }
+.report-layout__columns .ai-report-sheet__section { padding: 24px; }
+.report-layout__columns .evidence-card { grid-template-columns: 1fr; }
+.report-layout__columns .ai-report-verdict { min-width: 116px; padding: 10px 16px; }
+.report-layout__columns .ai-report-verdict strong { font-size: 22px; }
+.version-report { padding: 0; overflow: hidden; }
+.version-report__bar { display: flex; min-height: 60px; padding: 8px 12px 8px 24px; align-items: center; justify-content: space-between; gap: 12px; background: var(--color-fill); }
+.version-report__title { display: flex; align-items: center; gap: 10px; }
+.version-report__bar .icon-button { display: inline-flex; width: 44px; height: 44px; align-items: center; justify-content: center; }
+.version-report__bar .icon-button:hover { background: rgba(30, 43, 74, .08); color: var(--color-primary); }
+.version-report__picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.version-report__picks button { height: 34px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: 8px; background: #FFFFFF; color: var(--color-text); font: inherit; font-size: 13px; cursor: pointer; }
+.version-report__picks button.is-on { border-color: #9DB8DE; background: #E7EFFA; color: #1F4E8C; }
+.version-report__by { margin-top: 8px; color: var(--color-muted); font-size: 13px; }
+.version-report__state { display: flex; grid-row: 2 / -1; padding: 48px 24px; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+@keyframes version-slide { from { transform: translateX(72px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.version-tab { position: fixed; z-index: 8; top: 46%; right: 0; display: flex; width: 44px; padding: 16px 0; flex-direction: column; align-items: center; gap: 8px; border: 1px solid #C9D5EA; border-right: 0; border-radius: 12px 0 0 12px; background: #FFFFFF; color: var(--color-primary); box-shadow: -4px 6px 18px rgba(26, 34, 51, .12); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: width .2s, background .2s; }
+.version-tab:hover { width: 52px; background: #E7EFFA; }
+.version-tab span { writing-mode: vertical-rl; letter-spacing: 1px; }
+
+/* ── 이전 버전 보고서 (확인만) ── */
+.old-version-note { display: flex; margin-bottom: 16px; padding: 14px 18px; align-items: center; justify-content: space-between; gap: 16px; border: 1px solid #C5D6EE; border-radius: 12px; background: #E7EFFA; color: var(--color-text); }
+.old-version-note .button { flex: none; min-height: 36px; height: 36px; padding: 0 12px; font-size: 13px; }
+
+/* ── 근거 검토표의 법령 이름: 누르면 원문 팝업 ── */
+.trace-table__law { display: inline-flex; padding: 0; align-items: center; gap: 6px; border: 0; background: none; color: #1F4E8C; font: inherit; line-height: 1.5; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.trace-table__law svg { flex: none; }
+.trace-table__law:hover { color: var(--color-primary); }
+
+.version-toggle:focus-visible, .version-tab:focus-visible, .version-report__picks button:focus-visible, .trace-table__law:focus-visible, .opinion-panel textarea:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+@media (max-width: 1100px) {
+  .report-layout--legal, .report-layout__columns { display: block; }
+  .report-layout__columns > .version-report { display: block; }
+  .report-layout__columns > .version-report + .version-report, .report-layout__side { margin-top: 20px; }
+  .report-layout__side { position: static; }
+}
+@media (max-width: 760px) {
+  .version-rows li { grid-template-columns: 22px 44px 64px minmax(0, 1fr); }
+  .version-rows__text { grid-column: 2 / -1; }
+  .is-open .opinion-panel__body--form { flex-direction: column; align-items: stretch; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .version-toggle svg, .version-tab { transition: none; }
+  .report-layout__columns > .version-report:last-child { animation: none; }
+}

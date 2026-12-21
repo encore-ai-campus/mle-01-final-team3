@@ -59,7 +59,10 @@
 .library-more__button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: #5A6478; font: inherit; font-size: 13px; cursor: pointer; }
 .library-more__button:hover { color: #1E2B4A; text-decoration: underline; }
 
-.dialog--wide { width: min(100%, 64rem); }
+/* 긴 원문을 내려도 제목과 닫기 버튼은 그대로 두고 본문만 움직인다 */
+.dialog--wide { display: flex; width: min(100%, 64rem); flex-direction: column; overflow: hidden; }
+.dialog--wide .dialog__header { flex: none; }
+.dialog--wide .dialog__body { min-height: 0; overflow: auto; }
 .law-original { display: grid; grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr); gap: 20px; }
 .law-original__toc { display: flex; max-height: 60vh; flex-direction: column; overflow: auto; padding-right: 8px; border-right: 1px solid #C9D3E3; }
 .law-original__toc b { padding: 0 10px 8px; color: #1E2B4A; font-size: 13px; }

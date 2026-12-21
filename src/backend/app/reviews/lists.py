@@ -356,6 +356,7 @@ def legal_rows(snap: Snapshot, user: User) -> list[Row]:
                 "submissionId": sub.id,
                 "reviewId": sub.review_id,
                 "title": review.title if review else None,
+                "version": report.version if report else None,  # 2 이상이면 이전 버전이 있다 (검토함 화살표)
                 "reportRunId": sub.report_run_id,
                 "stage": report.stage if report else None,
                 "decision": report.decision if report else None,

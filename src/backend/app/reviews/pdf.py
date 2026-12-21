@@ -29,7 +29,7 @@ from app.core.times import to_kst
 from app.models import LegalSubmission, Report, Review, ReviewRunEvent, User
 from app.agent.run_events import event_view
 from app.reviews.report_trace import annex_place, clean_law_text, pretty_label, readable_reason, trace_sections
-from app.reviews.state import current_report, get_review_or_404, latest_legal
+from app.reviews.state import current_report, get_review_or_404, report_of_version
 
 router = APIRouter()
 
@@ -164,20 +164,24 @@ def pdf_response(content: bytes, filename: str) -> Response:
     return Response(content, media_type="application/pdf", headers={"Content-Disposition": disposition})
 
 
+def legal_of_report(db: DbSession, report: Report) -> LegalSubmission | None:
+    """이 보고서로 한 법무 요청 (보고서 1건에 최대 1개)."""
+    return db.scalars(select(LegalSubmission).where(LegalSubmission.report_run_id == report.run_id)).first()
+
+
 @router.get(
     "/reviews/{reviewId}/report.pdf",
     summary="[PDF 저장] 마케팅 (M-20)",
-    description="그 검토 건의 최신 보고서를 PDF로. 팀 공유라 다른 작성자 것도 받을 수 있다. 보고서가 아직 없으면 404",
+    description="그 검토 건의 최신 보고서를 PDF로. version을 주면 그 버전. 팀 공유라 다른 작성자 것도 받을 수 있다. 보고서가 없으면 404",
     response_class=Response,
     responses={200: {"content": {"application/pdf": {}}}},
 )
-def review_pdf(reviewId: str, user: Marketer, db: DbSession = Depends(get_db)):
+def review_pdf(reviewId: str, user: Marketer, version: int | None = None, db: DbSession = Depends(get_db)):
     review = get_review_or_404(db, reviewId)
-    report = current_report(db, review.id)
+    report = current_report(db, review.id) if version is None else report_of_version(db, review.id, version)
     if report is None:
-        raise ApiError(404, "NOT_FOUND", "아직 보고서가 없습니다.")
-    legal = latest_legal(db, review.id)
-    legal = legal if legal is not None and legal.report_run_id == report.run_id else None
+        raise ApiError(404, "NOT_FOUND", "아직 보고서가 없습니다." if version is None else "그 버전의 보고서를 찾을 수 없습니다.")
+    legal = legal_of_report(db, report)
     author = db.get(User, review.author_id) if review.author_id else None
     content = build_pdf(review, report, author, legal)
     return pdf_response(content, f"{review.title} 검토 보고서 v{report.version}.pdf")
@@ -186,19 +190,24 @@ def review_pdf(reviewId: str, user: Marketer, db: DbSession = Depends(get_db)):
 @router.get(
     "/legal-submissions/{submissionId}/report.pdf",
     summary="[PDF 저장] 법무 (LG-16)",
-    description="요청 시점에 고정된 보고서와 법무 상태·검토 의견을 PDF로. 법무팀 전원 가능",
+    description="요청 시점에 고정된 보고서와 법무 상태·검토 의견을 PDF로. version을 주면 그 이전 버전(요청받은 버전까지). 법무팀 전원 가능",
     response_class=Response,
     responses={200: {"content": {"application/pdf": {}}}},
 )
-def submission_pdf(submissionId: str, user: Lawyer, db: DbSession = Depends(get_db)):
+def submission_pdf(submissionId: str, user: Lawyer, version: int | None = None, db: DbSession = Depends(get_db)):
     sub = db.get(LegalSubmission, submissionId)
     if sub is None:
         raise ApiError(404, "NOT_FOUND", "보고서를 찾을 수 없습니다.")
     review = db.get(Review, sub.review_id)
     report = db.get(Report, sub.report_run_id)
+    if version is not None and version != report.version:
+        old = report_of_version(db, sub.review_id, version) if version < report.version else None
+        if old is None:
+            raise ApiError(404, "NOT_FOUND", "그 버전의 보고서를 찾을 수 없습니다.")
+        report = old
     author = db.get(User, sub.sender_id) if sub.sender_id else None
     events = db.scalars(select(ReviewRunEvent).where(
         ReviewRunEvent.run_id == report.run_id
     ).order_by(ReviewRunEvent.seq)).all()
-    content = build_pdf(review, report, author, sub, [event_view(event) for event in events])
+    content = build_pdf(review, report, author, legal_of_report(db, report), [event_view(event) for event in events])
     return pdf_response(content, f"{review.title} 검토 보고서 v{report.version}.pdf")
