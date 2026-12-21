@@ -3,6 +3,7 @@
 GET  /legal-submissions/{submissionId}          검토 보고서 (LG-12·LG-20·LG-21). 상태를 바꾸지 않는다
 POST /legal-submissions/{submissionId}/start    [검토 시작] → 담당자 지정 (PENDING → IN_REVIEW)
 POST /legal-submissions/{submissionId}/opinion  검토 의견 [전송] (IN_REVIEW → OPINION_SENT)
+POST /legal-submissions/{submissionId}/rule-check  사내 규칙 [다시 확인] (대조 기록이 없거나 실패한 건만)
 
 법무 상태: 검토 대기(PENDING) → 검토 중(IN_REVIEW) → 검토 의견 전송(OPINION_SENT).
 먼저 [검토 시작]을 누른 사람만 담당자가 되고, 담당자만 의견을 보낸다. 다른 법무 담당자는 읽기만 한다.
@@ -13,7 +14,7 @@ POST /legal-submissions/{submissionId}/opinion  검토 의견 [전송] (IN_REVIE
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends
 from pydantic import Field
 from sqlalchemy import and_, func, select, text
 from sqlalchemy.dialects.postgresql import aggregate_order_by
@@ -27,7 +28,9 @@ from app.core.idempotency import IdemKey, run_idempotent
 from app.core.schemas import CamelModel, Text
 from app.core.security import utcnow
 from app.core.times import to_kst
-from app.models import Attachment, LegalSubmission, Report, Review, ReviewAttachment, User
+from app.library.rule_check import DONE, rule_check_view, save_rule_check
+from app.library.rules import auto_draft
+from app.models import Attachment, LegalSubmission, Report, Review, ReviewAttachment, RuleCheck, User
 from app.notifications.service import notify
 from app.reviews import codes as C
 from app.reviews.state import report_view, user_ref
@@ -93,18 +96,19 @@ def submission_detail(db: DbSession, submission_id: str, user: User) -> dict:
     """
     sender, reviewer, prev = aliased(User), aliased(User), aliased(Report)
     found = db.execute(
-        select(LegalSubmission, Review, Report, prev, sender, reviewer, _attachments_json(Review.id))
+        select(LegalSubmission, Review, Report, prev, sender, reviewer, _attachments_json(Review.id), RuleCheck)
         .join(Review, Review.id == LegalSubmission.review_id)
         .join(Report, Report.run_id == LegalSubmission.report_run_id)
         # 직전 버전의 번호·판정·문구만 준다 (설계서 마케팅 previousReport와 같은 모양, 화면의 '이전 문구'). v1이면 null
         .outerjoin(prev, and_(prev.review_id == Review.id, prev.version == Report.version - 1))
         .outerjoin(sender, sender.id == LegalSubmission.sender_id)
         .outerjoin(reviewer, reviewer.id == LegalSubmission.reviewer_id)
+        .outerjoin(RuleCheck, RuleCheck.submission_id == LegalSubmission.id)
         .where(LegalSubmission.id == submission_id)
     ).first()
     if found is None:
         raise ApiError(404, "NOT_FOUND", "보고서를 찾을 수 없습니다.")
-    sub, review, report, prev_report, sender_user, reviewer_user, attachments = found
+    sub, review, report, prev_report, sender_user, reviewer_user, attachments, rule_check = found
     previous = {"version": prev_report.version, "decision": prev_report.decision, "reviewedText": prev_report.reviewed_text} if prev_report else None
     return {
         "submissionId": sub.id,
@@ -123,6 +127,7 @@ def submission_detail(db: DbSession, submission_id: str, user: User) -> dict:
         "decision": report.decision,
         "report": report_view(report),
         "previousReport": previous,
+        "ruleCheck": rule_check_view(rule_check),  # 사내 규칙 대조 결과. 법무 응답에만 있다. 대조한 적이 없으면 null
         "legalStatus": sub.status,
         "reviewer": user_ref(reviewer_user),
         "startedAt": to_kst(sub.started_at),
@@ -166,14 +171,32 @@ def start_review(submissionId: str, user: Lawyer, db: DbSession = Depends(get_db
 
 
 @router.post(
+    "/{submissionId}/rule-check",
+    summary="사내 규칙 [다시 확인] (RP-6)",
+    description="대조 기록이 없거나(기능이 생기기 전 접수) 실패한 건만 지금 사용 중인 규칙으로 대조한다. 이미 대조한 건은 저장된 결과를 그대로 준다",
+)
+def recheck_rules(submissionId: str, user: Lawyer, db: DbSession = Depends(get_db)):
+    lock_actor(db, user, "LEGAL")
+    get_submission_or_404(db, submissionId, lock=True)
+    check = db.get(RuleCheck, submissionId)
+    if check is None or check.status != DONE:
+        check = save_rule_check(db, submissionId)
+    result = rule_check_view(check)
+    db.commit()
+    return result
+
+
+@router.post(
     "/{submissionId}/opinion",
     summary="검토 의견 [전송] (LG-13·LG-18)",
     description="reason(검토 의견) 필수, 비어 있으면 422. 지정된 담당자만(아니면 403), 검토 중일 때만(아니면 409 STATE_CONFLICT). "
-    "성공하면 legalStatus=OPINION_SENT, decidedAt을 주고 요청한 마케팅 담당자에게 알린다",
+    "성공하면 legalStatus=OPINION_SENT, decidedAt을 주고 요청한 마케팅 담당자에게 알린다. "
+    "응답한 뒤 뒤에서 비슷한 사례를 찾아 2건 이상이면 사내 규칙 초안을 만든다(가린 내용이 OpenAI로 나간다)",
 )
 def send_opinion(
     submissionId: str,
     body: OpinionRequest,
+    tasks: BackgroundTasks,
     user: Lawyer,
     db: DbSession = Depends(get_db),
     idempotency_key: IdemKey = None,
@@ -206,4 +229,6 @@ def send_opinion(
         }
 
     payload = {"submissionId": submissionId, **body.model_dump(by_alias=True)}
-    return run_idempotent(db, user.id, idempotency_key, payload, work)
+    response = run_idempotent(db, user.id, idempotency_key, payload, work)
+    tasks.add_task(auto_draft, submissionId)  # 같은 요청이 다시 와도 이미 쓴 사례는 건너뛴다
+    return response

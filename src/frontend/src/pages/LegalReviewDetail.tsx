@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { DataProvider } from "../types/api";
-import type { LegalSubmissionDetail } from "../api/reviewFlowTypes";
+import type { LegalSubmissionDetail, RuleCheckResult } from "../api/reviewFlowTypes";
 import type { DataState } from "../types/domain";
 import { OPINION_MAX } from "../utils/inputLimits";
 import { mapLegalSubmissionDetailToDomain } from "../api/reviewFlowMappers";
@@ -17,7 +17,8 @@ import { LawOriginalDialog } from "../components/domain/LawOriginalDialog";
 import { ReportWithVersions } from "../components/domain/ReportWithVersions";
 import { dotDate } from "../components/domain/reportFormat";
 import { InferenceTrace } from "../components/domain/InferenceTrace";
-
+import { RuleCheckBox } from "../components/domain/RuleCheckBox";
+import { ruleOpinion } from "../components/domain/ruleOpinion";
 
 export function LegalReviewDetail({ provider, submissionId }: { provider: DataProvider; submissionId: string }) {
   const navigate = useNavigate();
@@ -25,6 +26,8 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
   const [state, setState] = useState<DataState<LegalSubmissionDetail>>({ status: "loading" });
   const [revision, setRevision] = useState(0);
   const [opinion, setOpinion] = useState("");
+  const [filledBy, setFilledBy] = useState<string | null>(null); // 의견란을 채운 사내 규칙 번호
+  const opinionRef = useRef<HTMLTextAreaElement>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [lawId, setLawId] = useState<string | null>(null);
@@ -73,12 +76,33 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
       await provider.reviewFlow.sendLegalOpinion(submissionId, opinion.trim());
       setConfirmOpen(false);
       setOpinion("");
+      setFilledBy(null);
       showToast("success", "법무 검토 의견을 전송했습니다.");
       load();
     } catch (reason) {
       setConfirmOpen(false);
       showToast("error", reason instanceof Error ? reason.message : "검토 의견 전송에 실패했습니다. 다시 시도해 주세요.");
     } finally { setPending(false); }
+  };
+
+  const recheckRules = async () => {
+    if (!provider.reviewFlow) return;
+    try {
+      const ruleCheck = await provider.reviewFlow.recheckRules(submissionId);
+      setState((current) => current.status === "ready" && current.data.submissionId === submissionId ? { status: "ready", data: { ...current.data, ruleCheck } } : current);
+      if (ruleCheck.status === "FAILED") showToast("error", "사내 규칙과 대조하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    } catch (reason) {
+      showToast("error", reason instanceof Error ? reason.message : "사내 규칙과 대조하지 못했습니다.");
+    }
+  };
+
+  /** 쓰던 의견이 있으면 지우지 않고 아래에 이어 붙인다 */
+  const writeFromRule = (result: RuleCheckResult) => {
+    const next = [opinion.trim(), ruleOpinion(result)].filter(Boolean).join("\n\n");
+    if (next.length > OPINION_MAX) { showToast("error", `의견은 ${OPINION_MAX.toLocaleString()}자까지 쓸 수 있어 더 채우지 못했습니다.`); return; }
+    setOpinion(next);
+    setFilledBy(result.code);
+    opinionRef.current?.focus();
   };
 
   const header = (actions?: React.ReactNode) => <PageHeader back={{ label: "검토함으로", href: "/legal-submissions", onClick: () => navigate("/legal-submissions") }} title="검토 보고서" description="마케팅팀이 검토를 요청한 보고서와 AI 판단 근거를 확인하고 검토 의견을 보냅니다." actions={actions} />;
@@ -96,8 +120,8 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
       {detail.reason ? <p className="ai-report-copybox ai-report-copybox--opinion report-copy">{detail.reason}</p> : null}
       <p className="opinion-panel__hint">{[detail.reviewer?.name, dotDate(detail.decidedAt)].filter(Boolean).join(" · ")}</p>
     </div> : canSend ? <div className="opinion-panel__body opinion-panel__body--form">
-      <textarea aria-label="검토 의견" value={opinion} onChange={(event) => setOpinion(event.target.value)} placeholder="마케팅 담당자에게 전달할 의견을 작성해 주세요." maxLength={OPINION_MAX} />
-      {hint}
+      <textarea ref={opinionRef} aria-label="검토 의견" value={opinion} onChange={(event) => setOpinion(event.target.value)} placeholder="마케팅 담당자에게 전달할 의견을 작성해 주세요." maxLength={OPINION_MAX} />
+      {filledBy ? <p role="status" className="opinion-panel__filled">사내 규칙 {filledBy} 내용으로 채웠습니다. 고친 뒤 보내세요.</p> : hint}
       <Button disabled={pending || !opinion.trim()} onClick={() => setConfirmOpen(true)}>의견 전송</Button>
     </div> : detail.legalStatus === "PENDING" ? <div className="opinion-panel__body">
       <p className="opinion-panel__hint">검토를 시작하면 의견을 작성할 수 있습니다.</p>
@@ -105,10 +129,12 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
     </div> : <div className="opinion-panel__body"><p className="opinion-panel__hint">다른 담당자가 검토 중인 보고서입니다. 검토 의견은 담당자만 보낼 수 있습니다.</p></div>}
   </section>;
   const library = provider.library;
+  const ruleBox = library && detail.ruleCheck !== undefined ? <RuleCheckBox check={detail.ruleCheck} api={library} submissionId={detail.submissionId} onWrite={canSend ? writeFromRule : undefined} onRecheck={recheckRules} /> : null;
+  const marks = detail.ruleCheck?.results.flatMap((result) => result.matches.map((match) => match.text)) ?? [];
   return <div className="page-stack ai-report-page legal-report-page">
     {header(provider.reviewFlow ? <PdfAction pdfUrl={null} download={() => provider.reviewFlow!.downloadReport(detail.reviewId, detail.submissionId)} filename={`legal-report-${detail.reviewId}.pdf`} /> : null)}
     <ReportWithVersions legalView report={detail.report} meta={{ title: detail.title, category: detail.productCategory, author: detail.sender?.name ?? "미지정" }} reviewFlow={provider.reviewFlow} loadVersions={loadVersions} side={opinionPanel}
-      sheet={<BackendReportSheet legalView detail={mapped} reviewFlow={provider.reviewFlow} workflowRole="legal" trace={provider.reviewFlow ? <InferenceTrace reviewFlow={provider.reviewFlow} runId={detail.reportRunId} mode="legal" adCopy={detail.report.reviewedText} hierarchies={hierarchies} finished onOpenLaw={library ? setLawId : undefined} /> : null} footer={null} />} />
+      sheet={<BackendReportSheet legalView detail={mapped} reviewFlow={provider.reviewFlow} workflowRole="legal" ruleCheck={ruleBox} marks={marks} trace={provider.reviewFlow ? <InferenceTrace reviewFlow={provider.reviewFlow} runId={detail.reportRunId} mode="legal" adCopy={detail.report.reviewedText} hierarchies={hierarchies} finished onOpenLaw={library ? setLawId : undefined} /> : null} footer={null} />} />
     {library ? <LawOriginalDialog api={library} provisionId={lawId} onClose={closeLaw} notFoundText="자료실에 원문이 없는 근거입니다. 현행 법률·시행령·시행규칙·고시의 조문만 볼 수 있습니다." /> : null}
     <Dialog open={confirmOpen} title="검토 의견을 전송할까요?" description="마케팅 담당자에게 바로 전달됩니다. 전송한 의견은 수정할 수 없습니다." onClose={() => { if (!pending) setConfirmOpen(false); }}>
       <p className="ai-report-copybox ai-report-copybox--opinion report-copy">{opinion.trim()}</p>
