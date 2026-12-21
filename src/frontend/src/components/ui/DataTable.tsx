@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 export interface DataTableColumn<T> {
   key: string;
@@ -11,16 +11,24 @@ interface DataTableProps<T> {
   columns: DataTableColumn<T>[];
   getRowKey: (row: T) => string;
   emptyState?: ReactNode;
+  /** 행 바로 아래에 이어 보일 내용. null이면 펼치지 않은 행 */
+  renderExpanded?: (row: T) => ReactNode;
 }
 
-export function DataTable<T>({ rows, columns, getRowKey, emptyState = "데이터가 없습니다." }: DataTableProps<T>) {
+export function DataTable<T>({ rows, columns, getRowKey, emptyState = "데이터가 없습니다.", renderExpanded }: DataTableProps<T>) {
   if (rows.length === 0) return <div className="table-empty">{emptyState}</div>;
 
   return (
     <div className="table-scroll" tabIndex={0} role="region" aria-label="데이터 표">
       <table className="data-table">
         <thead><tr>{columns.map((column) => <th key={column.key} scope="col">{column.header}</th>)}</tr></thead>
-        <tbody>{rows.map((row) => <tr key={getRowKey(row)}>{columns.map((column) => <td key={column.key}>{column.render(row)}</td>)}</tr>)}</tbody>
+        <tbody>{rows.map((row) => {
+          const expanded = renderExpanded?.(row);
+          return <Fragment key={getRowKey(row)}>
+            <tr className={expanded ? "is-open" : undefined}>{columns.map((column) => <td key={column.key}>{column.render(row)}</td>)}</tr>
+            {expanded ? <tr className="data-table__expanded"><td colSpan={columns.length}>{expanded}</td></tr> : null}
+          </Fragment>;
+        })}</tbody>
       </table>
     </div>
   );

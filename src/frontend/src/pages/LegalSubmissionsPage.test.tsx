@@ -129,7 +129,7 @@ describe("LegalSubmissionsPage", () => {
     const provider = new ApiProvider({ reviewFlow: { getLegalSubmission, startLegalReview } as unknown as ReviewFlowApi });
     render(<ReviewToastProvider><MemoryRouter initialEntries={["/legal-submissions/sub_004"]}><Routes><Route path="/legal-submissions/:submissionId" element={<LegalSubmissionsPage provider={provider} />} /></Routes></MemoryRouter></ReviewToastProvider>);
 
-    expect(await screen.findByRole("button", { name: "검토 의견 작성" })).toBeInTheDocument();
+    expect(await screen.findByRole("textbox", { name: "검토 의견" })).toBeInTheDocument();
     expect(startLegalReview).toHaveBeenCalledTimes(1);
     expect(getLegalSubmission).toHaveBeenCalledTimes(1); // 검토 시작 뒤 보고서를 다시 받지 않는다
     expect(screen.getAllByText("검토 중").length).toBeGreaterThan(0);
@@ -186,15 +186,16 @@ describe("LegalSubmissionsPage", () => {
     expect(screen.getByRole("heading", { name: "검토한 광고 문구" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "판단 근거 및 개선 의견" })).toBeInTheDocument();
     expect(screen.getByText("검토 요청 · 1차 적합")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "검토 의견 작성" }));
-    expect(screen.getByRole("dialog", { name: "검토 의견 작성" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "의견 전송" })).toBeDisabled();
     await user.type(screen.getByRole("textbox", { name: "검토 의견" }), "법무 의견");
+    await user.click(screen.getByRole("button", { name: "의견 전송" }));
+    expect(screen.getByRole("dialog", { name: "검토 의견을 전송할까요?" })).toHaveTextContent("법무 의견");
     await user.click(screen.getByRole("button", { name: "전송" }));
     await waitFor(() => expect(sendLegalOpinion).toHaveBeenCalledWith("sub_001", "법무 의견"));
     expect(await screen.findByRole("status")).toHaveTextContent("법무 검토 의견을 전송했습니다.");
     expect(screen.getByText("법무 검토 의견을 전송했습니다.").closest(".toast")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "보낸 의견" })).toBeInTheDocument();
     expect(screen.getByText("검토 의견 전송 ·", { exact: false })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "검토 의견 작성" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "검토 의견" })).not.toBeInTheDocument();
   });
 });

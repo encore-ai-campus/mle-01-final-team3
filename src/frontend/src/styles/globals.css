@@ -363,7 +363,8 @@ p {
 .field__hint { color: var(--color-muted); font-size: 0.75rem; font-weight: 400; }
 .icon-button { min-width: 2rem; min-height: 2rem; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-muted); cursor: pointer; font-size: 1.5rem; }
 
-.dialog-backdrop { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: var(--space-4); background: rgb(15 23 42 / 0.5); }
+/* 상단 메뉴줄(20)·메뉴 버튼(30)보다 위, 알림 토스트(100)보다 아래 */
+.dialog-backdrop { position: fixed; inset: 0; z-index: 35; display: grid; place-items: center; padding: var(--space-4); background: rgb(15 23 42 / 0.5); }
 .dialog { width: min(100%, 32rem); max-height: calc(100vh - 2rem); overflow: auto; padding: var(--space-6); background: white; border-radius: var(--radius-md); box-shadow: 0 1rem 3rem rgb(15 23 42 / 0.2); }
 .dialog__header { display: flex; justify-content: space-between; gap: var(--space-4); }
 .dialog__header h2 { margin: 0; font-size: 1.25rem; }
