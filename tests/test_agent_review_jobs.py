@@ -137,6 +137,7 @@ def test_missing_queue_schema_fails_closed(agent_db):
 def test_backend_to_isolated_agent_to_worker_queue(agent_db, job, monkeypatch):
     from psycopg2 import sql
 
+    pytest.importorskip("pydantic_settings")  # 루트 CI에는 백엔드 설정 라이브러리가 없다
     monkeypatch.syspath_prepend(str(ROOT / "src" / "backend"))
     from app.agent import client as backend_client
 
