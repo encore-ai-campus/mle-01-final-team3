@@ -217,6 +217,7 @@ export interface EvidenceReference {
   lawText?: string | null;
   noticeNo?: string | null;
   effectiveDate?: string | null;
+  conditions?: string[];
   documentId?: string | null;
   chunkId?: string | null;
   evidenceId?: string | null;
