@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Barrier
 from urllib.parse import urlsplit, urlunsplit
+from uuid import uuid4
 
 import psycopg2
 import pytest
@@ -100,6 +101,72 @@ def test_concurrent_retries_are_claimed_by_one_worker(agent_db, job):
         retried = client.post(URL, headers=HEADERS, json=job)
     assert retried.status_code == 202
     assert retried.json()["runStatus"] == "RUNNING"
+
+
+def test_separate_queue_schema_is_invisible_to_default_workers(agent_db, job):
+    from psycopg2 import sql
+    from src.supervisor.review_jobs import ReviewJob
+
+    schema = "test_queue_" + uuid4().hex
+    conn = psycopg2.connect(ReviewJobStore(agent_db).dsn)
+    with conn, conn.cursor() as cur:
+        cur.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+    try:
+        production = ReviewJobStore(agent_db, queue_schema="public")
+        isolated = ReviewJobStore(agent_db, queue_schema=schema)
+        isolated.accept(ReviewJob.model_validate(job))
+        # 구버전 워커는 search_path를 설정하지 않고 이 쿼리를 실행한다.
+        with conn.cursor() as cur:
+            cur.execute("SELECT run_id FROM review_jobs WHERE status = 'QUEUED'")
+            assert cur.fetchall() == []
+        assert production.next_actionable_run_id() is None
+        assert production.claim_review(job["runId"]) is None
+        assert isolated.next_actionable_run_id() == job["runId"]
+        assert isolated.claim_review(job["runId"]).run_id == job["runId"]
+    finally:
+        with conn, conn.cursor() as cur:
+            cur.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+        conn.close()
+
+
+def test_missing_queue_schema_fails_closed(agent_db):
+    with pytest.raises(RuntimeError, match="schema does not exist"):
+        ReviewJobStore(agent_db, queue_schema="missing_" + uuid4().hex)
+
+
+def test_backend_to_isolated_agent_to_worker_queue(agent_db, job, monkeypatch):
+    from psycopg2 import sql
+
+    pytest.importorskip("pydantic_settings")  # 루트 CI에는 백엔드 설정 라이브러리가 없다
+    monkeypatch.syspath_prepend(str(ROOT / "src" / "backend"))
+    from app.agent import client as backend_client
+
+    schema = "test_queue_" + uuid4().hex
+    conn = psycopg2.connect(ReviewJobStore(agent_db).dsn)
+    with conn, conn.cursor() as cur:
+        cur.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+    try:
+        production = ReviewJobStore(agent_db, queue_schema="public")
+        isolated = ReviewJobStore(agent_db, queue_schema=schema)
+        receiver = TestClient(create_app(isolated, "current-token"))
+        monkeypatch.setattr(backend_client.settings, "agent_url", "http://localhost:9000")
+        monkeypatch.setattr(backend_client.settings, "agent_test_mode", True)
+        monkeypatch.setattr(backend_client.settings, "agent_test_url", "http://localhost:9001")
+        monkeypatch.setattr(backend_client.settings, "agent_token", "current-token")
+
+        def post(url, *, json, headers, timeout):
+            assert url == "http://localhost:9001/internal/v1/review-jobs"
+            return receiver.post("/internal/v1/review-jobs", json=json, headers=headers)
+
+        monkeypatch.setattr(backend_client.httpx, "post", post)
+        backend_client.send_review_job(job)
+        assert production.next_actionable_run_id() is None
+        assert isolated.next_actionable_run_id() == job["runId"]
+        assert isolated.claim_review(job["runId"]).run_id == job["runId"]
+    finally:
+        with conn, conn.cursor() as cur:
+            cur.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+        conn.close()
 
 
 @pytest.mark.parametrize("final_status", ["SUCCEEDED", "FAILED"])
