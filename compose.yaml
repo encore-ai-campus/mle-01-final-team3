@@ -1,0 +1,62 @@
+# 백엔드·Agent 접수 서버·워커를 함께 켠다. 사용법: docs/운영/도커_실행_가이드.md
+# DB는 포함하지 않는다. 먼저 공유 DB SSH 터널(5433)을 켠다.
+name: cosafy
+
+x-common: &common
+  init: true
+  restart: unless-stopped
+  extra_hosts: ["host.docker.internal:host-gateway"]
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+
+services:
+  backend:
+    <<: *common
+    build: {context: ., dockerfile: docker/Dockerfile, target: backend}
+    environment:
+      DB_HOST: host.docker.internal
+      AGENT_URL: http://agent:9000
+      PUBLIC_BASE_URL: http://backend:8000
+      LAW_AUTO_LOAD: "false" # 켤 때마다 공유 DB의 법령 사본을 다시 넣지 않는다
+    ports: ["127.0.0.1:8000:8000"]
+    volumes:
+      - ./.env:/run/app.env:ro
+      - ./data:/app/data:ro
+      - ./src/backend/storage:/app/src/backend/storage
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 3)"]
+      interval: 10s
+      start_period: 20s
+
+  agent:
+    <<: *common
+    build: {context: ., dockerfile: docker/Dockerfile, target: agent}
+    environment:
+      DB_HOST: host.docker.internal
+    volumes:
+      - ./.env:/run/app.env:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 9000), 3)"]
+      interval: 10s
+      start_period: 20s
+
+  worker:
+    <<: *common
+    build: {context: ., dockerfile: docker/Dockerfile, target: worker}
+    environment:
+      DB_HOST: host.docker.internal
+      AGENT_BACKEND_BASE_URL: http://backend:8000
+      DENSE_VECTOR_BACKEND: numpy # tmp/retrieval/dense의 색인 파일을 쓴다
+    volumes:
+      - ./.env:/run/app.env:ro
+      - ./data:/app/data:ro
+      - retrieval-cache:/app/tmp/retrieval
+      - ./tmp/retrieval/dense:/app/tmp/retrieval/dense:ro
+      - ${KURE_MODEL_DIR:-${HOME}/.cache/huggingface/hub/models--nlpai-lab--KURE-v1}:/home/app/.cache/huggingface/hub/models--nlpai-lab--KURE-v1:ro
+    depends_on:
+      backend: {condition: service_healthy}
+      agent: {condition: service_healthy}
+
+volumes:
+  retrieval-cache:
