@@ -105,6 +105,7 @@
         "article_sub": {"type": ["integer", "null"], "minimum": 1},
         "paragraph": {"type": ["integer", "null"], "minimum": 1},
         "item": {"type": ["integer", "null"], "minimum": 1},
+        "item_sub": {"type": ["integer", "null"], "minimum": 1, "description": "호의N (예: 제5호의2 → 2)"},
         "subitem": {"type": ["integer", "null"], "minimum": 1},
         "law_name": {"type": ["string", "null"], "description": "법령·고시명. 법령·고시가 아닌 문서는 null (src/data_extraction/source_meta.py)"},
         "notice_no": {"type": ["string", "null"], "description": "고시·공포 번호 (예: 고시 제2025-61호, 법률 제21525호)"},
