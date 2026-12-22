@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import logging
+from src.guardrail.output_privacy import OutputPrivacyError, contains_sensitive_output, protect_report, safe_explanation
 import threading
 import time
 import json
@@ -31,11 +32,13 @@ try:  # 패키지 실행: python -m src.supervisor.chatbot_agent
         ChatbotRequest, ChatbotResponse, Citation, ReviewSnapshot, SuggestionItem, SuggestionResult,
     )
     from .fixed_review import ModelUnavailable, failure
+    from .suggestion_info import DUPLICATE_REASON, NEEDS_INFO_AFTER_CHECK, ExclusionLog, NEEDED_INFO
 except ImportError:  # 직접 파일 실행
     from src.supervisor.chatbot_agent_schema import (  # noqa: E402
         ChatbotRequest, ChatbotResponse, Citation, ReviewSnapshot, SuggestionItem, SuggestionResult,
     )
     from src.supervisor.fixed_review import ModelUnavailable, failure  # noqa: E402
+    from src.supervisor.suggestion_info import DUPLICATE_REASON, NEEDS_INFO_AFTER_CHECK, ExclusionLog, NEEDED_INFO  # noqa: E402
 
 
 logger = logging.getLogger(__name__)
@@ -57,7 +60,9 @@ class AgentContext:
 
 
 Generator = Callable[[ChatbotRequest, AgentContext, tuple[str, ...]], Iterable[Candidate]]
-Verifier = Callable[[Candidate, ChatbotRequest, AgentContext], tuple[bool, str]]
+# (통과 여부, 제외 사유) 또는 (통과 여부, 제외 사유, 최종 검사 문제 목록). 문제 목록 형식은 suggestion_info 참고.
+# 문제 목록을 주지 않은 탈락(판정 모델 부적합 등)은 정보 부족으로 보지 않는다
+Verifier = Callable[[Candidate, ChatbotRequest, AgentContext], tuple]
 Progress = Callable[[str], None]
 ReviewLookup = Callable[[str], "AgentContext"]
 ReviewVerifier = Callable[[str, ChatbotRequest, AgentContext], tuple[bool, str]]
@@ -68,11 +73,22 @@ SUGGEST_CHECKING = "SUGGEST_CHECKING"
 
 
 DEFAULT_MODEL = "gpt-5.6-luna"
+SKIPPED_INFO_PROMPT = (
+    " skippedInfo가 있으면 사용자가 그 정보 없이 추천받기로 한 것이다. "
+    "해당 정보가 있어야 하는 주장(원산지·제조 방식, 함량·용량, 섭취량, 인정 기능성 등)은 쓰지 않는다."
+)
 
 
 def _sampling(model: str) -> dict[str, float]:
     """gpt-5 이후 계열은 temperature를 기본값만 받으므로 빼고 부른다 (retrieval.legal_llm_fallback과 같은 기준)."""
     return {} if re.match(r"gpt-([5-9]|\d{2,})", model) else {"temperature": 0.2}
+
+
+CHATBOT_SYSTEM_PROMPT = (
+    "광고 심의 보조 Agent다. 기존 심의 결과를 뒤집지 말고, 서로 다른 대체 광고 문구를 정확히 3개 만든다. "
+    "질병 치료·예방, 효능 단정, 확인되지 않은 기능성 표현은 만들지 않는다. "
+    "JSON 객체 {suggestions:[{text,reason}]}만 반환한다."
+)
 
 
 class OpenAIRecommendationGenerator:
@@ -90,6 +106,8 @@ class OpenAIRecommendationGenerator:
         )
 
     def __call__(self, request: ChatbotRequest, context: AgentContext, avoid: tuple[str, ...]) -> Iterable[Candidate]:
+        from .suggestion import _report_for_prompt
+
         payload = {
             "emphasisPoints": request.emphasis_points,
             "baseCopy": request.base_copy,
@@ -99,18 +117,22 @@ class OpenAIRecommendationGenerator:
             "mainIngredients": request.main_ingredients,
             "legalOpinion": request.legal_opinion,
             "originalCopy": context.original_copy,
-            "latestReport": context.report,
+            # 검색 감사 기록·법령 원문·추적 ID는 외부로 보내지 않는다 (자체 추천 모델 경로와 같은 항목만)
+            "latestReport": _report_for_prompt(context.report) if context.report else {},
         }
+        system = CHATBOT_SYSTEM_PROMPT
+        skipped_info = getattr(request, "skipped_info", []) or []
+        if skipped_info:
+            # 사용자가 [이 내용 빼고 추천받기]로 뺀 정보. 있을 때만 덧붙인다 (평소 프롬프트는 바꾸지 않는다)
+            payload["skippedInfo"] = [{"code": code, "label": NEEDED_INFO[code][0]}
+                                      for code in skipped_info if code in NEEDED_INFO]
+            system += SKIPPED_INFO_PROMPT
         completion = self.client.chat.completions.create(
             model=self.model,
             **_sampling(self.model),
             response_format={"type": "json_object"},
             messages=[
-                {"role": "system", "content": (
-                    "광고 심의 보조 Agent다. 기존 심의 결과를 뒤집지 말고, 서로 다른 대체 광고 문구를 정확히 3개 만든다. "
-                    "질병 치료·예방, 효능 단정, 확인되지 않은 기능성 표현은 만들지 않는다. "
-                    "JSON 객체 {suggestions:[{text,reason}]}만 반환한다."
-                )},
+                {"role": "system", "content": system},
                 {"role": "user", "content": _masked_for_openai(json.dumps(payload, ensure_ascii=False))},
             ],
         )
@@ -259,6 +281,7 @@ class ChatbotAgent:
             excluded: list[dict[str, str]] = []
             attempted = 0
             seen: set[str] = set(request.previous_suggestions)
+            log = ExclusionLog(request.product_category, set(request.skipped_info))
             budget_end = min(started + self.regeneration_budget_seconds,
                              started + self.timeout_seconds)
 
@@ -272,26 +295,47 @@ class ChatbotAgent:
                     if attempted >= 3:
                         break
                     attempted += 1
+                    if contains_sensitive_output(candidate.text, prompt=CHATBOT_SYSTEM_PROMPT):
+                        excluded.append({"reason": "추천 문구에 민감정보가 포함되어 있습니다."})
+                        log.other_reason()  # 정보 보완으로 해결할 수 없는 사유
+                        continue
+                    candidate = Candidate(candidate.text, safe_explanation(candidate.reason, prompt=CHATBOT_SYSTEM_PROMPT))
                     if candidate.text in seen:
-                        excluded.append({"reason": "이전 문구와 같은 표현이 있습니다."})
+                        excluded.append({"reason": DUPLICATE_REASON})  # 이미 본 문구: NEEDS_INFO 판단에 넣지 않는다
                         continue
                     seen.add(candidate.text)
-                    valid, reason = self.verifier(candidate, request, context)
+                    verdict = self.verifier(candidate, request, context)
+                    valid, reason = verdict[0], verdict[1]
+                    problems = verdict[2] if len(verdict) > 2 else None
                     if valid and len(accepted) < 3:
                         accepted.append(candidate)
+                    elif problems:
+                        excluded.append({"reason": log.final_check(problems)})
                     else:
-                        excluded.append({"reason": reason or "검증 탈락"})
+                        excluded.append({"reason": safe_explanation(reason, prompt=CHATBOT_SYSTEM_PROMPT)
+                                         if reason else "검증 탈락"})
+                        log.other_reason()
                 if attempted >= 3:
                     break
 
             emit(SUGGEST_CHECKING)
             if not accepted:
-                result = SuggestionResult(
-                    outcome="SUGGESTION_UNSAFE",
-                    reason="검증을 통과한 추천 문구가 없습니다.",
-                    items=[],
-                    excluded=excluded or [{"reason": "모든 추천 문구가 검증에서 탈락했습니다."}],
-                )
+                if missing := log.needed_info():
+                    # 모든 후보가 필요한 제품 정보의 누락만으로 빠졌다 (suggestion_info 기준)
+                    result = SuggestionResult(
+                        outcome="NEEDS_INFO",
+                        reason=NEEDS_INFO_AFTER_CHECK,
+                        items=[],
+                        neededInfo=missing,
+                        excluded=[],
+                    )
+                else:
+                    result = SuggestionResult(
+                        outcome="SUGGESTION_UNSAFE",
+                        reason="검증을 통과한 추천 문구가 없습니다.",
+                        items=[],
+                        excluded=excluded or [{"reason": "모든 추천 문구가 검증에서 탈락했습니다."}],
+                    )
             else:
                 result = SuggestionResult(
                     outcome="SUGGESTED",
@@ -304,8 +348,11 @@ class ChatbotAgent:
             raise
         except TimeoutError:
             return self._failed(request, "RUN_TIMEOUT", "Agent 작업이 180초 제한을 초과했습니다.", retryable=True)
-        except ModelUnavailable as exc:
-            logger.warning("추천 실패 runId=%s code=MODEL_FAILED 원인=%s", run_id, exc)
+        except OutputPrivacyError:
+            return {**self._failed(request, "INVALID_MODEL_OUTPUT", "", retryable=True),
+                    "error": failure("INVALID_MODEL_OUTPUT")}
+        except ModelUnavailable:
+            logger.warning("추천 실패 runId=%s code=MODEL_FAILED", run_id)
             return {**self._failed(request, "MODEL_FAILED", "", retryable=True), "error": failure("MODEL_FAILED")}
         except Exception as exc:  # noqa: BLE001 - Agent 완료 계약으로 변환
             return self._failed(request, "AGENT_FAILED", "추천 문구 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.", retryable=True)
@@ -347,6 +394,7 @@ class ChatbotAgent:
         known = {key for key, value in request.additional_product_info.items() if value}
         if request.main_ingredients:
             known.add("MAIN_INGREDIENT")
+        known |= set(request.skipped_info)  # 빼고 추천받기로 한 정보는 다시 묻지 않는다
         missing = []
         for point in request.emphasis_points:
             requirement = requirements.get(point)
@@ -369,7 +417,7 @@ class ChatbotAgent:
 
     @staticmethod
     def _response(request: ChatbotRequest, context: AgentContext, *, suggestion=None, reply=None) -> ChatbotResponse:
-        citations = [Citation(evidenceId=x["evidenceId"], title=x["title"], reference=x["reference"])
+        citations = [Citation.model_validate(protect_report(x, prompt=CHATBOT_SYSTEM_PROMPT))
                      for x in context.citations]
         return ChatbotResponse(
             schemaVersion="1.0", conversationId=request.conversation_id,

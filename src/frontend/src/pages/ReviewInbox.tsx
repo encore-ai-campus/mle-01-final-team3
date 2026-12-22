@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { DataProvider, ReviewQuery } from "../types/api";
 import type { LegalSubmissionListItem, ReportVersions } from "../api/reviewFlowTypes";
@@ -39,6 +39,8 @@ interface InboxRow {
   closeType?: "ENDED" | "PUBLISHED" | "CANCELED" | null;
   /** 법무 검토함에서만 표시한다 */
   needsLegalCheck?: boolean;
+  /** 걸린 사내 규칙 번호. 법무 검토함에서만 표시한다 */
+  ruleCodes?: string[];
 }
 
 const categoryText: Record<string, string> = { HEALTH_FUNCTIONAL_FOOD: "건강기능식품", GENERAL_FOOD: "일반식품", CHILDREN_PREFERRED_FOOD: "어린이기호식품" };
@@ -58,11 +60,19 @@ function stageOf(row: InboxRow): { key: string; label: string; tone: string } {
   return { key: "RUNNING", label: "심의 중", tone: "muted" };
 }
 
-/** 적합인데 아직 법무로 보내지 않았고 닫히지 않은 건 */
-const isRequestable = (row: InboxRow) => row.decision === "SUITABLE" && !isSent(row) && !row.closeType;
+function PlaneIcon({ filled = false }: { filled?: boolean }) {
+  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2 15 22l-4-9-9-4 20-7z" fill={filled ? "currentColor" : "none"} /><path d="M22 2 11 13" stroke={filled ? "#fff" : "currentColor"} /></svg>;
+}
 
-function PlaneIcon() {
-  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4 20-7z" /></svg>;
+/** 마케팅 검토함 '진행 상태' 칸. 적합 보고서는 자동으로 법무에 가므로 '요청 전' 표시는 없다.
+ * 닫힌 건(게시 완료·취소) → 의견 도착 → 법무 검토 중 순으로 정한다. 재심의를 누르면 법무 요청이 새로 생길 때까지 '–' */
+function ProgressMark({ row }: { row: InboxRow }) {
+  const mark = (className: string, label: string, title: string, icon: ReactNode) => <span className={`inbox-mark ${className}`} role="img" aria-label={label} data-tip={title}>{icon}</span>;
+  if (row.closeType === "PUBLISHED") return mark("inbox-mark--done", "게시 완료", "게시 완료했습니다", <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>);
+  if (row.closeType === "CANCELED") return mark("inbox-mark--canceled", "취소됨", "검토를 취소했습니다", <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>);
+  if (row.legalStatus === "OPINION_SENT") return mark("inbox-plane inbox-plane--sent", "의견 도착", "법무팀 의견이 도착했습니다", <PlaneIcon filled />);
+  if (isSent(row)) return mark("inbox-plane inbox-plane--sent", "법무 검토 중", "법무팀이 검토하고 있습니다", <PlaneIcon />);
+  return <span className="inbox-muted">–</span>;
 }
 
 function SearchIcon() {
@@ -76,6 +86,7 @@ function fromApi(item: LegalSubmissionListItem): InboxRow {
     sentAt: item.sentAt, decidedAt: item.decidedAt,
     detailPath: `/legal-submissions/${encodeURIComponent(item.submissionId)}`,
     needsLegalCheck: item.needsLegalCheck,
+    ruleCodes: item.ruleCodes,
   };
 }
 
@@ -136,6 +147,7 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
   const legalStage = searchParams.get("legalStage") ?? "";
   const stage = searchParams.get("stage") ?? "";
   const authorFilter = searchParams.get("author") ?? "";
+  const ruleFilter = searchParams.get("rule") ?? ""; // HIT(걸림)·NONE(안 걸림), 법무만
   const load = useCallback(() => { versionCache.current.clear(); setRevision((value) => value + 1); }, []);
   useEffect(() => {
     window.addEventListener("review-inbox-refresh", load);
@@ -216,8 +228,9 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
     const stageMatch = mode !== "marketing" || !stage || stageOf(item).key === stage;
     const authorMatch = mode !== "marketing" || !authorFilter || item.authorName === authorFilter;
     const decidedMatch = mode !== "legal" || decidedInRange(item.decidedAt, decidedPeriodParam, decidedFrom, decidedTo);
-    return textMatch && (!decision || item.decision === decision) && statusMatch && categoryMatch && legalStageMatch && stageMatch && authorMatch && decidedMatch;
-  })), [state, query, decision, status, mode, category, legalStage, stage, authorFilter, decidedPeriodParam, decidedFrom, decidedTo]);
+    const ruleMatch = mode !== "legal" || !ruleFilter || (ruleFilter === "HIT") === Boolean(item.ruleCodes?.length);
+    return ruleMatch && textMatch && (!decision || item.decision === decision) && statusMatch && categoryMatch && legalStageMatch && stageMatch && authorMatch && decidedMatch;
+  })), [state, query, decision, status, mode, category, legalStage, stage, authorFilter, ruleFilter, decidedPeriodParam, decidedFrom, decidedTo]);
   const authorOptions = useMemo(() => state.status !== "ready" ? [] : [...new Set(state.data.map((item) => item.authorName).filter((name): name is string => Boolean(name)))].sort((a, b) => a.localeCompare(b, "ko")), [state]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pageCount);
@@ -294,7 +307,7 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
         { key: "author", header: "작성자", render: (item) => item.authorName ?? "—" },
         { key: "category", header: "분류", render: (item) => <span className="inbox-muted">{categoryText[item.category ?? ""] ?? "일반식품"}</span> },
         { key: "stage", header: "검토 단계", render: (item) => { const current = stageOf(item); return <span className={`inbox-pill inbox-pill--${current.tone}`}>{current.label}</span>; } },
-        { key: "request", header: "검토 요청", render: (item) => isSent(item) ? <span className="inbox-plane inbox-plane--sent" role="img" aria-label="검토 요청됨" title="법무팀에 검토를 요청했습니다"><PlaneIcon /></span> : isRequestable(item) ? <span className="inbox-plane" role="img" aria-label="요청 전" title="아직 검토를 요청하지 않았습니다"><PlaneIcon /></span> : <span className="inbox-muted">–</span> },
+        { key: "request", header: "진행 상태", render: (item) => <ProgressMark row={item} /> },
         { key: "sent", header: "요청일", render: (item) => isSent(item) ? <span className="inbox-date">{item.sentAt.slice(0, 10).replaceAll("-", ".")}</span> : <span className="inbox-muted">–</span> },
         { key: "view", header: "", render: (item) => <Link className="button button--secondary" to={withRouteContext(item.detailPath, searchParams.toString())}>결과 보기</Link> },
       ]} /> : <StateView state={state} onRetry={load} />}
@@ -313,6 +326,7 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
       <div className="inbox-toolbar">
         <label className="inbox-search"><SearchIcon />{searchField("보고서명 또는 담당자 검색")}</label>
         <select aria-label="처리 상태" value={status} onChange={(event) => update("status", event.target.value)}><option value="">처리 상태: 전체</option>{[{ value: "PENDING", label: "검토 대기" }, { value: "IN_REVIEW", label: "검토 중" }, { value: "OPINION_SENT", label: "검토 의견 전송" }].map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
+        <select aria-label="사내 규칙" value={ruleFilter} onChange={(event) => update("rule", event.target.value)}><option value="">사내 규칙: 전체</option><option value="HIT">걸린 건</option><option value="NONE">안 걸린 건</option></select>
         <select aria-label="의견 전송일" value={decidedPeriodParam} onChange={(event) => { const next = new URLSearchParams(searchParams); if (event.target.value) next.set("decidedPeriod", event.target.value); else next.delete("decidedPeriod"); if (event.target.value !== "RANGE") { next.delete("decidedFrom"); next.delete("decidedTo"); } next.delete("page"); setSearchParams(next); }}><option value="">의견 전송일: 전체</option><option value="TODAY">오늘</option><option value="LAST_7_DAYS">최근 7일</option><option value="LAST_30_DAYS">최근 30일</option><option value="RANGE">기간 선택</option></select>
         {decidedPeriodParam === "RANGE" ? <span className="inbox-range"><input type="date" aria-label="의견 전송 시작일" value={decidedFrom} max={decidedTo || undefined} onChange={(event) => update("decidedFrom", event.target.value)} /><span aria-hidden="true">~</span><input type="date" aria-label="의견 전송 종료일" value={decidedTo} min={decidedFrom || undefined} onChange={(event) => update("decidedTo", event.target.value)} /></span> : null}
         <select aria-label="페이지당 표시수" value={pageSize} onChange={(event) => update("limit", event.target.value)}><option value="10">10개씩</option><option value="20">20개씩</option><option value="50">50개씩</option></select>
@@ -321,6 +335,7 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
       {state.status === "ready" ? <DataTable rows={rows} getRowKey={(item) => item.submissionId} renderExpanded={versionRows} emptyState={<div className="report-empty"><strong>검토할 보고서가 없습니다.</strong><p>적합 보고서가 생성되면 이곳에 자동 접수됩니다.</p></div>} columns={[
         { key: "title", header: "보고서", render: (item) => <span className="inbox-title">{item.title}{item.needsLegalCheck ? <LegalCheckMark iconOnly /> : null}{versionToggle(item)}</span> },
         { key: "decision", header: "AI 판정", render: (item) => item.decision ? <span className={`dashboard-pill dashboard-pill--dot dashboard-pill--${item.decision === "SUITABLE" ? "success" : "danger"}`}>{decisionText[item.decision]}</span> : <span className="inbox-muted">–</span> },
+        { key: "rules", header: "사내 규칙", render: (item) => item.ruleCodes?.length ? <span className="rule-codes">{item.ruleCodes.map((code) => <span key={code} className="rule-code">{code}</span>)}</span> : <span className="inbox-muted">–</span> },
         { key: "status", header: "처리 상태", render: (item) => legalStatusPill(String(item.status)) },
         { key: "reviewer", header: "담당자", render: (item) => item.reviewerName ?? <span className="inbox-muted">–</span> },
         { key: "sent", header: "접수일", render: (item) => dot(item.sentAt) },
@@ -330,6 +345,7 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
       {pagination}
     </Card>
     {rows.some((row) => row.needsLegalCheck) ? <p className="inbox-footnote inbox-footnote--check"><LegalCheckMark />: AI 판정과 근거가 맞지 않을 수 있어 확인이 필요한 건입니다.</p> : null}
+    <p className="inbox-footnote">‘사내 규칙’ 칸: 법무팀이 승인한 규칙에 걸린 건. 걸린 건부터 보면 같은 지적을 빨리 처리할 수 있습니다.</p>
     <p className="inbox-footnote">보고서를 열면 ‘검토 대기’가 ‘검토 중’으로 바뀌고, 연 사람이 담당자가 됩니다.</p>
   </div>;
 }

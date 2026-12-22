@@ -38,6 +38,7 @@ def worker(monkeypatch, tmp_path):
         calls["retriever"].append(retriever)
         if state["init_error"]:
             raise state["init_error"]
+        return types.SimpleNamespace(active_index_version="bm25-test+dense-test")
 
     def search_evidence(request):
         raise AssertionError("이 테스트에서는 검색을 실행하지 않는다")
@@ -87,14 +88,15 @@ def test_new_job_passes_selected_retriever(worker):
     assert worker.calls["retriever"] == ["fused"]           # 되돌리기용 선택
 
 
-def test_new_job_uses_updated_env_file_over_inherited_worker_settings(worker, monkeypatch, tmp_path):
+def test_process_env_wins_over_env_file_and_env_file_fills_the_rest(worker, monkeypatch, tmp_path):
     env_file = tmp_path / "agent.env"
-    env_file.write_text("AGENT_MODEL_BASE_URL=https://new-model.example/v1\nDENSE_VECTOR_BACKEND=numpy\n", encoding="utf-8")
-    monkeypatch.setenv("AGENT_MODEL_BASE_URL", "https://old-model.example/v1")
+    env_file.write_text("AGENT_MODEL_BASE_URL=https://file-model.example/v1\nDENSE_VECTOR_BACKEND=numpy\n", encoding="utf-8")
+    monkeypatch.setenv("AGENT_MODEL_BASE_URL", "https://process-model.example/v1")
     monkeypatch.setenv("DENSE_VECTOR_BACKEND", "pgvector")
+    monkeypatch.delenv("DENSE_VECTOR_BACKEND")  # monkeypatch가 끝나면 원래 값으로 되돌린다
 
     assert worker(env_file=env_file) == 0
-    assert os.environ["AGENT_MODEL_BASE_URL"] == "https://new-model.example/v1"
+    assert os.environ["AGENT_MODEL_BASE_URL"] == "https://process-model.example/v1"
     assert os.environ["DENSE_VECTOR_BACKEND"] == "numpy"
 
 
@@ -157,10 +159,10 @@ def test_suggest_final_check_does_not_use_the_external_llm_strategy(worker, monk
     assert review_worker._internal_search(service, search, "guarded_v17") is search
 
 
-def test_input_guard_is_off_by_default(worker, monkeypatch):
+def test_input_guard_uses_rules_without_the_optional_model(worker, monkeypatch):
     monkeypatch.delenv("AGENT_INPUT_GUARD", raising=False)
     assert worker() == 0
-    assert worker.calls["input_guard"] == [None]
+    assert callable(worker.calls["input_guard"][0])
 
 
 def test_every_new_job_gets_the_input_guard_when_turned_on(worker, monkeypatch):
@@ -195,4 +197,6 @@ def test_graph_switch_is_off_by_default_and_passed_only_when_on(worker, monkeypa
 
     monkeypatch.setenv("AGENT_REVIEW_GRAPH", "ON")
     assert worker() == 0
-    assert worker.calls["options"][-1] == {"use_graph": True}
+    assert worker.calls["options"][-1] == {
+        "use_graph": True, "active_index_version": "bm25-test+dense-test",
+    }

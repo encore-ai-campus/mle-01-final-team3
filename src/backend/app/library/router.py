@@ -1,16 +1,17 @@
 """자료실 API (법무 담당자만). 시안 LR-1~5 (법령 원문).
 
 GET   /library/laws?q=&kind=&limit=&offset=         법령 원문 검색 (LR-1~4). q가 비면 전체
+GET   /library/laws/find?ref=                       "법령 이름 + 조문 번호" 글로 조문 찾기 (사내 규칙의 근거 조문 링크)
 GET   /library/laws/{provisionId}/children          처음 화면에서 조를 펼칠 때: 같은 조·별표의 항·호·목
 GET   /library/laws/{provisionId}                   원문 팝업: 고른 조문과 그 법령 문서 전체 (LR-5)
 
-사례 모아보기·사내 검토 규칙(LR-12~45)은 범위를 다시 정한 뒤 붙인다.
+사례 모아보기·사내 규칙은 rules.py에 있다.
 """
 
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session as DbSession
 from sqlalchemy.orm import defer
 
@@ -57,6 +58,18 @@ def search_laws(
 
 def row_view(p: LawProvision) -> dict:
     return {"provisionId": p.id, "ref": p.ref, "heading": p.heading, "text": p.text, "depth": p.depth, "groupId": p.group_id}
+
+
+@router.get("/laws/find", summary="조문 이름으로 찾기",
+            description="ref: '식품 등의 표시·광고에 관한 법률 제8조 제1항 제1호'처럼 법령 이름과 조문 번호. 띄어쓰기와 가운뎃점 모양은 달라도 된다. 없으면 404")  # fmt: skip
+def find_law(user: Lawyer, ref: Annotated[str, Query(min_length=1, max_length=200)], db: DbSession = Depends(get_db)):
+    def compact(value):
+        return func.regexp_replace(value, r"[\s·ㆍ‧・]", "", "g")
+
+    found = db.scalar(select(LawProvision.id).where(compact(LawProvision.doc_title + LawProvision.ref) == compact(ref)).order_by(LawProvision.seq).limit(1))
+    if found is None:
+        raise ApiError(404, "NOT_FOUND", "자료실에서 조문을 찾을 수 없습니다.")
+    return {"provisionId": found}
 
 
 @router.get("/laws/{provisionId}/children", summary="조 펼치기",

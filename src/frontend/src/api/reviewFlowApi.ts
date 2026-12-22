@@ -1,7 +1,7 @@
 import { createApiError } from "./errors";
 import type { RunEventsResponse } from "./runEvents";
 import type { RestClient } from "./restClient";
-import type { ProductInfo } from "./suggestionChat";
+import type { NeededInfo, ProductInfo } from "./suggestionChat";
 import {
   parseBackendReviewDetail,
   parseBackendDashboard,
@@ -13,6 +13,7 @@ import {
   parseNotificationReadAllResponse,
   parseNotificationSummary,
   parseReportVersions,
+  parseRuleCheck,
   parseReviewListResponse,
   type AttachmentUploadResult,
   type BackendReviewDetail,
@@ -32,6 +33,7 @@ import {
   type ReviewListQuery,
   type ReviewListResponse,
   type ReviewRun,
+  type RuleCheck,
 } from "./reviewFlowTypes";
 
 export type {
@@ -59,6 +61,7 @@ export interface SuggestionRequestInput {
   emphasisPoints: string[];
   baseCopy: string | null;
   additionalProductInfo: ProductInfo;
+  skippedInfo: NeededInfo[];
 }
 
 export interface ReviewFlowApi {
@@ -80,6 +83,8 @@ export interface ReviewFlowApi {
   /** 버전 이력 (법무, 요청받은 버전까지). 검토를 시작시키지 않는다 */
   getSubmissionVersions(submissionId: string): Promise<ReportVersions>;
   getLegalSubmission(submissionId: string): Promise<LegalSubmissionDetail>;
+  /** 사내 규칙 [다시 확인]. 대조한 적이 없거나 실패한 건만 새로 대조한다 */
+  recheckRules(submissionId: string): Promise<RuleCheck>;
   getRun(runId: string): Promise<ReviewRun>;
   getRunEvents(runId: string, afterSeq?: number): Promise<RunEventsResponse>;
   retryRun(runId: string, idempotencyKey?: string): Promise<ReviewAccepted>;
@@ -188,6 +193,11 @@ export class RestReviewFlowApi implements ReviewFlowApi {
 
   public async getLegalSubmission(submissionId: string): Promise<LegalSubmissionDetail> {
     return parseLegalSubmissionDetail((await this.client.request<unknown>(`legal-submissions/${encodeURIComponent(submissionId)}`)).data);
+  }
+
+  public async recheckRules(submissionId: string): Promise<RuleCheck> {
+    const { data } = await this.client.request<unknown>(`legal-submissions/${encodeURIComponent(submissionId)}/rule-check`, { method: "POST" });
+    return parseRuleCheck(data, data);
   }
 
   public async getRun(runId: string): Promise<ReviewRun> {

@@ -66,7 +66,8 @@ def test_retry_reuses_saved_search_across_connections(agent_db):
         evaluate_with_graph(first, lambda request: recorded(), law_judge, AS_OF, checkpointer=saver)
     with open_checkpointer(agent_db) as saver:  # 재시도는 다른 워커 프로세스에서 돈다
         completion = evaluate_with_graph(retry, lambda request: pytest.fail("검색하면 안 됩니다."), law_judge, AS_OF,
-                                         checkpointer=saver, previous_run_id=first.run_id)
+                                         checkpointer=saver, previous_run_id=first.run_id,
+                                         active_index_version=recorded().indexVersion)
     assert completion["runStatus"] == "SUCCEEDED"
 
 
@@ -94,19 +95,24 @@ def test_isolated_agent_worker_reuses_search_after_model_failure(agent_db, caplo
     def fail_judge(job, evidence):
         raise ModelUnavailable
 
+    def search_today(request):
+        # 워커는 오늘을 심의 기준일로 요청한다. 실제 검색기처럼 요청한 기준일을 그대로 돌려준다.
+        return recorded().model_copy(update={"asOfDate": request["asOfDate"]})
+
     assert client.post("/internal/v1/review-jobs", headers=headers,
                        json=first.model_dump(mode="json", by_alias=True)).status_code == 202
     assert production.next_actionable_run_id() is None
     with open_checkpointer(agent_db) as saver:
         assert run_one(isolated, first.run_id, None, fail_judge, lambda rid, value: sent.append(value),
-                       search=lambda request: recorded(), use_graph=True, checkpointer=saver)
+                       search=search_today, use_graph=True, checkpointer=saver,
+                       active_index_version=recorded().indexVersion)
         assert sent[-1]["error"]["code"] == "MODEL_FAILED"
         assert client.post("/internal/v1/review-jobs", headers=headers,
                            json=retry.model_dump(mode="json", by_alias=True)).status_code == 202
         with caplog.at_level(logging.INFO, logger="src.supervisor.review_graph"):
             assert run_one(isolated, retry.run_id, None, law_judge, lambda rid, value: sent.append(value),
                            search=lambda request: pytest.fail("재시도에서 검색하면 안 됩니다"),
-                           use_graph=True, checkpointer=saver)
+                           use_graph=True, checkpointer=saver, active_index_version=recorded().indexVersion)
     assert sent[-1]["runStatus"] == "SUCCEEDED"
     assert "runId=run_ret_002 이전 runId=run_ret_001" in caplog.text
     assert production.next_actionable_run_id() is None
@@ -150,5 +156,5 @@ def test_failed_search_is_not_reused(agent_db):
             return recorded()
 
         evaluate_with_graph(retry, search, law_judge, AS_OF, checkpointer=saver,
-                            previous_run_id=first.run_id)
+                            previous_run_id=first.run_id, active_index_version=recorded().indexVersion)
     assert len(calls) == 1  # 실패한 검색은 이어 쓰지 않고 다시 찾는다

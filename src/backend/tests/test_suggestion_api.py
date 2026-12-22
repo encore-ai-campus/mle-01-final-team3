@@ -49,7 +49,7 @@ def test_request_fields_reach_agent(mkt, agent, rev):
 def test_request_without_body_still_works(mkt, agent, rev):
     assert mkt.post(f"{API}/reviews/{rev}/ra-runs").status_code == 202
     job = agent.last()
-    assert (job["emphasisPoints"], job["baseCopy"], job["previousSuggestions"], job["additionalProductInfo"]) == ([], None, [], {})
+    assert (job["emphasisPoints"], job["baseCopy"], job["previousSuggestions"], job["additionalProductInfo"], job["skippedInfo"]) == ([], None, [], {}, [])
 
 
 @pytest.mark.parametrize("body", [
@@ -275,11 +275,13 @@ def test_stop_rules(mkt, mkt_b, agent_http, rev):
 
 def test_history_restores_request_bubble_and_elapsed(mkt, agent, agent_http, rev):
     run = ask(mkt, rev, emphasisPoints=["맛"], additionalProductInfo={"INTAKE_METHOD": "하루 한 포"}, skippedInfo=["MAIN_INGREDIENT"])
-    assert "skippedInfo" not in agent.last()
+    assert agent.last()["skippedInfo"] == ["MAIN_INGREDIENT"]
     assert detail(mkt, rev)["suggestionHistory"][0]["finishedAt"] is None
     ok(complete(agent_http, run, rev, suggestion=suggested()))
     [h] = detail(mkt, rev)["suggestionHistory"]
     assert h["additionalProductInfo"] == {"INTAKE_METHOD": "하루 한 포"} and h["skippedInfo"] == ["MAIN_INGREDIENT"]
+    ask(mkt, rev, skippedInfo=["INTAKE_METHOD", "ORIGIN_MANUFACTURING"])  # 값을 입력해 둔 정보는 빼지 않는다
+    assert agent.last()["skippedInfo"] == ["ORIGIN_MANUFACTURING"]
     assert h["finishedAt"] >= h["createdAt"] and h["draft"] is None
 
 

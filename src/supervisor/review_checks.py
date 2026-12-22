@@ -16,15 +16,21 @@
 3. LAW_NOT_IN_FORCE: 인용한 법령의 시행일이 심의 기준일보다 뒤다
 4. UNSUITABLE_WITHOUT_LAW: 부적합 판정인데 인용한 법령 근거가 0건이다
    (지금은 기존 검증이 이 경우를 INVALID_MODEL_OUTPUT으로 실패시켜서 나오지 않는다. 검증이 바뀌어도 놓치지 않게 둔다)
+5. LAW_VALIDITY_UNKNOWN: 판정이 시행 상태 미확인 법령을 인용했다 (판정 검증에서 표시).
 
 표시 한 건: {"rule": 규칙 이름, "message": 법무팀이 읽을 문장, "evidenceIds": 관련 근거}
 """
 import re
 from difflib import SequenceMatcher
 
-CHECKS_VERSION = "checks-v2"
+from .review_jobs import ReviewJob
+from .suggestion_info import skipped_info
+
+CHECKS_VERSION = "checks-v3"
 FLAG_RATE_LIMIT = 0.2
-RULES = ("CODE_NOT_IN_CITED_LAW", "QUOTE_NOT_IN_AD", "LAW_NOT_IN_FORCE", "UNSUITABLE_WITHOUT_LAW")
+LAW_VALIDITY_UNKNOWN = "LAW_VALIDITY_UNKNOWN"
+RULES = ("CODE_NOT_IN_CITED_LAW", "QUOTE_NOT_IN_AD", "LAW_NOT_IN_FORCE", "UNSUITABLE_WITHOUT_LAW",
+         LAW_VALIDITY_UNKNOWN)
 
 # 한 글자 인용('3')도 짝을 맞춰 읽어야 한다. 건너뛰면 그 닫는 따옴표와 다음 여는 따옴표 사이("에 해당하며")를 인용으로 읽는다
 _QUOTED = re.compile(r"[\"“”'‘’「『]([^\"“”'‘’「」『』]{1,80})[\"“”'‘’」』]")
@@ -97,3 +103,31 @@ def check_report(completion: dict, evidence: dict, ad_text: str, as_of: str) -> 
             flags.append(_flag("LAW_NOT_IN_FORCE", f"심의 기준일({as_of}) 뒤에 시행되는 법령이 근거로 인용되었습니다.",
                                future))
     return flags
+
+
+EMPHASIS_INFO = {
+    "원재료": ("MAIN_INGREDIENT", "주원료", "강조할 주원료 정보가 필요합니다."),
+    "맛": ("PRODUCT_FEATURE", "제품 특징", "강조할 맛·제품 특징 정보가 필요합니다."),
+    "섭취 편의": ("INTAKE_METHOD", "섭취 방법", "강조할 섭취 방법 정보가 필요합니다."),
+    "제조 방식": ("ORIGIN_MANUFACTURING", "원산지·제조", "강조할 원산지·제조 정보가 필요합니다."),
+    "제품 특징": ("PRODUCT_FEATURE", "제품 특징", "강조할 제품 특징 정보가 필요합니다."),
+}
+
+
+def needed_info(job: ReviewJob) -> list[dict]:
+    """주원료와 강조 내용별로 추천에 필요한 제품 정보를 확인한다."""
+    info = getattr(job, "additional_product_info", None) or {}
+    points = getattr(job, "emphasis_points", None) or []
+    known = {key for key, value in info.items() if value} if isinstance(info, dict) else set()
+    if job.main_ingredients:
+        known.add("MAIN_INGREDIENT")
+    known |= skipped_info(job)  # [이 내용 빼고 추천받기]로 뺀 정보는 다시 묻지 않는다
+    missing = []
+    for point in points:
+        requirement = EMPHASIS_INFO.get(point)
+        if requirement and requirement[0] not in known:
+            code, label, reason = requirement
+            missing.append({"code": code, "label": label, "reason": reason})
+    if not missing and "MAIN_INGREDIENT" not in known and not points:
+        missing.append({"code": "MAIN_INGREDIENT", "label": "주원료", "reason": "추천 문구를 만들려면 주원료 정보가 필요합니다."})
+    return missing

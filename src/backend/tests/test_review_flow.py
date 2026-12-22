@@ -113,6 +113,17 @@ def test_unsuitable_report_v1(mkt, agent_http):
     assert d["allowedActions"] == ["RUN_RA", "CANCEL"]
 
 
+def test_report_keeps_the_agent_review_copy(mkt, agent, agent_http):
+    rev, run = new_review(mkt)
+    copy = "국산 콩으로 만든 두부입니다."
+    assert complete(agent_http, run, rev, report=report("UNSUITABLE", reviewedText=copy)).status_code == 200
+    d = detail(mkt, rev)
+    assert d["report"]["reviewedText"] == copy
+    assert d["text"] != copy
+    suggest(mkt, agent_http, rev)
+    assert agent.jobs[-1]["baseReport"]["reviewedText"] == copy
+
+
 def test_suitable_report_goes_to_legal_review(mkt, agent_http):
     """적합이면 법무 검토로 자동 전환: 마케팅이 고를 버튼 없이 바로 법무 검토 대기."""
     rev, run = new_review(mkt)

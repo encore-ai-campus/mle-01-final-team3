@@ -61,6 +61,12 @@ class Settings(BaseSettings):
     # 백엔드를 켤 때 법령 파일 지문을 확인해 바뀌었으면 공유 DB 사본을 다시 넣는다
     law_auto_load: bool = True
 
+    # ----- 사내 규칙 초안 (app/library/drafting.py). 법무가 의견을 보냈을 때 비슷한 사례가 있으면 OpenAI를 부른다. 키가 없으면 초안을 만들지 않는다 -----
+    openai_api_key: str = ""
+    openai_base_url: str = ""  # 프록시를 쓸 때만. 비우면 https://api.openai.com/v1
+    rule_draft_model: str = "gpt-5.6-luna"  # 챗봇 추천과 같은 모델
+    rule_draft_timeout_seconds: float = 60.0
+
     @property
     def accepted_agent_tokens(self) -> list[str]:
         """Agent에게서 받을 때 인정하는 토큰: AGENT_TOKEN과 AGENT_TOKEN_EXTRA 중 비어 있지 않은 것."""
