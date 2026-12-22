@@ -74,6 +74,8 @@ def test_concurrent_reviews_keep_their_own_state(agent_db):  # noqa: F811
             return evaluate_with_graph(job_for(run_id), search_echoing_claim, law_judge, AS_OF,
                                        on_progress=Sink(), checkpointer=saver)
 
+    with open_checkpointer(agent_db):  # 운영처럼 표를 먼저 만들어 둔다 (처음 만들 때 동시에 열면 교착이 난다: 2.3 참고)
+        pass
     with ThreadPoolExecutor(max_workers=len(REVIEWS)) as pool:
         completions = dict(zip(REVIEWS, pool.map(run, REVIEWS)))
 
