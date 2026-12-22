@@ -103,7 +103,8 @@ function SearchResults({ api, q, kind, onOpen }: { api: LibraryApi; q: string; k
 function LawLine({ line, words, onOpen, child = false }: { line: Pick<LawRow, "provisionId" | "ref" | "heading" | "text">; words: string[]; onOpen: (provisionId: string) => void; child?: boolean }) {
   const ref = splitArticle(spacedRef(line.ref));
   const article = !ref.tail && !child;
-  return <button type="button" className={article ? "law-line law-line--article" : "law-line"} onClick={() => onOpen(line.provisionId)}>
+  const accessibleName = [ref.head || "본문", ref.tail, child ? "" : line.heading, line.text, "원문 보기"].filter(Boolean).join(" ");
+  return <button type="button" aria-label={accessibleName} className={article ? "law-line law-line--article" : "law-line"} onClick={() => onOpen(line.provisionId)}>
     <span className="law-line__ref">{child && ref.tail ? <span className="law-line__tail">{ref.tail}</span> : <><b>{ref.head || "본문"}</b>{ref.tail ? <span className="law-line__tail"> {ref.tail}</span> : null}</>}</span>
     <span className="law-line__heading">{child ? "" : line.heading}</span>
     <span className="law-line__snippet"><Snippet text={line.text} words={words} /></span>
