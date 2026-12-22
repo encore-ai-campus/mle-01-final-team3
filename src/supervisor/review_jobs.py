@@ -16,14 +16,14 @@ import time
 from datetime import datetime
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Annotated, Any, Literal, cast
+from typing import Annotated, Any, Literal, cast, get_args
 from urllib.parse import urlsplit
 
 import psycopg2
 from psycopg2.extensions import cursor as Cursor
 from psycopg2.extras import Json
 from psycopg2 import sql
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from pydantic.alias_generators import to_camel
 
 
@@ -75,8 +75,81 @@ class AttachmentReference(BaseModel):
     url: Text
 
 
+class InvalidJobInput(ValueError):
+    """접수 검증을 통과할 수 없는 작업 본문. 저장해 둔 작업이면 worker가 실패로 알린다. payload는 그 본문."""
+
+    reason = "작업 입력 형식이 올바르지 않습니다."
+
+    def __init__(self, payload: dict):
+        super().__init__(self.reason)  # 입력 값은 메시지에 넣지 않는다
+        self.payload = payload
+
+
+class ProductInfoConflict(InvalidJobInput):
+    """두 제품 정보 필드 값이 다르다."""
+
+    reason = "additionalProductInfo와 additional_product_info의 값이 다릅니다."
+
+
+class EmphasisPointsInvalid(InvalidJobInput):
+    """강조 항목이 허용값이 아니거나 두 표기의 값이 다르다."""
+
+    reason = "emphasisPoints가 허용된 강조 항목이 아닙니다."
+
+
+# 백엔드 SuggestRequest(src/backend/app/reviews/schemas.py Emphasis)와 같은 값. Agent 이미지에는 백엔드 코드가 없어 따로 둔다
+Emphasis = Literal["원재료", "맛", "섭취 편의", "제조 방식", "제품 특징", "인정 기능성"]
+APPROVED_FUNCTION_EMPHASIS = "인정 기능성"  # 건강기능식품만
+
+
+def unify_product_info(data: dict) -> dict:
+    """추가 제품 정보를 additionalProductInfo 하나로 모은다. 두 이름의 값이 다르면 고르지 않고 거절한다.
+
+    가드레일이 검사한 값과 모델에 보내는 값이 달라지지 않게, 접수·저장 작업 재사용·어댑터가 모두 이 함수를 거친다.
+    """
+    if "additional_product_info" not in data:
+        return data
+    data = dict(data)
+    snake = data.pop("additional_product_info")
+    camel = data.get("additionalProductInfo")
+    if snake is not None and camel is not None and snake != camel:
+        raise ProductInfoConflict(data)
+    data["additionalProductInfo"] = snake if camel is None else camel
+    return data
+
+
+def unify_emphasis_points(data: dict) -> dict:
+    """강조 항목을 emphasisPoints 하나로 모으고 허용값만 받는다. 모델에는 여기를 지난 값만 간다."""
+    if "emphasis_points" not in data and "emphasisPoints" not in data:
+        return data
+    data = dict(data)
+    snake, camel = data.pop("emphasis_points", None), data.get("emphasisPoints")
+    if snake is not None and camel is not None and snake != camel:
+        raise EmphasisPointsInvalid(data)
+    points = snake if camel is None else camel
+    if points is not None:
+        if not isinstance(points, list) or any(point not in get_args(Emphasis) for point in points):
+            raise EmphasisPointsInvalid(data)
+        category = data.get("productCategory", data.get("product_category"))
+        if APPROVED_FUNCTION_EMPHASIS in points and category != "HEALTH_FUNCTIONAL_FOOD":
+            raise EmphasisPointsInvalid(data)
+        points = list(dict.fromkeys(points))
+    data["emphasisPoints"] = points
+    return data
+
+
+def normalize_job_input(data: dict) -> dict:
+    """접수·저장 작업 재사용·어댑터가 함께 거치는 정규화와 검증."""
+    return unify_emphasis_points(unify_product_info(data))
+
+
 class ReviewJob(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, extra="allow")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _normalized(cls, data):
+        return normalize_job_input(data) if isinstance(data, dict) else data
 
     schema_version: Literal["1.0"]
     run_id: Text
@@ -93,6 +166,10 @@ class ReviewJob(BaseModel):
     base_report: dict[str, Any] | None = None
     initial_report: dict[str, Any] | None = None
     legal_opinion: Text | None = None
+    # 추천 작업의 추가 제품 정보 (camelCase additionalProductInfo). 없으면 저장·전달 형식에 넣지 않는다
+    additional_product_info: dict[str, str] | None = Field(default=None, exclude_if=lambda value: value is None)
+    # 추천 작업의 강조 항목 (camelCase emphasisPoints). 없으면 저장·전달 형식에 넣지 않는다
+    emphasis_points: list[Emphasis] | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class RunIdConflict(Exception):
@@ -220,7 +297,10 @@ class ReviewJobStore:
                 RETURNING payload
             """, (run_id,))
             row = cur.fetchone()
-            return ReviewJob.model_validate(row[0]) if row is not None else None
+            if row is None:
+                return None
+            normalize_job_input(row[0])  # InvalidJobInput을 검증 오류에 묻히지 않게 먼저 던진다
+            return ReviewJob.model_validate(row[0])
 
     def queued_stage(self, run_id: str) -> str | None:
         """아직 아무도 가져가지 않은 작업의 단계. 워커가 검색기를 준비할지 정할 때만 쓴다 (상태는 바꾸지 않는다)."""

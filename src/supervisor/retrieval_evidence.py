@@ -20,7 +20,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from pydantic.alias_generators import to_camel
 
-from .fixed_review import FixedSearchResult, Judge, _attachments_unsupported, _fail, evaluate_search
+from .fixed_review import FixedSearchResult, Judge, _attachments_unsupported, _fail, evaluate_search, law_out_of_force
 from .review_jobs import ReviewJob, Text
 from .violation_codes import allowed_codes, load_annex1_codes
 from src.retrieval.evidence_paths import EvidencePath
@@ -37,6 +37,30 @@ Search = Callable[[dict], Any]  # search_evidence: §11 요청 dict → SearchRe
 EvidenceType = Literal["LEGAL_PROVISION", "REFERENCE_CASE", "ALLOWED_PHRASE", "PRODUCT_FACT"]
 ID_PREFIX = {"LEGAL_PROVISION": "law", "REFERENCE_CASE": "case", "ALLOWED_PHRASE": "phrase", "PRODUCT_FACT": "fact"}
 NOT_APPLICABLE = {"SCHEDULED", "EXPIRED"}
+
+
+def review_search_payload(response, request: dict) -> dict:
+    """Use the original review date for filtering before retry or judgment."""
+    payload = response_json(response)
+    if payload.get("status") == "FAILED":
+        return payload
+    if (payload.get("asOfDate") != request["asOfDate"]
+            or payload.get("datePolicy", request["datePolicy"]) != request["datePolicy"]):
+        raise ValueError("Search response does not match the review date and policy")
+    day = date.fromisoformat(request["asOfDate"])
+    results = payload.get("results") or []
+    eligible = [item for item in results if item.get("evidenceType") != "LEGAL_PROVISION"
+                or not law_out_of_force(item.get("temporalStatus"), item.get("effectiveFrom"),
+                                       item.get("effectiveTo"), day)]
+    if len(eligible) == len(results):
+        return payload
+    statuses = payload.get("targetStatuses") or {}
+    legal = statuses.get("LEGAL_PROVISION") or {}
+    if legal.get("status") == "FOUND":
+        count = sum(item.get("evidenceType") == "LEGAL_PROVISION" for item in eligible)
+        statuses = {**statuses, "LEGAL_PROVISION": {**legal, "count": count,
+                    "status": "FOUND" if count else "NO_MATCH"}}
+    return {**payload, "results": eligible, "targetStatuses": statuses}
 
 
 class _Model(BaseModel):
@@ -60,6 +84,7 @@ class RetrievalResult(_Model):
     quote: Text
     source: RetrievalSource
     effective_from: Text | None = None
+    effective_to: Text | None = None
     temporal_status: Literal["IN_FORCE", "SCHEDULED", "EXPIRED", "UNKNOWN"] | None = None
     conditions: list[Text] = Field(default_factory=list)
     applicability: Literal["CANDIDATE", "UNVERIFIED", "CONFIRMED"] | None = None
@@ -107,6 +132,8 @@ def search_from_retrieval(response: dict, job: ReviewJob, annex1_codes: dict[str
             "source": {"url": item.source.url, "path": item.source.path,
                        "page": item.source.page, "span": item.source.span},
             "effectiveFrom": item.effective_from,
+            "effectiveTo": item.effective_to,
+            "temporalStatus": item.temporal_status,
             "allowedCodes": allowed_codes(item.document_title, item.citation, item.chunk_id, codes) if usable else [],
             "conditions": item.conditions,
             "factText": item.fact_text,
@@ -176,6 +203,34 @@ def _emit_judged(progress, completion: dict, prediction, started: bool) -> None:
         logger.warning("progress JUDGED skipped error_type=%s", type(exc).__name__)
 
 
+def confirmed_product_facts(job: ReviewJob, search: Search, as_of: date | None = None) -> list[dict]:
+    """추천 최종 검사에 쓸 CONFIRMED 제품 사실 {factText, conditions}. 판정과 같은 검색기에 PRODUCT_FACT만 요청한다.
+
+    법령·사례 검색과 LLM 호출이 없다. 건강기능식품에 인정번호가 있고, 사실의 원료명이 이 제품의 주원료와 같을 때만 돌려준다
+    (인정번호는 제품이 아니라 원료를 가리키고 접수자가 적는 값이다). 조회 실패·불일치면 빈 목록이라 효능을 허용하지 않는다.
+    """
+    request = retrieval_request(job, as_of or datetime.now(KST).date())
+    if "PRODUCT_FACT" not in request["searchTargets"]:
+        return []
+    request |= {"searchTargets": ["PRODUCT_FACT"], "topK": {"PRODUCT_FACT": request["topK"]["PRODUCT_FACT"]}}
+    ingredients = [*job.main_ingredients, (job.additional_product_info or {}).get("MAIN_INGREDIENT")]
+    try:
+        from src.retrieval.product_fact_lookup import same_ingredient
+
+        retrieved = RetrievalResponse.model_validate(review_search_payload(search(request), request))
+    except Exception as exc:  # noqa: BLE001 - 확인하지 못하면 근거 없음으로 둔다
+        logger.warning("제품 사실 확인 실패 runId=%s error_type=%s", job.run_id, type(exc).__name__)
+        return []
+    facts = []
+    for item in retrieved.results:
+        if item.evidence_type != "PRODUCT_FACT" or item.applicability != "CONFIRMED" or not item.fact_text:
+            continue
+        names = [c.removeprefix("원료명 ") for c in item.conditions if c.startswith("원료명 ")]
+        if any(same_ingredient(name, ingredient) for name in names for ingredient in ingredients if ingredient):
+            facts.append({"factText": item.fact_text, "conditions": item.conditions})
+    return facts
+
+
 def evaluate_with_search(job: ReviewJob, search: Search, judge: Judge, as_of: date | None = None,
                          supplement: Callable[[ReviewJob, dict, dict], dict] | None = None,
                          on_progress=None) -> dict:
@@ -201,15 +256,14 @@ def _evaluate_with_search(job, search, judge, as_of, supplement, on_progress=Non
     request = retrieval_request(job, as_of or datetime.now(KST).date())
     try:
         response = search(request, on_progress=on_progress) if on_progress is not None else search(request)
-        payload = response_json(response)
+        payload = review_search_payload(response, request)
         if supplement is not None:
-            payload = supplement(job, request, payload)
+            payload = review_search_payload(supplement(job, request, payload), request)
         evidence = search_from_retrieval(payload, job)
     except ValidationError as exc:
         return _fail(job, "SEARCH_FAILED", f"검색기 응답이 §11 형식과 다름 (오류 {exc.error_count()}개)")
     except Exception as exc:  # noqa: BLE001 - 어댑터 밖 예외도 심의 실패로 알린다
-        return _fail(job, "SEARCH_FAILED", f"검색기 호출 실패: {type(exc).__name__}: {exc}")
+        return _fail(job, "SEARCH_FAILED", f"검색기 호출 실패: {type(exc).__name__}")
     if payload.get("failure"):
-        logger.warning("검색기 실패 사유 runId=%s indexVersion=%s failure=%s",
-                       job.run_id, payload.get("indexVersion"), payload["failure"])
+        logger.warning("검색기가 실패 상태를 반환했습니다 runId=%s", job.run_id)
     return evaluate_search(job, evidence, judge)

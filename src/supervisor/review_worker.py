@@ -11,6 +11,7 @@ import logging
 import os
 import sys
 import time
+import traceback
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
@@ -18,17 +19,23 @@ from urllib.parse import quote
 
 import httpx
 from dotenv import load_dotenv
+from src.guardrail.job_guard import INVALID_MODE, JobGuard
+from src.guardrail.security_model import reload_threshold
+from src.guardrail.output_privacy import OutputPrivacyError, protect_report
 
 from .progress_sink import ProgressSink
 from .experiment_options import PROMPT_VARIANTS, SUPPLEMENT_MODES, R3bSupplement
-from .fixed_review import Judge, ModelUnavailable, evaluate, failure, judge_with_http
-from .retrieval_evidence import Search, evaluate_with_search
-from .review_jobs import ReviewJob, ReviewJobStore, job_database_url
+from .fixed_review import SYSTEM_PROMPT, Judge, ModelUnavailable, evaluate, failure, judge_with_http
+from .retrieval_evidence import Search, confirmed_product_facts, evaluate_with_search
+from . import worker_ready
+from .review_jobs import InvalidJobInput, ReviewJob, ReviewJobStore, job_database_url
 from .step_timing import StepTimer
-from .suggestion import Suggester, SuggestionCheck, _excluded_reason, candidate_exclusion_reason, evaluate_suggestion, suggest_with_http
+from .suggestion import (SUGGEST_SYSTEM_PROMPT, Suggester, SuggestionCheck, _excluded_reason,
+                         _rule_violation, candidate_exclusion_reason, evaluate_suggestion, final_check_enabled,
+                         suggest_with_http)
 
 from .chatbot_adapter import ChatbotAdapter
-from .chatbot_agent import DEFAULT_MODEL as CHATBOT_MODEL, ChatbotAgent, Generator, openai_generator
+from .chatbot_agent import CHATBOT_SYSTEM_PROMPT, DEFAULT_MODEL as CHATBOT_MODEL, ChatbotAgent, Generator, openai_generator
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -84,13 +91,29 @@ def _expire(store: ReviewJobStore, run_id: str) -> str:
     return EXPIRED
 
 
+def _check_completion_privacy(completion: dict) -> dict:
+    """Reject a successful completion if sending it unchanged would expose sensitive data."""
+    if completion.get("runStatus") != "SUCCEEDED":
+        return completion
+    try:
+        for key, prompt in (("report", SYSTEM_PROMPT), ("suggestion", SUGGEST_SYSTEM_PROMPT),
+                            ("suggestion", CHATBOT_SYSTEM_PROMPT), ("reply", "")):
+            if protect_report(completion.get(key), prompt=prompt) != completion.get(key):
+                raise OutputPrivacyError
+    except OutputPrivacyError:
+        return {"schemaVersion": completion["schemaVersion"], "reviewId": completion["reviewId"],
+                "runStatus": "FAILED", "error": failure("INVALID_MODEL_OUTPUT")}
+    return completion
+
+
 def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Judge,
             notify: Callable[[str, dict], None], search: Search | None = None,
             suggest: Suggester | None = None, supplement=None,
             progress: Callable[[str], ProgressSink | None] | None = None, use_graph: bool = False,
             checkpointer=None, run_timeout: float | None = None, planner=None, search_with=None,
             retry=None, hop=None, suggest_check: SuggestionCheck | None = None, suggest_attempts: int = 2,
-            chatbot_generator: Generator | None = None, input_guard=None) -> bool | str:
+            chatbot_generator: Generator | None = None, input_guard=None,
+            active_index_version: str | None = None, confirmed_facts=None) -> bool | str:
     """작업 한 건을 단계별로 처리하고 완료 통지를 보낸다.
 
     - AI_SCREENING·RA_RECHECK: search(검색기 함수)를 주면 검색기로, 아니면 snapshot 고정 근거 파일로 판정 → report
@@ -98,6 +121,7 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
       반드시 검증하고, 통과한 문구만 보낸다 (처음 생성 포함 최대 suggest_attempts번, suggestion.evaluate_suggestion).
       suggest_check가 없으면 문구를 보내지 않고 실패한다
       chatbot_generator를 주면 suggest 대신 챗봇 Agent(chatbot_agent)가 문구를 최대 3개 만든다
+      confirmed_facts(job → CONFIRMED 제품 사실)를 주면 추천 최종 검사를 켠 경우 효능 근거로 쓴다
     저장해 둔 완료 통지가 있으면 모델을 부르지 않고 그 통지를 그대로 다시 보낸다.
     progress(runId → ProgressSink)를 주면 AI_SCREENING·RA_RECHECK 검색 심의의 진행 기록을 보낸다.
     기록은 완료 통지 전에 모두 보낸다(최대 5초). 기록 전송 실패는 심의 결과에 영향을 주지 않는다.
@@ -110,10 +134,30 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
     BLOCK·ERROR면 모델을 부르지 않고 실패 통지(GUARDRAIL_*)를 보내고, NEUTRALIZE면 조작 지시를 뺀 사본으로 진행한다.
     """
     completion = store.pending_completion(run_id)
+    if completion is not None:
+        checked = _check_completion_privacy(completion)
+        if checked is not completion:
+            store.replace_rejected_report(run_id, completion, checked)
+            completion = store.pending_completion(run_id)
+            if completion is None:
+                return True
+            if completion.get("runStatus") != "FAILED":
+                return False
     if completion is None:
-        job = store.claim_review(run_id)
+        try:
+            job = store.claim_review(run_id)
+        except InvalidJobInput as exc:
+            # 접수 검증 전에 저장된 작업. 어느 값도 고르지 않고 실패로 알린다 (재시도하면 백엔드가 필드를 하나로 새로 만든다)
+            logger.warning("저장된 작업의 입력이 접수 검증을 통과하지 못해 처리하지 않습니다 runId=%s reason=%s", run_id, exc)
+            completion = {"schemaVersion": exc.payload.get("schemaVersion", "1.0"),
+                          "reviewId": exc.payload.get("reviewId"), "runStatus": "FAILED",
+                          "error": failure("INTERNAL_ERROR")}
+            if not store.mark_completed(run_id, "FAILED", completion):
+                raise RuntimeError("심의 실행 결과를 저장하지 못했습니다.") from exc
+            return run_one(store, run_id, snapshot, judge, notify)  # 저장한 통지를 보낸다
         if job is None:
             return False
+        original_job, original_text = job, job.text
 
         elapsed = store.elapsed_seconds(run_id) if run_timeout is not None else None
         if elapsed is not None and elapsed >= run_timeout:
@@ -121,24 +165,26 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
                            run_id, elapsed, run_timeout)
             return _expire(store, run_id)
         guarded = None
-        if input_guard is not None:
-            decision = input_guard(job)
-            logger.info("입력 가드레일 runId=%s stage=%s %s", run_id, job.stage,
-                        json.dumps(decision.log_fields(), ensure_ascii=False))
-            if decision.outcome in ("BLOCK", "ERROR"):
-                # 검사를 건너뛰고 진행하지 않는다. 보고서를 만들지 않고 실패로만 남긴다 (백엔드가 화면 문구를 정한다)
-                guarded = {"schemaVersion": job.schema_version, "reviewId": job.review_id, "runStatus": "FAILED",
-                           "error": decision.error}
-            else:
-                job = decision.job  # NEUTRALIZE: 판정·추천·검색에는 조작 지시를 뺀 사본만 넘긴다
+        decision = (input_guard or JobGuard(mode="rules").check)(job)
+        logger.info("입력 가드레일 runId=%s stage=%s %s", run_id, job.stage,
+                    json.dumps(decision.log_fields(), ensure_ascii=False))
+        if decision.outcome in ("BLOCK", "ERROR"):
+            # 검사를 건너뛰고 진행하지 않는다. 보고서를 만들지 않고 실패로만 남긴다 (백엔드가 화면 문구를 정한다)
+            guarded = {"schemaVersion": job.schema_version, "reviewId": job.review_id, "runStatus": "FAILED",
+                       "error": decision.error}
+        else:
+            job = decision.job  # NEUTRALIZE: 판정·추천·검색에는 조작 지시를 뺀 사본만 넘긴다
         if guarded is not None:
             completion = guarded
         elif job.stage == "RA_SUGGEST":
+            facts = confirmed_facts(job) if confirmed_facts is not None and final_check_enabled() else []
             if chatbot_generator is not None:
                 sink = _open_sink(progress, run_id)
 
                 def verify(candidate, request, context):
-                    if reason := candidate_exclusion_reason(job, candidate.text):
+                    if _rule_violation(candidate.text):
+                        return False, "추천 문구에 허용되지 않는 요청이나 지시가 있습니다."
+                    if reason := candidate_exclusion_reason(job, candidate.text, facts):
                         return False, reason
                     if suggest_check is None:  # 검증하지 못한 문구는 보내지 않는다
                         return False, "CHECK_UNAVAILABLE"
@@ -179,7 +225,7 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
                         sink.close()
             else:
                 completion = evaluate_suggestion(job, suggest or _no_suggester, check=suggest_check,
-                                                 max_attempts=suggest_attempts)
+                                                 max_attempts=suggest_attempts, product_facts=facts)
         elif search:
             sink = _open_sink(progress, run_id)
             options = {"on_progress": sink} if sink is not None else {}
@@ -190,7 +236,9 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
                     options["deadline"] = time.monotonic() + run_timeout - elapsed
                 if checkpointer is not None:
                     options["checkpointer"] = checkpointer
-                    options["previous_run_id"] = store.previous_attempt(job)
+                    # 지문은 접수한 원본으로 남는다. 정제 사본으로 찾으면 지시를 뺀 작업은 이전 실행을 못 찾는다
+                    options["previous_run_id"] = store.previous_attempt(original_job)
+                    options["active_index_version"] = active_index_version
                 if planner is not None:
                     options["planner"] = planner
                     if search_with is not None:
@@ -207,6 +255,13 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
                 return _expire(store, run_id)
         else:
             completion = evaluate(job, snapshot, judge)
+        report = completion.get("report")
+        if report is not None:
+            # Check the actual review copy even when the backend would reconstruct it from the original.
+            completion["report"] = {**report, "reviewedText": job.text}
+        completion = _check_completion_privacy(completion)
+        if report is not None and completion["runStatus"] == "SUCCEEDED" and job.text == original_text:
+            del completion["report"]["reviewedText"]
         if not store.mark_completed(run_id, completion["runStatus"], completion):
             raise RuntimeError("심의 실행 결과를 저장하지 못했습니다.")
 
@@ -221,8 +276,8 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
             return True
         if exc.response.status_code != 422 or completion["runStatus"] != "SUCCEEDED":
             raise
-        # 백엔드 보고서·추천 문구 검증(422)을 통과하지 못한 결과. fieldErrors는 로그에만 남긴다
-        logger.warning("심의 실패 runId=%s code=INVALID_MODEL_OUTPUT 원인=백엔드 422 %s", run_id, exc.response.text[:1000])
+        # 백엔드 검증(422)을 통과하지 못한 결과를 기존 실패 통지로 바꾼다.
+        logger.warning("심의 실패 runId=%s code=INVALID_MODEL_OUTPUT 원인=백엔드 422", run_id)
         rejected = {
             "schemaVersion": completion["schemaVersion"], "reviewId": completion["reviewId"], "runStatus": "FAILED",
             "error": failure("INVALID_MODEL_OUTPUT"),
@@ -323,8 +378,10 @@ def main() -> int:
     if args.supplement != "off" and args.search != "live":
         parser.error("--supplement는 --search live에서만 쓸 수 있습니다.")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-    # queue_worker가 오래 실행되는 동안 .env가 바뀌어도 각 작업은 최신 모델·검색 설정을 쓴다.
-    load_dotenv(args.env_file, override=True)
+    # 우선순위: 프로세스 환경변수 → .env → 코드 기본값. queue_worker는 .env를 읽기 전의 환경을 넘기므로
+    # 상주 워커가 다시 뜨면 바뀐 .env를 읽고, 직접 실행해도 같은 값이 적용된다
+    load_dotenv(args.env_file)
+    reload_threshold()
 
     token = os.environ.get("AGENT_TOKEN")
     if not token:
@@ -368,11 +425,13 @@ def _prewarm(args: argparse.Namespace, checkpointer: Callable) -> None:
                     checkpointer()
         logger.info("심의 준비를 마쳤습니다 %.1f초", time.monotonic() - started)
     except Exception as exc:  # noqa: BLE001
-        logger.warning("심의를 미리 준비하지 못했습니다 error=%s: %s", type(exc).__name__, exc)
+        logger.warning("심의를 미리 준비하지 못했습니다 error=%s", type(exc).__name__)
 
 
 def _job_guard():
-    """입력 가드레일 (AGENT_INPUT_GUARD: off 기본 | model | rules). 꺼져 있으면 None. 분류기는 처음 검사할 때 올린다."""
+    """입력 가드레일 (AGENT_INPUT_GUARD: off 기본 | model | rules). 꺼져 있으면 None. 분류기는 처음 검사할 때 올린다.
+
+    그 밖의 값이면 모든 작업을 GUARDRAIL_ERROR로 끝내는 가드를 돌려준다 (None이면 규칙만으로 처리되므로)."""
     from src.guardrail.job_guard import JobGuard, guard_mode
 
     mode = guard_mode()
@@ -380,16 +439,21 @@ def _job_guard():
 
 
 def _prewarm_guard(job_guard) -> None:
-    """입력 보안 분류기를 미리 올린다. 실패해도 워커는 뜨고, 그 뒤 작업은 검사할 때 다시 올려 보고 안 되면 GUARDRAIL_ERROR로 끝난다."""
+    """입력 보안 분류기를 미리 올린다. 실패해도 워커는 뜨고, 그 뒤 작업은 검사할 때 다시 올려 보고 안 되면 GUARDRAIL_ERROR로 끝난다.
+
+    워커가 떠 있어도 분류기를 쓰지 못하면 준비 상태는 실패로 남는다 (worker_ready, Docker healthcheck)."""
     if job_guard is None:
-        logger.warning("입력 가드레일이 꺼져 있습니다 (AGENT_INPUT_GUARD=model로 켬). 입력을 검사하지 않고 심의합니다.")
+        logger.info("입력 가드레일 규칙 검사 사용 (보안 분류기 비활성)")
+        return
+    if job_guard.mode == INVALID_MODE:
+        logger.error("입력 가드레일 설정 오류: 작업을 GUARDRAIL_ERROR로 끝냅니다")
         return
     started = time.monotonic()
     try:
         job_guard.prewarm()
         logger.info("입력 가드레일을 준비했습니다 mode=%s %.1f초", job_guard.mode, time.monotonic() - started)
     except Exception as exc:  # noqa: BLE001
-        logger.warning("입력 보안 분류기를 미리 올리지 못했습니다 error=%s: %s", type(exc).__name__, exc)
+        logger.warning("입력 보안 분류기를 미리 올리지 못했습니다 error=%s", type(exc).__name__)
 
 
 def _serve(parser: argparse.ArgumentParser, args: argparse.Namespace, token: str) -> int:
@@ -399,10 +463,12 @@ def _serve(parser: argparse.ArgumentParser, args: argparse.Namespace, token: str
     reply, sys.stdout = sys.stdout, sys.stderr  # 안내 문구가 결과 줄과 섞이지 않게 한다
     checkpointer = KeptCheckpointer(os.environ["AGENT_DATABASE_URL"])
     job_guard = _job_guard()
+    worker_ready.write(False, worker_ready.STARTING)
     try:
         store = ReviewJobStore(job_database_url())
         _prewarm(args, checkpointer)
         _prewarm_guard(job_guard)
+        ready = worker_ready.report(job_guard)
         for line in sys.stdin:
             args.run_id = json.loads(line)
             timer = StepTimer(args.run_id, RESIDENT)
@@ -410,11 +476,14 @@ def _serve(parser: argparse.ArgumentParser, args: argparse.Namespace, token: str
                 code = _process(parser, args, token, store, timer, checkpointer, job_guard)
             except SystemExit as exc:  # parser.error
                 code = exc.code if isinstance(exc.code, int) else 1
-            except Exception:  # noqa: BLE001 - 작업마다 띄울 때처럼 실패로 알리고, 멈출지는 queue_worker가 정한다
-                logger.exception("심의 처리 중 오류 runId=%s", args.run_id)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("심의 처리 중 오류 runId=%s error_type=%s\n%s", args.run_id, type(exc).__name__,
+                               "".join(traceback.format_tb(exc.__traceback__)))
                 code = 1
             finally:
                 timer.finish(store.elapsed_seconds)
+            if not ready:  # 모델 파일을 채우면 다음 작업 뒤에 준비됨으로 바뀐다
+                ready = worker_ready.report(job_guard)
             print(REPLY + json.dumps([args.run_id, code]), file=reply, flush=True)
     except KeyboardInterrupt:
         return 130
@@ -427,11 +496,12 @@ def _serve(parser: argparse.ArgumentParser, args: argparse.Namespace, token: str
 def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: str, store: ReviewJobStore,
              timer: StepTimer, checkpointer: Callable | None = None, job_guard=None) -> int:
     """작업 한 건. checkpointer(계속 떠 있을 때)를 주면 그 연결을 다시 쓰고, 없으면 새로 열었다 닫는다.
-    job_guard(계속 떠 있을 때)를 주면 올려 둔 입력 보안 분류기를 다시 쓰고, 없으면 설정을 읽어 새로 만든다 (꺼져 있으면 검사 없음)."""
+    job_guard(계속 떠 있을 때)를 주면 올려 둔 입력 보안 분류기를 다시 쓰고, 없으면 설정을 읽어 새로 만든다 (꺼져 있으면 규칙 검사만)."""
     # 추천 문구 최종 검증: 처음 생성 포함 최대 생성 횟수. 팀 결정 2 (1이면 다시 만들지 않지만 검증은 한다. 2보다 크게 줄 수 없다)
     test_failure_run_id = _test_failure_run_id(store)
     suggest_attempts = int(os.environ.get("AGENT_SUGGEST_CHECK_ATTEMPTS", "2"))
     search: Search | None = None
+    active_index_version = None
     supplement = None
     planner = search_with = retry = hop = None
     with timer.step("작업 상태 확인"):
@@ -458,9 +528,10 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
                                             retriever=_retriever(args))
         except Exception as exc:  # noqa: BLE001 - SearchFailure, 모델 미설치(OSError) 등
             code = getattr(getattr(exc, "error", None), "code", type(exc).__name__)
-            print(f"검색기를 준비하지 못했습니다 ({code}): {exc}. 작업은 처리하지 않았습니다.")
+            print(f"검색기를 준비하지 못했습니다 ({code}): {type(exc).__name__}. 작업은 처리하지 않았습니다.")
             return 1
         search = search_evidence = timer.wrap("근거 검색", search_evidence)
+        active_index_version = service.active_index_version
         # 추천 문구 최종 검증은 외부 LLM을 부르지 않는 검색으로 한다 (guarded_v17_llm이면 같은 준비물의 규칙 전략 guarded_v17)
         check_search = _internal_search(service, search_evidence, strategy)
         if args.supplement == "r3b":
@@ -519,16 +590,11 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
                                                 **({"supplement": supplement} if supplement is not None else {}))
 
         guard = job_guard if job_guard is not None else _job_guard()
-        input_guard = None
-        if guard is None:
-            logger.warning("입력 가드레일 꺼짐 runId=%s (AGENT_INPUT_GUARD=model로 켬)", args.run_id)
-            timer.annotate({"guardrail.outcome": "OFF"})
-        else:
-            def input_guard(job):
-                with timer.step("입력 가드레일"):
-                    decision = guard.check(job)
-                timer.annotate(decision.summary())  # 원문 없이 처리·규칙 이름만 Langfuse trace metadata로 (협의 ⑥)
-                return decision
+        def input_guard(job):
+            with timer.step("입력 가드레일"):
+                decision = (guard or JobGuard(mode="rules")).check(job)
+            timer.annotate(decision.summary())
+            return decision
 
         def send_events(run_id: str, events: list[dict]) -> None:
             # 진행 기록 전용 연결 (보내기 스레드에서 쓴다). 늦어도 심의를 붙잡지 않게 짧게 기다린다
@@ -557,7 +623,8 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
             options = {"supplement": supplement} if supplement is not None else {}
             # 추천 문구 최종 검증기는 검색기를 준비했을 때만 있다. 없으면 run_one이 추천 문구를 보내지 않고 실패한다
             if suggest_check is not None:
-                options |= {"suggest_check": suggest_check, "suggest_attempts": suggest_attempts}
+                options |= {"suggest_check": suggest_check, "suggest_attempts": suggest_attempts,
+                            "confirmed_facts": lambda job: confirmed_product_facts(job, check_search)}
             # 챗봇 Agent 추천도 켰을 때만 (AGENT_CHATBOT_ADAPTER=on, 기본 off). 켜면 AGENT_SUGGEST_MODEL_NAME 대신 OpenAI를 쓴다
             if _on("AGENT_CHATBOT_ADAPTER"):
                 options["chatbot_generator"] = openai_generator(os.environ.get("AGENT_CHATBOT_MODEL") or CHATBOT_MODEL)
@@ -565,6 +632,7 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
             if _on("AGENT_REVIEW_GRAPH"):
                 logger.info("검색 심의를 LangGraph 그래프로 처리합니다 runId=%s", args.run_id)
                 options["use_graph"] = True
+                options["active_index_version"] = active_index_version
                 if planner is not None:  # 계획 단계 (AGENT_REVIEW_PLAN=on, 기본 off)
                     options["planner"] = planner
                     options["search_with"] = search_with
@@ -583,8 +651,8 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
                             options["checkpointer"] = checkpointer() if checkpointer else stack.enter_context(
                                 open_checkpointer(os.environ["AGENT_DATABASE_URL"]))
                     except Exception as exc:  # noqa: BLE001 - 의존성 없음·DB 권한 부족 등
-                        logger.warning("체크포인터 없이 심의합니다 runId=%s error=%s: %s",
-                                       args.run_id, type(exc).__name__, exc)
+                        logger.warning("체크포인터 없이 심의합니다 runId=%s error=%s",
+                                       args.run_id, type(exc).__name__)
                 with timer.step("심의 실행"):
                     sent = run_one(store, args.run_id, args.snapshot, judge, timer.wrap("완료 통지 전송", notify), search,
                                    suggest=suggest, progress=progress, input_guard=input_guard, **options)
