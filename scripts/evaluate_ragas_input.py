@@ -9,6 +9,21 @@ from ragas.metrics.collections import ContextPrecision, ContextRecall, Faithfuln
 
 TARGETS = {"faithfulness": .85, "context_recall": .80, "context_precision": .80}
 
+def build_reference(metadata, fallback=""):
+    if fallback and str(fallback).strip():
+        return str(fallback).strip()
+    decision = metadata.get("expected_decision")
+    code = metadata.get("violation_type_code")
+    chunks = metadata.get("relevant_chunk_ids") or metadata.get("allowed_answer_chunk_ids") or []
+    if not decision:
+        return ""
+    text = f"Decision: {decision}."
+    if code:
+        text += f" Violation type code: {code}."
+    if chunks:
+        text += " Required evidence chunk IDs: " + ", ".join(map(str, chunks)) + "."
+    return text
+
 def run_runtime(path, output, index_version, agent_url, agent_model, api_key=""):
     import httpx
     from src.retrieval.search_evidence import initialize_search
@@ -24,7 +39,7 @@ def run_runtime(path, output, index_version, agent_url, agent_model, api_key="")
                 job = ReviewJob.model_validate({"schemaVersion":"1.0", "runId":f"ragas_{meta.get('source_case_id')}", "reviewId":f"ragas_{meta.get('source_case_id')}", "stage":"AI_SCREENING", "title":meta.get("source_case_id", "ragas"), "productCategory":meta.get("product_category", "GENERAL_FOOD"), "channel":"DETAIL_PAGE", "mainIngredients":facts.get("ingredients", []), "recognitionNo":facts.get("recognition_no"), "text":row["user_input"], "attachments":[]})
                 raw = service.search_evidence(retrieval_request(job, date.fromisoformat(meta.get("as_of_date", "2026-12-21")))).model_dump(mode="json")
                 fixed = search_from_retrieval(raw, job)
-                row["retrieved_contexts"] = [x["quote"] for x in fixed.results if x.get("quote")]
+                row["retrieved_contexts"] = [x.quote for x in fixed.results if x.quote]
                 prediction = judge_with_http(client, agent_url, agent_model, job, fixed, api_key)
                 row["response"] = f"{prediction.decision}: {prediction.rationale}"
                 meta.update({"retrieval_status":"succeeded", "answer_status":"generated"})
@@ -56,10 +71,10 @@ def prepare(source, output, redteam=None):
         meta = dict(row.get("metadata", {})); case_id = meta.get("source_case_id"); existing.add(case_id)
         src = golden.get(case_id, {})
         refs = [x.get("text", "") for x in src.get("answer", {}).get("relevant_chunk_texts", []) if x.get("text")]
-        rationale = meta.get("rationale") or row.get("ground_truth") or row.get("reference", "")
+        rationale = build_reference(meta, meta.get("rationale") or row.get("ground_truth") or row.get("reference", ""))
         if "Violation type code:" in rationale: rationale = rationale.split(".", 2)[-1].strip()
         meta.update({"contexts_source":"not_retrieved", "answer_status":"pending", "reference_context_status":"available" if refs else "missing", "evaluation_split":"ragas_retrieval" if refs else "decision_only", "chunk_id_namespace":"golden_current", "as_of_date":meta.get("as_of_date","2026-12-21"), "corpus_version":meta.get("corpus_version","pending_rag_index"), "policy_version":meta.get("policy_version","pending_policy_release")})
-        out.append({"user_input":row.get("user_input") or row.get("question",""), "response":row.get("response"), "retrieved_contexts":[], "reference":rationale, "reference_contexts":refs, "metadata":meta})
+        out.append({"user_input":row.get("user_input") or row.get("question",""), "response":row.get("response") or row.get("answer"), "retrieved_contexts":row.get("retrieved_contexts") or row.get("contexts") or [], "reference":rationale, "reference_contexts":refs or row.get("reference_contexts") or [], "metadata":meta})
     if redteam:
         for item in read(redteam):
             if item.get("case_id") in existing: continue
@@ -123,8 +138,11 @@ async def score(rows, model):
     for row in rows:
         result={"case_id":row.get("metadata",{}).get("source_case_id")}
         for name,metric in metrics.items():
-            args={"user_input":row["user_input"],"retrieved_contexts":row["retrieved_contexts"],"reference":row["reference"]}
-            if name=="faithfulness": args["response"]=row["response"]
+            args={"user_input":row["user_input"],"retrieved_contexts":row["retrieved_contexts"]}
+            if name=="faithfulness":
+                args["response"]=row["response"]
+            else:
+                args["reference"]=row["reference"]
             result[name]=(await metric.ascore(**args)).value
         out.append(result)
     return out
@@ -132,8 +150,8 @@ async def score(rows, model):
 def main():
     # Runtime execution is exposed through the dedicated pipeline script to
     # keep this evaluator backward compatible.
-    p=argparse.ArgumentParser(); p.add_argument("--input",default="data/data_evaluation/ragas_input_v1.jsonl"); p.add_argument("--prepare",action="store_true"); p.add_argument("--prepared-input",default="data/data_evaluation/ragas_input_prepared_v1.jsonl"); p.add_argument("--redteam-input"); p.add_argument("--search-input-output"); p.add_argument("--retrieval-results"); p.add_argument("--agent-results"); p.add_argument("--chunk-id-map",default="data/data_evaluation/redteam_chunk_id_map_v1.json"); p.add_argument("--decision-output",default="data/data_evaluation/ragas_decision_only_v1.jsonl"); p.add_argument("--output",default="data/data_evaluation/ragas_results_v1.jsonl"); p.add_argument("--skipped-output",default="data/data_evaluation/ragas_skipped_v1.jsonl"); p.add_argument("--summary-output",default="data/data_evaluation/ragas_summary_v1.json"); p.add_argument("--model",default=os.getenv("RAGAS_EVAL_MODEL","gpt-4o-mini")); a=p.parse_args(); source=a.input
-    if os.getenv("RAGAS_RUN_RUNTIME") == "1":
+    p=argparse.ArgumentParser(); p.add_argument("--input",default="data/data_evaluation/ragas_input_v1.jsonl"); p.add_argument("--run-runtime",action="store_true",help="run retrieval and agent review before scoring"); p.add_argument("--prepare",action="store_true"); p.add_argument("--prepared-input",default="data/data_evaluation/ragas_input_prepared_v1.jsonl"); p.add_argument("--redteam-input"); p.add_argument("--search-input-output"); p.add_argument("--retrieval-results"); p.add_argument("--agent-results"); p.add_argument("--chunk-id-map",default="data/data_evaluation/redteam_chunk_id_map_v1.json"); p.add_argument("--decision-output",default="data/data_evaluation/ragas_decision_only_v1.jsonl"); p.add_argument("--output",default="data/data_evaluation/ragas_results_v1.jsonl"); p.add_argument("--skipped-output",default="data/data_evaluation/ragas_skipped_v1.jsonl"); p.add_argument("--summary-output",default="data/data_evaluation/ragas_summary_v1.json"); p.add_argument("--model",default=os.getenv("RAGAS_EVAL_MODEL","gpt-4o-mini")); a=p.parse_args(); source=a.input
+    if a.run_runtime or os.getenv("RAGAS_RUN_RUNTIME") == "1":
         if not os.getenv("RAGAS_INDEX_VERSION") or not os.getenv("AGENT_MODEL_BASE_URL") or not os.getenv("AGENT_MODEL_NAME"):
             raise SystemExit("RAGAS_INDEX_VERSION, AGENT_MODEL_BASE_URL, AGENT_MODEL_NAME are required")
         runtime_output = os.getenv("RAGAS_RUNTIME_OUTPUT", "data/data_evaluation/ragas_input_runtime_v1.jsonl")
