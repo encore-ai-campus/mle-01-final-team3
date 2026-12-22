@@ -424,6 +424,35 @@ def _serve(parser: argparse.ArgumentParser, args: argparse.Namespace, token: str
     return 0
 
 
+def _search_summary(result, *args, **kwargs) -> dict:
+    """근거 검색 단계 요약 (Langfuse 단계 metadata). 검색 원문은 넣지 않는다."""
+    results = result.results or []
+    legal = (result.targetStatuses or {}).get("LEGAL_PROVISION")
+    return {"status": result.status, "evidenceCount": len(results),
+            "legalEvidenceCount": sum(1 for item in results if item.evidenceType == "LEGAL_PROVISION"),
+            "legalStatus": legal.status if legal is not None else None,
+            "failureCode": getattr(result.failure, "code", None)}
+
+
+def _judge_summary(prediction, *args, **kwargs) -> dict:
+    """판정 모델 호출 단계 요약. 판정 이유 문장은 넣지 않는다."""
+    return {"decision": prediction.decision, "violationCode": prediction.violation_code,
+            "citedLawCount": len(prediction.evidence_ids), "citedCaseCount": len(prediction.case_ids)}
+
+
+def _completion_summary(payload: dict) -> dict:
+    """완료 통지 본문 요약: 최종 상태·판정·실패 코드·법무 검토 필요 표시."""
+    report = payload.get("report") or {}
+    findings = report.get("findings") or []
+    flags = report.get("legalCheckFlags") or []
+    return {"runStatus": payload.get("runStatus"), "errorCode": (payload.get("error") or {}).get("code"),
+            "decision": report.get("decision"),
+            "violationCode": findings[0].get("violationCode") if findings else None,
+            "sourceCount": sum(len(item.get("sources") or []) for item in findings) if findings else None,
+            "legalCheck": "Y" if flags else ("N" if report else None),
+            "legalCheckRules": ",".join(str(flag.get("rule")) for flag in flags) or None}
+
+
 def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: str, store: ReviewJobStore,
              timer: StepTimer, checkpointer: Callable | None = None, job_guard=None) -> int:
     """작업 한 건. checkpointer(계속 떠 있을 때)를 주면 그 연결을 다시 쓰고, 없으면 새로 열었다 닫는다.
@@ -460,7 +489,7 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
             code = getattr(getattr(exc, "error", None), "code", type(exc).__name__)
             print(f"검색기를 준비하지 못했습니다 ({code}): {exc}. 작업은 처리하지 않았습니다.")
             return 1
-        search = search_evidence = timer.wrap("근거 검색", search_evidence)
+        search = search_evidence = timer.wrap("근거 검색", search_evidence, _search_summary)
         # 추천 문구 최종 검증은 외부 LLM을 부르지 않는 검색으로 한다 (guarded_v17_llm이면 같은 준비물의 규칙 전략 guarded_v17)
         check_search = _internal_search(service, search_evidence, strategy)
         if args.supplement == "r3b":
@@ -506,7 +535,7 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
                 raise ModelUnavailable
             return suggest_with_http(client, model_url, suggest_model_name, job, model_key, avoid)
 
-        judge = timer.wrap("판정 모델 호출", judge)
+        judge = timer.wrap("판정 모델 호출", judge, _judge_summary)
         suggest = timer.wrap("추천 문구 모델 호출", suggest)
         suggest_check = None
         if search is not None and queued_stage == "RA_SUGGEST":
@@ -552,6 +581,12 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
             if response.status_code != 200:
                 raise httpx.HTTPStatusError("Backend did not acknowledge the result.", request=response.request, response=response)
 
+        def notify_summary(_, run_id: str, payload: dict) -> dict:
+            # 최종 결과는 trace metadata(result.*)에도 올려 Langfuse 목록에서 상태·판정으로 걸러 볼 수 있게 한다
+            summary = _completion_summary(payload)
+            timer.annotate({f"result.{key}": value for key, value in summary.items() if value is not None})
+            return summary
+
         try:
             # 실험 옵션을 켰을 때만 supplement를 넘긴다 (기본 호출은 이전과 같다)
             options = {"supplement": supplement} if supplement is not None else {}
@@ -586,7 +621,7 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
                         logger.warning("체크포인터 없이 심의합니다 runId=%s error=%s: %s",
                                        args.run_id, type(exc).__name__, exc)
                 with timer.step("심의 실행"):
-                    sent = run_one(store, args.run_id, args.snapshot, judge, timer.wrap("완료 통지 전송", notify), search,
+                    sent = run_one(store, args.run_id, args.snapshot, judge, timer.wrap("완료 통지 전송", notify, notify_summary), search,
                                    suggest=suggest, progress=progress, input_guard=input_guard, **options)
         except (httpx.HTTPError, httpx.InvalidURL) as exc:
             status = f" HTTP {exc.response.status_code}" if isinstance(exc, httpx.HTTPStatusError) else ""

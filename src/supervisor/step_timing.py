@@ -1,7 +1,8 @@
 """심의 한 건의 단계별 걸린 시간을 재서 Langfuse로 보낸다 (기획보고서 FR-013의 첫 단계).
 
-- 보내는 것: runId, 작업 단계(stage), 단계 이름·시작·끝 시각, 오류 종류 이름, 입력 가드레일 처리·규칙 이름(annotate).
-  광고 문구·검색 결과·판정 내용은 보내지 않는다
+- 보내는 것: runId, 작업 단계(stage), 단계 이름·시작·끝 시각, 오류 종류 이름, 입력 가드레일 처리·규칙 이름(annotate),
+  단계별 결과 요약(wrap의 summarize: 근거 개수·판정·위반 코드·실패 코드 같은 짧은 값, 2026-12-22).
+  광고 문구·검색 원문·판정 이유 문장은 보내지 않는다
 - 심의 중에는 시간을 메모리에만 적고, 완료 통지까지 끝난 뒤 한꺼번에 보낸다. Langfuse가 느리거나 멈춰도 심의는 그대로다
 - 켜기: .env에 LANGFUSE_PUBLIC_KEY·LANGFUSE_SECRET_KEY·LANGFUSE_BASE_URL. 키가 없으면 보내지 않는다
 - 잠시 끄기: LANGFUSE_TRACING_ENABLED=false
@@ -45,7 +46,7 @@ class StepTimer:
     def step(self, name: str):
         index = len(self.steps)
         entry = {"name": name, "parent": self._open[-1] if self._open else None,
-                 "start": time.time_ns(), "end": None, "error": None}
+                 "start": time.time_ns(), "end": None, "error": None, "summary": {}}
         self.steps.append(entry)
         self._open.append(index)
         try:
@@ -61,16 +62,31 @@ class StepTimer:
         """trace metadata를 더한다. 광고 문구 같은 원문은 넣지 않는다."""
         self.metadata.update({key: str(value) for key, value in values.items()})
 
-    def wrap(self, name: str, func):
-        """func를 부를 때마다 단계로 기록한다. 기록을 켜지 않았으면 func를 그대로 돌려준다."""
+    def wrap(self, name: str, func, summarize=None):
+        """func를 부를 때마다 단계로 기록한다. 기록을 켜지 않았으면 func를 그대로 돌려준다.
+
+        summarize(result, *args, **kwargs) -> dict: 그 단계의 결과 요약 (개수·코드처럼 짧은 값만, 원문 금지).
+        요약을 만들다 오류가 나면 요약만 빠지고 func 결과는 그대로 돌려준다.
+        """
         if not enabled():
             return func
 
         @functools.wraps(func)
         def timed(*args, **kwargs):
             with self.step(name):
-                return func(*args, **kwargs)
+                result = func(*args, **kwargs)
+                if summarize is not None:
+                    self._summarize(self.steps[self._open[-1]], summarize, result, args, kwargs)
+                return result
         return timed
+
+    def _summarize(self, entry: dict, summarize, result, args, kwargs) -> None:
+        try:
+            values = summarize(result, *args, **kwargs) or {}
+            entry["summary"] = {key: str(value) for key, value in values.items() if value is not None}
+        except Exception as exc:  # noqa: BLE001 - 요약 실패는 요약만 잃는다
+            logger.debug("단계 요약을 만들지 못했습니다 runId=%s step=%s error_type=%s",
+                         self.run_id, entry["name"], type(exc).__name__)
 
     def finish(self, elapsed_seconds) -> None:
         """기록을 보낸다. elapsed_seconds(runId → 접수 뒤 지난 초)로 접수 시각을 구한다. 어떤 오류도 밖으로 내지 않는다."""
@@ -125,6 +141,9 @@ class StepTimer:
         spans = []
         for entry in self.steps:
             item = span(entry["name"], entry["start"], root if entry["parent"] is None else spans[entry["parent"]])
+            if entry.get("summary"):
+                item.set_attributes({f"langfuse.observation.metadata.{key}": value
+                                     for key, value in entry["summary"].items()})
             if entry["error"]:
                 item.set_attributes({"langfuse.observation.level": "ERROR",
                                      "langfuse.observation.status_message": entry["error"]})
