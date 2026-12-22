@@ -1,0 +1,75 @@
+name: Deploy backend
+
+# main에 병합돼 CI가 통과하면 EC2의 백엔드·Agent·워커를 새 코드로 바꾼다.
+# AWS 키는 저장하지 않는다. 실행할 때마다 OIDC로 임시 권한을 받고, 그 권한으로는 배포 문서 하나만 실행할 수 있다.
+# 설정과 사용법: docs/운영/백엔드_자동배포_SSM.md
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      alembic_done:
+        description: "alembic upgrade를 이미 실행했다 (마이그레이션 파일이 바뀐 배포일 때만 체크)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write # OIDC 임시 권한 발급용
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false # 배포 도중에 끊지 않고 다음 배포를 기다리게 한다
+
+jobs:
+  deploy:
+    name: Deploy to EC2
+    # 배포 끄기: 저장소 Settings → Variables의 DEPLOY_ENABLED를 false로
+    if: >-
+      vars.DEPLOY_ENABLED != 'false' && (
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+        (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      COMMIT_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      ALEMBIC_DONE: ${{ inputs.alembic_done && 'true' || 'false' }}
+      INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+    steps:
+      - name: Get temporary AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Run deploy on EC2
+        run: |
+          set -euo pipefail
+          command_id=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name Cosafy-Deploy \
+            --parameters "CommitSha=$COMMIT_SHA,AlembicDone=$ALEMBIC_DONE" \
+            --comment "deploy ${COMMIT_SHA:0:7}" \
+            --query Command.CommandId --output text)
+          echo "SSM command: $command_id"
+
+          status=Pending
+          for _ in $(seq 1 200); do
+            sleep 10
+            status=$(aws ssm get-command-invocation --command-id "$command_id" --instance-id "$INSTANCE_ID" \
+              --query Status --output text 2>/dev/null || echo Pending)
+            case "$status" in Pending|InProgress|Delayed) continue ;; *) break ;; esac
+          done
+
+          for stream in StandardOutputContent StandardErrorContent; do
+            aws ssm get-command-invocation --command-id "$command_id" --instance-id "$INSTANCE_ID" \
+              --query "$stream" --output text || true
+          done
+
+          if [ "$status" != Success ]; then
+            echo "::error::배포 실패 (상태: $status). 위 로그를 확인하세요."
+            exit 1
+          fi

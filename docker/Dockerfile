@@ -1,4 +1,4 @@
-# 백엔드·Agent 접수 서버·워커 이미지. compose.yaml의 target으로 고른다.
+# 백엔드·Agent 접수 서버·워커 이미지. docker/compose.yaml의 target으로 고른다.
 FROM python:3.12-slim AS base
 COPY --from=ghcr.io/astral-sh/uv:0.12.5 /uv /usr/local/bin/uv
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 UV_NO_CACHE=1
