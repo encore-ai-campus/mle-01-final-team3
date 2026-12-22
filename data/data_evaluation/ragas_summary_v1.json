@@ -1,0 +1,26 @@
+{
+  "evaluated_rows": 152,
+  "skipped_rows": 0,
+  "targets": {
+    "faithfulness": 0.85,
+    "context_recall": 0.8,
+    "context_precision": 0.8
+  },
+  "metrics": {
+    "faithfulness": {
+      "mean": 0.5888314536340852,
+      "target": 0.85,
+      "met": false
+    },
+    "context_recall": {
+      "mean": 0.03453947368421053,
+      "target": 0.8,
+      "met": false
+    },
+    "context_precision": {
+      "mean": 0.02775521505626192,
+      "target": 0.8,
+      "met": false
+    }
+  }
+}
