@@ -58,6 +58,7 @@ def in_scope(chunk: dict, scope: str) -> bool:
 def candidate_indices(chunks, statuses, scope, current_only=False, *, temporal_metadata=None,
                       as_of_date=None, date_policy=None, filters=None) -> list[int]:
     from src.retrieval.document_status import FILTERED_OUT_BY_CURRENT, parse_date, temporal_status
+    from src.retrieval.index_exclusions import excluded_ids
 
     if scope not in SCOPES:
         raise ValueError(f"알 수 없는 scope: {scope}")
@@ -83,11 +84,14 @@ def candidate_indices(chunks, statuses, scope, current_only=False, *, temporal_m
     allowed = {"IN_FORCE", "UNKNOWN"}
     if date_policy == "FUTURE_PRECHECK":
         allowed.add("SCHEDULED")
+    dropped_documents = excluded_ids()
     out = []
     for i, c in enumerate(chunks):
         if not in_scope(c, scope) or (types and c.get("chunk_type") not in types):
             continue
         doc_id = c.get("document_id", "")
+        if doc_id in dropped_documents:  # 원문이 깨져 근거로 쓸 수 없는 문서
+            continue
         if current_only and statuses.get(doc_id) in FILTERED_OUT_BY_CURRENT:
             continue
         if dated:

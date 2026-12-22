@@ -18,6 +18,8 @@
 """
 from __future__ import annotations
 
+import re
+
 import argparse
 import hashlib
 import json
@@ -75,6 +77,7 @@ def split(source: Path | None = None, storage_base: str | None = None) -> dict:
     handles: dict[str, object] = {}
     hashes: dict[str, "hashlib._Hash"] = {}
     counts: Counter = Counter()
+    document_ids: set[str] = set()
     sizes: Counter = Counter()
     types: dict[str, Counter] = defaultdict(Counter)
     total = 0
@@ -99,6 +102,7 @@ def split(source: Path | None = None, storage_base: str | None = None) -> dict:
                 else:
                     doc_id, ctype = head["document_id"], head["chunk_type"]
                 key = f"records/{doc_id}" if ctype == RECORD_TYPE else "text"
+                document_ids.add(doc_id)
                 path = RECORDS_DIR / f"{doc_id}.jsonl.tmp" if key != "text" else tmp_text
                 out, h = sink(key, path)
                 out.write(line)
@@ -134,6 +138,7 @@ def split(source: Path | None = None, storage_base: str | None = None) -> dict:
         "source_path": _rel(source),
         "source_sha256": manifest.get("sha256"),
         "record_count": total,
+        "document_count": len(document_ids),
         "rule": "chunk_type=record → records/<document_id>.jsonl, 그 외 → text_chunks.jsonl (원본 줄 그대로)",
         "storage_base": storage_base,
         "parts": parts,
@@ -240,7 +245,8 @@ def product_key(rec: dict) -> str | None:
     return None
 
 
-def iter_retrieval_chunks(*, include_records: bool = False) -> Iterator[dict]:
+def iter_retrieval_chunks(*, include_records: bool = False,
+                          exclude_law_headings: bool = False) -> Iterator[dict]:
     """임베딩·검색 색인에 넣을 청크. 기본은 텍스트 청크만(별표·표의 부모 청크는 빼고 행 청크를 넣는다).
 
     include_records=True 면 레코드도 넣되, 같은 품목제조보고번호는 한 번만 넣는다
@@ -248,6 +254,10 @@ def iter_retrieval_chunks(*, include_records: bool = False) -> Iterator[dict]:
     """
     for rec in iter_chunks(chunk_types=RETRIEVAL_CHUNK_TYPES):
         if rec.get("table_role") == "parent":   # 별표 전체(부모)는 행 청크와 내용이 겹치고 길어서 제외
+            continue
+        if (exclude_law_headings and rec.get("chunk_type") == "guide"
+                and re.match(r"^제\s*\d+\s*[장절](?!\w)", rec.get("text") or "")
+                and str(rec.get("source_path") or "").startswith("data/data_parsing/law/")):
             continue
         yield rec
     if not include_records:
