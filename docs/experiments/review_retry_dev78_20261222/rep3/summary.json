@@ -1,0 +1,105 @@
+{
+  "manifest": {
+    "createdAt": "2026-12-22T17:00:58",
+    "setName": "CP12 dev78 (측정 전용)",
+    "input": "tmp/experiments/llm_fallback/dev78_input.jsonl",
+    "answers": "tmp/experiments/llm_fallback/dev78_answer.jsonl",
+    "caseCount": 78,
+    "conditions": [
+      "loop_off",
+      "loop_on"
+    ],
+    "strategy": "guarded_v17_llm",
+    "retriever": "neo4j_fused",
+    "indexVersion": "dense-kure-v1-8b418a58-34d7a18eeaa1-ctx-v2-annex-heading-noparent-meta-2fabec2a9b96-cfg-903c9969b549",
+    "retryLimit": 2,
+    "retryRules": "retry-v2",
+    "model": {
+      "name": "adguard-judge-v2",
+      "frequencyPenalty": 0.5,
+      "configured": true
+    },
+    "graphAvailable": true,
+    "openaiKey": true
+  },
+  "conditions": {
+    "loop_off": {
+      "n": 78,
+      "succeeded": 78,
+      "failures": {},
+      "correct": 68,
+      "decisionCorrect": 74,
+      "goldLawInEvidence": "48/49",
+      "avgLegalCount": 7.23,
+      "flagged": 4,
+      "openaiCallsTotal": 78,
+      "judgeSecondsAvg": 5.15,
+      "judgeSecondsP95": 6.83
+    },
+    "loop_on": {
+      "n": 78,
+      "succeeded": 78,
+      "failures": {},
+      "correct": 67,
+      "decisionCorrect": 74,
+      "goldLawInEvidence": "48/49",
+      "avgLegalCount": 7.83,
+      "flagged": 3,
+      "openaiCallsTotal": 78,
+      "judgeSecondsAvg": 4.95,
+      "judgeSecondsP95": 6.77
+    }
+  },
+  "loop": {
+    "casesWithRound": 78,
+    "roundsDistribution": {
+      "1": 63,
+      "2": 15
+    },
+    "casesWithNewProvision": 15,
+    "casesReachingSecondRoundAdd": 0,
+    "addedProvisionsTotal": 47,
+    "llmResearches": 0,
+    "casesGoldAddedByLoop": 0,
+    "loopExtraSecondsAvg": 0.23,
+    "loopExtraSecondsP95": 0.4
+  },
+  "changed": [
+    {
+      "id": "CP12D-D12-01",
+      "off": [
+        "SUITABLE",
+        null,
+        true
+      ],
+      "on": [
+        "UNSUITABLE",
+        "3",
+        false
+      ],
+      "loopAdded": [
+        "426e03491e10c123:A002:I001",
+        "426e03491e10c123:A002:I002",
+        "426e03491e10c123:A002:I003"
+      ]
+    },
+    {
+      "id": "CP12D-D30-02",
+      "off": [
+        "SUITABLE",
+        null,
+        false
+      ],
+      "on": [
+        "UNSUITABLE",
+        "6",
+        false
+      ],
+      "loopAdded": [
+        "426e03491e10c123:A002:I001",
+        "426e03491e10c123:A002:I002",
+        "426e03491e10c123:A002:I003"
+      ]
+    }
+  ]
+}
