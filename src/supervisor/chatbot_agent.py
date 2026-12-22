@@ -121,10 +121,11 @@ class OpenAIRecommendationGenerator:
             "latestReport": _report_for_prompt(context.report) if context.report else {},
         }
         system = CHATBOT_SYSTEM_PROMPT
-        if request.skipped_info:
+        skipped_info = getattr(request, "skipped_info", []) or []
+        if skipped_info:
             # 사용자가 [이 내용 빼고 추천받기]로 뺀 정보. 있을 때만 덧붙인다 (평소 프롬프트는 바꾸지 않는다)
             payload["skippedInfo"] = [{"code": code, "label": NEEDED_INFO[code][0]}
-                                      for code in request.skipped_info if code in NEEDED_INFO]
+                                      for code in skipped_info if code in NEEDED_INFO]
             system += SKIPPED_INFO_PROMPT
         completion = self.client.chat.completions.create(
             model=self.model,
