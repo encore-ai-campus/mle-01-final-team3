@@ -286,12 +286,24 @@ class ChatbotAgent:
 
             emit(SUGGEST_CHECKING)
             if not accepted:
-                result = SuggestionResult(
-                    outcome="SUGGESTION_UNSAFE",
-                    reason="검증을 통과한 추천 문구가 없습니다.",
-                    items=[],
-                    excluded=excluded or [{"reason": "모든 추천 문구가 검증에서 탈락했습니다."}],
-                )
+                exclusion_reasons = [item["reason"] for item in excluded]
+                if (exclusion_reasons
+                        and all(reason == "확인되지 않은 제품 정보가 있습니다." for reason in exclusion_reasons)
+                        and (missing := self._missing_info(request))):
+                    result = SuggestionResult(
+                        outcome="NEEDS_INFO",
+                        reason="제품 정보가 부족해 추천 문구를 만들지 않았습니다. 필요한 정보를 입력해 주세요.",
+                        items=[],
+                        neededInfo=missing,
+                        excluded=[],
+                    )
+                else:
+                    result = SuggestionResult(
+                        outcome="SUGGESTION_UNSAFE",
+                        reason="검증을 통과한 추천 문구가 없습니다.",
+                        items=[],
+                        excluded=excluded or [{"reason": "모든 추천 문구가 검증에서 탈락했습니다."}],
+                    )
             else:
                 result = SuggestionResult(
                     outcome="SUGGESTED",

@@ -41,8 +41,8 @@ class ChatbotAdapter:
                     return value
             return fallback
 
+        # 가드레일이 검사하지 않는 칸은 작업에서 읽지 않는다.
         message = first_text(
-            get("message"),
             get("base_copy"),
             get("baseCopy"),
             get("text"),
@@ -57,7 +57,7 @@ class ChatbotAdapter:
             userContext=get("user_context", get("userContext", {"userId": "agent", "role": "reviewer"})),
             emphasisPoints=get("emphasis_points", get("emphasisPoints", [])) or [],
             baseCopy=get("base_copy", get("baseCopy")),
-            previousSuggestions=get("previous_suggestions", get("previousSuggestions", [])) or [],
+            previousSuggestions=[],
             additionalProductInfo=get("additional_product_info", get("additionalProductInfo", {})) or {},
             productCategory=get("product_category", get("productCategory")),
             mainIngredients=get("main_ingredients", get("mainIngredients", [])) or [],
@@ -71,7 +71,7 @@ class ChatbotAdapter:
         return AgentContext(
             original_copy=get("text", ""),
             report=report,
-            citations=get("citations", []) or [],
+            citations=[],
         )
 
     @staticmethod

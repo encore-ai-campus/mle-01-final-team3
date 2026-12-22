@@ -239,6 +239,11 @@ def _needs_info(job: ReviewJob, missing: list[dict]) -> dict:
         "items": [], "neededInfo": missing, "excluded": []}}
 
 
+def _all_excluded_for_missing_info(excluded: list[str]) -> bool:
+    """모든 후보가 보완 가능한 제품 정보 부족 사유로만 제외됐는지 확인한다."""
+    return bool(excluded) and all(reason == "확인되지 않은 제품 정보가 있습니다." for reason in excluded)
+
+
 def _unsafe(job: ReviewJob, excluded: list[str]) -> dict:
     logger.info("추천 문구 없음 runId=%s 제외=%d건", job.run_id, len(excluded))
     return {**_identity(job), "suggestion": {
@@ -444,4 +449,7 @@ def evaluate_suggestion(job: ReviewJob, suggest: Suggester, check: SuggestionChe
     if not checked_any:
         # 만든 문구가 모두 직전 심의 문구·원문과 같았다 (모델 출력 문제)
         return _fail(job, "INVALID_MODEL_OUTPUT", "추천 문구가 직전 심의 문구 또는 원문과 같음 (재시도 후)")
+    if _all_excluded_for_missing_info(excluded):
+        if missing := needed_info(job):
+            return _needs_info(job, missing)
     return _unsafe(job, excluded or ["검증 시간 안에 추천 문구를 확인하지 못했습니다."])

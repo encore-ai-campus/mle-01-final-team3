@@ -56,12 +56,12 @@ def make_job(**overrides) -> ReviewJob:
     return ReviewJob.model_validate({**data, **overrides})
 
 
-def checked_report(decision, code=None):
+def checked_report(decision, code=None, summary="요약", rationale="혈당 관리 표현이 남았다"):
     """추천 문구 최종 검증(재심의와 같은 검색·판정) 결과."""
     return {"schemaVersion": "1.0", "reviewId": "revw_001", "runStatus": "SUCCEEDED",
-            "report": {"decision": decision, "summary": "요약", "improvementNote": None,
+            "report": {"decision": decision, "summary": summary, "improvementNote": None,
                        "findings": [{"sentenceId": "s1", "text": "x", "decision": decision,
-                                     "rationale": "혈당 관리 표현이 남았다", "violationCode": code, "sources": []}]}}
+                                     "rationale": rationale, "violationCode": code, "sources": []}]}}
 
 
 def passing_check(job, text):
@@ -568,6 +568,30 @@ def test_missing_product_facts_is_needs_info_without_calling_the_model():
     assert [x["code"] for x in sug["neededInfo"]] == ["MAIN_INGREDIENT"] and sug["items"] == []
 
 
+def test_all_candidates_excluded_for_unconfirmed_product_facts_returns_needs_info():
+    completion = evaluate_suggestion(
+        make_job(mainIngredients=[]), scripted_suggester([FIRST, SECOND], []),
+        check=lambda job, text: checked_report("UNSUITABLE", "1-나", summary="원료 정보가 확인되지 않았습니다."),
+        max_attempts=2,
+    )
+    sug = completion["suggestion"]
+    assert sug["outcome"] == "NEEDS_INFO"
+    assert [item["code"] for item in sug["neededInfo"]] == ["MAIN_INGREDIENT"]
+    assert sug["items"] == [] and sug["excluded"] == []
+
+
+def test_mixed_information_and_policy_exclusions_remain_unsafe():
+    # 주원료가 있어야 생성 전 정보 확인을 지나 문구 생성·최종 검사까지 간다
+    replies = [checked_report("UNSUITABLE", "1-나", rationale="원료 정보가 확인되지 않았습니다."),
+               checked_report("UNSUITABLE", "1-나", rationale="효능으로 읽힐 수 있습니다.")]
+    completion = evaluate_suggestion(make_job(), scripted_suggester([FIRST, SECOND], []),
+                                     check=lambda job, text: replies.pop(0), max_attempts=2)
+    sug = completion["suggestion"]
+    assert sug["outcome"] == "SUGGESTION_UNSAFE"
+    assert {x["reason"] for x in sug["excluded"]} == {"확인되지 않은 제품 정보가 있습니다.",
+                                                      "효능으로 읽힐 수 있는 표현이 있습니다."}
+
+
 def test_product_facts_from_additional_info_are_enough():
     completion = evaluate_suggestion(make_job(mainIngredients=[], additionalProductInfo={"MAIN_INGREDIENT": "여주 추출물"}),
                                      scripted_suggester([SECOND], []), check=passing_check, max_attempts=1)
@@ -632,6 +656,18 @@ def test_chatbot_exclusion_uses_short_reason_instead_of_review_summary():
                                              Candidate(SUGGESTED, "셋째 문구")], check=check)
     assert completion["suggestion"]["items"][0]["text"] == SECOND
     assert completion["suggestion"]["excluded"] == [{"reason": "효능으로 읽힐 수 있는 표현이 있습니다."}]
+
+
+def test_chatbot_all_candidates_excluded_for_missing_facts_returns_needs_info():
+    _, completion = run_chatbot(
+        lambda *a: [Candidate(FIRST, "첫 문구"), Candidate(SECOND, "둘째 문구")],
+        mainIngredients=[],
+        check=lambda job, text: checked_report("UNSUITABLE", "1-나", summary="원료 정보가 확인되지 않았습니다."),
+    )
+    sug = completion["suggestion"]
+    assert sug["outcome"] == "NEEDS_INFO"
+    assert [item["code"] for item in sug["neededInfo"]] == ["MAIN_INGREDIENT"]
+    assert sug["items"] == [] and sug["excluded"] == []
 
 
 def test_chatbot_drops_general_food_claim_before_review_check():
