@@ -54,21 +54,6 @@
    "version": null,
    "status": "current"
   },
-  "459be586daf265c7": {
-   "law_name": "식품등의 표시기준",
-   "version": "20260517",
-   "status": "scheduled"
-  },
-  "48310e25251a7f7a": {
-   "law_name": "식품등의 표시기준",
-   "version": "제2025-60호",
-   "status": "current"
-  },
-  "4875117b2d645c67": {
-   "law_name": "건강기능식품의 기준 및 규격",
-   "version": "제2026-43호",
-   "status": "current"
-  },
   "4b2f1b9f022f5d8d": {
    "law_name": "표시·광고의 공정화에 관한 법률 시행령",
    "version": null,
@@ -82,11 +67,6 @@
   "5080265feb5e1e6f": {
    "law_name": "건강기능식품의 표시기준",
    "version": "제2026-66호",
-   "status": "scheduled"
-  },
-  "5840bab5b8cfa0a8": {
-   "law_name": "식품등의 표시기준",
-   "version": "제2026-37호",
    "status": "scheduled"
   },
   "5d80ac03c1dba7b4": {
@@ -106,11 +86,6 @@
   },
   "6f78edebfe4eb8c9": {
    "law_name": "해양수산부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙",
-   "version": null,
-   "status": "current"
-  },
-  "7721de8f3c4fa1a9": {
-   "law_name": "건강기능식품의 기준 및 규격",
    "version": null,
    "status": "current"
   },
@@ -147,11 +122,6 @@
   "9a642c9820d081ad": {
    "law_name": "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률",
    "version": "법률 제21923호",
-   "status": "current"
-  },
-  "DOC_표시·광고의 공정화에 관한 법": {
-   "law_name": "표시·광고의 공정화에 관한 법률 위반사업자등에 대한 과징금부과 세부기준 등에 관한 고시",
-   "version": null,
    "status": "current"
   },
   "a8849fd047eb965b": {
@@ -192,11 +162,6 @@
   "be14415baee3a8af": {
    "law_name": "정서저해 식품 등의 판매 등 금지에 관한 규정",
    "version": "제2014-38호",
-   "status": "current"
-  },
-  "c6e1f86dbab0f4c7": {
-   "law_name": "건강기능식품의 기준 및 규격",
-   "version": null,
    "status": "current"
   },
   "c7db9cc3644c38da": {
@@ -247,34 +212,14 @@
   "f37acf14bfbd422a": {
    "law_name": "식품 등의 표시·광고에 관한 법률 시행규칙",
    "version": "총리령 제2173호",
-   "status": "unspecified"
+   "status": "current"
   }
  },
  "in_document_duplicate_keys": {
-  "00574f5e3233450c": 3,
-  "0265d6e9e6e846f8": 20,
-  "296150b7d07cdce2": 1,
-  "3190e5dbd6aefd6a": 1,
-  "35c6eb7df4669a2b": 34,
-  "3fdb96cdeaac6ef0": 24,
-  "4c74f0c78b46fb75": 1,
-  "5080265feb5e1e6f": 4,
-  "6a65a41e5979de6c": 4,
-  "6f78edebfe4eb8c9": 1,
-  "8beddd917de081dd": 3,
-  "9a642c9820d081ad": 15,
-  "a8849fd047eb965b": 9,
-  "b0923ed1253ad031": 20,
-  "b0936351581da6bb": 3,
-  "bb51bc2a5017baec": 3,
-  "c6e1f86dbab0f4c7": 116,
-  "c7db9cc3644c38da": 3,
-  "caa14f8565f4921f": 23,
-  "cf7ed93b4c3a165f": 4,
-  "cf8d6313492fa1c6": 4,
-  "d7d6aa742889bf9d": 11,
-  "e5b90c83fe342dd5": 8,
-  "f32c7bd98edadb61": 164
+  "5080265feb5e1e6f": 1,
+  "6a65a41e5979de6c": 1,
+  "caa14f8565f4921f": 6,
+  "f32c7bd98edadb61": 161
  },
  "provisions": {
   "건강기능식품에 관한 법률 시행규칙|10|2|||": [
@@ -763,55 +708,55 @@
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|20|2|1|1|": [
+  "건강기능식품에 관한 법률 시행규칙|20|2||1|": [
    {
     "provision_id": "c7db9cc3644c38da:A020:P001:I001",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|20|2|1|2|": [
+  "건강기능식품에 관한 법률 시행규칙|20|2||2|": [
    {
     "provision_id": "c7db9cc3644c38da:A020:P001:I002",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|20|2|1|3|": [
+  "건강기능식품에 관한 법률 시행규칙|20|2||3|": [
    {
     "provision_id": "c7db9cc3644c38da:A020:P001:I003",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|20|2|1|4|": [
+  "건강기능식품에 관한 법률 시행규칙|20|2||4|": [
    {
     "provision_id": "c7db9cc3644c38da:A020:P001:I004",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|20|2|1|5|": [
+  "건강기능식품에 관한 법률 시행규칙|20|2||5|": [
    {
     "provision_id": "c7db9cc3644c38da:A020:P001:I005",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|20|2|1|6|": [
+  "건강기능식품에 관한 법률 시행규칙|20|2||6|": [
    {
     "provision_id": "c7db9cc3644c38da:A020:P001:I006",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|20|2|1|7|": [
+  "건강기능식품에 관한 법률 시행규칙|20|2||7|": [
    {
     "provision_id": "c7db9cc3644c38da:A020:P001:I007",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|20|2|1|8|": [
+  "건강기능식품에 관한 법률 시행규칙|20|2||8|": [
    {
     "provision_id": "c7db9cc3644c38da:A020:P001:I008",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|20|2|1|9|": [
+  "건강기능식품에 관한 법률 시행규칙|20|2||9|": [
    {
     "provision_id": "c7db9cc3644c38da:A020:P001:I009",
     "document_id": "c7db9cc3644c38da"
@@ -823,31 +768,31 @@
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|20|3|1|1|": [
+  "건강기능식품에 관한 법률 시행규칙|20|3||1|": [
    {
     "provision_id": "c7db9cc3644c38da:A020:P001:I001:V002",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|20|3|1|2|": [
+  "건강기능식품에 관한 법률 시행규칙|20|3||2|": [
    {
     "provision_id": "c7db9cc3644c38da:A020:P001:I002:V002",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|20|3|1|3|": [
+  "건강기능식품에 관한 법률 시행규칙|20|3||3|": [
    {
     "provision_id": "c7db9cc3644c38da:A020:P001:I003:V002",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|20|3|1|4|": [
+  "건강기능식품에 관한 법률 시행규칙|20|3||4|": [
    {
     "provision_id": "c7db9cc3644c38da:A020:P001:I004:V002",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|20|3|1|5|": [
+  "건강기능식품에 관한 법률 시행규칙|20|3||5|": [
    {
     "provision_id": "c7db9cc3644c38da:A020:P001:I005:V002",
     "document_id": "c7db9cc3644c38da"
@@ -1345,19 +1290,19 @@
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|29|5|1|1|": [
+  "건강기능식품에 관한 법률 시행규칙|29|5||1|": [
    {
     "provision_id": "c7db9cc3644c38da:A029:P001:I001:V002",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|29|5|1|2|": [
+  "건강기능식품에 관한 법률 시행규칙|29|5||2|": [
    {
     "provision_id": "c7db9cc3644c38da:A029:P001:I002:V002",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|29|5|1|3|": [
+  "건강기능식품에 관한 법률 시행규칙|29|5||3|": [
    {
     "provision_id": "c7db9cc3644c38da:A029:P001:I003:V002",
     "document_id": "c7db9cc3644c38da"
@@ -1387,61 +1332,61 @@
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|29|7|1|1|": [
+  "건강기능식품에 관한 법률 시행규칙|29|7||1|": [
    {
     "provision_id": "c7db9cc3644c38da:A029:P001:I001:V003",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|29|7|1|1|1": [
+  "건강기능식품에 관한 법률 시행규칙|29|7||1|1": [
    {
     "provision_id": "c7db9cc3644c38da:A029:P001:I001:M001",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|29|7|1|1|2": [
+  "건강기능식품에 관한 법률 시행규칙|29|7||1|2": [
    {
     "provision_id": "c7db9cc3644c38da:A029:P001:I001:M002",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|29|7|1|1|3": [
+  "건강기능식품에 관한 법률 시행규칙|29|7||1|3": [
    {
     "provision_id": "c7db9cc3644c38da:A029:P001:I001:M003",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|29|7|1|1|4": [
+  "건강기능식품에 관한 법률 시행규칙|29|7||1|4": [
    {
     "provision_id": "c7db9cc3644c38da:A029:P001:I001:M004",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|29|7|1|2|": [
+  "건강기능식품에 관한 법률 시행규칙|29|7||2|": [
    {
     "provision_id": "c7db9cc3644c38da:A029:P001:I002:V003",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|29|7|1|2|1": [
+  "건강기능식품에 관한 법률 시행규칙|29|7||2|1": [
    {
     "provision_id": "c7db9cc3644c38da:A029:P001:I002:M001",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|29|7|1|2|2": [
+  "건강기능식품에 관한 법률 시행규칙|29|7||2|2": [
    {
     "provision_id": "c7db9cc3644c38da:A029:P001:I002:M002",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|29|7|1|2|3": [
+  "건강기능식품에 관한 법률 시행규칙|29|7||2|3": [
    {
     "provision_id": "c7db9cc3644c38da:A029:P001:I002:M003",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|29|7|1|2|4": [
+  "건강기능식품에 관한 법률 시행규칙|29|7||2|4": [
    {
     "provision_id": "c7db9cc3644c38da:A029:P001:I002:M004",
     "document_id": "c7db9cc3644c38da"
@@ -1591,55 +1536,67 @@
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|35|2|1|1|": [
+  "건강기능식품에 관한 법률 시행규칙|35|2||1|": [
    {
     "provision_id": "c7db9cc3644c38da:A035:P001:I001",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|35|2|1|2|": [
+  "건강기능식품에 관한 법률 시행규칙|35|2||2|": [
    {
     "provision_id": "c7db9cc3644c38da:A035:P001:I002",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|35|2|1|3|": [
+  "건강기능식품에 관한 법률 시행규칙|35|2||3|": [
    {
     "provision_id": "c7db9cc3644c38da:A035:P001:I003",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|35|2|1|4|": [
+  "건강기능식품에 관한 법률 시행규칙|35|2||4|": [
    {
     "provision_id": "c7db9cc3644c38da:A035:P001:I004",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|35|2|1|5|": [
+  "건강기능식품에 관한 법률 시행규칙|35|2||5|": [
    {
     "provision_id": "c7db9cc3644c38da:A035:P001:I005",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|35|2|1|6|": [
+  "건강기능식품에 관한 법률 시행규칙|35|2||6|": [
    {
     "provision_id": "c7db9cc3644c38da:A035:P001:I006",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|35|2|1|7|": [
+  "건강기능식품에 관한 법률 시행규칙|35|2||6의2|": [
+   {
+    "provision_id": "c7db9cc3644c38da:A035:P001:I006:V002",
+    "document_id": "c7db9cc3644c38da"
+   }
+  ],
+  "건강기능식품에 관한 법률 시행규칙|35|2||7|": [
    {
     "provision_id": "c7db9cc3644c38da:A035:P001:I007",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|35|2|1|8|": [
+  "건강기능식품에 관한 법률 시행규칙|35|2||8|": [
    {
     "provision_id": "c7db9cc3644c38da:A035:P001:I008",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|35|2|1|9|": [
+  "건강기능식품에 관한 법률 시행규칙|35|2||8의2|": [
+   {
+    "provision_id": "c7db9cc3644c38da:A035:P001:I008:V002",
+    "document_id": "c7db9cc3644c38da"
+   }
+  ],
+  "건강기능식품에 관한 법률 시행규칙|35|2||9|": [
    {
     "provision_id": "c7db9cc3644c38da:A035:P001:I009",
     "document_id": "c7db9cc3644c38da"
@@ -1921,6 +1878,12 @@
     "document_id": "c7db9cc3644c38da"
    }
   ],
+  "건강기능식품에 관한 법률 시행규칙|5||1|4의2|": [
+   {
+    "provision_id": "c7db9cc3644c38da:A005:P001:I004:V002",
+    "document_id": "c7db9cc3644c38da"
+   }
+  ],
   "건강기능식품에 관한 법률 시행규칙|5||1|5|": [
    {
     "provision_id": "c7db9cc3644c38da:A005:P001:I005",
@@ -2089,13 +2052,13 @@
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|7|2|1|1|": [
+  "건강기능식품에 관한 법률 시행규칙|7|2||1|": [
    {
     "provision_id": "c7db9cc3644c38da:A007:P001:I001",
     "document_id": "c7db9cc3644c38da"
    }
   ],
-  "건강기능식품에 관한 법률 시행규칙|7|2|1|2|": [
+  "건강기능식품에 관한 법률 시행규칙|7|2||2|": [
    {
     "provision_id": "c7db9cc3644c38da:A007:P001:I002",
     "document_id": "c7db9cc3644c38da"
@@ -2383,49 +2346,49 @@
     "document_id": "a8849fd047eb965b"
    }
   ],
-  "건강기능식품에 관한 법률 시행령|19|5|1|1|": [
+  "건강기능식품에 관한 법률 시행령|19|5||1|": [
    {
     "provision_id": "a8849fd047eb965b:A019:P001:I001",
     "document_id": "a8849fd047eb965b"
    }
   ],
-  "건강기능식품에 관한 법률 시행령|19|5|1|2|": [
+  "건강기능식품에 관한 법률 시행령|19|5||2|": [
    {
     "provision_id": "a8849fd047eb965b:A019:P001:I002",
     "document_id": "a8849fd047eb965b"
    }
   ],
-  "건강기능식품에 관한 법률 시행령|19|5|1|3|": [
+  "건강기능식품에 관한 법률 시행령|19|5||3|": [
    {
     "provision_id": "a8849fd047eb965b:A019:P001:I003",
     "document_id": "a8849fd047eb965b"
    }
   ],
-  "건강기능식품에 관한 법률 시행령|19|5|1|4|": [
+  "건강기능식품에 관한 법률 시행령|19|5||4|": [
    {
     "provision_id": "a8849fd047eb965b:A019:P001:I004",
     "document_id": "a8849fd047eb965b"
    }
   ],
-  "건강기능식품에 관한 법률 시행령|19|5|1|5|": [
+  "건강기능식품에 관한 법률 시행령|19|5||5|": [
    {
     "provision_id": "a8849fd047eb965b:A019:P001:I005",
     "document_id": "a8849fd047eb965b"
    }
   ],
-  "건강기능식품에 관한 법률 시행령|19|5|1|6|": [
+  "건강기능식품에 관한 법률 시행령|19|5||6|": [
    {
     "provision_id": "a8849fd047eb965b:A019:P001:I006",
     "document_id": "a8849fd047eb965b"
    }
   ],
-  "건강기능식품에 관한 법률 시행령|19|5|1|7|": [
+  "건강기능식품에 관한 법률 시행령|19|5||7|": [
    {
     "provision_id": "a8849fd047eb965b:A019:P001:I007",
     "document_id": "a8849fd047eb965b"
    }
   ],
-  "건강기능식품에 관한 법률 시행령|19|5|1|8|": [
+  "건강기능식품에 관한 법률 시행령|19|5||8|": [
    {
     "provision_id": "a8849fd047eb965b:A019:P001:I008",
     "document_id": "a8849fd047eb965b"
@@ -2551,43 +2514,55 @@
     "document_id": "a8849fd047eb965b"
    }
   ],
-  "건강기능식품에 관한 법률 시행령|20|2|1|1|": [
+  "건강기능식품에 관한 법률 시행령|20|2||1|": [
    {
     "provision_id": "a8849fd047eb965b:A020:P001:I001:V002",
     "document_id": "a8849fd047eb965b"
    }
   ],
-  "건강기능식품에 관한 법률 시행령|20|2|1|2|": [
+  "건강기능식품에 관한 법률 시행령|20|2||2|": [
    {
     "provision_id": "a8849fd047eb965b:A020:P001:I002:V002",
     "document_id": "a8849fd047eb965b"
    }
   ],
-  "건강기능식품에 관한 법률 시행령|20|2|1|3|": [
+  "건강기능식품에 관한 법률 시행령|20|2||2의2|": [
+   {
+    "provision_id": "a8849fd047eb965b:A020:P001:I002:V003",
+    "document_id": "a8849fd047eb965b"
+   }
+  ],
+  "건강기능식품에 관한 법률 시행령|20|2||3|": [
    {
     "provision_id": "a8849fd047eb965b:A020:P001:I003:V002",
     "document_id": "a8849fd047eb965b"
    }
   ],
-  "건강기능식품에 관한 법률 시행령|20|2|1|4|": [
+  "건강기능식품에 관한 법률 시행령|20|2||4|": [
    {
     "provision_id": "a8849fd047eb965b:A020:P001:I004:V002",
     "document_id": "a8849fd047eb965b"
    }
   ],
-  "건강기능식품에 관한 법률 시행령|20|2|1|5|": [
+  "건강기능식품에 관한 법률 시행령|20|2||5|": [
    {
     "provision_id": "a8849fd047eb965b:A020:P001:I005:V002",
     "document_id": "a8849fd047eb965b"
    }
   ],
-  "건강기능식품에 관한 법률 시행령|20|2|1|6|": [
+  "건강기능식품에 관한 법률 시행령|20|2||5의2|": [
+   {
+    "provision_id": "a8849fd047eb965b:A020:P001:I005:V003",
+    "document_id": "a8849fd047eb965b"
+   }
+  ],
+  "건강기능식품에 관한 법률 시행령|20|2||6|": [
    {
     "provision_id": "a8849fd047eb965b:A020:P001:I006:V002",
     "document_id": "a8849fd047eb965b"
    }
   ],
-  "건강기능식품에 관한 법률 시행령|20|2|1|7|": [
+  "건강기능식품에 관한 법률 시행령|20|2||7|": [
    {
     "provision_id": "a8849fd047eb965b:A020:P001:I007:V003",
     "document_id": "a8849fd047eb965b"
@@ -2659,6 +2634,12 @@
     "document_id": "a8849fd047eb965b"
    }
   ],
+  "건강기능식품에 관한 법률 시행령|20||1|7의2|": [
+   {
+    "provision_id": "a8849fd047eb965b:A020:P001:I007:V002",
+    "document_id": "a8849fd047eb965b"
+   }
+  ],
   "건강기능식품에 관한 법률 시행령|20||1|8|": [
    {
     "provision_id": "a8849fd047eb965b:A020:P001:I008",
@@ -2668,6 +2649,24 @@
   "건강기능식품에 관한 법률 시행령|20||1|9|": [
    {
     "provision_id": "a8849fd047eb965b:A020:P001:I009",
+    "document_id": "a8849fd047eb965b"
+   }
+  ],
+  "건강기능식품에 관한 법률 시행령|20||1|9의2|": [
+   {
+    "provision_id": "a8849fd047eb965b:A020:P001:I009:V002",
+    "document_id": "a8849fd047eb965b"
+   }
+  ],
+  "건강기능식품에 관한 법률 시행령|20||1|9의3|": [
+   {
+    "provision_id": "a8849fd047eb965b:A020:P001:I009:V003",
+    "document_id": "a8849fd047eb965b"
+   }
+  ],
+  "건강기능식품에 관한 법률 시행령|20||1|9의4|": [
+   {
+    "provision_id": "a8849fd047eb965b:A020:P001:I009:V004",
     "document_id": "a8849fd047eb965b"
    }
   ],
@@ -2887,6 +2886,12 @@
     "document_id": "a8849fd047eb965b"
    }
   ],
+  "건강기능식품에 관한 법률 시행령|4|||2의2|": [
+   {
+    "provision_id": "a8849fd047eb965b:A004:I002:V002",
+    "document_id": "a8849fd047eb965b"
+   }
+  ],
   "건강기능식품에 관한 법률 시행령|4|||3|": [
    {
     "provision_id": "a8849fd047eb965b:A004:I003",
@@ -2908,6 +2913,12 @@
   "건강기능식품에 관한 법률 시행령|4|||6|": [
    {
     "provision_id": "a8849fd047eb965b:A004:I006",
+    "document_id": "a8849fd047eb965b"
+   }
+  ],
+  "건강기능식품에 관한 법률 시행령|4|||6의2|": [
+   {
+    "provision_id": "a8849fd047eb965b:A004:I006:V002",
     "document_id": "a8849fd047eb965b"
    }
   ],
@@ -3067,25 +3078,31 @@
     "document_id": "a8849fd047eb965b"
    }
   ],
-  "건강기능식품에 관한 법률 시행령|7|3|1|1|": [
+  "건강기능식품에 관한 법률 시행령|7|3||1|": [
    {
     "provision_id": "a8849fd047eb965b:A007:P001:I001:V002",
     "document_id": "a8849fd047eb965b"
    }
   ],
-  "건강기능식품에 관한 법률 시행령|7|3|1|2|": [
+  "건강기능식품에 관한 법률 시행령|7|3||2|": [
    {
     "provision_id": "a8849fd047eb965b:A007:P001:I002:V002",
     "document_id": "a8849fd047eb965b"
    }
   ],
-  "건강기능식품에 관한 법률 시행령|7|3|1|3|": [
+  "건강기능식품에 관한 법률 시행령|7|3||3|": [
    {
     "provision_id": "a8849fd047eb965b:A007:P001:I003:V002",
     "document_id": "a8849fd047eb965b"
    }
   ],
-  "건강기능식품에 관한 법률 시행령|7|3|1|4|": [
+  "건강기능식품에 관한 법률 시행령|7|3||3의2|": [
+   {
+    "provision_id": "a8849fd047eb965b:A007:P001:I003:V003",
+    "document_id": "a8849fd047eb965b"
+   }
+  ],
+  "건강기능식품에 관한 법률 시행령|7|3||4|": [
    {
     "provision_id": "a8849fd047eb965b:A007:P001:I004:V002",
     "document_id": "a8849fd047eb965b"
@@ -4105,6 +4122,12 @@
     "document_id": "0265d6e9e6e846f8"
    }
   ],
+  "건강기능식품에 관한 법률|24||2|2의2|": [
+   {
+    "provision_id": "0265d6e9e6e846f8:A024:P002:I002:V002",
+    "document_id": "0265d6e9e6e846f8"
+   }
+  ],
   "건강기능식품에 관한 법률|24||2|3|": [
    {
     "provision_id": "0265d6e9e6e846f8:A024:P002:I003",
@@ -4357,15 +4380,33 @@
     "document_id": "0265d6e9e6e846f8"
    }
   ],
+  "건강기능식품에 관한 법률|32||1|2의2|": [
+   {
+    "provision_id": "0265d6e9e6e846f8:A032:P001:I002:V002",
+    "document_id": "0265d6e9e6e846f8"
+   }
+  ],
   "건강기능식품에 관한 법률|32||1|3|": [
    {
     "provision_id": "0265d6e9e6e846f8:A032:P001:I003",
     "document_id": "0265d6e9e6e846f8"
    }
   ],
+  "건강기능식품에 관한 법률|32||1|3의2|": [
+   {
+    "provision_id": "0265d6e9e6e846f8:A032:P001:I003:V002",
+    "document_id": "0265d6e9e6e846f8"
+   }
+  ],
   "건강기능식품에 관한 법률|32||1|4|": [
    {
     "provision_id": "0265d6e9e6e846f8:A032:P001:I004",
+    "document_id": "0265d6e9e6e846f8"
+   }
+  ],
+  "건강기능식품에 관한 법률|32||1|4의2|": [
+   {
+    "provision_id": "0265d6e9e6e846f8:A032:P001:I004:V002",
     "document_id": "0265d6e9e6e846f8"
    }
   ],
@@ -4393,9 +4434,21 @@
     "document_id": "0265d6e9e6e846f8"
    }
   ],
+  "건강기능식품에 관한 법률|32||1|8의2|": [
+   {
+    "provision_id": "0265d6e9e6e846f8:A032:P001:I008:V002",
+    "document_id": "0265d6e9e6e846f8"
+   }
+  ],
   "건강기능식품에 관한 법률|32||1|9|": [
    {
     "provision_id": "0265d6e9e6e846f8:A032:P001:I009",
+    "document_id": "0265d6e9e6e846f8"
+   }
+  ],
+  "건강기능식품에 관한 법률|32||1|9의2|": [
+   {
+    "provision_id": "0265d6e9e6e846f8:A032:P001:I009:V002",
     "document_id": "0265d6e9e6e846f8"
    }
   ],
@@ -4711,6 +4764,12 @@
     "document_id": "0265d6e9e6e846f8"
    }
   ],
+  "건강기능식품에 관한 법률|38||1|3의2|": [
+   {
+    "provision_id": "0265d6e9e6e846f8:A038:P001:I003:V002",
+    "document_id": "0265d6e9e6e846f8"
+   }
+  ],
   "건강기능식품에 관한 법률|38||1|4|": [
    {
     "provision_id": "0265d6e9e6e846f8:A038:P001:I004",
@@ -4798,6 +4857,12 @@
   "건강기능식품에 관한 법률|3|||1|": [
    {
     "provision_id": "0265d6e9e6e846f8:A003:I001",
+    "document_id": "0265d6e9e6e846f8"
+   }
+  ],
+  "건강기능식품에 관한 법률|3|||1의2|": [
+   {
+    "provision_id": "0265d6e9e6e846f8:A003:I001:V002",
     "document_id": "0265d6e9e6e846f8"
    }
   ],
@@ -4933,6 +4998,12 @@
     "document_id": "0265d6e9e6e846f8"
    }
   ],
+  "건강기능식품에 관한 법률|42|||4의2|": [
+   {
+    "provision_id": "0265d6e9e6e846f8:A042:I004:V002",
+    "document_id": "0265d6e9e6e846f8"
+   }
+  ],
   "건강기능식품에 관한 법률|42|||5|": [
    {
     "provision_id": "0265d6e9e6e846f8:A042:I005",
@@ -5035,6 +5106,12 @@
     "document_id": "0265d6e9e6e846f8"
    }
   ],
+  "건강기능식품에 관한 법률|44|||3의2|": [
+   {
+    "provision_id": "0265d6e9e6e846f8:A044:I003:V002",
+    "document_id": "0265d6e9e6e846f8"
+   }
+  ],
   "건강기능식품에 관한 법률|44|||4|": [
    {
     "provision_id": "0265d6e9e6e846f8:A044:I004",
@@ -5101,9 +5178,33 @@
     "document_id": "0265d6e9e6e846f8"
    }
   ],
+  "건강기능식품에 관한 법률|45|||4의2|": [
+   {
+    "provision_id": "0265d6e9e6e846f8:A045:I004:V002",
+    "document_id": "0265d6e9e6e846f8"
+   }
+  ],
+  "건강기능식품에 관한 법률|45|||4의3|": [
+   {
+    "provision_id": "0265d6e9e6e846f8:A045:I004:V003",
+    "document_id": "0265d6e9e6e846f8"
+   }
+  ],
   "건강기능식품에 관한 법률|45|||5|": [
    {
     "provision_id": "0265d6e9e6e846f8:A045:I005",
+    "document_id": "0265d6e9e6e846f8"
+   }
+  ],
+  "건강기능식품에 관한 법률|45|||5의2|": [
+   {
+    "provision_id": "0265d6e9e6e846f8:A045:I005:V002",
+    "document_id": "0265d6e9e6e846f8"
+   }
+  ],
+  "건강기능식품에 관한 법률|45|||5의3|": [
+   {
+    "provision_id": "0265d6e9e6e846f8:A045:I005:V003",
     "document_id": "0265d6e9e6e846f8"
    }
   ],
@@ -5155,6 +5256,12 @@
     "document_id": "0265d6e9e6e846f8"
    }
   ],
+  "건강기능식품에 관한 법률|47||1|2의2|": [
+   {
+    "provision_id": "0265d6e9e6e846f8:A047:P001:I002:V002",
+    "document_id": "0265d6e9e6e846f8"
+   }
+  ],
   "건강기능식품에 관한 법률|47||1|3|": [
    {
     "provision_id": "0265d6e9e6e846f8:A047:P001:I003",
@@ -5173,6 +5280,24 @@
     "document_id": "0265d6e9e6e846f8"
    }
   ],
+  "건강기능식품에 관한 법률|47||1|5의2|": [
+   {
+    "provision_id": "0265d6e9e6e846f8:A047:P001:I005:V002",
+    "document_id": "0265d6e9e6e846f8"
+   }
+  ],
+  "건강기능식품에 관한 법률|47||1|5의3|": [
+   {
+    "provision_id": "0265d6e9e6e846f8:A047:P001:I005:V003",
+    "document_id": "0265d6e9e6e846f8"
+   }
+  ],
+  "건강기능식품에 관한 법률|47||1|5의4|": [
+   {
+    "provision_id": "0265d6e9e6e846f8:A047:P001:I005:V004",
+    "document_id": "0265d6e9e6e846f8"
+   }
+  ],
   "건강기능식품에 관한 법률|47||1|6|": [
    {
     "provision_id": "0265d6e9e6e846f8:A047:P001:I006",
@@ -5182,6 +5307,12 @@
   "건강기능식품에 관한 법률|47||1|7|": [
    {
     "provision_id": "0265d6e9e6e846f8:A047:P001:I007",
+    "document_id": "0265d6e9e6e846f8"
+   }
+  ],
+  "건강기능식품에 관한 법률|47||1|7의2|": [
+   {
+    "provision_id": "0265d6e9e6e846f8:A047:P001:I007:V002",
     "document_id": "0265d6e9e6e846f8"
    }
   ],
@@ -5302,6 +5433,12 @@
   "건강기능식품에 관한 법률|5||3|4|": [
    {
     "provision_id": "0265d6e9e6e846f8:A005:P003:I004",
+    "document_id": "0265d6e9e6e846f8"
+   }
+  ],
+  "건강기능식품에 관한 법률|5||3|4의2|": [
+   {
+    "provision_id": "0265d6e9e6e846f8:A005:P003:I004:V002",
     "document_id": "0265d6e9e6e846f8"
    }
   ],
@@ -5513,46 +5650,6 @@
    {
     "provision_id": "0265d6e9e6e846f8:A009",
     "document_id": "0265d6e9e6e846f8"
-   }
-  ],
-  "건강기능식품의 기준 및 규격|1||||": [
-   {
-    "provision_id": "4875117b2d645c67:PG011:S0032",
-    "document_id": "4875117b2d645c67"
-   },
-   {
-    "provision_id": "c6e1f86dbab0f4c7:PG003:S0004",
-    "document_id": "c6e1f86dbab0f4c7"
-   }
-  ],
-  "건강기능식품의 기준 및 규격|2||||": [
-   {
-    "provision_id": "4875117b2d645c67:PG011:S0033",
-    "document_id": "4875117b2d645c67"
-   },
-   {
-    "provision_id": "7721de8f3c4fa1a9:PG065:S0167",
-    "document_id": "7721de8f3c4fa1a9"
-   },
-   {
-    "provision_id": "c6e1f86dbab0f4c7:PG003:S0005",
-    "document_id": "c6e1f86dbab0f4c7"
-   }
-  ],
-  "건강기능식품의 기준 및 규격|3||||": [
-   {
-    "provision_id": "4875117b2d645c67:PG011:S0034",
-    "document_id": "4875117b2d645c67"
-   },
-   {
-    "provision_id": "c6e1f86dbab0f4c7:PG004:S0007",
-    "document_id": "c6e1f86dbab0f4c7"
-   }
-  ],
-  "건강기능식품의 기준 및 규격|4||||": [
-   {
-    "provision_id": "c6e1f86dbab0f4c7:PG011:S0034",
-    "document_id": "c6e1f86dbab0f4c7"
    }
   ],
   "건강기능식품의 표시기준 고시전문|10||||": [
@@ -9035,6 +9132,12 @@
     "document_id": "296150b7d07cdce2"
    }
   ],
+  "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|91|||7의2|": [
+   {
+    "provision_id": "296150b7d07cdce2:A091:I007:V002",
+    "document_id": "296150b7d07cdce2"
+   }
+  ],
   "농림축산식품부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|91|||8|": [
    {
     "provision_id": "296150b7d07cdce2:A091:I008",
@@ -12489,136 +12592,114 @@
     "document_id": "e106ae6d4dc75efa"
    }
   ],
-  "방문판매 등에 관한 법률 시행령|62|3|1|10|": [
-   {
-    "provision_id": "e106ae6d4dc75efa:A062:P001:I010",
-    "document_id": "e106ae6d4dc75efa"
-   }
-  ],
-  "방문판매 등에 관한 법률 시행령|62|3|1|11|": [
-   {
-    "provision_id": "e106ae6d4dc75efa:A062:P001:I011",
-    "document_id": "e106ae6d4dc75efa"
-   }
-  ],
-  "방문판매 등에 관한 법률 시행령|62|3|1|1|": [
-   {
-    "provision_id": "e106ae6d4dc75efa:A062:P001:I001:V003",
-    "document_id": "e106ae6d4dc75efa"
-   }
-  ],
-  "방문판매 등에 관한 법률 시행령|62|3|1|2|": [
-   {
-    "provision_id": "e106ae6d4dc75efa:A062:P001:I002:V003",
-    "document_id": "e106ae6d4dc75efa"
-   }
-  ],
-  "방문판매 등에 관한 법률 시행령|62|3|1|3|": [
-   {
-    "provision_id": "e106ae6d4dc75efa:A062:P001:I003:V002",
-    "document_id": "e106ae6d4dc75efa"
-   }
-  ],
-  "방문판매 등에 관한 법률 시행령|62|3|1|4|": [
-   {
-    "provision_id": "e106ae6d4dc75efa:A062:P001:I004:V002",
-    "document_id": "e106ae6d4dc75efa"
-   }
-  ],
-  "방문판매 등에 관한 법률 시행령|62|3|1|5|": [
-   {
-    "provision_id": "e106ae6d4dc75efa:A062:P001:I005:V002",
-    "document_id": "e106ae6d4dc75efa"
-   }
-  ],
-  "방문판매 등에 관한 법률 시행령|62|3|1|6|": [
-   {
-    "provision_id": "e106ae6d4dc75efa:A062:P001:I006:V002",
-    "document_id": "e106ae6d4dc75efa"
-   }
-  ],
-  "방문판매 등에 관한 법률 시행령|62|3|1|7|": [
-   {
-    "provision_id": "e106ae6d4dc75efa:A062:P001:I007:V002",
-    "document_id": "e106ae6d4dc75efa"
-   }
-  ],
-  "방문판매 등에 관한 법률 시행령|62|3|1|8|": [
-   {
-    "provision_id": "e106ae6d4dc75efa:A062:P001:I008",
-    "document_id": "e106ae6d4dc75efa"
-   }
-  ],
-  "방문판매 등에 관한 법률 시행령|62|3|1|9|": [
-   {
-    "provision_id": "e106ae6d4dc75efa:A062:P001:I009",
-    "document_id": "e106ae6d4dc75efa"
-   }
-  ],
   "방문판매 등에 관한 법률 시행령|62|3||10|": [
    {
     "provision_id": "b218b80df5a2845b:A062:S003:I010",
     "document_id": "b218b80df5a2845b"
+   },
+   {
+    "provision_id": "e106ae6d4dc75efa:A062:P001:I010",
+    "document_id": "e106ae6d4dc75efa"
    }
   ],
   "방문판매 등에 관한 법률 시행령|62|3||11|": [
    {
     "provision_id": "b218b80df5a2845b:A062:S003:I011",
     "document_id": "b218b80df5a2845b"
+   },
+   {
+    "provision_id": "e106ae6d4dc75efa:A062:P001:I011",
+    "document_id": "e106ae6d4dc75efa"
    }
   ],
   "방문판매 등에 관한 법률 시행령|62|3||1|": [
    {
     "provision_id": "b218b80df5a2845b:A062:S003:I001",
     "document_id": "b218b80df5a2845b"
+   },
+   {
+    "provision_id": "e106ae6d4dc75efa:A062:P001:I001:V003",
+    "document_id": "e106ae6d4dc75efa"
    }
   ],
   "방문판매 등에 관한 법률 시행령|62|3||2|": [
    {
     "provision_id": "b218b80df5a2845b:A062:S003:I002",
     "document_id": "b218b80df5a2845b"
+   },
+   {
+    "provision_id": "e106ae6d4dc75efa:A062:P001:I002:V003",
+    "document_id": "e106ae6d4dc75efa"
    }
   ],
   "방문판매 등에 관한 법률 시행령|62|3||3|": [
    {
     "provision_id": "b218b80df5a2845b:A062:S003:I003",
     "document_id": "b218b80df5a2845b"
+   },
+   {
+    "provision_id": "e106ae6d4dc75efa:A062:P001:I003:V002",
+    "document_id": "e106ae6d4dc75efa"
    }
   ],
   "방문판매 등에 관한 법률 시행령|62|3||4|": [
    {
     "provision_id": "b218b80df5a2845b:A062:S003:I004",
     "document_id": "b218b80df5a2845b"
+   },
+   {
+    "provision_id": "e106ae6d4dc75efa:A062:P001:I004:V002",
+    "document_id": "e106ae6d4dc75efa"
    }
   ],
   "방문판매 등에 관한 법률 시행령|62|3||5|": [
    {
     "provision_id": "b218b80df5a2845b:A062:S003:I005",
     "document_id": "b218b80df5a2845b"
+   },
+   {
+    "provision_id": "e106ae6d4dc75efa:A062:P001:I005:V002",
+    "document_id": "e106ae6d4dc75efa"
    }
   ],
   "방문판매 등에 관한 법률 시행령|62|3||6|": [
    {
     "provision_id": "b218b80df5a2845b:A062:S003:I006",
     "document_id": "b218b80df5a2845b"
+   },
+   {
+    "provision_id": "e106ae6d4dc75efa:A062:P001:I006:V002",
+    "document_id": "e106ae6d4dc75efa"
    }
   ],
   "방문판매 등에 관한 법률 시행령|62|3||7|": [
    {
     "provision_id": "b218b80df5a2845b:A062:S003:I007",
     "document_id": "b218b80df5a2845b"
+   },
+   {
+    "provision_id": "e106ae6d4dc75efa:A062:P001:I007:V002",
+    "document_id": "e106ae6d4dc75efa"
    }
   ],
   "방문판매 등에 관한 법률 시행령|62|3||8|": [
    {
     "provision_id": "b218b80df5a2845b:A062:S003:I008",
     "document_id": "b218b80df5a2845b"
+   },
+   {
+    "provision_id": "e106ae6d4dc75efa:A062:P001:I008",
+    "document_id": "e106ae6d4dc75efa"
    }
   ],
   "방문판매 등에 관한 법률 시행령|62|3||9|": [
    {
     "provision_id": "b218b80df5a2845b:A062:S003:I009",
     "document_id": "b218b80df5a2845b"
+   },
+   {
+    "provision_id": "e106ae6d4dc75efa:A062:P001:I009",
+    "document_id": "e106ae6d4dc75efa"
    }
   ],
   "방문판매 등에 관한 법률 시행령|62|3|||": [
@@ -15933,6 +16014,12 @@
     "document_id": "4c74f0c78b46fb75"
    }
   ],
+  "방문판매 등에 관한 법률|66||3|3의2|": [
+   {
+    "provision_id": "4c74f0c78b46fb75:A066:P003:I003:V002",
+    "document_id": "4c74f0c78b46fb75"
+   }
+  ],
   "방문판매 등에 관한 법률|66||3|4|": [
    {
     "provision_id": "4c74f0c78b46fb75:A066:P003:I004",
@@ -16311,12 +16398,6 @@
     "document_id": "4c74f0c78b46fb75"
    }
   ],
-  "부당한 표시 또는 광고로 보지 아니하는 식품등의 기능성 표시 또는 광고에 관한 규정|14||||": [
-   {
-    "provision_id": "caa14f8565f4921f:PG002:S0009",
-    "document_id": "caa14f8565f4921f"
-   }
-  ],
   "부당한 표시 또는 광고로 보지 아니하는 식품등의 기능성 표시 또는 광고에 관한 규정|1||||": [
    {
     "provision_id": "7d220f707bc9e05e:A001",
@@ -16463,13 +16544,7 @@
     "document_id": "b0936351581da6bb"
    },
    {
-    "provision_id": "caa14f8565f4921f:PG001:S0004",
-    "document_id": "caa14f8565f4921f"
-   }
-  ],
-  "부당한 표시 또는 광고로 보지 아니하는 식품등의 기능성 표시 또는 광고에 관한 규정|48||||": [
-   {
-    "provision_id": "caa14f8565f4921f:PG004:S0015",
+    "provision_id": "caa14f8565f4921f:PG002:S0007",
     "document_id": "caa14f8565f4921f"
    }
   ],
@@ -16841,12 +16916,6 @@
     "document_id": "caa14f8565f4921f"
    }
   ],
-  "부당한 표시 또는 광고로 보지 아니하는 식품등의 기능성 표시 또는 광고에 관한 규정|9||||": [
-   {
-    "provision_id": "caa14f8565f4921f:PG004:S0016",
-    "document_id": "caa14f8565f4921f"
-   }
-  ],
   "수입식품안전관리 특별법|10|2|1||": [
    {
     "provision_id": "cf7ed93b4c3a165f:A010:V002:P001",
@@ -17054,6 +17123,12 @@
   "수입식품안전관리 특별법|13||1|3|": [
    {
     "provision_id": "cf7ed93b4c3a165f:A013:P001:I003",
+    "document_id": "cf7ed93b4c3a165f"
+   }
+  ],
+  "수입식품안전관리 특별법|13||1|3의2|": [
+   {
+    "provision_id": "cf7ed93b4c3a165f:A013:P001:I003:V002",
     "document_id": "cf7ed93b4c3a165f"
    }
   ],
@@ -17999,6 +18074,12 @@
     "document_id": "cf7ed93b4c3a165f"
    }
   ],
+  "수입식품안전관리 특별법|29||1|6의2|": [
+   {
+    "provision_id": "cf7ed93b4c3a165f:A029:P001:I006:V002",
+    "document_id": "cf7ed93b4c3a165f"
+   }
+  ],
   "수입식품안전관리 특별법|29||1|7|": [
    {
     "provision_id": "cf7ed93b4c3a165f:A029:P001:I007",
@@ -18053,19 +18134,25 @@
     "document_id": "cf7ed93b4c3a165f"
    }
   ],
-  "수입식품안전관리 특별법|2|||1|1": [
+  "수입식품안전관리 특별법|2|||1의2|": [
+   {
+    "provision_id": "cf7ed93b4c3a165f:A002:I001:V002",
+    "document_id": "cf7ed93b4c3a165f"
+   }
+  ],
+  "수입식품안전관리 특별법|2|||1의2|1": [
    {
     "provision_id": "cf7ed93b4c3a165f:A002:I001:V002:M001",
     "document_id": "cf7ed93b4c3a165f"
    }
   ],
-  "수입식품안전관리 특별법|2|||1|2": [
+  "수입식품안전관리 특별법|2|||1의2|2": [
    {
     "provision_id": "cf7ed93b4c3a165f:A002:I001:V002:M002",
     "document_id": "cf7ed93b4c3a165f"
    }
   ],
-  "수입식품안전관리 특별법|2|||1|3": [
+  "수입식품안전관리 특별법|2|||1의2|3": [
    {
     "provision_id": "cf7ed93b4c3a165f:A002:I001:V002:M003",
     "document_id": "cf7ed93b4c3a165f"
@@ -18716,6 +18803,12 @@
   "수입식품안전관리 특별법|43|||7|": [
    {
     "provision_id": "cf7ed93b4c3a165f:A043:I007",
+    "document_id": "cf7ed93b4c3a165f"
+   }
+  ],
+  "수입식품안전관리 특별법|43|||7의2|": [
+   {
+    "provision_id": "cf7ed93b4c3a165f:A043:I007:V002",
     "document_id": "cf7ed93b4c3a165f"
    }
   ],
@@ -19379,12 +19472,6 @@
     "document_id": "f32c7bd98edadb61"
    }
   ],
-  "식품 등 부당한 광고 판단 안내서|26|2|||": [
-   {
-    "provision_id": "f32c7bd98edadb61:PG017:S0028",
-    "document_id": "f32c7bd98edadb61"
-   }
-  ],
   "식품 등 부당한 광고 판단 안내서|26||||": [
    {
     "provision_id": "f32c7bd98edadb61:PG073:S0178",
@@ -19615,7 +19702,7 @@
   ],
   "식품 등 부당한 광고 판단 안내서|8||||": [
    {
-    "provision_id": "f32c7bd98edadb61:PG025:S0051",
+    "provision_id": "f32c7bd98edadb61:PG065:S0110",
     "document_id": "f32c7bd98edadb61"
    }
   ],
@@ -23543,18 +23630,6 @@
     "document_id": "bb1dc11e08c909cb"
    }
   ],
-  "식품·의약품등의 온라인 자율관리 가이드라인(부당광고·불법유통)|24||||": [
-   {
-    "provision_id": "bb1dc11e08c909cb:PG021:S0086",
-    "document_id": "bb1dc11e08c909cb"
-   }
-  ],
-  "식품·의약품등의 온라인 자율관리 가이드라인(부당광고·불법유통)|4||||": [
-   {
-    "provision_id": "bb1dc11e08c909cb:PG020:S0084",
-    "document_id": "bb1dc11e08c909cb"
-   }
-  ],
   "식품·의약품등의 온라인 자율관리 가이드라인(부당광고·불법유통)|7||||": [
    {
     "provision_id": "bb1dc11e08c909cb:PG041:S0123",
@@ -23585,12 +23660,6 @@
    {
     "provision_id": "bb51bc2a5017baec:PG001:S0002",
     "document_id": "bb51bc2a5017baec"
-   }
-  ],
-  "식품등의 부당한 표시 또는 광고의 내용 기준|21||||": [
-   {
-    "provision_id": "e5b90c83fe342dd5:PG006:S0012",
-    "document_id": "e5b90c83fe342dd5"
    }
   ],
   "식품등의 부당한 표시 또는 광고의 내용 기준|2|||1|": [
@@ -23799,18 +23868,12 @@
     "document_id": "bc579008458506dd"
    },
    {
-    "provision_id": "e5b90c83fe342dd5:PG002:S0005",
+    "provision_id": "e5b90c83fe342dd5:PG010:S0026",
     "document_id": "e5b90c83fe342dd5"
    },
    {
     "provision_id": "bb51bc2a5017baec:PG003:S0016",
     "document_id": "bb51bc2a5017baec"
-   }
-  ],
-  "식품등의 부당한 표시 또는 광고의 내용 기준|6||||": [
-   {
-    "provision_id": "e5b90c83fe342dd5:PG005:S0010",
-    "document_id": "e5b90c83fe342dd5"
    }
   ],
   "식품등의 부당한 표시 또는 광고의 내용 기준|7||||": [
@@ -23821,66 +23884,8 @@
   ],
   "식품등의 부당한 표시 또는 광고의 내용 기준|8||||": [
    {
-    "provision_id": "e5b90c83fe342dd5:PG002:S0004",
+    "provision_id": "e5b90c83fe342dd5:PG010:S0027",
     "document_id": "e5b90c83fe342dd5"
-   }
-  ],
-  "식품등의 표시기준|1||||": [
-   {
-    "provision_id": "48310e25251a7f7a:PG001:S0193",
-    "document_id": "48310e25251a7f7a"
-   },
-   {
-    "provision_id": "5840bab5b8cfa0a8:PG050:S0235",
-    "document_id": "5840bab5b8cfa0a8"
-   },
-   {
-    "provision_id": "459be586daf265c7:PG050:S0235",
-    "document_id": "459be586daf265c7"
-   }
-  ],
-  "식품등의 표시기준|24||||": [
-   {
-    "provision_id": "5840bab5b8cfa0a8:PG035:S0168",
-    "document_id": "5840bab5b8cfa0a8"
-   },
-   {
-    "provision_id": "459be586daf265c7:PG035:S0168",
-    "document_id": "459be586daf265c7"
-   }
-  ],
-  "식품등의 표시기준|2||||": [
-   {
-    "provision_id": "48310e25251a7f7a:PG001:S0194",
-    "document_id": "48310e25251a7f7a"
-   },
-   {
-    "provision_id": "5840bab5b8cfa0a8:PG050:S0236",
-    "document_id": "5840bab5b8cfa0a8"
-   },
-   {
-    "provision_id": "459be586daf265c7:PG050:S0236",
-    "document_id": "459be586daf265c7"
-   }
-  ],
-  "식품등의 표시기준|3||||": [
-   {
-    "provision_id": "5840bab5b8cfa0a8:PG050:S0237",
-    "document_id": "5840bab5b8cfa0a8"
-   },
-   {
-    "provision_id": "459be586daf265c7:PG050:S0237",
-    "document_id": "459be586daf265c7"
-   }
-  ],
-  "식품등의 표시기준|6||||": [
-   {
-    "provision_id": "48310e25251a7f7a:PG028:S0257",
-    "document_id": "48310e25251a7f7a"
-   },
-   {
-    "provision_id": "459be586daf265c7:PG100:S0338",
-    "document_id": "459be586daf265c7"
    }
   ],
   "식품위생법 시행규칙|100||||": [
@@ -24474,6 +24479,12 @@
   "식품위생법 시행규칙|38||1|2|": [
    {
     "provision_id": "00574f5e3233450c:A038:P001:I002",
+    "document_id": "00574f5e3233450c"
+   }
+  ],
+  "식품위생법 시행규칙|38||1|2의2|": [
+   {
+    "provision_id": "00574f5e3233450c:A038:P001:I002:V002",
     "document_id": "00574f5e3233450c"
    }
   ],
@@ -26655,9 +26666,21 @@
     "document_id": "00574f5e3233450c"
    }
   ],
+  "식품위생법 시행규칙|62||1|11의2|": [
+   {
+    "provision_id": "00574f5e3233450c:A062:P001:I011:V002",
+    "document_id": "00574f5e3233450c"
+   }
+  ],
   "식품위생법 시행규칙|62||1|12|": [
    {
     "provision_id": "00574f5e3233450c:A062:P001:I012",
+    "document_id": "00574f5e3233450c"
+   }
+  ],
+  "식품위생법 시행규칙|62||1|12의2|": [
+   {
+    "provision_id": "00574f5e3233450c:A062:P001:I012:V002",
     "document_id": "00574f5e3233450c"
    }
   ],
@@ -28713,6 +28736,24 @@
     "document_id": "35c6eb7df4669a2b"
    }
   ],
+  "식품위생법|101||2|1의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A101:P002:I001:V002",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
+  "식품위생법|101||2|1의3|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A101:P002:I001:V003",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
+  "식품위생법|101||2|1의4|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A101:P002:I001:V004",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
   "식품위생법|101||2|2|": [
    {
     "provision_id": "35c6eb7df4669a2b:A101:P002:I002",
@@ -28734,6 +28775,12 @@
   "식품위생법|101||2|5|": [
    {
     "provision_id": "35c6eb7df4669a2b:A101:P002:I005",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
+  "식품위생법|101||2|5의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A101:P002:I005:V002",
     "document_id": "35c6eb7df4669a2b"
    }
   ],
@@ -28773,9 +28820,39 @@
     "document_id": "35c6eb7df4669a2b"
    }
   ],
+  "식품위생법|101||3|1의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A101:P003:I001:V002",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
+  "식품위생법|101||3|1의3|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A101:P003:I001:V003",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
+  "식품위생법|101||3|1의4|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A101:P003:I001:V004",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
+  "식품위생법|101||3|1의5|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A101:P003:I001:V005",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
   "식품위생법|101||3|2|": [
    {
     "provision_id": "35c6eb7df4669a2b:A101:P003:I002",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
+  "식품위생법|101||3|2의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A101:P003:I002:V002",
     "document_id": "35c6eb7df4669a2b"
    }
   ],
@@ -29634,6 +29711,12 @@
   "식품위생법|2|||5|": [
    {
     "provision_id": "35c6eb7df4669a2b:A002:I005",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
+  "식품위생법|2|||5의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A002:I005:V002",
     "document_id": "35c6eb7df4669a2b"
    }
   ],
@@ -31089,6 +31172,12 @@
     "document_id": "35c6eb7df4669a2b"
    }
   ],
+  "식품위생법|48||8|1의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A048:P008:I001:V002",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
   "식품위생법|48||8|2|": [
    {
     "provision_id": "35c6eb7df4669a2b:A048:P008:I002",
@@ -32103,6 +32192,12 @@
     "document_id": "35c6eb7df4669a2b"
    }
   ],
+  "식품위생법|68||1|1의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A068:P001:I001:V002",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
   "식품위생법|68||1|2|": [
    {
     "provision_id": "35c6eb7df4669a2b:A068:P001:I002",
@@ -32505,6 +32600,12 @@
     "document_id": "35c6eb7df4669a2b"
    }
   ],
+  "식품위생법|75||1|10의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A075:P001:I010:V002",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
   "식품위생법|75||1|11|": [
    {
     "provision_id": "35c6eb7df4669a2b:A075:P001:I011",
@@ -32529,9 +32630,27 @@
     "document_id": "35c6eb7df4669a2b"
    }
   ],
+  "식품위생법|75||1|14의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A075:P001:I014:V002",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
+  "식품위생법|75||1|14의3|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A075:P001:I014:V003",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
   "식품위생법|75||1|15|": [
    {
     "provision_id": "35c6eb7df4669a2b:A075:P001:I015",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
+  "식품위생법|75||1|15의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A075:P001:I015:V002",
     "document_id": "35c6eb7df4669a2b"
    }
   ],
@@ -32589,6 +32708,12 @@
     "document_id": "35c6eb7df4669a2b"
    }
   ],
+  "식품위생법|75||1|4의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A075:P001:I004:V002",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
   "식품위생법|75||1|5|": [
    {
     "provision_id": "35c6eb7df4669a2b:A075:P001:I005",
@@ -32604,6 +32729,12 @@
   "식품위생법|75||1|7|": [
    {
     "provision_id": "35c6eb7df4669a2b:A075:P001:I007",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
+  "식품위생법|75||1|7의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A075:P001:I007:V002",
     "document_id": "35c6eb7df4669a2b"
    }
   ],
@@ -32682,6 +32813,12 @@
   "식품위생법|76||1|3|": [
    {
     "provision_id": "35c6eb7df4669a2b:A076:P001:I003",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
+  "식품위생법|76||1|3의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A076:P001:I003:V002",
     "document_id": "35c6eb7df4669a2b"
    }
   ],
@@ -33057,9 +33194,27 @@
     "document_id": "35c6eb7df4669a2b"
    }
   ],
+  "식품위생법|81|||1의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A081:I001:V002",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
+  "식품위생법|81|||1의3|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A081:I001:V003",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
   "식품위생법|81|||2|": [
    {
     "provision_id": "35c6eb7df4669a2b:A081:I002",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
+  "식품위생법|81|||2의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A081:I002:V002",
     "document_id": "35c6eb7df4669a2b"
    }
   ],
@@ -33555,6 +33710,12 @@
     "document_id": "35c6eb7df4669a2b"
    }
   ],
+  "식품위생법|89||3|4의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A089:P003:I004:V002",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
   "식품위생법|89||3|5|": [
    {
     "provision_id": "35c6eb7df4669a2b:A089:P003:I005",
@@ -33570,6 +33731,12 @@
   "식품위생법|89||3|7|": [
    {
     "provision_id": "35c6eb7df4669a2b:A089:P003:I007",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
+  "식품위생법|89||3|7의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A089:P003:I007:V002",
     "document_id": "35c6eb7df4669a2b"
    }
   ],
@@ -33675,6 +33842,18 @@
     "document_id": "35c6eb7df4669a2b"
    }
   ],
+  "식품위생법|92|||1의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A092:I001:V002",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
+  "식품위생법|92|||1의3|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A092:I001:V003",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
   "식품위생법|92|||2|": [
    {
     "provision_id": "35c6eb7df4669a2b:A092:I002",
@@ -33684,6 +33863,18 @@
   "식품위생법|92|||3|": [
    {
     "provision_id": "35c6eb7df4669a2b:A092:I003",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
+  "식품위생법|92|||3의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A092:I003:V002",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
+  "식품위생법|92|||3의3|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A092:I003:V003",
     "document_id": "35c6eb7df4669a2b"
    }
   ],
@@ -33702,6 +33893,12 @@
   "식품위생법|92|||6|": [
    {
     "provision_id": "35c6eb7df4669a2b:A092:I006",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
+  "식품위생법|92|||6의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A092:I006:V002",
     "document_id": "35c6eb7df4669a2b"
    }
   ],
@@ -33837,6 +34034,12 @@
     "document_id": "35c6eb7df4669a2b"
    }
   ],
+  "식품위생법|94||1|2의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A094:P001:I002:V002",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
   "식품위생법|94||1|3|": [
    {
     "provision_id": "35c6eb7df4669a2b:A094:P001:I003",
@@ -33873,15 +34076,33 @@
     "document_id": "35c6eb7df4669a2b"
    }
   ],
+  "식품위생법|95|||1의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A095:I001:V002",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
   "식품위생법|95|||2|": [
    {
     "provision_id": "35c6eb7df4669a2b:A095:I002",
     "document_id": "35c6eb7df4669a2b"
    }
   ],
+  "식품위생법|95|||2의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A095:I002:V002",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
   "식품위생법|95|||3|": [
    {
     "provision_id": "35c6eb7df4669a2b:A095:I003",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
+  "식품위생법|95|||3의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A095:I003:V002",
     "document_id": "35c6eb7df4669a2b"
    }
   ],
@@ -33948,6 +34169,12 @@
   "식품위생법|97|||6|": [
    {
     "provision_id": "35c6eb7df4669a2b:A097:I006",
+    "document_id": "35c6eb7df4669a2b"
+   }
+  ],
+  "식품위생법|97|||6의2|": [
+   {
+    "provision_id": "35c6eb7df4669a2b:A097:I006:V002",
     "document_id": "35c6eb7df4669a2b"
    }
   ],
@@ -34763,6 +34990,12 @@
     "document_id": "3190e5dbd6aefd6a"
    }
   ],
+  "어린이 식생활안전관리 특별법 시행규칙|20|||1의2|": [
+   {
+    "provision_id": "3190e5dbd6aefd6a:A020:I001:V002",
+    "document_id": "3190e5dbd6aefd6a"
+   }
+  ],
   "어린이 식생활안전관리 특별법 시행규칙|20|||2|": [
    {
     "provision_id": "3190e5dbd6aefd6a:A020:I002",
@@ -35015,19 +35248,19 @@
     "document_id": "3190e5dbd6aefd6a"
    }
   ],
-  "어린이 식생활안전관리 특별법 시행규칙|9|3|1|1|": [
+  "어린이 식생활안전관리 특별법 시행규칙|9|3||1|": [
    {
     "provision_id": "3190e5dbd6aefd6a:A009:P001:I001",
     "document_id": "3190e5dbd6aefd6a"
    }
   ],
-  "어린이 식생활안전관리 특별법 시행규칙|9|3|1|2|": [
+  "어린이 식생활안전관리 특별법 시행규칙|9|3||2|": [
    {
     "provision_id": "3190e5dbd6aefd6a:A009:P001:I002",
     "document_id": "3190e5dbd6aefd6a"
    }
   ],
-  "어린이 식생활안전관리 특별법 시행규칙|9|3|1|3|": [
+  "어린이 식생활안전관리 특별법 시행규칙|9|3||3|": [
    {
     "provision_id": "3190e5dbd6aefd6a:A009:P001:I003",
     "document_id": "3190e5dbd6aefd6a"
@@ -37127,6 +37360,12 @@
     "document_id": "b0923ed1253ad031"
    }
   ],
+  "축산물 위생관리법 시행령|12|7|2|1의2|": [
+   {
+    "provision_id": "b0923ed1253ad031:A012:V007:P002:I001:V002",
+    "document_id": "b0923ed1253ad031"
+   }
+  ],
   "축산물 위생관리법 시행령|12|7|2|2|": [
    {
     "provision_id": "b0923ed1253ad031:A012:V007:P002:I002",
@@ -38009,6 +38248,12 @@
     "document_id": "b0923ed1253ad031"
    }
   ],
+  "축산물 위생관리법 시행령|21|||3의2|": [
+   {
+    "provision_id": "b0923ed1253ad031:A021:I003:V002",
+    "document_id": "b0923ed1253ad031"
+   }
+  ],
   "축산물 위생관리법 시행령|21|||4|": [
    {
     "provision_id": "b0923ed1253ad031:A021:I004",
@@ -38108,6 +38353,12 @@
   "축산물 위생관리법 시행령|22|||3|": [
    {
     "provision_id": "b0923ed1253ad031:A022:I003",
+    "document_id": "b0923ed1253ad031"
+   }
+  ],
+  "축산물 위생관리법 시행령|22|||3의2|": [
+   {
+    "provision_id": "b0923ed1253ad031:A022:I003:V002",
     "document_id": "b0923ed1253ad031"
    }
   ],
@@ -38789,6 +39040,12 @@
     "document_id": "b0923ed1253ad031"
    }
   ],
+  "축산물 위생관리법 시행령|2||3|1의2|": [
+   {
+    "provision_id": "b0923ed1253ad031:A002:P003:I001:V002",
+    "document_id": "b0923ed1253ad031"
+   }
+  ],
   "축산물 위생관리법 시행령|2||3|2|": [
    {
     "provision_id": "b0923ed1253ad031:A002:P003:I002",
@@ -38945,6 +39202,18 @@
     "document_id": "b0923ed1253ad031"
    }
   ],
+  "축산물 위생관리법 시행령|31|2||5의2|": [
+   {
+    "provision_id": "b0923ed1253ad031:A031:V002:I005:V002",
+    "document_id": "b0923ed1253ad031"
+   }
+  ],
+  "축산물 위생관리법 시행령|31|2||5의3|": [
+   {
+    "provision_id": "b0923ed1253ad031:A031:V002:I005:V003",
+    "document_id": "b0923ed1253ad031"
+   }
+  ],
   "축산물 위생관리법 시행령|31|2||6|": [
    {
     "provision_id": "b0923ed1253ad031:A031:V002:I006",
@@ -38981,6 +39250,12 @@
     "document_id": "b0923ed1253ad031"
    }
   ],
+  "축산물 위생관리법 시행령|31||1|12의2|": [
+   {
+    "provision_id": "b0923ed1253ad031:A031:P001:I012:V002",
+    "document_id": "b0923ed1253ad031"
+   }
+  ],
   "축산물 위생관리법 시행령|31||1|13|": [
    {
     "provision_id": "b0923ed1253ad031:A031:P001:I013",
@@ -38999,9 +39274,33 @@
     "document_id": "b0923ed1253ad031"
    }
   ],
+  "축산물 위생관리법 시행령|31||1|1의2|": [
+   {
+    "provision_id": "b0923ed1253ad031:A031:P001:I001:V002",
+    "document_id": "b0923ed1253ad031"
+   }
+  ],
+  "축산물 위생관리법 시행령|31||1|1의3|": [
+   {
+    "provision_id": "b0923ed1253ad031:A031:P001:I001:V003",
+    "document_id": "b0923ed1253ad031"
+   }
+  ],
+  "축산물 위생관리법 시행령|31||1|1의4|": [
+   {
+    "provision_id": "b0923ed1253ad031:A031:P001:I001:V004",
+    "document_id": "b0923ed1253ad031"
+   }
+  ],
   "축산물 위생관리법 시행령|31||1|2|": [
    {
     "provision_id": "b0923ed1253ad031:A031:P001:I002",
+    "document_id": "b0923ed1253ad031"
+   }
+  ],
+  "축산물 위생관리법 시행령|31||1|2의2|": [
+   {
+    "provision_id": "b0923ed1253ad031:A031:P001:I002:V002",
     "document_id": "b0923ed1253ad031"
    }
   ],
@@ -39038,6 +39337,30 @@
   "축산물 위생관리법 시행령|31||1|8|": [
    {
     "provision_id": "b0923ed1253ad031:A031:P001:I008",
+    "document_id": "b0923ed1253ad031"
+   }
+  ],
+  "축산물 위생관리법 시행령|31||1|8의2|": [
+   {
+    "provision_id": "b0923ed1253ad031:A031:P001:I008:V002",
+    "document_id": "b0923ed1253ad031"
+   }
+  ],
+  "축산물 위생관리법 시행령|31||1|8의3|": [
+   {
+    "provision_id": "b0923ed1253ad031:A031:P001:I008:V003",
+    "document_id": "b0923ed1253ad031"
+   }
+  ],
+  "축산물 위생관리법 시행령|31||1|8의4|": [
+   {
+    "provision_id": "b0923ed1253ad031:A031:P001:I008:V004",
+    "document_id": "b0923ed1253ad031"
+   }
+  ],
+  "축산물 위생관리법 시행령|31||1|8의5|": [
+   {
+    "provision_id": "b0923ed1253ad031:A031:P001:I008:V005",
     "document_id": "b0923ed1253ad031"
    }
   ],
@@ -39095,6 +39418,24 @@
     "document_id": "b0923ed1253ad031"
    }
   ],
+  "축산물 위생관리법 시행령|31||5|10의2|": [
+   {
+    "provision_id": "b0923ed1253ad031:A031:P005:I010:V002",
+    "document_id": "b0923ed1253ad031"
+   }
+  ],
+  "축산물 위생관리법 시행령|31||5|10의3|": [
+   {
+    "provision_id": "b0923ed1253ad031:A031:P005:I010:V003",
+    "document_id": "b0923ed1253ad031"
+   }
+  ],
+  "축산물 위생관리법 시행령|31||5|10의4|": [
+   {
+    "provision_id": "b0923ed1253ad031:A031:P005:I010:V004",
+    "document_id": "b0923ed1253ad031"
+   }
+  ],
   "축산물 위생관리법 시행령|31||5|11|": [
    {
     "provision_id": "b0923ed1253ad031:A031:P005:I011",
@@ -39125,6 +39466,12 @@
     "document_id": "b0923ed1253ad031"
    }
   ],
+  "축산물 위생관리법 시행령|31||5|15의2|": [
+   {
+    "provision_id": "b0923ed1253ad031:A031:P005:I015:V002",
+    "document_id": "b0923ed1253ad031"
+   }
+  ],
   "축산물 위생관리법 시행령|31||5|16|": [
    {
     "provision_id": "b0923ed1253ad031:A031:P005:I016",
@@ -39146,6 +39493,12 @@
   "축산물 위생관리법 시행령|31||5|19|": [
    {
     "provision_id": "b0923ed1253ad031:A031:P005:I019",
+    "document_id": "b0923ed1253ad031"
+   }
+  ],
+  "축산물 위생관리법 시행령|31||5|19의2|": [
+   {
+    "provision_id": "b0923ed1253ad031:A031:P005:I019:V002",
     "document_id": "b0923ed1253ad031"
    }
   ],
@@ -39941,6 +40294,12 @@
     "document_id": "3fdb96cdeaac6ef0"
    }
   ],
+  "축산물 위생관리법|21||1|3의2|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A021:P001:I003:V002",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
   "축산물 위생관리법|21||1|4|": [
    {
     "provision_id": "3fdb96cdeaac6ef0:A021:P001:I004",
@@ -39962,6 +40321,12 @@
   "축산물 위생관리법|21||1|7|": [
    {
     "provision_id": "3fdb96cdeaac6ef0:A021:P001:I007",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
+  "축산물 위생관리법|21||1|7의2|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A021:P001:I007:V002",
     "document_id": "3fdb96cdeaac6ef0"
    }
   ],
@@ -40064,6 +40429,12 @@
   "축산물 위생관리법|22||3|5|": [
    {
     "provision_id": "3fdb96cdeaac6ef0:A022:P003:I005",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
+  "축산물 위생관리법|22||3|5의2|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A022:P003:I005:V002",
     "document_id": "3fdb96cdeaac6ef0"
    }
   ],
@@ -41039,6 +41410,18 @@
     "document_id": "3fdb96cdeaac6ef0"
    }
   ],
+  "축산물 위생관리법|31||2|5의2|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A031:P002:I005:V002",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
+  "축산물 위생관리법|31||2|5의3|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A031:P002:I005:V003",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
   "축산물 위생관리법|31||2|6|": [
    {
     "provision_id": "3fdb96cdeaac6ef0:A031:P002:I006",
@@ -41693,6 +42076,12 @@
     "document_id": "3fdb96cdeaac6ef0"
    }
   ],
+  "축산물 위생관리법|41|||15의2|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A041:I015:V002",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
   "축산물 위생관리법|41|||16|": [
    {
     "provision_id": "3fdb96cdeaac6ef0:A041:I016",
@@ -41702,6 +42091,12 @@
   "축산물 위생관리법|41|||1|": [
    {
     "provision_id": "3fdb96cdeaac6ef0:A041:I001",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
+  "축산물 위생관리법|41|||1의2|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A041:I001:V002",
     "document_id": "3fdb96cdeaac6ef0"
    }
   ],
@@ -41903,6 +42298,12 @@
     "document_id": "3fdb96cdeaac6ef0"
    }
   ],
+  "축산물 위생관리법|45||1|6의2|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A045:P001:I006:V002",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
   "축산물 위생관리법|45||1|7|": [
    {
     "provision_id": "3fdb96cdeaac6ef0:A045:P001:I007",
@@ -41987,6 +42388,12 @@
     "document_id": "3fdb96cdeaac6ef0"
    }
   ],
+  "축산물 위생관리법|45||4|1의2|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A045:P004:I001:V002",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
   "축산물 위생관리법|45||4|2|": [
    {
     "provision_id": "3fdb96cdeaac6ef0:A045:P004:I002",
@@ -42005,15 +42412,33 @@
     "document_id": "3fdb96cdeaac6ef0"
    }
   ],
+  "축산물 위생관리법|45||4|4의2|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A045:P004:I004:V002",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
   "축산물 위생관리법|45||4|5|": [
    {
     "provision_id": "3fdb96cdeaac6ef0:A045:P004:I005",
     "document_id": "3fdb96cdeaac6ef0"
    }
   ],
+  "축산물 위생관리법|45||4|5의2|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A045:P004:I005:V002",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
   "축산물 위생관리법|45||4|6|": [
    {
     "provision_id": "3fdb96cdeaac6ef0:A045:P004:I006",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
+  "축산물 위생관리법|45||4|6의2|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A045:P004:I006:V002",
     "document_id": "3fdb96cdeaac6ef0"
    }
   ],
@@ -42044,6 +42469,12 @@
   "축산물 위생관리법|45||5|1|": [
    {
     "provision_id": "3fdb96cdeaac6ef0:A045:P005:I001",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
+  "축산물 위생관리법|45||5|1의2|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A045:P005:I001:V002",
     "document_id": "3fdb96cdeaac6ef0"
    }
   ],
@@ -42083,6 +42514,12 @@
     "document_id": "3fdb96cdeaac6ef0"
    }
   ],
+  "축산물 위생관리법|45||6|11의2|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A045:P006:I011:V002",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
   "축산물 위생관리법|45||6|12|": [
    {
     "provision_id": "3fdb96cdeaac6ef0:A045:P006:I012",
@@ -42110,6 +42547,12 @@
   "축산물 위생관리법|45||6|4|": [
    {
     "provision_id": "3fdb96cdeaac6ef0:A045:P006:I004",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
+  "축산물 위생관리법|45||6|4의2|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A045:P006:I004:V002",
     "document_id": "3fdb96cdeaac6ef0"
    }
   ],
@@ -42209,6 +42652,24 @@
     "document_id": "3fdb96cdeaac6ef0"
    }
   ],
+  "축산물 위생관리법|47||2|10의2|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A047:P002:I010:V002",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
+  "축산물 위생관리법|47||2|10의3|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A047:P002:I010:V003",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
+  "축산물 위생관리법|47||2|10의4|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A047:P002:I010:V004",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
   "축산물 위생관리법|47||2|11|": [
    {
     "provision_id": "3fdb96cdeaac6ef0:A047:P002:I011",
@@ -42218,6 +42679,18 @@
   "축산물 위생관리법|47||2|1|": [
    {
     "provision_id": "3fdb96cdeaac6ef0:A047:P002:I001",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
+  "축산물 위생관리법|47||2|1의2|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A047:P002:I001:V002",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
+  "축산물 위생관리법|47||2|1의3|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A047:P002:I001:V003",
     "document_id": "3fdb96cdeaac6ef0"
    }
   ],
@@ -42281,9 +42754,33 @@
     "document_id": "3fdb96cdeaac6ef0"
    }
   ],
+  "축산물 위생관리법|47||3|1의2|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A047:P003:I001:V002",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
   "축산물 위생관리법|47||3|2|": [
    {
     "provision_id": "3fdb96cdeaac6ef0:A047:P003:I002",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
+  "축산물 위생관리법|47||3|2의2|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A047:P003:I002:V002",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
+  "축산물 위생관리법|47||3|2의3|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A047:P003:I002:V003",
+    "document_id": "3fdb96cdeaac6ef0"
+   }
+  ],
+  "축산물 위생관리법|47||3|2의4|": [
+   {
+    "provision_id": "3fdb96cdeaac6ef0:A047:P003:I002:V004",
     "document_id": "3fdb96cdeaac6ef0"
    }
   ],
@@ -43919,6 +44416,12 @@
     "document_id": "9a642c9820d081ad"
    }
   ],
+  "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|11||1|5의2|": [
+   {
+    "provision_id": "9a642c9820d081ad:A011:P001:I005:V002",
+    "document_id": "9a642c9820d081ad"
+   }
+  ],
   "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|11||1|6|": [
    {
     "provision_id": "9a642c9820d081ad:A011:P001:I006",
@@ -44162,6 +44665,12 @@
   "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|20||2|1|": [
    {
     "provision_id": "9a642c9820d081ad:A020:P002:I001",
+    "document_id": "9a642c9820d081ad"
+   }
+  ],
+  "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|20||2|1의2|": [
+   {
+    "provision_id": "9a642c9820d081ad:A020:P002:I001:V002",
     "document_id": "9a642c9820d081ad"
    }
   ],
@@ -44537,6 +45046,12 @@
     "document_id": "9a642c9820d081ad"
    }
   ],
+  "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|26|2|3|3의2|": [
+   {
+    "provision_id": "9a642c9820d081ad:A026:S002:P003:I003:V002",
+    "document_id": "9a642c9820d081ad"
+   }
+  ],
   "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|26|2|3|4|": [
    {
     "provision_id": "9a642c9820d081ad:A026:S002:P003:I004",
@@ -44771,6 +45286,12 @@
     "document_id": "9a642c9820d081ad"
    }
   ],
+  "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|29||1|1의2|": [
+   {
+    "provision_id": "9a642c9820d081ad:A029:P001:I001:V002",
+    "document_id": "9a642c9820d081ad"
+   }
+  ],
   "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|29||1|2|": [
    {
     "provision_id": "9a642c9820d081ad:A029:P001:I002",
@@ -44897,6 +45418,12 @@
     "document_id": "9a642c9820d081ad"
    }
   ],
+  "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|2|||5의2|": [
+   {
+    "provision_id": "9a642c9820d081ad:A002:I005:V002",
+    "document_id": "9a642c9820d081ad"
+   }
+  ],
   "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|2|||6|": [
    {
     "provision_id": "9a642c9820d081ad:A002:I006",
@@ -44930,6 +45457,18 @@
   "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|30||1|1|": [
    {
     "provision_id": "9a642c9820d081ad:A030:P001:I001",
+    "document_id": "9a642c9820d081ad"
+   }
+  ],
+  "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|30||1|1의2|": [
+   {
+    "provision_id": "9a642c9820d081ad:A030:P001:I001:V002",
+    "document_id": "9a642c9820d081ad"
+   }
+  ],
+  "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|30||1|1의3|": [
+   {
+    "provision_id": "9a642c9820d081ad:A030:P001:I001:V003",
     "document_id": "9a642c9820d081ad"
    }
   ],
@@ -46331,9 +46870,21 @@
     "document_id": "9a642c9820d081ad"
    }
   ],
+  "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|56||1|1의2|": [
+   {
+    "provision_id": "9a642c9820d081ad:A056:P001:I001:V002",
+    "document_id": "9a642c9820d081ad"
+   }
+  ],
   "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|56||1|2|": [
    {
     "provision_id": "9a642c9820d081ad:A056:P001:I002",
+    "document_id": "9a642c9820d081ad"
+   }
+  ],
+  "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|56||1|2의2|": [
+   {
+    "provision_id": "9a642c9820d081ad:A056:P001:I002:V002",
     "document_id": "9a642c9820d081ad"
    }
   ],
@@ -46370,6 +46921,12 @@
   "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|56||2|2|": [
    {
     "provision_id": "9a642c9820d081ad:A056:P002:I002",
+    "document_id": "9a642c9820d081ad"
+   }
+  ],
+  "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|56||2|2의2|": [
+   {
+    "provision_id": "9a642c9820d081ad:A056:P002:I002:V002",
     "document_id": "9a642c9820d081ad"
    }
   ],
@@ -46463,6 +47020,12 @@
     "document_id": "9a642c9820d081ad"
    }
   ],
+  "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|59|||1의2|": [
+   {
+    "provision_id": "9a642c9820d081ad:A059:I001:V002",
+    "document_id": "9a642c9820d081ad"
+   }
+  ],
   "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|59|||2|": [
    {
     "provision_id": "9a642c9820d081ad:A059:I002",
@@ -46529,6 +47092,12 @@
     "document_id": "9a642c9820d081ad"
    }
   ],
+  "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|60||2|11의2|": [
+   {
+    "provision_id": "9a642c9820d081ad:A060:P002:I011:V002",
+    "document_id": "9a642c9820d081ad"
+   }
+  ],
   "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|60||2|12|": [
    {
     "provision_id": "9a642c9820d081ad:A060:P002:I012",
@@ -46574,6 +47143,18 @@
   "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|60||2|4|": [
    {
     "provision_id": "9a642c9820d081ad:A060:P002:I004",
+    "document_id": "9a642c9820d081ad"
+   }
+  ],
+  "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|60||2|4의2|": [
+   {
+    "provision_id": "9a642c9820d081ad:A060:P002:I004:V002",
+    "document_id": "9a642c9820d081ad"
+   }
+  ],
+  "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|60||2|4의3|": [
+   {
+    "provision_id": "9a642c9820d081ad:A060:P002:I004:V003",
     "document_id": "9a642c9820d081ad"
    }
   ],
@@ -46832,6 +47413,12 @@
   "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|7||2|3|": [
    {
     "provision_id": "9a642c9820d081ad:A007:P002:I003",
+    "document_id": "9a642c9820d081ad"
+   }
+  ],
+  "친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률|7||2|3의2|": [
+   {
+    "provision_id": "9a642c9820d081ad:A007:P002:I003:V002",
     "document_id": "9a642c9820d081ad"
    }
   ],
@@ -47457,12 +48044,6 @@
    {
     "provision_id": "4b2f1b9f022f5d8d:A009",
     "document_id": "4b2f1b9f022f5d8d"
-   }
-  ],
-  "표시·광고의 공정화에 관한 법률 위반사업자등에 대한 과징금부과 세부기준 등에 관한 고시|9||||": [
-   {
-    "provision_id": "DOC_표시·광고의 공정화에 관한 법:A009",
-    "document_id": "DOC_표시·광고의 공정화에 관한 법"
    }
   ],
   "표시·광고의 공정화에 관한 법률|10||1||": [
@@ -49553,25 +50134,25 @@
     "document_id": "6f78edebfe4eb8c9"
    }
   ],
-  "해양수산부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|36|6|1|1|": [
+  "해양수산부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|36|6||1|": [
    {
     "provision_id": "6f78edebfe4eb8c9:A036:P001:I001:V002",
     "document_id": "6f78edebfe4eb8c9"
    }
   ],
-  "해양수산부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|36|6|1|2|": [
+  "해양수산부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|36|6||2|": [
    {
     "provision_id": "6f78edebfe4eb8c9:A036:P001:I002:V002",
     "document_id": "6f78edebfe4eb8c9"
    }
   ],
-  "해양수산부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|36|6|1|3|": [
+  "해양수산부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|36|6||3|": [
    {
     "provision_id": "6f78edebfe4eb8c9:A036:P001:I003:V002",
     "document_id": "6f78edebfe4eb8c9"
    }
   ],
-  "해양수산부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|36|6|1|4|": [
+  "해양수산부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|36|6||4|": [
    {
     "provision_id": "6f78edebfe4eb8c9:A036:P001:I004:V002",
     "document_id": "6f78edebfe4eb8c9"
@@ -50102,6 +50683,12 @@
   "해양수산부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|7|2|3|4|": [
    {
     "provision_id": "6f78edebfe4eb8c9:A007:P003:I004",
+    "document_id": "6f78edebfe4eb8c9"
+   }
+  ],
+  "해양수산부 소관 친환경농어업 육성 및 유기식품 등의 관리·지원에 관한 법률 시행규칙|7|2|3|4의2|": [
+   {
+    "provision_id": "6f78edebfe4eb8c9:A007:P003:I004:V002",
     "document_id": "6f78edebfe4eb8c9"
    }
   ],
