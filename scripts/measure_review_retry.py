@@ -179,7 +179,8 @@ def build_runtime(args):
         "supplement": R3bSupplement(service.annex_items),
         "planner": partial(plan_review, configured_strategy=strategy, supplement_available=True),
         "retry": RetryPolicy(limit=args.retry_limit),
-        "hop": make_hop_augmenter(service.hop_items),
+        # --hop-filter: 운영 AGENT_REVIEW_RETRY_HUB_FILTER=on과 같다 (공통 인용 + 적용 대상 열거 조항 제외)
+        "hop": make_hop_augmenter(partial(service.hop_items, filter_hubs=True) if args.hop_filter else service.hop_items),
         "model": {"name": model_name, "frequencyPenalty": float(penalty) if penalty else None,
                   "configured": bool(model_url and model_name)},
     }
@@ -362,6 +363,7 @@ def main() -> int:
     parser.add_argument("--index-version")
     parser.add_argument("--prompt-variant", default="baseline")
     parser.add_argument("--retry-limit", type=int, default=DEFAULT_RETRY_LIMIT)
+    parser.add_argument("--hop-filter", action="store_true", help="3홉에서 적용 대상 열거 조항을 거른다 (기본 끔)")
     parser.add_argument("--output", type=Path, help="결과 폴더 (기본 tmp/experiments/review_retry/<시각>)")
     parser.add_argument("--resume", action="store_true", help="결과 폴더의 rows.jsonl에 있는 표본·조건은 건너뛴다")
     parser.add_argument("--preflight", action="store_true", help="준비 상태만 확인하고 끝낸다")
@@ -386,7 +388,7 @@ def main() -> int:
         "answers": str(args.answers.relative_to(ROOT) if args.answers.is_relative_to(ROOT) else args.answers),
         "caseCount": len(cases), "conditions": args.conditions, "strategy": rt["strategy"],
         "retriever": args.retriever, "indexVersion": getattr(rt["service"], "_default_version", None) or args.index_version,
-        "retryLimit": args.retry_limit, "retryRules": RETRY_RULES_VERSION, "model": rt["model"],
+        "retryLimit": args.retry_limit, "retryRules": RETRY_RULES_VERSION, "hopFilter": args.hop_filter, "model": rt["model"],
         "graphAvailable": getattr(rt["service"], "graph", None) is not None,
         "openaiKey": bool(os.environ.get("OPENAI_API_KEY")),
     }
