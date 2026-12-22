@@ -215,16 +215,18 @@ uv run python -m src.supervisor.review_worker <runId> --index-version <색인 �
   "emphasisPoints": ["원재료", "맛"],
   "baseCopy": null,
   "previousSuggestions": ["앞에서 추천한 문구"],
-  "additionalProductInfo": {"MAIN_INGREDIENT": "여주 추출액 100%"}
+  "additionalProductInfo": {"MAIN_INGREDIENT": "여주 추출액 100%"},
+  "skippedInfo": ["ORIGIN_MANUFACTURING"]
 }
 ```
 
-아래 네 필드는 `RA_SUGGEST`에만 있고, 값이 없어도 항상 보낸다.
+아래 다섯 필드는 `RA_SUGGEST`에만 있고, 값이 없어도 항상 보낸다.
 
 - `emphasisPoints`: `원재료`, `맛`, `섭취 편의`, `제조 방식`, `제품 특징`, `인정 기능성`(건강기능식품만). 고르지 않으면 `[]`
 - `baseCopy`: 바탕 문구. 새로 추천받으면 `null`
 - `previousSuggestions`: 이 검토 건에서 앞서 추천한 문구 전부
 - `additionalProductInfo`: 키는 `neededInfo` 코드 5개. 지금까지 저장한 값과 이번에 입력한 값을 합쳐 보낸다
+- `skippedInfo`: 사용자가 [이 내용 빼고 추천받기]로 뺀 `neededInfo` 코드. 광고 원문에 있는 주장이라도 이 정보에 기대는 주장은 빼고 만들고, 같은 코드로 다시 `NEEDS_INFO`를 보내지 않는다. `additionalProductInfo`에 값이 있는 코드는 넣지 않는다. 없으면 `[]`
 
 ### RA_RECHECK
 

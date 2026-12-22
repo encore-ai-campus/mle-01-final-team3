@@ -1,7 +1,7 @@
 import { createApiError } from "./errors";
 import type { RunEventsResponse } from "./runEvents";
 import type { RestClient } from "./restClient";
-import type { ProductInfo } from "./suggestionChat";
+import type { NeededInfo, ProductInfo } from "./suggestionChat";
 import {
   parseBackendReviewDetail,
   parseBackendDashboard,
@@ -61,6 +61,7 @@ export interface SuggestionRequestInput {
   emphasisPoints: string[];
   baseCopy: string | null;
   additionalProductInfo: ProductInfo;
+  skippedInfo: NeededInfo[];
 }
 
 export interface ReviewFlowApi {

@@ -42,9 +42,9 @@ export function createMockSuggestionChat(getScenario: () => MockScenario = () =>
     if (scenario === "unsafe") return { runStatus: "SUCCEEDED", suggestion: { outcome: "SUGGESTION_UNSAFE", reason: "작성한 문구에 모두 효능으로 읽힐 수 있는 표현이 남아 추천에서 제외했습니다.", items: [], neededInfo: [], excluded: [{ reason: unsafeReason }, { reason: unsafeReason }, { reason: "확인되지 않은 제품 정보가 있습니다." }] } };
     const missing = request.emphasis.flatMap((item) => {
       const code = emphasisInfo[item];
-      return code && !request.productInfo[code]?.trim() ? [code] : [];
+      return code && !request.productInfo[code]?.trim() && !request.skipped?.includes(code) ? [code] : [];
     });
-    const codes = scenario === "needs-info" && missing.length === 0 ? ["PRODUCT_FEATURE" as const] : missing;
+    const codes = scenario === "needs-info" && missing.length === 0 && !request.skipped?.includes("PRODUCT_FEATURE") ? ["PRODUCT_FEATURE" as const] : missing;
     if (codes.length > 0 && scenario !== "suggested" && scenario !== "partial") {
       return { runStatus: "SUCCEEDED", suggestion: { outcome: "NEEDS_INFO", reason: "요청한 내용으로 문구를 만들려면 제품 정보가 더 필요합니다.", items: [], excluded: [], neededInfo: codes.map(needed) } };
     }
