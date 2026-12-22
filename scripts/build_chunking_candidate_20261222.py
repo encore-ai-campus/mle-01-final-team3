@@ -17,6 +17,15 @@ LABELS = ["I. 목적", "Ⅱ. 정의 1–4", "Ⅱ. 정의 5", "Ⅱ. 정의 6–7"
           "Ⅳ. 산정 기준 4 가. 2)–4)", "Ⅳ. 산정 기준 4 나–마", "Ⅴ. 재검토 기한"]
 
 
+# 조문으로 잘못 분류된 청크(2026-12-22 검토). 쪽 기반 문서에서 다른 조항을 가리키는 문장이 쪽·줄에서 끊겨
+# "제N조제M항…"·"제N조제M호…"로 시작하는 청크가 되면 그 문서 자체의 제N조로 기록됐다. 조항 색인에서
+# "건강기능식품의 기준 및 규격 제3조" 같은 인용이 이 문장으로 풀렸다. 실제 조문은 "제N조(제목)"으로 시작한다.
+# 앞 청크에서 이어지는 문장이므로 앞 청크가 부칙이면 그 부칙으로, 아니면 guide 로 바꾼다.
+# 본문 범위는 그대로이므로 ID는 유지한다(합의서 8절). 29개: 검색에 쓰는 문서 13개, 검색 제외 문서 2개의 16개.
+NOT_OWN_ARTICLE = re.compile(r"^제\s*\d+\s*조(의\s*\d+)?\s*제\s*\d+\s*(항|호)")
+NOT_OWN_ARTICLE_COUNT = 29
+
+
 def read_csv(path):
     with path.open(encoding="utf-8-sig", newline="") as handle:
         return list(csv.DictReader(handle))
@@ -53,8 +62,10 @@ def main():
                 branch_items[rec["chunk_id"]] = int(match.group(2))
     assert len(branch_items) == 136
     seen_positions, seen_paragraphs, seen_addenda = set(), set(), set()
-    counts = {"position": 0, "item_sub": 0, "item_sub_child": 0, "paragraph": 0, "paragraph_child": 0, "addendum": 0, "split": 0}
+    counts = {"position": 0, "item_sub": 0, "item_sub_child": 0, "paragraph": 0, "paragraph_child": 0, "addendum": 0,
+              "not_own_article": 0, "split": 0}
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    previous = None
     with INPUT.open(encoding="utf-8") as source, OUTPUT.open("w", encoding="utf-8", newline="\n") as target:
         for line in source:
             row = json.loads(line)
@@ -95,6 +106,16 @@ def main():
                 row["provision_label"] = f"부칙 제{match.group(1)}조"
                 seen_addenda.add(cid)
                 counts["addendum"] += 1
+            if (":PG" in cid and row["chunk_type"] in ("article", "paragraph", "item", "subitem")
+                    and NOT_OWN_ARTICLE.match(row["text"])):
+                after_addendum = (previous is not None and previous["document_id"] == row["document_id"]
+                                  and previous["chunk_type"] == "addendum")
+                row["chunk_type"] = "addendum" if after_addendum else "guide"
+                row["article"] = row["article_sub"] = row["paragraph"] = row["item"] = row["subitem"] = None
+                if after_addendum:
+                    row["provision_label"] = previous.get("provision_label")
+                counts["not_own_article"] += 1
+            previous = row
             if cid == OLD:
                 assert len(row["text"]) == BOUNDS[-1]
                 old_text = row["text"]
@@ -118,7 +139,9 @@ def main():
     assert seen_paragraphs == paragraph_ids
     assert seen_addenda == addendum_ids
     assert counts == {"position": 94, "item_sub": 136, "item_sub_child": 3,
-                      "paragraph": 72, "paragraph_child": 8, "addendum": 173, "split": 1}, counts
+                      "paragraph": 72, "paragraph_child": 8, "addendum": 173,
+                      "not_own_article": NOT_OWN_ARTICLE_COUNT,
+                      "split": 1}, counts
     print(json.dumps({"output": str(OUTPUT), "counts": counts}, ensure_ascii=False))
 
 

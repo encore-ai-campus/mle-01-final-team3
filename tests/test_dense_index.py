@@ -16,7 +16,9 @@ def test_build_load_search_and_metadata_snapshot(retrieval_corpus):
     from src.retrieval.bm25_retriever import BM25Retriever
 
     f = retrieval_corpus
-    out = build(f, shard_size=2)
+    # 예전 file-v0 색인은 상태 파일을 색인 폴더에 복사해 두고 그것만 쓴다(아래 "changed live metadata").
+    # body-v1(기본)은 tests/test_chunk_dates_separation.py 에서 검사한다.
+    out = build(f, shard_size=2, identity="file-v0")
     manifest = json.loads((out / "manifest.json").read_text())
     assert manifest["corpus"]["chunk_count"] == 4
     assert len(manifest["embeddings_sha256"]) == 64

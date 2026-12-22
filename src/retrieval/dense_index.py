@@ -15,7 +15,7 @@ from src.data_chunking import chunk_store as CS
 from src.retrieval.bm25_retriever import (
     ROOT, SearchHit, annex_row_headings, candidate_indices, file_sha256, index_text, load_titles, make_hit, validate_k,
 )
-from src.retrieval.corpus import load_index_chunks
+from src.retrieval.corpus import corpus_body_sha256, load_index_chunks
 from src.retrieval.document_status import REGISTRY_PATH, STATUS_PATH, load_status, load_temporal_metadata
 from src.retrieval.embedder import Embedder, SentenceTransformerEmbedder
 from src.retrieval.vector_backend import VectorBackend, make_backend
@@ -54,6 +54,64 @@ def _version(model, corpus_sha, metadata, ids, smoke, text_format=INDEX_TEXT_FOR
     return version
 
 
+# 색인 정체성(어떤 바뀜에 색인을 다시 만들어야 하는가). 청킹 규칙 합의서 13절.
+# - file-v0(예전): 청크 파일 전체 지문 + 문서 목록·상태 파일 지문. 날짜 한 줄만 바뀌어도 새 색인이 필요하다.
+#   불러올 때 상태 파일은 색인 폴더에 복사해 둔 것을 쓴다.
+# - body-v1: 날짜를 뺀 본문 지문(corpus_body_sha256) + 문서 목록(제목이 색인 문구에 들어간다) 지문만 쓴다.
+#   날짜(document_status.csv, chunk_validity_overrides.csv)는 불러올 때 현재 파일을 읽고 지문은 meta["dates"]에 기록만 한다.
+IDENTITY_FILE = "file-v0"
+IDENTITY_BODY = "body-v1"
+
+
+def _identity(manifest):
+    return manifest["corpus"].get("identity", IDENTITY_FILE)
+
+
+def _version_body(model, body_sha, registry_sha, ids, smoke, text_format=INDEX_TEXT_FORMAT):
+    version = (f"dense-{model['name'].split('/')[-1].lower()}-{model['revision'][:8]}-"
+               f"{body_sha[:12]}-{text_format}-noparent-body-{registry_sha[:12]}-cfg-{_digest(model)[:12]}")
+    if smoke:
+        version += f"-smoke-{len(ids)}-{_digest(ids)[:12]}"
+    return version
+
+
+def _manifest_version(manifest, ids, smoke, text_format):
+    if _identity(manifest) == IDENTITY_BODY:
+        return _version_body(manifest["model"], manifest["corpus"]["body_sha256"],
+                             manifest["metadata"]["registry_sha256"], ids, smoke, text_format)
+    return _version(manifest["model"], manifest["corpus"]["sha256"], manifest["metadata"], ids, smoke, text_format)
+
+
+def _check_corpus(manifest, chunk_path, label="색인"):
+    identity = _identity(manifest)
+    if identity == IDENTITY_BODY:
+        if manifest["corpus"]["body_sha256"] != corpus_body_sha256(chunk_path):
+            raise ValueError(f"{label}이 현재 청크 파일의 본문과 다르다")
+    elif identity == IDENTITY_FILE:
+        if manifest["corpus"]["sha256"] != file_sha256(chunk_path):
+            raise ValueError(f"{label}이 현재 청크 파일과 다르다")
+    else:
+        raise ValueError(f"unsupported index identity: {identity}")
+
+
+def _rel(path):
+    path = Path(path)
+    try:
+        return path.resolve().relative_to(ROOT.resolve()).as_posix()
+    except ValueError:
+        return str(path)
+
+
+def _dates_record(chunk_path, status_path):
+    """이번에 읽은 날짜 파일 지문(기록용). body-v1 색인은 이 값이 바뀌어도 그대로 쓴다."""
+    from src.retrieval import chunk_validity
+
+    dates = chunk_validity.dates_path_for(chunk_path)
+    return {"status_path": _rel(status_path), "status_sha256": file_sha256(status_path),
+            "chunk_dates_path": _rel(dates) if dates else None,
+            "chunk_dates_sha256": chunk_validity.dates_sha256(dates)}
+
+
 def _same_text_sha(path, expected):
     """파일 SHA-256을 비교하며 LF와 CRLF 줄바꿈 차이를 허용한다."""
     data = Path(path).read_bytes()
@@ -77,7 +135,7 @@ def _validate_vectors(vectors, n, dim):
 def build_dense_index(*, embedder: Embedder, chunk_path: Path = CS.TEXT_PATH, out_root: Path = INDEX_ROOT,
                       batch_size: int = 32, shard_size: int = 2048, limit: int | None = None,
                       chunk_ids: list[str] | None = None, registry_path: Path = REGISTRY_PATH,
-                      status_path: Path = STATUS_PATH) -> Path:
+                      status_path: Path = STATUS_PATH, identity: str = IDENTITY_BODY) -> Path:
     for value in (batch_size, shard_size):
         validate_k(value)
     if limit is not None:
@@ -102,16 +160,27 @@ def build_dense_index(*, embedder: Embedder, chunk_path: Path = CS.TEXT_PATH, ou
     model = _model(embedder)
     corpus_sha = file_sha256(chunk_path)
     ids = [c["chunk_id"] for c in chunks]
-    version = _version(model, corpus_sha, metadata, ids, limit is not None or chunk_ids is not None)
+    smoke = limit is not None or chunk_ids is not None
+    if identity == IDENTITY_BODY:
+        body_sha = corpus_body_sha256(chunk_path)
+        version = _version_body(model, body_sha, metadata["registry_sha256"], ids, smoke)
+    elif identity == IDENTITY_FILE:
+        body_sha = None
+        version = _version(model, corpus_sha, metadata, ids, smoke)
+    else:
+        raise ValueError(f"unsupported index identity: {identity}")
     if not re.fullmatch(r"[A-Za-z0-9_.-]+", version):
         raise ValueError("model configuration produces an invalid index version")
     out = out_root / version
     if (out / "manifest.json").exists():
-        DenseRetriever.load(out, embedder=embedder, chunk_path=chunk_path)
+        DenseRetriever.load(out, embedder=embedder, chunk_path=chunk_path, status_path=status_path)
         return out  # Completed versions are immutable, including build timestamps.
     out.mkdir(parents=True, exist_ok=True)
     for name, data in snapshots.items():
         destination = out / name
+        if identity == IDENTITY_BODY and name == "document_status.csv":
+            destination.write_bytes(data)  # 기록용 사본. 날짜가 바뀐 뒤 이어서 만들어도 된다.
+            continue
         if destination.exists() and destination.read_bytes() != data:
             raise ValueError("metadata snapshot mismatch on resume")
         if not destination.exists():
@@ -180,8 +249,10 @@ def build_dense_index(*, embedder: Embedder, chunk_path: Path = CS.TEXT_PATH, ou
     manifest = {
         "index_version": version, "model": model,
         "corpus": {"chunk_path": str(chunk_path), "sha256": corpus_sha, "chunk_count": len(chunks),
-                   "rule": "RETRIEVAL_CHUNK_TYPES and table_role not in (parent, figure)"},
+                   "rule": "RETRIEVAL_CHUNK_TYPES and table_role not in (parent, figure)",
+                   "identity": identity, **({"body_sha256": body_sha} if body_sha else {})},
         "metadata": metadata, "index_text_format": INDEX_TEXT_FORMAT, "selection_sha256": _digest(ids),
+        **({"dates": _dates_record(chunk_path, status_path)} if identity == IDENTITY_BODY else {}),
         "truncated_count": len(truncated), "truncated_chunk_ids": truncated,
         "build": {"started_at": started, "finished_at": datetime.now(timezone.utc).isoformat(),
                   "seconds": time.perf_counter()-t0, "device": getattr(embedder, "device", "cpu"),
@@ -216,14 +287,14 @@ class DenseRetriever:
 
     @classmethod
     def load(cls, index_dir: Path, *, embedder: Embedder | None = None,
-             chunk_path: Path = CS.TEXT_PATH) -> "DenseRetriever":
+             chunk_path: Path = CS.TEXT_PATH, status_path: Path | None = None) -> "DenseRetriever":
+        """status_path: body-v1 색인이 읽을 현재 상태 파일. 생략하면 만들 때 기록한 경로를 쓴다."""
         index_dir = Path(index_dir)
         try:
             manifest = _read(index_dir / "manifest.json")
             if manifest["index_version"] != index_dir.name:
                 raise ValueError("index version does not match directory")
-            if manifest["corpus"]["sha256"] != file_sha256(chunk_path):
-                raise ValueError("색인이 현재 청크 파일과 다르다")
+            _check_corpus(manifest, chunk_path)
             for name, key in (("document_registry.csv", "registry_sha256"), ("document_status.csv", "status_sha256")):
                 if file_sha256(index_dir / name) != manifest["metadata"][key]:
                     raise ValueError("metadata snapshot hash mismatch")
@@ -236,16 +307,20 @@ class DenseRetriever:
             is_smoke = bool(re.search(r"-smoke-\d+-[0-9a-f]{12}$", manifest["index_version"]))
             text_format = manifest["index_text_format"]
             if (text_format not in {"ctx-v1", INDEX_TEXT_FORMAT}
-                    or _version(manifest["model"], manifest["corpus"]["sha256"], manifest["metadata"], ids,
-                                is_smoke, text_format)
-                    != manifest["index_version"]):
+                    or _manifest_version(manifest, ids, is_smoke, text_format) != manifest["index_version"]):
                 raise ValueError("index identity does not match manifest configuration")
             all_chunks = load_index_chunks(chunk_path)
             by_id = {c["chunk_id"]: c for c in all_chunks}
             if not is_smoke and ids != [c["chunk_id"] for c in all_chunks]:
                 raise ValueError("full index IDs differ from corpus order")
             chunks = [by_id[cid] for cid in ids]
-            temporal_metadata = load_temporal_metadata(index_dir / "document_status.csv")
+            live_status = None
+            if _identity(manifest) == IDENTITY_BODY:
+                recorded = manifest.get("dates", {}).get("status_path")
+                live_status = Path(status_path or (ROOT / recorded if recorded and not Path(recorded).is_absolute()
+                                                   else recorded or STATUS_PATH))
+            meta_status = live_status or index_dir / "document_status.csv"
+            temporal_metadata = load_temporal_metadata(meta_status)
             vectors = np.load(index_dir / "embeddings.npy", allow_pickle=False)
             _validate_vectors(vectors, len(chunks), manifest["model"]["dim"])
             if embedder is None:
@@ -256,7 +331,9 @@ class DenseRetriever:
             if _model(embedder) != manifest["model"]:
                 raise ValueError("embedder model configuration differs from index")
             obj = cls(chunks, vectors, embedder, load_titles(index_dir / "document_registry.csv"),
-                      load_status(index_dir / "document_status.csv"), manifest, temporal_metadata)
+                      load_status(meta_status), manifest, temporal_metadata)
+            if live_status is not None:
+                obj.meta["dates"] = _dates_record(chunk_path, live_status)
             obj.index_dir = index_dir
             obj.article_headings = {c["chunk_id"]: c.get("text") or "" for c in all_chunks
                                     if c.get("chunk_type") == "article"}
@@ -280,9 +357,11 @@ class DenseRetriever:
         manifest = manifest or fetch_manifest(index_version, url)
         version = manifest["index_version"]
         try:
-            if manifest["corpus"]["sha256"] != file_sha256(chunk_path):
-                raise ValueError("pgvector 색인이 현재 청크 파일과 다르다")
-            for path, key in ((registry_path, "registry_sha256"), (status_path, "status_sha256")):
+            _check_corpus(manifest, chunk_path, "pgvector 색인")
+            body = _identity(manifest) == IDENTITY_BODY
+            checked = ((registry_path, "registry_sha256"),) if body else (
+                (registry_path, "registry_sha256"), (status_path, "status_sha256"))
+            for path, key in checked:
                 if not _same_text_sha(path, manifest["metadata"][key]):
                     raise ValueError(f"metadata snapshot hash mismatch: {Path(path).name}")
             text_format = manifest["index_text_format"]
@@ -296,8 +375,7 @@ class DenseRetriever:
             else:
                 ids = [c["chunk_id"] for c in all_chunks]
             if (len(ids) != manifest["corpus"]["chunk_count"] or _digest(ids) != manifest["selection_sha256"]
-                    or _version(manifest["model"], manifest["corpus"]["sha256"], manifest["metadata"], ids,
-                                is_smoke, text_format) != version):
+                    or _manifest_version(manifest, ids, is_smoke, text_format) != version):
                 raise ValueError("index identity does not match manifest configuration")
             if embedder is None:
                 model = manifest["model"]
@@ -311,6 +389,8 @@ class DenseRetriever:
             obj = cls([by_id[cid] for cid in ids], None, embedder, load_titles(registry_path),
                       load_status(status_path), manifest, load_temporal_metadata(status_path),
                       vector_backend=backend)
+            if body:
+                obj.meta["dates"] = _dates_record(chunk_path, status_path)
         except (KeyError, TypeError, OSError) as exc:
             raise ValueError(f"invalid pgvector index: {version}: {exc}") from exc
         obj.index_dir = None

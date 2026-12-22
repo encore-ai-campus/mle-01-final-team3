@@ -11,6 +11,9 @@ Rerunning is safe: the input is the build output, which still holds the unsplit 
 Outputs
   text_chunks_dated.jsonl            candidate chunks with the mixed ones split
   chunk_validity_overrides_2027.csv  rows for src.retrieval.chunk_validity (release step)
+  chunk_validity_overrides.csv       the candidate's date file: data/chunk_validity_overrides.csv + the rows
+                                     above. corpus.load_index_chunks reads it next to text_chunks_dated.jsonl,
+                                     so dates stay out of the chunk text (청킹 규칙 합의서 13절)
   effective_date_split_report.json   what was split and why, for review
 
 Only the revised side gets a start date here. Whether the text above a notice line
@@ -44,6 +47,8 @@ CANDIDATE = ROOT / "tmp/chunking_candidate_20261222"
 INPUT = CANDIDATE / "text_chunks.jsonl"
 OUTPUT = CANDIDATE / "text_chunks_dated.jsonl"
 OVERRIDES = CANDIDATE / "chunk_validity_overrides_2027.csv"
+DATES = CANDIDATE / "chunk_validity_overrides.csv"
+CURRENT_DATES = ROOT / "data/chunk_validity_overrides.csv"
 REPORT = CANDIDATE / "effective_date_split_report.json"
 
 EFFECTIVE = "2027-01-01"
@@ -265,13 +270,28 @@ def main():
         for row in rows:
             writer.writerow({**row, "validity_verified": "True", "basis": BASIS,
                              "note": f"{row['note']}; {VERIFIED_NOTE}", "evidence_url": EVIDENCE_URL})
+    with CURRENT_DATES.open(encoding="utf-8-sig", newline="") as handle:
+        current = list(csv.DictReader(handle))
+    produced_ids = {c["chunk_id"] for c in produced}
+    clash = {r["chunk_id"] for r in current} & {r["chunk_id"] for r in rows}
+    gone = [r["chunk_id"] for r in current if r["chunk_id"] not in produced_ids]
+    if clash or gone:
+        raise ValueError(f"운영 날짜 행과 겹치거나 후보에 없는 ID: {sorted(clash)} {gone}")
+    with OVERRIDES.open(encoding="utf-8", newline="") as handle:
+        new_rows = list(csv.DictReader(handle))
+    with DATES.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, ["chunk_id", "effective_from", "effective_to",
+                                         "validity_verified", "basis", "note", "evidence_url"])
+        writer.writeheader()
+        writer.writerows(current + new_rows)
     summary = {"input_chunks": len(chunks), "output_chunks": len(produced),
                "split_chunks": split_count, "whole_chunk_scheduled": whole_count,
                "validity_rows": len(rows),
                "rows_start_2027": sum(1 for r in rows if r["effective_from"]),
                "rows_end_2027": sum(1 for r in rows if r["effective_to"]),
                "pending_review": len(pending),
-               "output": str(OUTPUT), "overrides": str(OVERRIDES)}
+               "date_file_rows": len(current) + len(new_rows),
+               "output": str(OUTPUT), "overrides": str(OVERRIDES), "date_file": str(DATES)}
     REPORT.write_text(json.dumps({"summary": summary, "details": report, "pending_review": pending},
                                  ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False))

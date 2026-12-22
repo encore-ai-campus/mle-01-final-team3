@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT))
 from src.data_chunking import chunk_store as CS  # noqa: E402
 from src.retrieval import dense_index as D  # noqa: E402
 from src.retrieval.bm25_retriever import annex_row_headings, file_sha256, index_text, load_titles  # noqa: E402
-from src.retrieval.corpus import load_index_chunks  # noqa: E402
+from src.retrieval.corpus import corpus_body_sha256, load_index_chunks  # noqa: E402
 from src.retrieval.document_status import REGISTRY_PATH, STATUS_PATH, load_temporal_metadata  # noqa: E402
 from src.retrieval.embedder import SentenceTransformerEmbedder  # noqa: E402
 
@@ -49,8 +49,10 @@ def main() -> None:
     args = ap.parse_args()
 
     old_manifest = json.loads((args.old_index / "manifest.json").read_text(encoding="utf-8"))
-    if old_manifest["corpus"]["sha256"] != file_sha256(args.old_chunk_path):
-        raise SystemExit("예전 청크 파일이 예전 색인과 다르다")
+    try:
+        D._check_corpus(old_manifest, args.old_chunk_path, "예전 색인")
+    except ValueError as exc:
+        raise SystemExit(f"예전 청크 파일이 예전 색인과 다르다: {exc}")
     old_ids = json.loads((args.old_index / "chunk_ids.json").read_text(encoding="utf-8"))
     old_vectors = np.load(args.old_index / "embeddings.npy", allow_pickle=False)
     old_row = {cid: i for i, cid in enumerate(old_ids)}
@@ -93,7 +95,8 @@ def main() -> None:
     metadata = dict(zip(("registry_sha256", "status_sha256"), (hashlib.sha256(b).hexdigest() for b in snapshots.values())))
     ids = [c["chunk_id"] for c in new_chunks]
     corpus_sha = file_sha256(CS.TEXT_PATH)
-    version = D._version(model_cfg, corpus_sha, metadata, ids, False)
+    body_sha = corpus_body_sha256(CS.TEXT_PATH)   # 새 색인은 body-v1: 날짜만 바뀌면 다시 만들지 않는다
+    version = D._version_body(model_cfg, body_sha, metadata["registry_sha256"], ids, False)
     out = args.out_root / version
     if (out / "manifest.json").exists():
         raise SystemExit(f"이미 있는 색인: {out}")
@@ -108,8 +111,10 @@ def main() -> None:
     manifest = {
         "index_version": version, "model": model_cfg,
         "corpus": {"chunk_path": str(CS.TEXT_PATH), "sha256": corpus_sha, "chunk_count": len(ids),
-                   "rule": "RETRIEVAL_CHUNK_TYPES and table_role not in (parent, figure)"},
+                   "rule": "RETRIEVAL_CHUNK_TYPES and table_role not in (parent, figure)",
+                   "identity": D.IDENTITY_BODY, "body_sha256": body_sha},
         "metadata": metadata, "index_text_format": D.INDEX_TEXT_FORMAT, "selection_sha256": D._digest(ids),
+        "dates": D._dates_record(CS.TEXT_PATH, STATUS_PATH),
         "truncated_count": len(truncated), "truncated_chunk_ids": truncated,
         "build": {"started_at": started, "finished_at": datetime.now(timezone.utc).isoformat(),
                   "seconds": encoding_seconds, "device": getattr(embedder, "device", "cpu"),

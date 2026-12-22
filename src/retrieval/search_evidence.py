@@ -32,7 +32,7 @@ from src.retrieval.evidence_contract import (
     TargetStatus,
 )
 from src.retrieval.fusion import FusedRetriever, rrf_fuse
-from src.retrieval import figure_attachments
+from src.retrieval import continued_chunks, figure_attachments
 from src.retrieval.graph_expansion import GraphExpander, GraphLink, graph_expander_from_env
 from src.retrieval.evidence_paths import EvidencePath, PathStep, seed_path, pair_path, reference_path
 from src.retrieval.evidence_hierarchy import build_hierarchy
@@ -346,6 +346,8 @@ class EvidenceSearchService:
         self.noise_filter = noise_options()
         # SEARCH_ATTACH_FIGURES=1(기본 꺼짐): 본문 근거 뒤에 딸린 그림 표를 붙인다 (src/retrieval/figure_attachments.py)
         self.attach_figures = figure_attachments.enabled()
+        # SEARCH_ATTACH_CONTINUATION=1(기본 꺼짐): 쪽 경계에서 이어지는 이웃 청크를 붙인다 (src/retrieval/continued_chunks.py)
+        self.attach_continuation = continued_chunks.enabled()
         self._figures: dict[str, dict[str, list[dict]]] = {}
         self._llm = None  # guarded_v17_llm: 첫 요청 때 만든다
         # DENSE_VECTOR_BACKEND=pgvector면 로컬 색인 폴더 없이 Agent DB 적재본으로 검색한다.
@@ -1315,6 +1317,8 @@ class EvidenceSearchService:
                     mapped = _merge_verified_notice_duplicates(mapped)
                 if self.attach_figures:
                     mapped = figure_attachments.attach(mapped, self._figure_index(bundle))
+                if self.attach_continuation:
+                    mapped = continued_chunks.attach(mapped, bundle.ownership_chunks or bundle.chunks)
                 for item in mapped:
                     progress.selected(item)
                 statuses[target] = TargetStatus(status="FOUND" if mapped else "NO_MATCH", count=len(mapped), failure=None)

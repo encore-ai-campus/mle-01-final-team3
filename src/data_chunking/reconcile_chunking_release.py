@@ -421,6 +421,17 @@ def main():
     schema["properties"]["text"]["pattern"] = r"\S"
     schema["properties"]["record_id_semantics"] = {"type": "string"}
     schema["properties"]["table_role"] = {"enum": ["parent", "row", "figure"]}
+    # 상위 항목명(원료명·품목 제목). 본문에 덧붙이지 않는 별도 정보다(청킹 규칙 합의서 4절).
+    schema["properties"]["heading_path"] = {"type": "array", "items": {"type": "string", "minLength": 1}}
+    # 쪽 경계에서 문장이 이어지는 이웃 청크 ID(청킹 규칙 합의서 3절).
+    schema["properties"]["continues_to"] = {"type": "string", "minLength": 1}
+    schema["properties"]["continued_from"] = {"type": "string", "minLength": 1}
+    # 부칙의 판(어느 개정 고시의 부칙인지, 2026-12-22 결정).
+    schema["properties"]["addendum_notice"] = {"type": "string", "pattern": r"^제\d{4}-\d+호$"}
+    schema["properties"]["addendum_date"] = {"type": ["string", "null"]}
+    schema["properties"]["addendum_version_source"] = {"type": "string"}
+    schema["properties"]["addendum_official_check"] = {"enum": ["일치", "찾지 못함"]}
+    schema["properties"]["addendum_current"] = {"type": "boolean"}
     (output / "chunk_schema.json").write_text(
         json.dumps(schema, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     required = set(schema["required"])

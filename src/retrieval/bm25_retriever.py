@@ -202,6 +202,11 @@ def context_header(chunk: dict, titles: dict[str, str], article_headings: dict[s
     annex_heading = (annex_headings or {}).get(chunk["chunk_id"])
     if annex_heading:
         parts.append(annex_heading)
+    # 상위 항목명(원료명·품목 제목, 청킹 규칙 합의서 4절). 본문에 없는 제목을 본문 대신 검색 문맥에만 넣는다.
+    # 문서 제목에 이미 있는 이름은 다시 넣지 않는다. heading_path 가 없는 청크는 예전과 같다.
+    for heading in chunk.get("heading_path") or ():
+        if heading and heading not in (parts[0] or ""):
+            parts.append(heading)
     if chunk.get("article") is not None and chunk.get("source_span"):
         parts.append(chunk["source_span"])
     return " | ".join(p for p in parts if p)
@@ -296,10 +301,16 @@ class BM25Retriever:
     @classmethod
     def from_store(cls, *, chunk_path: Path = CS.TEXT_PATH, use_cache: bool = True,
                    cache_dir: Path = CACHE_DIR) -> "BM25Retriever":
-        """text_chunks.jsonl 전체로 색인. 토큰은 (파일 sha256, 토크나이저 설정) 기준으로 캐시."""
+        """text_chunks.jsonl 전체로 색인. 토큰은 (날짜를 뺀 본문 지문, 토크나이저 설정) 기준으로 캐시.
+
+        날짜는 load_index_chunks 가 날짜 파일에서 매번 덧씌우므로 날짜만 바뀌면 캐시를 그대로 쓴다(합의서 13절).
+        """
         sha = file_sha256(chunk_path)
-        from src.retrieval.corpus import load_index_chunks
+        from src.retrieval.corpus import corpus_body_sha256, load_index_chunks
+        from src.retrieval import chunk_validity
+        body_sha = corpus_body_sha256(chunk_path)
         chunks = load_index_chunks(chunk_path)
+        dates_path = chunk_validity.dates_path_for(chunk_path)
         from src.retrieval.document_status import STATUS_PATH, TEMPORAL_FIELDS, load_status, load_temporal_metadata
 
         titles = load_titles()
@@ -310,7 +321,10 @@ class BM25Retriever:
                 if set(TEMPORAL_FIELDS).issubset(csv.DictReader(fh).fieldnames or []):
                     temporal_metadata = load_temporal_metadata()
         tokenizer = KiwiTokenizer()
-        meta = {"chunk_path": _rel(chunk_path), "chunk_sha256": sha, "chunk_count": len(chunks),
+        meta = {"chunk_path": _rel(chunk_path), "chunk_sha256": sha, "body_sha256": body_sha,
+                "chunk_dates": {"path": _rel(dates_path), "sha256": chunk_validity.dates_sha256(dates_path)}
+                if dates_path else None,
+                "chunk_count": len(chunks),
                 "tokenizer": TOKENIZER_VERSION, "cache_hit": False,
                 "document_status": {"path": _rel(STATUS_PATH), "sha256": file_sha256(STATUS_PATH)}
                 if STATUS_PATH.exists() else None}
@@ -318,7 +332,7 @@ class BM25Retriever:
         registry_sha = file_sha256(REGISTRY_PATH) if REGISTRY_PATH.exists() else ""
         meta["registry_sha256"] = registry_sha
         cache_key = hashlib.sha256((TOKENIZER_VERSION + registry_sha).encode()).hexdigest()[:12]
-        cache = cache_dir / f"bm25_tokens_{sha[:16]}_{cache_key}.pkl"
+        cache = cache_dir / f"bm25_tokens_body{body_sha[:16]}_{cache_key}.pkl"
         if use_cache and cache.exists():
             with cache.open("rb") as fh:
                 saved = pickle.load(fh)
