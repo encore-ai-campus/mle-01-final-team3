@@ -53,7 +53,7 @@ def main():
                 branch_items[rec["chunk_id"]] = int(match.group(2))
     assert len(branch_items) == 136
     seen_positions, seen_paragraphs, seen_addenda = set(), set(), set()
-    counts = {"position": 0, "item_sub": 0, "item_sub_child": 0, "paragraph": 0, "addendum": 0, "split": 0}
+    counts = {"position": 0, "item_sub": 0, "item_sub_child": 0, "paragraph": 0, "paragraph_child": 0, "addendum": 0, "split": 0}
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     with INPUT.open(encoding="utf-8") as source, OUTPUT.open("w", encoding="utf-8", newline="\n") as target:
         for line in source:
@@ -80,6 +80,13 @@ def main():
                 row["paragraph"] = None
                 seen_paragraphs.add(cid)
                 counts["paragraph"] += 1
+            if row.get("parent_id") in paragraph_ids:
+                # 항 없이 바로 호가 오는 조문의 목(예: 건강기능식품법 시행규칙 제29조의7제1호다목).
+                # 호에서 항 번호를 비웠으면 그 아래 목에서도 비우고 인용 위치의 '제1항'도 뺀다.
+                assert row.get("paragraph") == 1 and " 제1항 " in row["source_span"], cid
+                row["paragraph"] = None
+                row["source_span"] = row["source_span"].replace(" 제1항 ", " ", 1)
+                counts["paragraph_child"] += 1
             if cid in addendum_ids:
                 match = re.match(r"^제\s*(\d+)\s*조", row["text"])
                 assert match and row["chunk_type"] == "article", cid
@@ -111,7 +118,7 @@ def main():
     assert seen_paragraphs == paragraph_ids
     assert seen_addenda == addendum_ids
     assert counts == {"position": 94, "item_sub": 136, "item_sub_child": 3,
-                      "paragraph": 72, "addendum": 173, "split": 1}, counts
+                      "paragraph": 72, "paragraph_child": 8, "addendum": 173, "split": 1}, counts
     print(json.dumps({"output": str(OUTPUT), "counts": counts}, ensure_ascii=False))
 
 

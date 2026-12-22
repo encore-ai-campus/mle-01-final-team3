@@ -48,7 +48,10 @@ REPORT = CANDIDATE / "effective_date_split_report.json"
 
 EFFECTIVE = "2027-01-01"
 BASIS = "pdf:기준규격 개정 표시줄 + 부칙 제1조 단서(시행일 2027.1.1.) 2026-12-22"
-NEEDS_CHECK = "law.go.kr 원문 대조 전이므로 validity_verified=False"
+# 2026-12-22 law.go.kr 고시전문 ZIP(제2026-43호, flSeq=165051455)의 부칙과 대조했다.
+# 제2026-43호·제2026-32호 부칙 제1조 단서의 시행 조항 목록과 표시줄 23개가 후보와 모두 같다.
+VERIFIED_NOTE = "law.go.kr 고시전문 부칙 제1조 단서와 대조 완료(제2026-43호, 제2026-32호) 2026-12-22"
+EVIDENCE_URL = "https://www.law.go.kr/행정규칙/건강기능식품의기준및규격"
 
 # "고시 제2026-43호(2026. 6. 11.), 시행일(2027.1.1.)" — the line that opens a revised block.
 MARKER = re.compile(r"^\s*고시\s*제?\s*[\d\-]+\s*호?\s*\([^)]*\)\s*,?\s*시행일\s*\(\s*2027\.\s*1\.\s*1\.\s*\)\s*$")
@@ -79,11 +82,45 @@ SECTION_RANGES = [
      "note": "제4. 3. 3-82 키토바이오스 신설: 부칙 제1조 단서 + PG556:S1224 개정후 제목"},
 ]
 
-# Chunks holding the text that a marker-first chunk replaces. 3-82 is new, so PG556:S1224
-# has no predecessor.
-PREDECESSORS = {
-    "c6e1f86dbab0f4c7:PG152:S0585": "PG153:S0586(개정후 2-27 3))이 대체하는 개정 전 내용",
-    "c6e1f86dbab0f4c7:PG186:S0703": "PG187:S0704(개정후 2-49 3))이 대체하는 개정 전 내용",
+# 개정 전 내용 검토표. 표시 줄 위의 개정 전 항목이 2027-01-01에 바뀌는지는 표시 줄만으로 알 수 없다.
+# 개정 후 블록이 같은 항목을 다시 적으면 교체, 새 번호만 적으면 추가다. 개정 후 블록이 다시 적지
+# 않은 앞 번호 항목은 그대로 남는다(개정 후 블록이 (4)부터 시작하면 (1)~(3)은 바뀌지 않음).
+# 번호만 바뀐 항목(예: (5) 잔류용매 → (4) 잔류용매)은 옛 번호가 더는 맞지 않으므로 교체로 본다.
+#   ("replaced", 설명)          개정 전 부분 전체가 2027-01-01에 대체 → 종료일
+#   ("added", 설명)             개정 후 블록이 새 항목만 추가 → 종료일 없음
+#   ("partial", 남는 줄 수, 설명) 앞쪽 줄은 그대로 남고 나머지가 대체 → 둘로 나눠 뒤쪽에만 종료일
+#   ("section", 설명)           SECTION_RANGES 가 절 전체 삭제로 날짜를 넣음
+# 표시 줄이 있는 청크는 개정 전 부분마다(위에서부터) 한 항목씩 적는다. 2026-12-22 원문 대조.
+D1, D2 = "c6e1f86dbab0f4c7", "7721de8f3c4fa1a9"
+OLD_TEXT_REVIEW = {
+    f"{D1}:PG119:S0487": [("replaced", "2-10 3)(2) 일일섭취량 24~27mg → 37~45mg"),
+                          ("replaced", "2-10 3)(3) 섭취 시 주의사항 → (가)~(마)")],
+    f"{D1}:PG120:S0492": [("added", "2-11 3) (1)(2) 유지, (3) 섭취 시 주의사항 신설")],
+    f"{D1}:PG127:S0514": [("added", "2-15 3) (1)(2) 유지, (3) 섭취 시 주의사항 신설")],
+    f"{D1}:PG135:S0531": [("replaced", "2-18 1) 제조기준 (1)~(4) 전부 개정, (4) 삭제")],
+    f"{D1}:PG136:S0533": [("partial", 3, "2-18 2) (3) 인지질 중 포스파티딜콜린 유지; (4) 콜레스테롤 삭제, (5)~(7) → (4)~(6)")],
+    f"{D1}:PG136:S0534": [("partial", 2, "2-18 3) (1) 기능성 내용 유지; (2) 일일섭취량·(3) 섭취 시 주의사항 개정")],
+    f"{D1}:PG137:S0536": [("replaced", "2-18 4) (6) 납·(7) 대장균군 → (5)·(6)")],
+    f"{D1}:PG148:S0571": [("added", "2-25 1) (1)~(3) 유지, (4) 제조 시 유의사항 신설")],
+    f"{D1}:PG149:S0574": [("replaced", "2-25 3)(3) 섭취 시 주의사항 (나)~(라) → (가)~(바) 전부 개정")],
+    f"{D1}:PG162:S0612": [("replaced", "2-32 1) (1) 원재료 개정, (2)(3) 신설")],
+    f"{D1}:PG162:S0614": [("partial", 2, "2-32 3) (1) 기능성 내용 유지; (2) 일일섭취량 개정, (3) 신설")],
+    f"{D1}:PG181:S0690": [("added", "2-47 2) (1)~(4) 유지, (5) 요오드 전분 반응 신설")],
+    f"{D1}:PG182:S0693": [("added", "2-47 4) (1)~(4) 유지, (5) 요오드 전분 반응 시험법 신설")],
+    f"{D1}:PG183:S0698": [("section", "2-48 절 전체 삭제")],
+    f"{D1}:PG185:S0700": [("partial", 9, "2-49 1) (1)(2) 유지; (3) 기능성분 함량 개정")],
+    f"{D1}:PG186:S0702": [("replaced", "2-49 2) (3) 중금속·(4) 대장균군 → (4)·(5), (3) 키토바이오스 신설")],
+    f"{D1}:PG187:S0705": [("partial", 4, "2-49 4) (1)~(3) 유지; (4)·(5) → (5)·(6), (4) 키토바이오스 신설")],
+    f"{D2}:PG272:S0611": [("section", "3-25-1 절 전체 삭제")],
+    f"{D2}:PG345:S0771": [("section", "3-35 절 전체 삭제")],
+}
+# 표시 줄이 첫 줄인 청크나 표시 줄 아래 개정 블록이 대체하는 개정 전 내용이 앞 청크에 있는 경우.
+# 이 청크들에는 표시 줄이 없다. 3-82는 신설이라 PG556:S1224 의 앞 청크는 해당 없음.
+PREDECESSOR_REVIEW = {
+    f"{D1}:PG136:S0535": ("partial", 5, "2-18 4) (1)~(3) 유지; (4) 콜레스테롤 삭제, (5) 잔류용매 → (4) [PG137:S0536 개정후]"),
+    f"{D1}:PG148:S0573": ("partial", 4, "2-25 3) (1)(2) 유지; (3) 섭취 시 주의사항 (가) 개정 [PG149:S0574 개정후]"),
+    f"{D1}:PG152:S0585": ("partial", 2, "2-27 3) (1) 기능성 내용 유지; (2)(3) 개정 [PG153:S0586 개정후]"),
+    f"{D1}:PG186:S0703": ("replaced", "2-49 3) (1)(2) 전부 개정, (3) 신설 [PG187:S0704 개정후]"),
 }
 
 
@@ -106,55 +143,96 @@ def segments(lines, markers, chunk_id):
     return [(0, len(lines))] if cut == 0 else [(0, cut), (cut, len(lines))]
 
 
+def plan_parts(chunk, lines, markers):
+    """[(start, stop, status, note)] for one chunk. status: new·expires·keep·added·section·plain."""
+    cid = chunk["chunk_id"]
+    if not markers:
+        review = PREDECESSOR_REVIEW.get(cid)
+        if review is None:
+            return [(0, len(lines), "plain", "")]
+        if review[0] == "replaced":
+            return [(0, len(lines), "expires", review[1])]
+        kind, keep, note = review
+        assert kind == "partial" and 0 < keep < len(lines), cid
+        return [(0, keep, "keep", note), (keep, len(lines), "expires", note)]
+    segs = segments(lines, markers, cid)
+    if len(segs) == 1:
+        return [(0, len(lines), "new", "표시줄이 첫 줄: 청크 전체가 2027-01-01 시행 내용")]
+    old = [seg for seg in segs if not MARKER.match(lines[seg[0]])]
+    reviews = OLD_TEXT_REVIEW.get(cid)
+    if reviews is None or len(reviews) != len(old):
+        raise ValueError(f"{cid}: 개정 전 부분 {len(old)}개에 대한 검토가 OLD_TEXT_REVIEW 에 없음")
+    out, queue = [], list(reviews)
+    for start, stop in segs:
+        if MARKER.match(lines[start]):
+            out.append((start, stop, "new", "개정 후 내용: 2027-01-01 시행"))
+            continue
+        review = queue.pop(0)
+        if review[0] == "partial":
+            _, keep, note = review
+            assert 0 < keep < stop - start, cid
+            out += [(start, start + keep, "keep", note), (start + keep, stop, "expires", note)]
+        else:
+            out.append((start, stop, {"replaced": "expires", "added": "added", "section": "section"}[review[0]],
+                        review[1]))
+    return out
+
+
 def main():
-    rows, report, pending, split_count, whole_count = [], [], [], 0, 0
+    rows, report, split_count, whole_count = [], [], 0, 0
     produced = []
     with INPUT.open(encoding="utf-8") as source:
         chunks = [json.loads(line) for line in source]
     known = {c["chunk_id"] for c in chunks}
+    reviewed = set()
     for chunk in chunks:
+        cid = chunk["chunk_id"]
         lines = chunk["text"].split("\n")
         markers = [i for i, line in enumerate(lines) if MARKER.match(line)]
-        if not markers:
+        if not markers and cid not in PREDECESSOR_REVIEW:
             produced.append(chunk)
             continue
         if chunk["chunk_type"] != "guide" or not SPAN.match(chunk.get("source_span") or ""):
-            raise ValueError(f"{chunk['chunk_id']}: unexpected chunk shape")
-        parts = segments(lines, markers, chunk["chunk_id"])
-        if [line for start, stop in parts for line in lines[start:stop]] != lines:
-            raise ValueError(f"{chunk['chunk_id']}: segments do not cover the text")
-        if len(parts) == 1:                      # notice line first: the whole chunk is new text
-            whole_count += 1
+            raise ValueError(f"{cid}: unexpected chunk shape")
+        parts = plan_parts(chunk, lines, markers)
+        if [line for start, stop, _, _ in parts for line in lines[start:stop]] != lines:
+            raise ValueError(f"{cid}: parts do not cover the text")
+        if cid in OLD_TEXT_REVIEW or cid in PREDECESSOR_REVIEW:
+            reviewed.add(cid)
+        if len(parts) == 1:                      # 나누지 않고 청크 전체에 날짜
+            _, _, status, note = parts[0]
             produced.append(chunk)
-            rows.append({"chunk_id": chunk["chunk_id"], "effective_from": EFFECTIVE,
-                         "effective_to": "", "note": "표시줄이 첫 줄: 청크 전체가 2027-01-01 시행 내용"})
-            report.append({"chunk_id": chunk["chunk_id"], "action": "whole_chunk_scheduled",
-                           "parts": 1, "markers": markers})
+            if status == "new":
+                whole_count += 1
+                rows.append({"chunk_id": cid, "effective_from": EFFECTIVE, "effective_to": "", "note": note})
+            else:
+                rows.append({"chunk_id": cid, "effective_from": "", "effective_to": EFFECTIVE,
+                             "note": f"개정 전 내용: 2027-01-01에 대체({note})"})
+            report.append({"chunk_id": cid, "action": f"whole_{status}", "note": note})
             continue
         split_count += 1
         made = []
-        for index, (start, stop) in enumerate(parts, 1):
+        for index, (start, stop, status, note) in enumerate(parts, 1):
             part = dict(chunk)
-            part["chunk_id"] = part["source_chunk_id"] = f"{chunk['chunk_id']}:E{index:03d}"
+            part["chunk_id"] = part["source_chunk_id"] = f"{cid}:E{index:03d}"
             part["text"] = "\n".join(lines[start:stop])
             part["source_span"] = sub_span(chunk["source_span"], start, stop)
             if part["chunk_id"] in known:
                 raise ValueError(f"id collision: {part['chunk_id']}")
-            scheduled = MARKER.match(lines[start]) is not None
             produced.append(part)
             made.append({"chunk_id": part["chunk_id"], "source_span": part["source_span"],
-                         "scheduled": scheduled, "first_line": lines[start][:60]})
-            if scheduled:
+                         "status": status, "note": note, "first_line": lines[start][:60]})
+            if status == "new":
                 rows.append({"chunk_id": part["chunk_id"], "effective_from": EFFECTIVE,
                              "effective_to": "", "note": "개정 후 내용: 2027-01-01 시행"})
-            else:
-                # The marker does not say whether these items are replaced, only added to
-                # or renumbered. 신구조문대비표 대조 전에는 종료일을 넣지 않는다.
-                pending.append({"chunk_id": part["chunk_id"], "source_span": part["source_span"],
-                                "first_line": lines[start][:60],
-                                "reason": "개정 전 내용: 대체·추가·번호변경 중 무엇인지 확인 필요"})
-        report.append({"chunk_id": chunk["chunk_id"], "action": "split",
-                       "parts": len(parts), "markers": markers, "new_chunks": made})
+            elif status == "expires":
+                rows.append({"chunk_id": part["chunk_id"], "effective_from": "", "effective_to": EFFECTIVE,
+                             "note": f"개정 전 내용: 2027-01-01에 대체({note})"})
+        report.append({"chunk_id": cid, "action": "split", "parts": len(parts), "markers": markers,
+                       "new_chunks": made})
+    missing = (set(OLD_TEXT_REVIEW) | set(PREDECESSOR_REVIEW)) - reviewed
+    if missing:
+        raise ValueError(f"검토표에 있는데 후보에서 찾지 못한 청크: {sorted(missing)}")
     order = {c["chunk_id"]: i for i, c in enumerate(produced)}
     for section in SECTION_RANGES:
         first, last = order.get(section["first"]), order.get(section["last"])
@@ -177,15 +255,7 @@ def main():
         if row["chunk_id"] in seen:
             raise ValueError(f"duplicate validity row: {row['chunk_id']}")
         seen.add(row["chunk_id"])
-    # A notice line that opens a chunk leaves the text it replaces in the chunk above,
-    # which therefore carries no marker of its own.
-    for chunk_id, note in PREDECESSORS.items():
-        if chunk_id not in order:
-            raise ValueError(f"predecessor not found: {chunk_id}")
-        pending.append({"chunk_id": chunk_id, "source_span": produced[order[chunk_id]]["source_span"],
-                        "first_line": produced[order[chunk_id]]["text"].split("\n")[0][:60],
-                        "reason": note})
-    pending = [p for p in pending if p["chunk_id"] not in seen]
+    pending = []
     OUTPUT.write_text("".join(json.dumps(c, ensure_ascii=False, separators=(",", ":")) + "\n"
                               for c in produced), encoding="utf-8", newline="\n")
     with OVERRIDES.open("w", encoding="utf-8", newline="") as handle:
@@ -193,8 +263,8 @@ def main():
                                          "validity_verified", "basis", "note", "evidence_url"])
         writer.writeheader()
         for row in rows:
-            writer.writerow({**row, "validity_verified": "False", "basis": BASIS,
-                             "note": f"{row['note']}; {NEEDS_CHECK}", "evidence_url": ""})
+            writer.writerow({**row, "validity_verified": "True", "basis": BASIS,
+                             "note": f"{row['note']}; {VERIFIED_NOTE}", "evidence_url": EVIDENCE_URL})
     summary = {"input_chunks": len(chunks), "output_chunks": len(produced),
                "split_chunks": split_count, "whole_chunk_scheduled": whole_count,
                "validity_rows": len(rows),

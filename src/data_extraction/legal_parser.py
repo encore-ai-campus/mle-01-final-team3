@@ -250,7 +250,7 @@ def from_law_chunk(chunk: dict) -> dict | None:
     law_name = law_name_for_document(doc_key)
     cit = {
         "law_name": law_name, "law_name_trusted": True, "article": chunk["article"], "article_sub": chunk.get("article_sub"),
-        "paragraph": chunk.get("paragraph"), "item": chunk.get("item"),
+        "paragraph": chunk.get("paragraph"), "item": chunk.get("item"), "item_sub": chunk.get("item_sub"),
         "subitem": chunk.get("subitem"),
     }
     prov = _provision(PI.provision_id_for_chunk(doc_key, chunk["chunk_id"]), doc_key, cit, src, text, "direct_text")
