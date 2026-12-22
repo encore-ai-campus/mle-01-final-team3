@@ -121,6 +121,8 @@ def test_body_index_survives_date_changes_and_reads_them_live(corpus):
     assert [h.chunk_id for h in r.search("광고", scope="law", as_of_date="2027-01-01", **IN_FORCE)] == ["z:2"]
 
     # 문서 상태 파일이 바뀌어도 같은 색인을 쓰고, 다시 만들어도 같은 판이다.
+    # 청크 날짜가 있으면 문서 기간보다 우선하므로(bm25_retriever.candidate_indices) 청크 날짜를 비우고 본다.
+    write_dates(corpus["dates_path"], [])
     corpus["status_path"].write_text("document_id,status,effective_from,effective_to,validity_verified\n"
                                      "z,past,2020-01-01,2026-06-01,True\n", encoding="utf-8")
     assert load(corpus, out).scope_size("law", as_of_date="2026-12-31", **IN_FORCE) == 0
