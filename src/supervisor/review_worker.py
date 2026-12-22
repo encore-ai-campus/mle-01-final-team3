@@ -11,6 +11,7 @@ import logging
 import os
 import sys
 import time
+import traceback
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
@@ -476,7 +477,8 @@ def _serve(parser: argparse.ArgumentParser, args: argparse.Namespace, token: str
             except SystemExit as exc:  # parser.error
                 code = exc.code if isinstance(exc.code, int) else 1
             except Exception as exc:  # noqa: BLE001
-                logger.warning("심의 처리 중 오류 runId=%s error_type=%s", args.run_id, type(exc).__name__)
+                logger.warning("심의 처리 중 오류 runId=%s error_type=%s\n%s", args.run_id, type(exc).__name__,
+                               "".join(traceback.format_tb(exc.__traceback__)))
                 code = 1
             finally:
                 timer.finish(store.elapsed_seconds)

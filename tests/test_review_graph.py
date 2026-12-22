@@ -10,7 +10,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from src.retrieval.evidence_contract import SearchResult
 from src.retrieval.progress import make_event
-from src.supervisor.retrieval_evidence import evaluate_with_search
+from src.supervisor.retrieval_evidence import evaluate_with_search, retrieval_request
 from src.supervisor.review_graph import NODES, build_review_graph, evaluate_with_graph, reusable_search, thread_config
 from test_agent_retrieval_evidence import (ADAPTER_RECORD, LAW_CHUNK, law_judge, make_job, response, result,
                                            unused_judge)
@@ -353,3 +353,19 @@ def test_same_day_retry_searches_again_after_index_switch():
     state = saver.get_tuple(thread_config(retry)).checkpoint["channel_values"]
     assert state["payload"]["indexVersion"] == active
     assert "reused_from" not in state
+
+
+@pytest.mark.parametrize(("changed", "matches"), [
+    ({}, True),
+    ({"asOfDate": "2026-11-30"}, False),
+    ({"datePolicy": "ALL"}, False),
+    ({"asOfDate": None}, False),
+])
+def test_reusable_search_drops_payload_with_other_date_policy_without_raising(changed, matches):
+    request = retrieval_request(make_job(), AS_OF)
+    payload = recorded().model_dump(mode="json", by_alias=True) | {"asOfDate": request["asOfDate"],
+                                                                 "datePolicy": request["datePolicy"]} | changed
+    values = {"as_of": AS_OF.isoformat(), "request": request, "payload": payload}
+    saver = SimpleNamespace(get_tuple=lambda config: SimpleNamespace(checkpoint={"channel_values": values}))
+    found = reusable_search(saver, "previous", AS_OF, payload["indexVersion"], request)
+    assert (found is not None) == matches

@@ -1040,3 +1040,16 @@ def test_both_paths_apply_range_and_shared_hedge(monkeypatch, path):
                    suggest_check=lambda job, text: judged.append(text) or checked_report("SUITABLE"),
                    confirmed_facts=lambda job: [SUGAR, CHOLESTEROL])
     assert judged == [item["text"] for item in sent[0]["suggestion"]["items"]] == texts[-1:]
+
+
+@pytest.mark.parametrize(("rules", "reason"), [
+    (("UNVERIFIED",), "별도 증빙이 필요한 표현이 있습니다."),
+    (("NEW_PROOF", "NEW_NUMBER"), "별도 증빙이 필요한 표현이 있습니다."),
+    (("NEW_FACT",), "확인되지 않은 제품 정보가 있습니다."),
+])
+def test_final_check_reason_separates_proof_from_missing_information(monkeypatch, rules, reason):
+    from src.guardrail import suggestion_check
+    from src.supervisor import suggestion
+
+    monkeypatch.setattr(suggestion_check, "check_suggestion", lambda *a, **k: rules)
+    assert suggestion._final_check_reason(make_job(), "문구", ()) == reason

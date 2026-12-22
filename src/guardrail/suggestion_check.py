@@ -61,7 +61,7 @@ FACT_RE = re.compile(
     r"(?:(?:설탕|당류|방부제|색소|첨가물|카페인)\s*)?(?:무\s*(?:첨가|설탕|가당|방부제|색소|카페인)|무첨가)|"
     r"(?:설탕|당류|방부제|색소|첨가물|카페인)\s*(?:없(?:이|는|음|어)|제로)|제로\s*(?:슈거|슈가|칼로리)|천연|수제|"
     r"직접\s*(?:재배|수확)|저온\s*(?:추출|착즙|압착)")
-_ORIGIN = re.compile(r"(?<![가-힣])(국산|국내산|한국산|미국산|중국산|일본산|호주산|뉴질랜드산|제주산|수입산)\s*(?:의\s*)?([가-힣A-Za-z]*)")
+ORIGIN_RE = re.compile(r"(?<![가-힣])(국산|국내산|한국산|미국산|중국산|일본산|호주산|뉴질랜드산|제주산|수입산)\s*(?:의\s*)?([가-힣A-Za-z]*)")
 _NEGATION = re.compile(r"아니|아닙|없(?:어|다|습|지만|는데|음)|않|못\s*(?:했|받)|\b(?:not|no|never)\b", re.I)
 
 # 수치와 단위. 질량은 mg, 부피는 mL로 바꿔 비교하고 그 밖의 단위는 같은 단위끼리만 같다
@@ -70,7 +70,7 @@ _UNIT_NAMES = {"킬로그램": "kg", "그램": "g", "밀리그램": "mg", "마�
 _MASS = {"kg": Decimal(1_000_000), "g": Decimal(1000), "mg": Decimal(1), "μg": Decimal("0.001")}
 _VOLUME = {"l": Decimal(1000), "ml": Decimal(1)}
 _SCALE = {"억": Decimal(100_000_000), "만": Decimal(10_000), "천": Decimal(1000)}
-_QUANTITY = re.compile(
+QUANTITY_RE = re.compile(
     r"(\d+(?:,\d{3})*(?:\.\d+)?)\s*(억|만|천(?![가-힣]))?\s*"
     r"(?:((?:kg|mg|μg|mcg|ug|g|ml|l|kcal|cfu|iu)(?![a-z])|%|킬로그램|밀리그램|마이크로그램|그램|밀리리터|리터|퍼센트|"
     r"프로(?![가-힣])|개월|주일|시간|분|초|일|주|년|회|번|개|포|병|정|캡슐|스틱|팩|잔|배|살|세|가지|종|단계|명|원))?", re.I)
@@ -157,12 +157,12 @@ def _object_phrase(words: Sequence[str]) -> str:
     return phrase
 
 
-def _amounts(text: str) -> list[tuple]:
+def extract_amounts(text: str) -> list[tuple]:
     """수치마다 ((값, 단위, 범위), 앞 대상 낱말, 뒤 낱말, 뒤 낱말이 "담은"·"의"로 이어지는 방식). 단위가 없으면 빈 문자열."""
     amounts = []
     for segment in _SEGMENT.split(_normalize(text)):
         names = [m.span() for m in _NAME_NUMBER.finditer(segment)]
-        found = [m for m in _QUANTITY.finditer(segment) if not any(a <= m.start() < b for a, b in names)]
+        found = [m for m in QUANTITY_RE.finditer(segment) if not any(a <= m.start() < b for a, b in names)]
         end, counted = 0, []
         for index, match in enumerate(found):
             number, scale, unit = match.groups()
@@ -269,7 +269,7 @@ def _words(text: str) -> set[str]:
 def _origin_claims(text: str) -> list[tuple[str, str, str]]:
     """(원산지, 대상 낱말, 그 문장)."""
     return [("국산" if origin in ("국내산", "한국산") else origin, target, sentence)
-            for sentence in _sentences(text) for origin, target in _ORIGIN.findall(sentence)]
+            for sentence in _sentences(text) for origin, target in ORIGIN_RE.findall(sentence)]
 
 
 def _new_origin(text: str, evidence: Sequence[str], ingredients: Sequence[str]) -> bool:
@@ -279,7 +279,7 @@ def _new_origin(text: str, evidence: Sequence[str], ingredients: Sequence[str]) 
         for value in evidence:
             if any(origin == found for found, _, _ in _origin_claims(value)):
                 stated = True
-                words |= _words(_ORIGIN.sub(r" \2 ", value)) or {w for i in ingredients for w in _words(i)}
+                words |= _words(ORIGIN_RE.sub(r" \2 ", value)) or {w for i in ingredients for w in _words(i)}
         if not stated:
             return True
         if not target or target.startswith(("입", "이", "인", "임")):  # "보리는 국산입니다"
@@ -318,7 +318,7 @@ def check_suggestion(text: str, *, product_info: Iterable[str | None] = (), name
         if len(name) >= 2 and not FUNCTION_RE.fullmatch(name):
             effects = effects.replace(name, " ")
 
-    known_amounts = [a for value in [*clauses, *official] for a in _amounts(value)]
+    known_amounts = [a for value in [*clauses, *official] for a in extract_amounts(value)]
     products = {"".join(_words_of(n)) for n in names}
     title = "".join(_words_of(names[0])) if names else ""
     known_facts = {_squash(m.group()) for value in clauses for m in FACT_RE.finditer(value)}
@@ -329,7 +329,7 @@ def check_suggestion(text: str, *, product_info: Iterable[str | None] = (), name
         ("NEW_FUNCTION", FUNCTION_RE.search(effects)),
         ("NEW_PROOF", PROOF_RE.search(text)),
         ("NEW_NUMBER", any(not _same_target(a, known_amounts, title, products)
-                           for a in _amounts(re.sub(r"365\s*일", " ", text)))),
+                           for a in extract_amounts(re.sub(r"365\s*일", " ", text)))),
         ("NEW_FACT", {_squash(m.group()) for m in FACT_RE.finditer(text)} - known_facts
          or _new_origin(text, clauses, names)),
     )

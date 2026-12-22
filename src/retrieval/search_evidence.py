@@ -17,6 +17,7 @@ import re
 from types import SimpleNamespace
 import threading
 import time
+import traceback
 
 import numpy as np
 
@@ -466,7 +467,8 @@ class EvidenceSearchService:
             except SearchFailure:
                 raise
             except Exception as exc:
-                logger.warning("evidence index initialization failed", extra={"index_version": version})
+                logger.warning("evidence index initialization failed\n%s", "".join(traceback.format_tb(exc.__traceback__)),
+                               extra={"index_version": version})
                 raise SearchFailure("INDEX_INVALID", f"Cannot initialize index {version}: {exc}") from exc
             # Publish only a complete bundle. Failures are never cached.
             self._encoders[model_key] = (dense.embedder, encoder_lock)
@@ -871,8 +873,9 @@ class EvidenceSearchService:
             return selected
         try:
             links = lookup([hit.chunk_id for hit in selected])
-        except Exception:  # noqa: BLE001 - graph trouble must not fail evidence search
-            logger.warning("graph reference expansion failed", extra={"request_id": parsed.requestId})
+        except Exception as exc:  # noqa: BLE001 - graph trouble must not fail evidence search
+            logger.warning("graph reference expansion failed\n%s", "".join(traceback.format_tb(exc.__traceback__)),
+                           extra={"request_id": parsed.requestId})
             return selected
         present = {hit.chunk_id for hit in selected}
         if progress is not None:
@@ -1049,8 +1052,9 @@ class EvidenceSearchService:
             pending = [h.chunk_id for h in hits if "neo4j-vector-cypher" not in h.retrieval_methods]
             if self.graph is not None and pending:
                 links.extend(self.graph.paired_provisions(pending))
-        except Exception:  # noqa: BLE001 - graph trouble must not fail evidence search
-            logger.warning("graph expansion failed", extra={"request_id": parsed.requestId})
+        except Exception as exc:  # noqa: BLE001 - graph trouble must not fail evidence search
+            logger.warning("graph expansion failed\n%s", "".join(traceback.format_tb(exc.__traceback__)),
+                           extra={"request_id": parsed.requestId})
         origin_hits = {hit.chunk_id: hit for hit in hits}
         origins = {item.chunkId: item for item in mapped}
         order = {hit.chunk_id: i for i, hit in enumerate(hits)}
@@ -1085,9 +1089,10 @@ class EvidenceSearchService:
                 rejected("SOURCE_UNVERIFIABLE")
                 logger.warning("graph pair source unverifiable", extra={"chunk_id": link.chunk_id})
                 continue
-            except Exception:  # noqa: BLE001 - 짝 하나의 문제로 법령 검색 전체를 실패시키지 않는다
+            except Exception as exc:  # noqa: BLE001 - 짝 하나의 문제로 법령 검색 전체를 실패시키지 않는다
                 rejected("GRAPH_CANDIDATE_ERROR")
-                logger.warning("graph pair skipped", extra={"chunk_id": link.chunk_id})
+                logger.warning("graph pair skipped\n%s", "".join(traceback.format_tb(exc.__traceback__)),
+                               extra={"chunk_id": link.chunk_id})
                 continue
             origin = origins[link.origin_chunk_id]
             seen.add(link.chunk_id)
@@ -1197,8 +1202,9 @@ class EvidenceSearchService:
             return empty()
         try:
             links = lookup(base)  # 그래프 확장기가 장애 시 빈 목록을 돌려준다 (예외 아님)
-        except Exception:  # noqa: BLE001 - 그래프 장애는 검색을 막지 않는다
-            logger.warning("hop reference expansion failed", extra={"request_id": parsed.requestId})
+        except Exception as exc:  # noqa: BLE001 - 그래프 장애는 검색을 막지 않는다
+            logger.warning("hop reference expansion failed\n%s", "".join(traceback.format_tb(exc.__traceback__)),
+                           extra={"request_id": parsed.requestId})
             return empty()
         r = bundle.retriever
         filtered = _hop_scope_list_ids(links, bundle.chunks) if filter_hubs else set()
@@ -1338,7 +1344,8 @@ class EvidenceSearchService:
             except TimeoutError as exc:
                 error = SearchError(code="TIMEOUT", message=str(exc) or "Search timed out", retryable=True)
             except Exception as exc:
-                logger.warning("evidence target search failed", extra={"target": target, "request_id": parsed.requestId})
+                logger.warning("evidence target search failed\n%s", "".join(traceback.format_tb(exc.__traceback__)),
+                               extra={"target": target, "request_id": parsed.requestId})
                 error = SearchError(code="SEARCH_ERROR", message=type(exc).__name__, retryable=True)
             statuses[target] = TargetStatus(status="FAILED", count=0, failure=error)
             failures.append(TargetFailure(target=target, **error.model_dump()))

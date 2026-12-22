@@ -274,6 +274,8 @@ def _final_check_reason(job: ReviewJob, text: str, product_facts: Sequence[dict]
         return "효능으로 읽힐 수 있는 표현이 있습니다."
     if "ABSOLUTE" in rules:
         return "최고·1위·보장 같은 단정 표현이 있습니다."
+    if "UNVERIFIED" in rules or "NEW_PROOF" in rules:
+        return "별도 증빙이 필요한 표현이 있습니다."
     return "확인되지 않은 제품 정보가 있습니다."
 
 
