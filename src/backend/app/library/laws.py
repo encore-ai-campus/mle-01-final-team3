@@ -233,6 +233,50 @@ def _escape_like(word: str) -> str:
     return word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+# 법령 줄임말 → 정식 이름. 검색어에 줄임말이 통째로 있으면 법령 이름으로 거른다 (시행령·시행규칙도 함께 나온다).
+# 법무가 쓰는 줄임말이 새로 정해지면 여기에 한 줄 더한다. 키에는 띄어쓰기·가운뎃점을 넣지 않는다
+LAW_ALIASES = {
+    "식품표시광고법": "식품 등의 표시ㆍ광고에 관한 법률",
+    "식품표시법": "식품 등의 표시ㆍ광고에 관한 법률",
+    "건강기능식품법": "건강기능식품에 관한 법률",
+    "건기식법": "건강기능식품에 관한 법률",
+    "표시광고법": "표시ㆍ광고의 공정화에 관한 법률",
+    "방문판매법": "방문판매 등에 관한 법률",
+    "방판법": "방문판매 등에 관한 법률",
+    "축산물위생법": "축산물 위생관리법",
+    "수입식품법": "수입식품안전관리 특별법",
+    "어린이식생활법": "어린이 식생활안전관리 특별법",
+    "친환경농어업법": "친환경농어업 육성 및 유기식품 등의 관리ㆍ지원에 관한 법률",
+}
+_DOTS = re.compile(r"[·ㆍ‧・]")
+# "제8조 제1항 제3호"처럼 띄어 쓴 조문 번호를 사본의 모양("제8조제1항제3호")으로 붙인다
+_REF_GAP = re.compile(r"(제\d+(?:조|항|호)(?:의\d+)?)\s+(?=제\d+(?:항|호))")
+_REF = re.compile(r"(?:제\d+(?:조|항|호)(?:의\d+)?)+")
+_MOK = re.compile(r"[가-하]목")
+
+
+@dataclass
+class LawQuery:
+    words: list[str]  # 모두 들어 있어야 하는 낱말 (소문자)
+    titles: list[str]  # 줄임말로 고른 법령 이름
+    ref: str | None  # 맨 앞에 올릴 조문 번호 (사본의 ref 모양)
+
+
+def parse_law_query(q: str) -> LawQuery:
+    tokens = _REF_GAP.sub(r"\1", q).split()
+    words: list[str] = []
+    titles: list[str] = []
+    ref = None
+    for i, token in enumerate(tokens):
+        if (title := LAW_ALIASES.get(_DOTS.sub("", token))) is not None:
+            titles.append(title)
+            continue
+        if ref is None and _REF.fullmatch(token):
+            ref = f"{token} {tokens[i + 1]}" if i + 1 < len(tokens) and _MOK.fullmatch(tokens[i + 1]) else token
+        words += [w.lower() for w in _DOTS.split(token) if w]  # "표시ㆍ광고"와 "표시·광고"를 같게
+    return LawQuery(words[:8], titles, ref)
+
+
 def list_articles(db: DbSession, kind: str | None, limit: int, offset: int = 0) -> tuple[list[tuple[LawProvision, int]], int]:
     """검색어가 없을 때의 처음 화면: 조·별표(group_id)마다 맨 앞 줄 하나와 그 아래 항·호·목 개수.
 
@@ -262,13 +306,17 @@ def list_articles(db: DbSession, kind: str | None, limit: int, offset: int = 0) 
 
 def search_provisions(db: DbSession, q: str, kind: str | None, limit: int, offset: int = 0) -> tuple[list[LawProvision], int]:
     """띄어쓰기로 나눈 낱말이 모두 들어간 조문 (법령 이름·조문 번호·본문 어디든). 대소문자는 가리지 않는다.
+    법령 줄임말(LAW_ALIASES)은 법령 이름으로 거르고, 띄어 쓴 조문 번호는 붙여서 찾는다 (parse_law_query).
 
-    앞에 오는 순서: 조문 번호·제목에 낱말이 있는 것 → 법령 이름에 있는 것 → 법률·시행령·시행규칙·고시 → 법령 이름 → 문서 안 순서.
+    앞에 오는 순서: 번호가 꼭 맞는 조문 → 조문 번호·제목에 낱말이 있는 것 → 법령 이름에 있는 것 → 법률·시행령·시행규칙·고시 → 법령 이름 → 문서 안 순서.
     검색어가 비면 (종류 필터만 건) 전체를 법률·시행령·시행규칙·고시 → 법령 이름 → 문서 안 순서로 준다.
     건수와 목록을 한 번에 센다 (표를 두 번 훑지 않게).
     """
-    words = [_escape_like(w.lower()) for w in q.split() if w][:8]
+    parsed = parse_law_query(q)
+    words = [_escape_like(w) for w in parsed.words]
     conds = [LawProvision.search_text.like(f"%{w}%", escape="\\") for w in words]
+    if parsed.titles:
+        conds.append(or_(*[LawProvision.doc_title.like(f"%{_escape_like(t)}%", escape="\\") for t in parsed.titles]))
     if kind:
         conds.append(LawProvision.doc_kind == kind)
     kind_rank = case({k: v for k, v in KIND_ORDER.items()}, value=LawProvision.doc_kind, else_=9)
@@ -278,6 +326,8 @@ def search_provisions(db: DbSession, q: str, kind: str | None, limit: int, offse
         head_hit = or_(*[head.like(f"%{w}%", escape="\\") for w in words])
         title_hit = or_(*[func.lower(LawProvision.doc_title).like(f"%{w}%", escape="\\") for w in words])
         order = [head_hit.desc(), title_hit.desc(), *order]
+    if parsed.ref:  # 번호가 꼭 맞는 조문을 맨 앞에 (제8조를 찾을 때 제18조보다 먼저)
+        order = [(LawProvision.ref == parsed.ref).desc(), *order]
     rows = db.execute(
         select(LawProvision, func.count().over().label("total")).where(*conds).order_by(*order).offset(offset).limit(limit)
     ).all()

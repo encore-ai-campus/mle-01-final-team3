@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from app.library.laws import LawFiles, is_deleted, sync_laws
+from app.library.laws import LawFiles, is_deleted, parse_law_query, sync_laws
 from tests.helpers import API
 
 DECREE = "dec0000000000001"
@@ -110,6 +110,23 @@ def test_search_words_refs_and_kind(laws, legal):
     assert body["total"] == 2
     assert [i["docKind"] for i in search(legal, "예방", kind="LAW")["items"]] == ["LAW"]
     assert search(legal, "100%")["total"] == 0  # %는 글자 그대로 찾는다
+
+
+def test_parse_law_query():
+    q = parse_law_query("식품표시광고법 제8조 제1항 제1호 표시·광고")
+    assert (q.words, q.titles, q.ref) == (["제8조제1항제1호", "표시", "광고"], ["식품 등의 표시ㆍ광고에 관한 법률"], "제8조제1항제1호")
+    assert parse_law_query("제3호 다목").ref == "제3호 다목"
+    assert parse_law_query("표시광고법").titles == ["표시ㆍ광고의 공정화에 관한 법률"]  # 식품표시광고법과 섞이지 않는다
+    assert parse_law_query("제8조 효능").ref == "제8조"  # 항·호가 아닌 낱말은 붙이지 않는다
+
+
+def test_search_alias_and_spaced_ref(laws, legal):
+    """줄임말은 법령 이름으로 거르고(시행령도 함께), 띄어 쓴 조문 번호는 붙여서 찾고 꼭 맞는 번호가 맨 앞."""
+    hit = search(legal, "식품표시광고법 제8조 제1항 제1호")["items"]
+    assert [i["ref"] for i in hit] == ["제8조제1항제1호", "제8조제1항제1호의2"]
+    assert {i["docKind"] for i in search(legal, "식품표시광고법 질병")["items"]} == {"LAW", "DECREE"}
+    assert search(legal, "건기식법")["total"] == 0
+    assert search(legal, "식품 등의 표시 · 광고에 관한 법률 제8조")["items"][0]["ref"] == "제8조"
 
 
 def test_empty_query_lists_articles_only_with_paging(laws, legal):

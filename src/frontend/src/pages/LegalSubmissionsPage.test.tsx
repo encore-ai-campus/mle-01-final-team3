@@ -81,7 +81,8 @@ describe("LegalSubmissionsPage", () => {
     expect(screen.queryByRole("textbox", { name: "담당자" })).not.toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "의견 전송일" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "페이지당 표시수" }).previousElementSibling).toHaveAttribute("aria-label", "의견 전송일");
-    expect(screen.getByRole("combobox", { name: "의견 전송일" }).previousElementSibling).toHaveAttribute("aria-label", "처리 상태");
+    expect(screen.getByRole("combobox", { name: "의견 전송일" }).previousElementSibling).toHaveAttribute("aria-label", "사내 규칙");
+    expect(screen.getByRole("combobox", { name: "사내 규칙" }).previousElementSibling).toHaveAttribute("aria-label", "처리 상태");
   });
 
   it("shows a downloadable review attachment in legal detail", async () => {
