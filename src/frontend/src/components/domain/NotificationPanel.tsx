@@ -32,7 +32,7 @@ export function NotificationPanel({ state, onMarkAllRead, onClose, recentOnly = 
   const renderItem = (item: Notification) => {
     const body = <><span className="nitem__type" style={{ color: typeColor(item.title) }}>{item.title}</span><span className="nitem__msg">{item.message}</span><span className="nitem__time">{formatNotificationTime(item.createdAt)}</span></>;
     const className = `nitem ${item.read ? "nitem--read" : "nitem--unread"}`;
-    return <li key={item.id}>{item.targetPath && onNavigate ? <button className={className} type="button" onClick={() => onNavigate(item.targetPath!)}>{body}</button> : <div className={className}>{body}</div>}</li>;
+    return <li key={item.id}>{item.targetPath && onNavigate ? <button aria-label={`${item.title} ${item.message} ${formatNotificationTime(item.createdAt)}`} className={className} type="button" onClick={() => onNavigate(item.targetPath!)}>{body}</button> : <div className={className}>{body}</div>}</li>;
   };
 
   return <aside className="notification-panel npanel" aria-label="알림 패널">
