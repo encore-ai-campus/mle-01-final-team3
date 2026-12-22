@@ -173,7 +173,7 @@ a.rule-code { text-decoration: none; }
 .rule-taglist p { margin: 0; font-size: 13px; }
 .rule-form .rule-form__law { flex: none; width: 100%; max-width: none; min-height: 48px; }
 .rule-form__phrase { width: 180px; height: 32px; padding: 0 10px; border: 1px solid #DCE1EA; border-radius: 6px; font: inherit; font-size: 13px; }
-.rule-laws { margin: 0; padding: 0; border: 1px solid #DCE1EA; border-radius: 10px; list-style: none; overflow: hidden; }
+.rule-laws { margin: 0; padding: 0; border: 1px solid #DCE1EA; border-radius: 10px; max-height: 360px; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
 .rule-laws li + li { border-top: 1px solid #EEF1F5; }
 .rule-laws button { display: flex; width: 100%; flex-direction: column; gap: 2px; padding: 10px 12px; border: 0; background: #fff; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .rule-laws button:hover { background: #F3F7FD; }

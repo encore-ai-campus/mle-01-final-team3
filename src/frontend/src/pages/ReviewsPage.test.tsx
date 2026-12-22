@@ -28,7 +28,7 @@ describe("ReviewsPage", () => {
   it("shows the marketing review columns and report links", async () => {
     renderReviews(new FixtureProvider("LG-8"));
     expect(await screen.findByRole("columnheader", { name: "제품명" })).toBeInTheDocument();
-    for (const heading of ["작성자", "분류", "검토 단계", "검토 요청", "요청일"]) {
+    for (const heading of ["작성자", "분류", "검토 단계", "진행 상태", "요청일"]) {
       expect(screen.getByRole("columnheader", { name: heading })).toBeInTheDocument();
     }
     expect(screen.getByRole("textbox", { name: "제품명 검색" })).toBeInTheDocument();
@@ -113,11 +113,17 @@ describe("ReviewsPage", () => {
       { ...backendItem(1), version: 2, decision: "UNSUITABLE", result: "UNSUITABLE" },
       { ...backendItem(2), closeType: "PUBLISHED", result: "PUBLISHED", legalStatus: "OPINION_SENT", submissionId: "sub-2", sentAt: "2026-11-18T10:00:00+09:00" },
       { ...backendItem(3), closeType: "CANCELED", result: "CANCELED" },
+      { ...backendItem(4), legalStatus: "OPINION_SENT", submissionId: "sub-4", sentAt: "2026-11-17T10:00:00+09:00" },
     ];
     renderReviews(new ApiProvider({ reviewFlow: { listReviews: vi.fn().mockResolvedValue({ items, nextCursor: null }) } as unknown as ReviewFlowApi }));
     const table = await screen.findByRole("table");
-    for (const label of ["법무 검토", "2차 심의", "게시 완료", "취소됨"]) expect(within(table).getByText(label)).toBeInTheDocument();
-    expect(screen.getAllByRole("img", { name: "검토 요청됨" })).toHaveLength(2);
+    for (const label of ["2차 심의", "게시 완료", "취소됨"]) expect(within(table).getByText(label)).toBeInTheDocument();
+    expect(within(table).getAllByText("법무 검토")).toHaveLength(2);
+    expect(within(table).getByRole("columnheader", { name: "진행 상태" })).toBeInTheDocument();
+    for (const [name, title] of [["법무 검토 중", "법무팀이 검토하고 있습니다"], ["의견 도착", "법무팀 의견이 도착했습니다"], ["게시 완료", "게시 완료했습니다"], ["취소됨", "검토를 취소했습니다"]]) {
+      expect(screen.getByRole("img", { name })).toHaveAttribute("data-tip", title); // 마우스를 올리면 설명이 뜬다
+    }
+    expect(screen.queryByRole("img", { name: "요청 전" })).not.toBeInTheDocument();
     expect(screen.getByText("2026.11.19")).toBeInTheDocument();
   });
 

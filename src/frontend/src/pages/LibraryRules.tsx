@@ -76,14 +76,14 @@ function RuleTable({ api }: { api: LibraryApi }) {
         <div><p className="rule-draft__title"><span className="rule-ai">AI 초안</span><b>{draft.rule ?? `비슷한 사례 ${draft.caseTitles.length}건의 초안`}</b></p><p className="inbox-muted">사례 {draft.caseTitles.length}건({draft.caseTitles.join(", ")}){draft.lawRefs.length ? ` · 근거 조문 ${draft.lawRefs.join(", ")}` : ""} · {dotDate(draft.createdAt)}</p></div>
         {draft.status === "MAKING" ? <span role="status" className="rule-making"><i aria-hidden="true" />AI가 초안을 만드는 중</span>
           : draft.status === "FAILED" ? <span className="rule-draft__failed"><Icon name="info" size={16} /><span>초안을 만들지 못했습니다</span><Button variant="secondary" disabled={pending} onClick={() => void act(() => api.retryDraft(draft.ruleId))}>다시 만들기</Button></span>
-            : <Link className="button" to={`/library?tab=rules&rule=${encodeURIComponent(draft.ruleId)}`}>검토하기</Link>}
+            : <Link className="button" to={`/library?tab=rules&rule=${encodeURIComponent(draft.ruleId)}`} state={{ preview: draft }}>검토하기</Link>}
       </article>) : <p className="rule-drafts__empty">승인 기다리는 초안이 없습니다. 비슷한 사례가 2건 이상 모이면 AI가 초안을 올립니다.</p>}
     </section>
     <Card className="library-card">
       <div><h2>사용 중인 규칙 <span className="inbox-muted">{data.rules.length}개{off ? ` · ${off}개 꺼짐` : ""}</span></h2><p className="inbox-muted">켜진 규칙만 법무 보고서에서 대조합니다. 끄면 다음 심의부터 대조하지 않습니다.</p></div>
       <DataTable rows={data.rules} getRowKey={(rule) => rule.ruleId} isHighlighted={(rule) => rule.ruleId === justAdded} emptyState="아직 사내 규칙이 없습니다." columns={[
         { key: "code", header: "번호", render: (rule) => <Code rule={rule} /> },
-        { key: "rule", header: "규칙", render: (rule) => <Link className="rule-name" to={`/library?tab=rules&rule=${encodeURIComponent(rule.ruleId)}`}>{rule.rule}{rule.ruleId === justAdded ? <small>방금 등록</small> : null}</Link> },
+        { key: "rule", header: "규칙", render: (rule) => <Link className="rule-name" to={`/library?tab=rules&rule=${encodeURIComponent(rule.ruleId)}`} state={{ preview: rule }}>{rule.rule}{rule.ruleId === justAdded ? <small>방금 등록</small> : null}</Link> },
         { key: "category", header: "분류", render: (rule) => <span className="inbox-muted">{categoryText(rule.productCategory)}</span> },
         { key: "laws", header: "근거 조문", render: (rule) => <LawRefLinks api={api} refs={rule.lawRefs} /> },
         { key: "hits", header: "걸린 횟수", render: (rule) => `${rule.hitCount}회` },
@@ -118,7 +118,11 @@ function RulePage({ api, ruleId }: { api: LibraryApi; ruleId: string }) {
   const navigate = useNavigate();
   const { showToast } = useReviewToast();
   const fetcher = useCallback(() => api.getRule(ruleId), [api, ruleId]);
-  const { data: rule, error, reload } = useReloading(fetcher, isMaking);
+  const { data, error, reload } = useReloading(fetcher, isMaking);
+  // 목록에서 누르고 오면 목록에 있던 내용(규칙·조문·표현)을 먼저 그리고, 사례·걸린 보고서는 받아 오는 대로 채운다
+  const preview = (useLocation().state as { preview?: RuleListItem } | null)?.preview;
+  const rule: RuleDetail | null = data ?? (preview?.ruleId === ruleId && !error ? { ...preview, approvedBy: null, cases: [], hits: { total: preview.hitCount, items: [] } } : null);
+  const loading = !data;
   const [editing, setEditing] = useState(false);
   const [dropping, setDropping] = useState(false);
   const [reason, setReason] = useState(dropReasons[0]);
@@ -144,7 +148,8 @@ function RulePage({ api, ruleId }: { api: LibraryApi; ruleId: string }) {
 
   const content = { rule: rule.rule ?? "", productCategory: rule.productCategory, phrases: rule.phrases, lawRefs: rule.lawRefs };
   const phrases = <span className="rule-tags">{rule.phrases.map((phrase) => <span key={phrase} className="rule-tag">{phrase}</span>)}</span>;
-  const made = `사례 ${rule.cases.length}건`;
+  const made = `사례 ${data ? data.cases.length : preview?.caseTitles.length ?? 0}건`;
+  const waiting = <p role="status" className="inbox-muted">불러오는 중</p>;
   return <>
     {back}
     {isDraft || editing ? <section className="rule-sheet" aria-label={isDraft ? "AI 초안" : `${rule.code} 고치기`}>
@@ -155,28 +160,28 @@ function RulePage({ api, ruleId }: { api: LibraryApi; ruleId: string }) {
           <dl><div><dt>적용 분류</dt><dd>{categoryText(rule.productCategory)}</dd></div><div><dt>처리</dt><dd>금지</dd></div><div><dt>근거 조문</dt><dd><LawRefLinks api={api} refs={rule.lawRefs} /></dd></div></dl>
           <div><small>비슷한 표현 (보고서와 대조할 때 씀)</small>{phrases}</div>
         </div>}
-        <section aria-label="근거 사례"><small>근거 {made}</small><ul className="rule-cases">{rule.cases.map((item) => <li key={item.submissionId}><div><b>{item.title}</b><span>{dotDate(item.decidedAt)}</span></div><p>“<MarkedText text={item.adTexts.join(" / ")} marks={rule.phrases} />”</p><p className="rule-cases__opinion">법무: {item.opinion}</p></li>)}</ul></section>
+        <section aria-label="근거 사례"><small>근거 {made}</small>{loading ? waiting : <ul className="rule-cases">{rule.cases.map((item) => <li key={item.submissionId}><div><b>{item.title}</b><span>{dotDate(item.decidedAt)}</span></div><p>“<MarkedText text={item.adTexts.join(" / ")} marks={rule.phrases} />”</p><p className="rule-cases__opinion">법무: {item.opinion}</p></li>)}</ul>}</section>
       </div>
-      {!editing ? <footer><Button variant="secondary" disabled={pending} onClick={() => setDropping(true)}>버리기</Button><Button variant="secondary" disabled={pending} onClick={() => setEditing(true)}>고치기</Button><Button disabled={pending} onClick={() => approve(content)}>승인</Button></footer> : null}
+      {!editing ? <footer><Button variant="secondary" disabled={pending || loading} onClick={() => setDropping(true)}>버리기</Button><Button variant="secondary" disabled={pending || loading} onClick={() => setEditing(true)}>고치기</Button><Button disabled={pending || loading} onClick={() => approve(content)}>승인</Button></footer> : null}
     </section> : <Card className="library-card">
       <div className="rule-page__head">
         <h2><Code rule={rule} />{rule.rule}</h2>
-        <div className="rule-page__tools"><span className="inbox-muted">사용</span><Toggle rule={rule} disabled={pending} onChange={(on) => on ? setEnabled(true) : setTurningOff(true)} /><Button variant="secondary" onClick={() => setEditing(true)}>고치기</Button></div>
+        <div className="rule-page__tools"><span className="inbox-muted">사용</span><Toggle rule={rule} disabled={pending || loading} onChange={(on) => on ? setEnabled(true) : setTurningOff(true)} /><Button variant="secondary" disabled={loading} onClick={() => setEditing(true)}>고치기</Button></div>
       </div>
       <dl className="rule-facts">
         <div><dt>적용 분류</dt><dd>{categoryText(rule.productCategory)}</dd></div>
         <div><dt>근거 조문</dt><dd><LawRefLinks api={api} refs={rule.lawRefs} /></dd></div>
         <div><dt>비슷한 표현</dt><dd>{phrases}</dd></div>
-        <div><dt>만든 곳</dt><dd>AI 초안({made}) → {rule.approvedBy?.name ?? "법무 담당자"} 승인 · {dotDate(rule.approvedAt)}</dd></div>
+        <div><dt>만든 곳</dt><dd>AI 초안({made}) → {loading ? "" : `${rule.approvedBy?.name ?? "법무 담당자"} `}승인 · {dotDate(rule.approvedAt)}</dd></div>
       </dl>
     </Card>}
-    {!isDraft && !editing ? <Card className="library-card"><h2>이 규칙에 걸린 보고서 <span className="inbox-muted">{rule.hits.total}건{rule.hits.total > rule.hits.items.length ? ` 중 최근 ${rule.hits.items.length}건` : ""}</span></h2>
-      <DataTable rows={rule.hits.items} getRowKey={(hit) => hit.submissionId} emptyState="아직 걸린 보고서가 없습니다." columns={[
+    {!isDraft && !editing ? <Card className="library-card"><h2>이 규칙에 걸린 보고서 <span className="inbox-muted">{rule.hits.total}건{!loading && rule.hits.total > rule.hits.items.length ? ` 중 최근 ${rule.hits.items.length}건` : ""}</span></h2>
+      {loading ? waiting : <DataTable rows={rule.hits.items} getRowKey={(hit) => hit.submissionId} emptyState="아직 걸린 보고서가 없습니다." columns={[
         { key: "title", header: "보고서", render: (hit) => <Link to={`/legal-submissions/${encodeURIComponent(hit.submissionId)}`}>{hit.title}</Link> },
         { key: "text", header: "걸린 문구", render: (hit) => <span className="case-clip">{hit.matchedTexts.map((text) => `“${text}”`).join(", ")}</span> },
         { key: "sent", header: "법무 보고서 도착일", render: (hit) => <span className="inbox-date">{dotDate(hit.sentAt)}</span> },
         { key: "status", header: "처리 상태", render: (hit) => <span className={`dashboard-pill dashboard-pill--dot dashboard-pill--${hit.legalStatus === "OPINION_SENT" ? "success" : hit.legalStatus === "IN_REVIEW" ? "info" : "muted"}`}>{statusText[hit.legalStatus]}</span> },
-      ]} /></Card> : null}
+      ]} />}</Card> : null}
     <OffDialog rule={turningOff ? rule : null} hits={rule.hits.total} pending={pending} onClose={() => setTurningOff(false)} onConfirm={() => setEnabled(false)} />
     <Dialog open={dropping} title="이 초안을 버릴까요?" description="같은 사례로는 초안을 다시 만들지 않습니다. 사례는 사례 모아보기에 그대로 남습니다." onClose={() => setDropping(false)}>
       <fieldset className="rule-reasons"><legend>버리는 이유 (선택)</legend>{dropReasons.map((item) => <label key={item}><input type="radio" name="drop-reason" checked={reason === item} onChange={() => setReason(item)} />{item}</label>)}</fieldset>
@@ -222,7 +227,7 @@ function LawPicker({ api, onPick }: { api: LibraryApi; onPick: (ref: string) => 
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<LawProvision[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const search = () => { if (query.trim()) { setError(null); api.searchLaws(query.trim()).then((value) => setFound(value.items.slice(0, 6)), (cause: unknown) => setError(toApiError(cause).message)); } };
+  const search = () => { if (query.trim()) { setError(null); api.searchLaws(query.trim()).then((value) => setFound(value.items), (cause: unknown) => setError(toApiError(cause).message)); } };
   return <>
     <label className="inbox-search rule-form__law"><Icon name="search" size={16} /><input aria-label="근거 조문 검색" value={query} placeholder="조문 검색 후 Enter (예: 제8조 효능)" onChange={(event) => setQuery(event.target.value)} onKeyDown={onEnter(search)} /></label>
     {error ? <p role="alert" className="field__error">{error}</p> : found ? found.length ? <ul className="rule-laws">{found.map((law) => <li key={law.provisionId}><button type="button" onClick={() => { onPick(`${law.docTitle} ${spacedRef(law.ref)}`.trim()); setFound(null); setQuery(""); }}><b>{law.docTitle} {spacedRef(law.ref)}</b><span>{law.text}</span></button></li>)}</ul> : <p role="status" className="inbox-muted">찾는 조문이 없습니다.</p> : null}

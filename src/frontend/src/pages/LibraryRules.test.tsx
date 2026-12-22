@@ -116,6 +116,21 @@ describe("자료실: 사내 규칙", () => {
     expect(screen.getByText(/AI 초안\(사례 2건\) → 법무 담당자 A 승인/)).toBeInTheDocument();
   });
 
+  it("목록에서 누르면 상세를 받기 전에 목록에 있던 규칙 내용부터 보인다", async () => {
+    const api = new FixtureLibraryApi();
+    let finish: () => void = () => {};
+    const getRule = api.getRule.bind(api);
+    vi.spyOn(api, "getRule").mockImplementation((ruleId) => new Promise((resolve) => { finish = () => resolve(getRule(ruleId)); }));
+    const { user } = renderAt("/library?tab=rules", api);
+    await user.click(await screen.findByRole("link", { name: "일반식품에 면역 기능 표현 금지" }));
+    expect(screen.getByRole("heading", { name: /일반식품에 면역 기능 표현 금지/ })).toBeInTheDocument();
+    expect(screen.getAllByText("불러오는 중").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "고치기" })).toBeDisabled(); // 다 받기 전에는 고치지 못한다
+    finish();
+    expect(await screen.findByRole("link", { name: "단호박 스프" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "고치기" })).toBeEnabled();
+  });
+
   it("근거 조문을 누르면 원문이 열리고, 자료실에 없으면 알려 준다", async () => {
     const api = new FixtureLibraryApi();
     const { user } = renderAt("/library?tab=rules&rule=rule_1", api);
