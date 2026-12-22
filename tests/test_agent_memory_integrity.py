@@ -21,6 +21,7 @@ from test_agent_retrieval_evidence import LAW_CHUNK, law_judge, make_job, respon
 from test_agent_review_jobs import agent_test_url  # noqa: F401 - pytest 픽스처
 
 AS_OF = date(2026, 12, 1)
+INDEX = response([])["indexVersion"]  # 검색기 대역 응답의 색인 버전 = 워커가 넘기는 활성 색인
 REVIEWS = {  # 검토 건마다 다른 광고 문구
     "run_ctx_a": ("revw_ctx_a", "면역력 강화, 피로회복"),
     "run_ctx_b": ("revw_ctx_b", "관절이 부드러워지는 하루 한 알"),
@@ -99,7 +100,8 @@ def test_retry_reads_only_the_named_previous_run(agent_db):  # noqa: F811
             evaluate_with_graph(job_for(run_id), search_echoing_claim, law_judge, AS_OF, checkpointer=saver)
         retry_b = make_job(runId="run_ctx_b2", reviewId="revw_ctx_b", text=REVIEWS["run_ctx_b"][1])
         evaluate_with_graph(retry_b, lambda request, on_progress=None: pytest.fail("검색하면 안 됩니다."), law_judge,
-                            AS_OF, checkpointer=saver, previous_run_id="run_ctx_b")
+                            AS_OF, checkpointer=saver, previous_run_id="run_ctx_b",
+                            active_index_version=INDEX)
         assert saved(saver, retry_b)["reused_from"] == "run_ctx_b"
         assert digest(saved(saver, retry_b)["payload"]) == digest(saved(saver, job_for("run_ctx_b"))["payload"])
         assert REVIEWS["run_ctx_a"][1] not in json.dumps(saved(saver, retry_b), ensure_ascii=False)
@@ -122,7 +124,7 @@ def test_reused_search_and_events_match_original_without_loss_or_duplication(age
             sink = Sink()
             completion = evaluate_with_graph(retry, lambda request, on_progress=None: pytest.fail("검색하면 안 됩니다."),
                                              law_judge, AS_OF, on_progress=sink, checkpointer=saver,
-                                             previous_run_id=previous.run_id)
+                                             previous_run_id=previous.run_id, active_index_version=INDEX)
             state = saved(saver, retry)
         assert completion["runStatus"] == "SUCCEEDED"
         assert state["reused_from"] == previous.run_id

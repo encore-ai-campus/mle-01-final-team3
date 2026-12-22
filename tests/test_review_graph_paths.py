@@ -145,4 +145,5 @@ def test_check_error_keeps_judged_completion(monkeypatch):
     visited, state = run()
     assert visited == ["search", "to_evidence", "judge", "check"]
     assert state["completion"]["runStatus"] == "SUCCEEDED"  # 점검만 건너뛰고 판정 결과는 그대로 보낸다
-    assert state["review_flags"] == []
+    # 판정 단계가 이미 붙인 표시(예: LAW_VALIDITY_UNKNOWN)만 남고, 점검 규칙의 표시는 더해지지 않는다
+    assert state["review_flags"] == (state["completion"]["report"].get("legalCheckFlags") or [])
