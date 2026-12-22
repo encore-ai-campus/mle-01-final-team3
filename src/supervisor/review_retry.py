@@ -126,8 +126,8 @@ def make_hop_augmenter(hop_items):
                 return payload
             return merge_supplementary(payload, extra)
         except Exception as exc:  # noqa: BLE001 - 홉 확장 실패는 지금까지의 근거로 계속 판정한다
-            logger.warning("3홉 확장 실패 runId=%s 지금까지의 결과로 계속합니다: %s: %s",
-                           getattr(job, "run_id", "?"), type(exc).__name__, exc)
+            logger.warning("3홉 확장 실패 runId=%s 지금까지의 결과로 계속합니다: %s",
+                           getattr(job, "run_id", "?"), type(exc).__name__)
             return payload
     return augment
 

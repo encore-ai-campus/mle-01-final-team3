@@ -41,13 +41,12 @@ from pydantic import ValidationError
 
 from .fixed_review import FixedSearchResult, Judge, _attachments_unsupported, _fail, evaluate_search
 from .retrieval_evidence import (KST, Search, _emit_judged, _progress_judge, retrieval_request,
-                                 search_from_retrieval)
+                                 review_search_payload, search_from_retrieval)
 from .review_jobs import ReviewJob
 from .review_checks import CHECKS_VERSION, check_report
 from .review_plan import LLM_STRATEGY, legal_result_count, needs_rescue, search_openai_calls
 from .review_retry import HOP_METHOD, RetryPolicy, evidence_gaps, hop_frontier, legal_chunk_ids, next_method
 from src.retrieval.progress import now_iso
-from src.retrieval.search_snapshot import response_json
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +77,7 @@ def _search_failed(job: ReviewJob, exc: Exception) -> dict:
     """evaluate_with_search()와 같은 실패 분류: 형식 오류든 호출 예외든 SEARCH_FAILED."""
     if isinstance(exc, ValidationError):
         return _fail(job, "SEARCH_FAILED", f"검색기 응답이 §11 형식과 다름 (오류 {exc.error_count()}개)")
-    return _fail(job, "SEARCH_FAILED", f"검색기 호출 실패: {type(exc).__name__}: {exc}")
+    return _fail(job, "SEARCH_FAILED", f"검색기 호출 실패: {type(exc).__name__}")
 
 
 def build_review_graph(job: ReviewJob, search: Search, judge: Judge, *, supplement: Supplement | None = None,
@@ -105,7 +104,7 @@ def build_review_graph(job: ReviewJob, search: Search, judge: Judge, *, suppleme
             on_progress(event)
 
         response = use(request, on_progress=record) if on_progress is not None else use(request)
-        return response_json(response), events
+        return review_search_payload(response, request), events
 
     def plan_node(state: ReviewState) -> ReviewState:
         plan = planner(job)
@@ -131,7 +130,7 @@ def build_review_graph(job: ReviewJob, search: Search, judge: Judge, *, suppleme
         try:
             payload, events = run_search(searcher(LLM_STRATEGY), state["request"])
         except Exception as exc:  # noqa: BLE001 - 다시 찾기 실패는 처음 결과로 계속한다
-            logger.warning("다시 찾기 실패 runId=%s 처음 결과로 계속합니다: %s: %s", job.run_id, type(exc).__name__, exc)
+            logger.warning("다시 찾기 실패 runId=%s 처음 결과로 계속합니다: %s", job.run_id, type(exc).__name__)
             return {"openai_calls": state.get("openai_calls", 0) + 1}
         return {"payload": payload, "search_events": [*state.get("search_events", []), *events],
                 "openai_calls": state.get("openai_calls", 0) + 1}
@@ -147,10 +146,11 @@ def build_review_graph(job: ReviewJob, search: Search, judge: Judge, *, suppleme
         if method == HOP_METHOD:  # 3홉 확장: 출발 조항의 인용 조항을 덧붙인다 (비OpenAI, 검색 다시 돌지 않음)
             origins = hop_frontier(payload, expanded)
             try:
-                merged = hop(job, state["request"], payload, origins)
+                request = state["request"]
+                merged = review_search_payload(hop(job, request, payload, origins), request)
             except Exception as exc:  # noqa: BLE001 - 홉 확장 실패는 지금까지의 결과로 계속한다
-                logger.warning("3홉 확장 실패 runId=%s 지금까지의 결과로 계속합니다: %s: %s",
-                               job.run_id, type(exc).__name__, exc)
+                logger.warning("3홉 확장 실패 runId=%s 지금까지의 결과로 계속합니다: %s",
+                               job.run_id, type(exc).__name__)
                 merged = payload
             before = set(legal_chunk_ids(payload))
             added = [cid for cid in legal_chunk_ids(merged) if cid not in before]
@@ -170,8 +170,8 @@ def build_review_graph(job: ReviewJob, search: Search, judge: Judge, *, suppleme
         try:
             new_payload, events = run_search(searcher(method), state["request"])
         except Exception as exc:  # noqa: BLE001 - 다시 찾기 실패는 지금까지의 결과로 계속한다
-            logger.warning("다시 찾기 실패 runId=%s 지금까지의 결과로 계속합니다: %s: %s",
-                           job.run_id, type(exc).__name__, exc)
+            logger.warning("다시 찾기 실패 runId=%s 지금까지의 결과로 계속합니다: %s",
+                           job.run_id, type(exc).__name__)
             return {"retry_methods": [*tried, method], "openai_calls": openai_calls,
                     "retry_log": [*log, {**entry, "failed": True, "legal": legal_result_count(payload)}]}
         return {"payload": new_payload, "search_events": [*state.get("search_events", []), *events],
@@ -180,19 +180,21 @@ def build_review_graph(job: ReviewJob, search: Search, judge: Judge, *, suppleme
 
     def supplement_node(state: ReviewState) -> ReviewState:
         try:
-            return {"payload": supplement(job, state["request"], state["payload"])}
+            request = state["request"]
+            payload = supplement(job, request, state["payload"])
+            return {"payload": review_search_payload(payload, request)}
         except Exception as exc:  # noqa: BLE001
             return {"completion": _search_failed(job, exc)}
 
     def to_evidence_node(state: ReviewState) -> ReviewState:
-        payload = state["payload"]
         try:
+            request = state.get("request") or retrieval_request(job, date.fromisoformat(state["as_of"]))
+            payload = review_search_payload(state["payload"], request)
             evidence = search_from_retrieval(payload, job)
         except Exception as exc:  # noqa: BLE001
             return {"completion": _search_failed(job, exc)}
         if payload.get("failure"):
-            logger.warning("검색기 실패 사유 runId=%s indexVersion=%s failure=%s",
-                           job.run_id, payload.get("indexVersion"), payload["failure"])
+            logger.warning("검색기가 실패 상태를 반환했습니다 runId=%s", job.run_id)
         return {"evidence": evidence.model_dump(mode="json", by_alias=True)}
 
     def judge_node(state: ReviewState) -> ReviewState:
@@ -202,16 +204,17 @@ def build_review_graph(job: ReviewJob, search: Search, judge: Judge, *, suppleme
     def check_node(state: ReviewState) -> ReviewState:
         if "completion" not in state:  # 판정 직전에 시간 제한으로 멈췄다
             return {}
+        completion = state["completion"]
+        existing_flags = (completion.get("report") or {}).get("legalCheckFlags", [])
         try:
-            flags = check_report(state["completion"], state["evidence"], job.text, state["as_of"])
+            flags = [*existing_flags, *check_report(completion, state["evidence"], job.text, state["as_of"])]
         except Exception as exc:  # noqa: BLE001 - 점검 오류는 심의 결과에 영향을 주지 않는다
-            logger.warning("판정 일관성 점검을 건너뜁니다 runId=%s error=%s: %s", job.run_id, type(exc).__name__, exc)
-            return {"review_flags": []}
+            logger.warning("판정 일관성 점검을 건너뜁니다 runId=%s error=%s", job.run_id, type(exc).__name__)
+            return {"review_flags": existing_flags}
         if flags:
             logger.warning("법무 검토 필요 runId=%s 점검=%s 표시=%s", job.run_id, CHECKS_VERSION,
                            " / ".join(f"{f['rule']}: {f['message']}" for f in flags))
             # 판정은 그대로 두고 표시만 보고서에 싣는다 (백엔드 reports.legal_check_flags)
-            completion = state["completion"]
             report = {**completion["report"], "legalCheckFlags": flags}
             return {"review_flags": flags, "completion": {**completion, "report": report}}
         return {"review_flags": flags}
@@ -305,12 +308,15 @@ def thread_config(job: ReviewJob) -> dict:
     return {"configurable": {"thread_id": job.run_id}}
 
 
-def reusable_search(checkpointer, previous_run_id: str, as_of: date) -> tuple[dict, list[dict]] | None:
-    """이전 실행에서 이어 쓸 (검색 응답, 검색 진행 기록). 같은 심의 기준일이고 검색이 성공했을 때만 준다.
+def reusable_search(checkpointer, previous_run_id: str, as_of: date,
+                    active_index_version: str | None = None, request: dict | None = None) -> tuple[dict, list[dict]] | None:
+    """같은 기준일과 활성 색인에서 성공한 이전 검색 응답 및 진행 기록만 돌려준다.
 
     날짜가 바뀌면 시행 중인 조항이 달라질 수 있어 처음부터 다시 찾는다.
     진행 기록이 없는 예전 체크포인트면 빈 목록이다 (검색 결과는 그대로 이어 쓴다).
     """
+    if not active_index_version:
+        return None
     saved = checkpointer.get_tuple({"configurable": {"thread_id": previous_run_id}})
     if saved is None:
         return None
@@ -318,14 +324,27 @@ def reusable_search(checkpointer, previous_run_id: str, as_of: date) -> tuple[di
     payload = values.get("payload")
     if not payload or values.get("as_of") != as_of.isoformat() or payload.get("status") == "FAILED":
         return None
+    if payload.get("indexVersion") != active_index_version:
+        return None
+    if request is not None:
+        previous = values.get("request") or {}
+        if any(previous.get(field) != value for field, value in request.items()
+               if field not in {"runId", "requestId"}):
+            return None
+        try:
+            if review_search_payload(payload, request) != payload:
+                return None
+        except (AttributeError, TypeError, ValueError):
+            return None
     if (values.get("completion") or {}).get("error", {}).get("code") == "SEARCH_FAILED":
         return None
     return payload, list(values.get("search_events") or [])
 
 
-def reusable_payload(checkpointer, previous_run_id: str, as_of: date) -> dict | None:
+def reusable_payload(checkpointer, previous_run_id: str, as_of: date,
+                     active_index_version: str | None = None) -> dict | None:
     """이어 쓸 검색 응답만 (reusable_search 참고)."""
-    found = reusable_search(checkpointer, previous_run_id, as_of)
+    found = reusable_search(checkpointer, previous_run_id, as_of, active_index_version)
     return found[0] if found is not None else None
 
 
@@ -341,12 +360,12 @@ def evaluate_with_graph(job: ReviewJob, search: Search, judge: Judge, as_of: dat
                         planner: Callable[[ReviewJob], dict] | None = None,
                         search_with: SearchWith | None = None,
                         retry: RetryPolicy | None = None, hop: HopAugment | None = None,
-                        trace: dict | None = None) -> dict | None:
+                        trace: dict | None = None, active_index_version: str | None = None) -> dict | None:
     """evaluate_with_search()와 같은 입력·출력. 흐름만 그래프로 돈다.
 
     on_progress를 주면 검색기에 넘기고 판정 기록(JUDGING·JUDGED)도 기존과 같은 순서로 남긴다.
     deadline이 지나 멈추면 None을 돌려준다 (완료 통지를 보내지 않는다. 백엔드가 시간 초과로 실패 처리한다).
-    previous_run_id(재시도 전 실행)와 checkpointer를 주면 그 실행의 검색 응답을 이어 쓸 수 있을 때 검색을 건너뛴다.
+    previous_run_id(재시도 전 실행)와 checkpointer를 주면 같은 기준일·활성 색인의 검색 응답을 이어 쓴다.
     planner·search_with는 build_review_graph 참고 (계획 단계, 기본 꺼짐).
     trace(dict)를 주면 측정용으로 재검색 루프 기록(retryLog)·쓴 방법(retryMethods)·계획(plan)·검색 OpenAI 수·
     판정에 넘긴 법령 근거 chunkId(legalChunkIds)를 채운다.
@@ -361,11 +380,12 @@ def evaluate_with_graph(job: ReviewJob, search: Search, judge: Judge, as_of: dat
     day = as_of or datetime.now(KST).date()
     start: ReviewState = {"as_of": day.isoformat()}
     if checkpointer is not None and previous_run_id and not _attachments_unsupported(job):
-        if (found := reusable_search(checkpointer, previous_run_id, day)) is not None:
+        request = retrieval_request(job, day)
+        if (found := reusable_search(checkpointer, previous_run_id, day, active_index_version, request)) is not None:
             payload, events = found
             logger.info("재시도 전 실행의 검색 결과를 이어 씁니다 runId=%s 이전 runId=%s 진행 기록=%d건",
                         job.run_id, previous_run_id, len(events))
-            start |= {"payload": payload, "reused_from": previous_run_id, "search_events": events}
+            start |= {"request": request, "payload": payload, "reused_from": previous_run_id, "search_events": events}
             if on_progress is not None:
                 _replay(on_progress, events)  # 화면이 첫 실행과 같은 경로를 그리도록
     state = graph.invoke(start, config)

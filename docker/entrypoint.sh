@@ -16,7 +16,7 @@ else
   cat "$src" > "$dst"
 fi
 
-# 워커는 .env 값을 환경변수보다 우선하므로, compose가 정한 값을 .env 맨 뒤에 덧붙인다
+# 워커는 환경변수를 .env보다 우선한다. .env만 읽는 경우에도 같은 값이 보이게, compose가 정한 값을 .env 맨 뒤에 덧붙인다
 echo >> "$dst"
 for name in AGENT_URL PUBLIC_BASE_URL AGENT_BACKEND_BASE_URL LAW_AUTO_LOAD DENSE_VECTOR_BACKEND; do
   value=$(printenv "$name" || true)

@@ -11,7 +11,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from src.retrieval.evidence_contract import SearchResult
 from src.retrieval.progress import make_event
 from src.supervisor.retrieval_evidence import evaluate_with_search
-from src.supervisor.review_graph import NODES, build_review_graph, evaluate_with_graph, thread_config
+from src.supervisor.review_graph import NODES, build_review_graph, evaluate_with_graph, reusable_search, thread_config
 from test_agent_retrieval_evidence import (ADAPTER_RECORD, LAW_CHUNK, law_judge, make_job, response, result,
                                            unused_judge)
 
@@ -166,7 +166,7 @@ def _run_one_completion(use_graph: bool):
 
     options = {"use_graph": True} if use_graph else {}
     assert run_one(Store(), job.run_id, None, law_judge, lambda run_id, payload: None,
-                   lambda request: recorded(), **options)
+                   lambda request: recorded().model_copy(update={"asOfDate": request["asOfDate"]}), **options)
     return saved[0]
 
 
@@ -200,7 +200,8 @@ def test_deadline_during_search_keeps_payload_and_retry_reuses_it(monkeypatch):
     clock["now"] = 0.0
     expected = evaluate_with_graph(retry, lambda request: recorded(), law_judge, AS_OF)
     reused = evaluate_with_graph(retry, lambda request: pytest.fail("검색하면 안 됩니다."), law_judge, AS_OF,
-                                 checkpointer=saver, previous_run_id=stopped.run_id)
+                                 checkpointer=saver, previous_run_id=stopped.run_id,
+                                 active_index_version=recorded().indexVersion)
     assert reused == expected
 
 
@@ -213,7 +214,8 @@ def test_retry_does_not_reuse_search_from_another_day():
         calls.append(request["asOfDate"])
         return recorded()
 
-    evaluate_with_graph(retry, search, law_judge, date(2026, 12, 2), checkpointer=saver, previous_run_id=first.run_id)
+    evaluate_with_graph(retry, search, law_judge, date(2026, 12, 2), checkpointer=saver,
+                        previous_run_id=first.run_id, active_index_version=recorded().indexVersion)
     assert calls == ["2026-12-02"]
 
 
@@ -225,7 +227,7 @@ def test_reused_search_skips_supplement():
         pytest.fail("이어 쓴 검색 결과에는 보완 검색을 다시 하지 않는다")
 
     completion = evaluate_with_graph(retry, raise_error, law_judge, AS_OF, supplement=supplement, checkpointer=saver,
-                                     previous_run_id=first.run_id)
+                                     previous_run_id=first.run_id, active_index_version=recorded().indexVersion)
     assert completion["runStatus"] == "SUCCEEDED"
 
 
@@ -266,12 +268,13 @@ def test_run_one_passes_previous_attempt_to_graph_and_reuses_search():
     from src.supervisor.review_worker import run_one
 
     saver, first = InMemorySaver(), make_job()
-    evaluate_with_graph(first, lambda request: recorded(), law_judge, checkpointer=saver)  # run_one처럼 오늘 기준일
+    evaluate_with_graph(first, lambda request: recorded().model_copy(update={"asOfDate": request["asOfDate"]}),
+                        law_judge, checkpointer=saver)
     retry = make_job(runId="run_ret_002")
     store, sent = _TimedStore(retry, elapsed=1, previous=first.run_id), []
     assert run_one(store, retry.run_id, None, law_judge, lambda run_id, payload: sent.append(payload),
                    lambda request: pytest.fail("검색하면 안 됩니다."), use_graph=True, checkpointer=saver,
-                   run_timeout=170)
+                   run_timeout=170, active_index_version=recorded().indexVersion)
     assert sent and sent[0]["runStatus"] == "SUCCEEDED"
 
 
@@ -293,7 +296,7 @@ def test_retry_replays_saved_search_events_so_screen_shows_same_path():
 
     completion = evaluate_with_graph(retry, lambda request, on_progress=None: pytest.fail("검색하면 안 됩니다."),
                                      law_judge, AS_OF, on_progress=_Callable(retry_events), checkpointer=saver,
-                                     previous_run_id=first.run_id)
+                                     previous_run_id=first.run_id, active_index_version=recorded().indexVersion)
     assert completion["runStatus"] == "SUCCEEDED"
     assert [e["step"] for e in retry_events] == [e["step"] for e in first_events] == \
         ["QUERY_EXPANDED", "LEGAL_TRACE", "JUDGING", "JUDGED"]
@@ -304,7 +307,7 @@ def test_retry_replays_saved_search_events_so_screen_shows_same_path():
     # 재시도의 재시도도 같은 기록을 이어받는다
     again = []
     evaluate_with_graph(make_job(runId="run_ret_003"), raise_error, law_judge, AS_OF, on_progress=_Callable(again),
-                        checkpointer=saver, previous_run_id=retry.run_id)
+                        checkpointer=saver, previous_run_id=retry.run_id, active_index_version=recorded().indexVersion)
     assert [e["step"] for e in again][:2] == ["QUERY_EXPANDED", "LEGAL_TRACE"]
 
 
@@ -314,6 +317,39 @@ def test_retry_from_old_checkpoint_without_events_still_reuses_search():
     graph.invoke({"as_of": AS_OF.isoformat()}, thread_config(first))  # 진행 기록 통로 없이 돈 실행
     events = []
     completion = evaluate_with_graph(retry, raise_error, law_judge, AS_OF, on_progress=_Callable(events),
-                                     checkpointer=saver, previous_run_id=first.run_id)
+                                     checkpointer=saver, previous_run_id=first.run_id,
+                                     active_index_version=recorded().indexVersion)
     assert completion["runStatus"] == "SUCCEEDED"
     assert [e["step"] for e in events] == ["JUDGING", "JUDGED"]
+
+
+@pytest.mark.parametrize(("stored", "active", "matches"), [
+    ("bm25-v1+dense-a", "bm25-v1+dense-a", True),
+    ("bm25-v1+dense-a", "bm25-v1+dense-b", False),
+    ("dense-a", "bm25-v1+dense-a", False),
+    (None, "bm25-v1+dense-a", False),
+    ("bm25-v1+dense-a", None, False),
+])
+def test_reusable_search_requires_active_response_index_version(stored, active, matches):
+    payload = {"status": "FOUND"}
+    if stored is not None:
+        payload["indexVersion"] = stored
+    saved = SimpleNamespace(checkpoint={"channel_values": {"as_of": AS_OF.isoformat(), "payload": payload}})
+    saver = SimpleNamespace(get_tuple=lambda config: saved)
+    assert (reusable_search(saver, "previous", AS_OF, active) is not None) == matches
+
+
+def test_same_day_retry_searches_again_after_index_switch():
+    saver, first, retry = InMemorySaver(), make_job(), make_job(runId="run_ret_002")
+    evaluate_with_graph(first, lambda request: recorded(), law_judge, AS_OF, checkpointer=saver)
+    active = recorded().indexVersion + "-new"
+
+    def search(request):
+        return recorded().model_copy(update={"indexVersion": active})
+
+    completion = evaluate_with_graph(retry, search, law_judge, AS_OF, checkpointer=saver,
+                                     previous_run_id=first.run_id, active_index_version=active)
+    assert completion["runStatus"] == "SUCCEEDED"
+    state = saver.get_tuple(thread_config(retry)).checkpoint["channel_values"]
+    assert state["payload"]["indexVersion"] == active
+    assert "reused_from" not in state

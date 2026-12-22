@@ -16,9 +16,11 @@ if __package__ in (None, ""):
 try:
     from .chatbot_agent import AgentContext, ChatbotAgent  # type: ignore[import-not-found]
     from .chatbot_agent_schema import ChatbotRequest, ChatbotResponse  # type: ignore[import-not-found]
+    from .review_jobs import normalize_job_input  # type: ignore[import-not-found]
 except ImportError:
     from src.supervisor.chatbot_agent import AgentContext, ChatbotAgent  # noqa: E402
     from src.supervisor.chatbot_agent_schema import ChatbotRequest, ChatbotResponse  # noqa: E402
+    from src.supervisor.review_jobs import normalize_job_input  # noqa: E402
 
 
 CompletionSender = Callable[[str, dict[str, Any]], None]
@@ -34,7 +36,12 @@ class ChatbotAdapter:
     @staticmethod
     def request_from_job(job: Any) -> ChatbotRequest:
         """Pydantic ReviewJob 또는 camelCase dict를 챗봇 요청으로 변환한다."""
-        get = (lambda key, default=None: getattr(job, key, default)) if not isinstance(job, dict) else job.get
+        if isinstance(job, dict):
+            job = normalize_job_input(job)
+            get, product_info = job.get, job.get("additionalProductInfo")
+        else:
+            get = lambda key, default=None: getattr(job, key, default)  # noqa: E731
+            product_info = getattr(job, "additional_product_info", None)  # 가드레일이 검사한 필드만 읽는다
         def first_text(*values: Any, fallback: str) -> str:
             for value in values:
                 if isinstance(value, str) and value.strip():
@@ -55,10 +62,10 @@ class ChatbotAdapter:
             message=message,
             clientMessageId=get("client_message_id", get("clientMessageId", get("run_id", get("runId", "")))),
             userContext=get("user_context", get("userContext", {"userId": "agent", "role": "reviewer"})),
-            emphasisPoints=get("emphasis_points", get("emphasisPoints", [])) or [],
+            emphasisPoints=get("emphasis_points", get("emphasisPoints", [])) or [],  # 검증한 필드 (dict는 emphasisPoints)
             baseCopy=get("base_copy", get("baseCopy")),
             previousSuggestions=get("previous_suggestions", get("previousSuggestions", [])) or [],
-            additionalProductInfo=get("additional_product_info", get("additionalProductInfo", {})) or {},
+            additionalProductInfo=product_info or {},
             productCategory=get("product_category", get("productCategory")),
             mainIngredients=get("main_ingredients", get("mainIngredients", [])) or [],
             legalOpinion=get("legal_opinion", get("legalOpinion")),

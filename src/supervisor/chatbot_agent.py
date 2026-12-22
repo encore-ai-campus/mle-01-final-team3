@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import logging
+from src.guardrail.output_privacy import OutputPrivacyError, contains_sensitive_output, protect_report, safe_explanation
 import threading
 import time
 import json
@@ -75,6 +76,13 @@ def _sampling(model: str) -> dict[str, float]:
     return {} if re.match(r"gpt-([5-9]|\d{2,})", model) else {"temperature": 0.2}
 
 
+CHATBOT_SYSTEM_PROMPT = (
+    "광고 심의 보조 Agent다. 기존 심의 결과를 뒤집지 말고, 서로 다른 대체 광고 문구를 정확히 3개 만든다. "
+    "질병 치료·예방, 효능 단정, 확인되지 않은 기능성 표현은 만들지 않는다. "
+    "JSON 객체 {suggestions:[{text,reason}]}만 반환한다."
+)
+
+
 class OpenAIRecommendationGenerator:
     """OpenAI Chat Completions 기반 추천 생성기. 기본 모델은 DEFAULT_MODEL."""
 
@@ -90,6 +98,8 @@ class OpenAIRecommendationGenerator:
         )
 
     def __call__(self, request: ChatbotRequest, context: AgentContext, avoid: tuple[str, ...]) -> Iterable[Candidate]:
+        from .suggestion import _report_for_prompt
+
         payload = {
             "emphasisPoints": request.emphasis_points,
             "baseCopy": request.base_copy,
@@ -99,18 +109,15 @@ class OpenAIRecommendationGenerator:
             "mainIngredients": request.main_ingredients,
             "legalOpinion": request.legal_opinion,
             "originalCopy": context.original_copy,
-            "latestReport": context.report,
+            # 검색 감사 기록·법령 원문·추적 ID는 외부로 보내지 않는다 (자체 추천 모델 경로와 같은 항목만)
+            "latestReport": _report_for_prompt(context.report) if context.report else {},
         }
         completion = self.client.chat.completions.create(
             model=self.model,
             **_sampling(self.model),
             response_format={"type": "json_object"},
             messages=[
-                {"role": "system", "content": (
-                    "광고 심의 보조 Agent다. 기존 심의 결과를 뒤집지 말고, 서로 다른 대체 광고 문구를 정확히 3개 만든다. "
-                    "질병 치료·예방, 효능 단정, 확인되지 않은 기능성 표현은 만들지 않는다. "
-                    "JSON 객체 {suggestions:[{text,reason}]}만 반환한다."
-                )},
+                {"role": "system", "content": CHATBOT_SYSTEM_PROMPT},
                 {"role": "user", "content": _masked_for_openai(json.dumps(payload, ensure_ascii=False))},
             ],
         )
@@ -272,6 +279,10 @@ class ChatbotAgent:
                     if attempted >= 3:
                         break
                     attempted += 1
+                    if contains_sensitive_output(candidate.text, prompt=CHATBOT_SYSTEM_PROMPT):
+                        excluded.append({"reason": "추천 문구에 민감정보가 포함되어 있습니다."})
+                        continue
+                    candidate = Candidate(candidate.text, safe_explanation(candidate.reason, prompt=CHATBOT_SYSTEM_PROMPT))
                     if candidate.text in seen:
                         excluded.append({"reason": "이전 문구와 같은 표현이 있습니다."})
                         continue
@@ -280,7 +291,8 @@ class ChatbotAgent:
                     if valid and len(accepted) < 3:
                         accepted.append(candidate)
                     else:
-                        excluded.append({"reason": reason or "검증 탈락"})
+                        excluded.append({"reason": safe_explanation(reason, prompt=CHATBOT_SYSTEM_PROMPT)
+                                         if reason else "검증 탈락"})
                 if attempted >= 3:
                     break
 
@@ -304,8 +316,11 @@ class ChatbotAgent:
             raise
         except TimeoutError:
             return self._failed(request, "RUN_TIMEOUT", "Agent 작업이 180초 제한을 초과했습니다.", retryable=True)
-        except ModelUnavailable as exc:
-            logger.warning("추천 실패 runId=%s code=MODEL_FAILED 원인=%s", run_id, exc)
+        except OutputPrivacyError:
+            return {**self._failed(request, "INVALID_MODEL_OUTPUT", "", retryable=True),
+                    "error": failure("INVALID_MODEL_OUTPUT")}
+        except ModelUnavailable:
+            logger.warning("추천 실패 runId=%s code=MODEL_FAILED", run_id)
             return {**self._failed(request, "MODEL_FAILED", "", retryable=True), "error": failure("MODEL_FAILED")}
         except Exception as exc:  # noqa: BLE001 - Agent 완료 계약으로 변환
             return self._failed(request, "AGENT_FAILED", "추천 문구 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.", retryable=True)
@@ -369,7 +384,7 @@ class ChatbotAgent:
 
     @staticmethod
     def _response(request: ChatbotRequest, context: AgentContext, *, suggestion=None, reply=None) -> ChatbotResponse:
-        citations = [Citation(evidenceId=x["evidenceId"], title=x["title"], reference=x["reference"])
+        citations = [Citation.model_validate(protect_report(x, prompt=CHATBOT_SYSTEM_PROMPT))
                      for x in context.citations]
         return ChatbotResponse(
             schemaVersion="1.0", conversationId=request.conversation_id,

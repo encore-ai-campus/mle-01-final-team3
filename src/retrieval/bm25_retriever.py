@@ -90,7 +90,7 @@ def candidate_indices(chunks, statuses, scope, current_only=False, *, temporal_m
         doc_id = c.get("document_id", "")
         if current_only and statuses.get(doc_id) in FILTERED_OUT_BY_CURRENT:
             continue
-        if dated:
+        if dated and is_law_chunk(c):
             metadata = temporal_metadata.get(doc_id, {})
             # Explicit chunk periods/conflicts override a document-wide period.
             if any(key in c for key in ("effective_from", "effective_to", "temporal_conflict")):

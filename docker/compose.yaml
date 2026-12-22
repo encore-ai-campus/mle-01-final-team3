@@ -54,11 +54,19 @@ services:
       - ../data:/app/data:ro
       - retrieval-cache:/app/tmp/retrieval
       - ../tmp/retrieval/dense:/app/tmp/retrieval/dense:ro
+      # 입력 가드레일 분류기(cp25_w2 운영, koelectra-base-v3 롤백용). Git에 없다: docs/운영/입력_가드레일_배포.md
+      - ${SECGUARD_MODELS_DIR:-../models/secguard}:/app/models/secguard:ro
       # 모델 폴더가 hub/blobs를 링크로 가리킬 수 있어 hub 전체를 연결한다
       - ${HF_HUB_DIR:-${HOME}/.cache/huggingface/hub}:/home/app/.cache/huggingface/hub:ro
     depends_on:
       backend: {condition: service_healthy}
       agent: {condition: service_healthy}
+    # 프로세스 실행이 아니라 작업을 받을 준비(입력 가드레일 포함)를 본다. 실패하면 deploy.sh의 --wait가 배포를 실패로 끝낸다
+    healthcheck:
+      test: ["CMD", "python", "-m", "src.supervisor.worker_ready"]
+      interval: 10s
+      start_period: 240s
+      retries: 3
 
 volumes:
   retrieval-cache:

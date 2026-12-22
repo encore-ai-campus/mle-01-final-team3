@@ -354,6 +354,15 @@ class EvidenceSearchService:
             self._default_version = bundle.dense.meta["index_version"]
         return self
 
+    @property
+    def active_index_version(self) -> str | None:
+        """Return the response version of the already-loaded default bundle."""
+        with self._lock:
+            if self._default_version is None:
+                return None
+            bundle = self._bundles.get(self._default_version)
+            return bundle.version if bundle is not None else None
+
     def _resolve_version(self, version):
         if version is None:
             if self._default_version is not None:
@@ -451,7 +460,7 @@ class EvidenceSearchService:
             except SearchFailure:
                 raise
             except Exception as exc:
-                logger.exception("evidence index initialization failed", extra={"index_version": version})
+                logger.warning("evidence index initialization failed", extra={"index_version": version})
                 raise SearchFailure("INDEX_INVALID", f"Cannot initialize index {version}: {exc}") from exc
             # Publish only a complete bundle. Failures are never cached.
             self._encoders[model_key] = (dense.embedder, encoder_lock)
@@ -698,8 +707,8 @@ class EvidenceSearchService:
             audit.removed(hits,selected,target,"FINAL_SELECTION","SELECTION_NOT_RETAINED")
             audit.removed(judgment,selected,target,"FINAL_SELECTION","SELECTION_NOT_RETAINED","judgment")
         logger.info("evidence search queries", extra={"request_id": parsed.requestId, "target": target,
-                    "search_strategy": strategy_version(self.legal_strategy), "original_query": query,
-                    "derived_queries": [{"rule": q.rule, "text": q.text} for q in expansions],
+                    "search_strategy": strategy_version(self.legal_strategy),
+                    "derived_query_rules": [q.rule for q in expansions],
                     "candidate_count": len(hits), "judgment_candidates": len(judgment),
                     "judgment_search_ms": subset_ms, "reserved_chunk_ids": reserved,
                     "example_hits": example_hits, "examples_sha256": examples_sha256(),
@@ -850,7 +859,7 @@ class EvidenceSearchService:
         try:
             links = lookup([hit.chunk_id for hit in selected])
         except Exception:  # noqa: BLE001 - graph trouble must not fail evidence search
-            logger.exception("graph reference expansion failed", extra={"request_id": parsed.requestId})
+            logger.warning("graph reference expansion failed", extra={"request_id": parsed.requestId})
             return selected
         present = {hit.chunk_id for hit in selected}
         if progress is not None:
@@ -1028,7 +1037,7 @@ class EvidenceSearchService:
             if self.graph is not None and pending:
                 links.extend(self.graph.paired_provisions(pending))
         except Exception:  # noqa: BLE001 - graph trouble must not fail evidence search
-            logger.exception("graph expansion failed", extra={"request_id": parsed.requestId})
+            logger.warning("graph expansion failed", extra={"request_id": parsed.requestId})
         origin_hits = {hit.chunk_id: hit for hit in hits}
         origins = {item.chunkId: item for item in mapped}
         order = {hit.chunk_id: i for i, hit in enumerate(hits)}
@@ -1065,7 +1074,7 @@ class EvidenceSearchService:
                 continue
             except Exception:  # noqa: BLE001 - 짝 하나의 문제로 법령 검색 전체를 실패시키지 않는다
                 rejected("GRAPH_CANDIDATE_ERROR")
-                logger.exception("graph pair skipped", extra={"chunk_id": link.chunk_id})
+                logger.warning("graph pair skipped", extra={"chunk_id": link.chunk_id})
                 continue
             origin = origins[link.origin_chunk_id]
             seen.add(link.chunk_id)
@@ -1176,7 +1185,7 @@ class EvidenceSearchService:
         try:
             links = lookup(base)  # 그래프 확장기가 장애 시 빈 목록을 돌려준다 (예외 아님)
         except Exception:  # noqa: BLE001 - 그래프 장애는 검색을 막지 않는다
-            logger.exception("hop reference expansion failed", extra={"request_id": parsed.requestId})
+            logger.warning("hop reference expansion failed", extra={"request_id": parsed.requestId})
             return empty()
         r = bundle.retriever
         filtered = _hop_scope_list_ids(links, bundle.chunks) if filter_hubs else set()
@@ -1247,7 +1256,7 @@ class EvidenceSearchService:
         except SearchFailure as exc:
             return _failed(raw, exc.error)
         logger.info("evidence search request", extra={"run_id": parsed.runId, "request_id": parsed.requestId,
-                    "stage": parsed.stage, "search_request": parsed.model_dump(mode="json")})
+                    "stage": parsed.stage, "as_of_date": parsed.asOfDate})
         bundle = None
         if any(target in _SCOPES for target in parsed.searchTargets):
             try:
@@ -1312,8 +1321,8 @@ class EvidenceSearchService:
             except TimeoutError as exc:
                 error = SearchError(code="TIMEOUT", message=str(exc) or "Search timed out", retryable=True)
             except Exception as exc:
-                logger.exception("evidence target search failed", extra={"target": target, "request_id": parsed.requestId})
-                error = SearchError(code="SEARCH_ERROR", message=str(exc) or type(exc).__name__, retryable=True)
+                logger.warning("evidence target search failed", extra={"target": target, "request_id": parsed.requestId})
+                error = SearchError(code="SEARCH_ERROR", message=type(exc).__name__, retryable=True)
             statuses[target] = TargetStatus(status="FAILED", count=0, failure=error)
             failures.append(TargetFailure(target=target, **error.model_dump()))
             progress.emit("CANDIDATES_FOUND", "FAILED",

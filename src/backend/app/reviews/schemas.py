@@ -376,10 +376,11 @@ class LegalCheckFlag(CamelModel):
 
 
 class ReportBody(CamelModel):
-    """Agent가 보내는 보고서. version·reviewedText는 백엔드가 채우므로 받지 않는다."""
+    """Agent가 보내는 보고서. 검토 사본이 원문과 다를 때 reviewedText를 받는다."""
 
     decision: Decision
     summary: Text
+    reviewed_text: OptText = None
     improvement_note: OptText = None
     findings: Annotated[list[Finding], Field(min_length=1)]
     legal_check_flags: list[LegalCheckFlag] = Field(default_factory=list)  # 1건 이상이면 "법무 검토 필요" 표시. 판정은 그대로
