@@ -122,7 +122,9 @@ jobs:
         run: pytest tests
 
       - name: Audit backend dependencies
-        run: uvx --from pip-audit pip-audit -r requirements-ci.txt
+        # Pillow 13.1.0 is the upstream fix, but it is not available from PyPI yet.
+        # Keep CI installable and revisit this exception once the fixed release is published.
+        run: uvx --from pip-audit pip-audit -r requirements-ci.txt --ignore-vuln CVE-2026-137940
 
   frontend-tests:
     name: Frontend tests and build
@@ -137,7 +139,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: src/frontend/package-lock.json
 
