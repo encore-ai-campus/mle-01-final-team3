@@ -99,7 +99,7 @@ class Neo4jCypherDense:
             return self._search_neo4j(query, k, scope, current_only, **kw)
         except Exception as exc:  # noqa: BLE001 - Neo4j 장애는 기존 dense 검색으로 대체한다
             self._paused_until = self._clock() + self.cooldown
-            return self._search_fallback(query, k, scope, current_only, reason=f"{type(exc).__name__}: {exc}", **kw)
+            return self._search_fallback(query, k, scope, current_only, reason=type(exc).__name__, **kw)
 
     def _ensure_connected(self) -> bool:
         if self.official is not None:
@@ -110,8 +110,8 @@ class Neo4jCypherDense:
             self.official, self.driver = self._connect()
         except Exception as exc:  # noqa: BLE001 - 아직 연결할 수 없다. 잠시 뒤 다시 시도한다
             self._paused_until = self._clock() + self.cooldown
-            logger.warning("Neo4j 검색 벡터에 다시 연결하지 못했습니다. %.0f초 동안 기존 검색으로 찾습니다: %s: %s",
-                           self.cooldown, type(exc).__name__, exc)
+            logger.warning("Neo4j 검색 벡터에 다시 연결하지 못했습니다. %.0f초 동안 기존 검색으로 찾습니다: %s",
+                           self.cooldown, type(exc).__name__)
             return False
         logger.warning("Neo4j 검색 벡터에 다시 연결했습니다. 공식 VectorCypherRetriever로 돌아갑니다.")
         return True
@@ -205,6 +205,6 @@ def from_env(dense, fallback=None):
         official, driver = _connect(dense)
     except Exception as exc:  # noqa: BLE001 - 시작 점검 실패: 기존 dense로 시작하고 잠시 뒤 다시 연결해 본다
         logger.warning("Neo4j 검색 벡터를 쓸 수 없어 기존 검색(dense+BM25)으로 시작합니다. "
-                       "%.0f초마다 다시 연결해 봅니다: %s: %s", FALLBACK_COOLDOWN_SECONDS, type(exc).__name__, exc)
+                       "%.0f초마다 다시 연결해 봅니다: %s", FALLBACK_COOLDOWN_SECONDS, type(exc).__name__)
         return Neo4jCypherDense(dense, None, None, fallback=True, connect=lambda: _connect(dense))
     return Neo4jCypherDense(dense, official, driver, fallback=True, connect=lambda: _connect(dense))

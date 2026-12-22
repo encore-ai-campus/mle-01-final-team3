@@ -198,11 +198,14 @@ def build_job(db: DbSession, run: ReviewRun) -> dict:
     }
     if run.stage == C.RA_SUGGEST:
         request = run.suggest_request or {}
+        info = {**review.additional_product_info, **request.get("additionalProductInfo", {})}
         job |= {
             "emphasisPoints": request.get("emphasisPoints", []),
             "baseCopy": request.get("baseCopy"),
             "previousSuggestions": suggestions.previous_texts(db, run),
             # 검토 건에 저장된 정보에 이번에 입력한 것을 더해 보낸다 (같은 항목은 이번 값)
-            "additionalProductInfo": {**review.additional_product_info, **request.get("additionalProductInfo", {})},
+            "additionalProductInfo": info,
+            # [이 내용 빼고 추천받기]로 뺀 정보. Agent는 이 정보에 기대는 주장을 빼고 만든다. 값을 입력한 항목은 빼지 않는다
+            "skippedInfo": [code for code in request.get("skippedInfo", []) if code not in info],
         }
     return job

@@ -139,7 +139,7 @@ def get_review(reviewId: str, user: Marketer, db: DbSession = Depends(get_db)):
     responses=_ACCEPTED,
     summary="[AI 추천 요청] (M-24 → M-25)",
     description="부적합 보고서 또는 검토 의견을 받은 보고서에서. 추천 문구만 만든다(stage=RA_SUGGEST, 판정 없음). "
-    "본문(선택): emphasisPoints 강조할 내용, baseCopy 바탕 문구, additionalProductInfo 추가 제품 정보, skippedInfo 빼고 추천받은 정보. "
+    "본문(선택): emphasisPoints 강조할 내용, baseCopy 바탕 문구, additionalProductInfo 추가 제품 정보, skippedInfo 빼고 추천받을 정보(Agent는 이 정보에 기대는 주장을 빼고 만든다). "
     "확인 대기 추천 문구가 있어도(RECHECK_SUGGESTION) 이어서 요청할 수 있고, 앞선 문구는 그대로 남는다. "
     "결과는 GET /reviews/{reviewId}의 suggestionHistory. 횟수 제한 없음. 허용되지 않는 상태면 409 STATE_CONFLICT",
 )

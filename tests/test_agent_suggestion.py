@@ -19,6 +19,8 @@ from src.supervisor.review_worker import run_one
 from src.supervisor.suggestion import (
     SUGGEST_SYSTEM_PROMPT, SuggestionOutput, candidate_exclusion_reason, evaluate_suggestion, suggest_messages, suggest_with_http,
 )
+from src.guardrail.suggestion_check import check_suggestion
+from src.supervisor.retrieval_evidence import confirmed_product_facts
 
 
 ORIGINAL = "이 음료는 당뇨병을 치료합니다."
@@ -568,6 +570,10 @@ def test_missing_product_facts_is_needs_info_without_calling_the_model():
     assert [x["code"] for x in sug["neededInfo"]] == ["MAIN_INGREDIENT"] and sug["items"] == []
 
 
+
+
+
+
 def test_product_facts_from_additional_info_are_enough():
     completion = evaluate_suggestion(make_job(mainIngredients=[], additionalProductInfo={"MAIN_INGREDIENT": "여주 추출물"}),
                                      scripted_suggester([SECOND], []), check=passing_check, max_attempts=1)
@@ -634,6 +640,8 @@ def test_chatbot_exclusion_uses_short_reason_instead_of_review_summary():
     assert completion["suggestion"]["excluded"] == [{"reason": "효능으로 읽힐 수 있는 표현이 있습니다."}]
 
 
+
+
 def test_chatbot_drops_general_food_claim_before_review_check():
     checked = []
     bad = "건강한 생활 습관에 도움이 될 수 있습니다."
@@ -688,3 +696,552 @@ def test_chatbot_request_omits_temperature_for_luna(monkeypatch, model, has_temp
     run_chatbot(generator)
     assert sent[0]["model"] == (model or "gpt-5.6-luna") and DEFAULT_MODEL == "gpt-5.6-luna"
     assert ("temperature" in sent[0]) is has_temperature
+
+
+# ── 추천 최종 검사 뒤 NEEDS_INFO (가드레일 담당 기준 2026-12-22, suggestion_info) ──────────────────────────
+ORIGIN_GAP = {"code": "NEW_FACT", "neededInfo": "ORIGIN_MANUFACTURING"}
+
+
+def final_check_returning(*problem_lists):
+    """후보마다 차례로 최종 검사 문제 목록을 돌려준다. 빈 목록이면 통과."""
+    replies = list(problem_lists)
+
+    def final_check(job, text):
+        return replies.pop(0)
+    return final_check
+
+
+def test_all_candidates_missing_origin_returns_needs_info_after_generation():
+    # 원문 '국산 여주' + 제품 정보 '여주'만 등록 (CP34-7): 후보가 모두 원산지 누락으로 빠진다
+    calls, checked = [], []
+    completion = evaluate_suggestion(
+        make_job(), scripted_suggester([FIRST, SECOND], calls),
+        check=lambda job, text: checked.append(text) or passing_check(job, text),
+        max_attempts=2, final_check=final_check_returning([ORIGIN_GAP], [ORIGIN_GAP]),
+    )
+    sug = completion["suggestion"]
+    assert len(calls) == 2  # 문구를 만든 뒤 최종 검사에서 빠졌다 (생성 전 정보 확인이 아니다)
+    assert checked == []  # 최종 검사에 걸린 문구는 판정 모델로 재심의하지 않는다
+    assert completion["runStatus"] == "SUCCEEDED" and sug["outcome"] == "NEEDS_INFO"
+    assert [x["code"] for x in sug["neededInfo"]] == ["ORIGIN_MANUFACTURING"]
+    assert sug["items"] == [] and sug["excluded"] == []
+
+
+def test_missing_info_mixed_with_model_rejection_stays_unsafe():
+    completion = evaluate_suggestion(
+        make_job(), scripted_suggester([FIRST, SECOND], []),
+        check=lambda job, text: checked_report("UNSUITABLE", "1-나"),
+        max_attempts=2, final_check=final_check_returning([ORIGIN_GAP], []),
+    )
+    sug = completion["suggestion"]
+    assert sug["outcome"] == "SUGGESTION_UNSAFE" and sug["neededInfo"] == []
+    assert "확인되지 않은 제품 정보가 있습니다." in [x["reason"] for x in sug["excluded"]]
+
+
+def test_conflict_with_registered_product_info_is_not_needs_info():
+    conflict = {**ORIGIN_GAP, "conflict": True}
+    completion = evaluate_suggestion(
+        make_job(), scripted_suggester([FIRST, SECOND], []), check=passing_check,
+        max_attempts=2, final_check=final_check_returning([conflict], [conflict]),
+    )
+    sug = completion["suggestion"]
+    assert sug["outcome"] == "SUGGESTION_UNSAFE"
+    assert {x["reason"] for x in sug["excluded"]} == {"등록된 제품 정보와 맞지 않는 표현이 있습니다."}
+
+
+def test_proof_required_claims_are_not_needs_info():
+    unverified = {"code": "UNVERIFIED"}
+    completion = evaluate_suggestion(
+        make_job(), scripted_suggester([FIRST, SECOND], []), check=passing_check,
+        max_attempts=2, final_check=final_check_returning([unverified], [ORIGIN_GAP, unverified]),
+    )
+    assert completion["suggestion"]["outcome"] == "SUGGESTION_UNSAFE"
+
+
+def test_one_passing_candidate_keeps_suggested():
+    completion = evaluate_suggestion(
+        make_job(), scripted_suggester([FIRST, SECOND], []), check=passing_check,
+        max_attempts=2, final_check=final_check_returning([ORIGIN_GAP], []),
+    )
+    sug = completion["suggestion"]
+    assert sug["outcome"] == "SUGGESTED" and [x["text"] for x in sug["items"]] == [SECOND]
+
+
+def test_skipped_info_is_not_asked_again_after_generation():
+    completion = evaluate_suggestion(
+        make_job(skippedInfo=["ORIGIN_MANUFACTURING"]), scripted_suggester([FIRST, SECOND], []), check=passing_check,
+        max_attempts=2, final_check=final_check_returning([ORIGIN_GAP], [ORIGIN_GAP]),
+    )
+    assert completion["suggestion"]["outcome"] == "SUGGESTION_UNSAFE"
+
+
+def test_skipped_info_skips_the_check_before_generation():
+    calls = []
+    completion = evaluate_suggestion(make_job(mainIngredients=[], skippedInfo=["MAIN_INGREDIENT"]),
+                                     scripted_suggester([SECOND], calls), check=passing_check, max_attempts=1)
+    assert len(calls) == 1 and completion["suggestion"]["outcome"] == "SUGGESTED"
+
+
+def test_repeated_candidate_does_not_block_needs_info():
+    # 두 번째 생성에서 이미 본 문구를 다시 낸 것은 새 판단이 아니다
+    completion = run_chatbot_with_final_check(
+        lambda *a: [Candidate(FIRST, "첫 문구"), Candidate(SECOND, "둘째 문구")],
+        final_check_returning([ORIGIN_GAP], [ORIGIN_GAP]),
+    )
+    assert completion["suggestion"]["outcome"] == "NEEDS_INFO"
+
+
+def test_skipped_info_goes_to_the_prompt_only_when_present():
+    plain = suggest_messages(make_job())
+    assert plain[0]["content"] == SUGGEST_SYSTEM_PROMPT and "skippedInfo" not in json.loads(plain[1]["content"])
+    skipped = suggest_messages(make_job(skippedInfo=["ORIGIN_MANUFACTURING", "모르는 코드"]))
+    assert "skippedInfo" in skipped[0]["content"]
+    assert json.loads(skipped[1]["content"])["skippedInfo"] == [{"code": "ORIGIN_MANUFACTURING", "label": "원산지·제조"}]
+
+
+def two_candidates_once():
+    """처음 부를 때만 후보 2개를 내는 챗봇 생성기 (다시 부르면 새 후보 없음)."""
+    calls = []
+
+    def generate(*args):
+        calls.append(args)
+        return [Candidate(FIRST, "첫 문구"), Candidate(SECOND, "둘째 문구")] if len(calls) == 1 else []
+    return generate
+
+
+def run_chatbot_with_final_check(generator, final_check, check=passing_check, **job_fields):
+    store, sent = MemoryStore(make_job(**job_fields)), []
+    assert run_one(store, "run_sug_001", None, unused_judge, lambda run_id, payload: sent.append(payload),
+                   suggest=unused_suggest, chatbot_generator=generator, suggest_check=check,
+                   suggest_final_check=final_check)
+    return sent[0]
+
+
+def test_chatbot_all_candidates_missing_origin_returns_needs_info():
+    checked = []
+    completion = run_chatbot_with_final_check(
+        two_candidates_once(),
+        final_check_returning([ORIGIN_GAP], [ORIGIN_GAP]),
+        check=lambda job, text: checked.append(text) or passing_check(job, text),
+    )
+    sug = completion["suggestion"]
+    assert checked == []
+    assert sug["outcome"] == "NEEDS_INFO" and [x["code"] for x in sug["neededInfo"]] == ["ORIGIN_MANUFACTURING"]
+    assert sug["items"] == [] and sug["excluded"] == []
+
+
+def test_chatbot_missing_info_mixed_with_other_reason_stays_unsafe():
+    completion = run_chatbot_with_final_check(
+        two_candidates_once(),
+        final_check_returning([ORIGIN_GAP], [{"code": "ABSOLUTE"}]),
+    )
+    sug = completion["suggestion"]
+    assert sug["outcome"] == "SUGGESTION_UNSAFE"
+    assert {x["reason"] for x in sug["excluded"]} == {"확인되지 않은 제품 정보가 있습니다.",
+                                                      "최고·1위·보장 같은 단정 표현이 있습니다."}
+
+
+def test_chatbot_skipped_info_is_not_asked_again():
+    completion = run_chatbot_with_final_check(
+        two_candidates_once(),
+        final_check_returning([ORIGIN_GAP], [ORIGIN_GAP]), skippedInfo=["ORIGIN_MANUFACTURING"],
+    )
+    assert completion["suggestion"]["outcome"] == "SUGGESTION_UNSAFE"
+
+
+def test_chatbot_prompt_adds_skipped_info_only_when_present(monkeypatch):
+    sent = []
+
+    def create(**request):
+        sent.append(request)
+        content = json.dumps({"suggestions": [{"text": SUGGESTED, "reason": "이유"}]}, ensure_ascii=False)
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
+
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    monkeypatch.setitem(sys.modules, "openai", SimpleNamespace(OpenAI=lambda **options: client))
+    run_chatbot(OpenAIRecommendationGenerator())
+    first_run_calls = len(sent)  # 후보가 3개보다 적으면 한 번 더 생성하므로 실행마다 호출 수가 다를 수 있다
+    run_chatbot(OpenAIRecommendationGenerator(), skippedInfo=["ORIGIN_MANUFACTURING"])
+    plain, skipped = sent[0]["messages"], sent[first_run_calls]["messages"]
+    assert "skippedInfo" not in plain[0]["content"] and "skippedInfo" not in json.loads(plain[1]["content"])
+    assert "skippedInfo" in skipped[0]["content"]
+    assert json.loads(skipped[1]["content"])["skippedInfo"] == [{"code": "ORIGIN_MANUFACTURING", "label": "원산지·제조"}]
+
+
+def test_rule_names_only_final_check_still_returns_origin_needs_info():
+    # PR #276 check_suggestion처럼 규칙 이름만 돌려줘도 문구·제품 정보로 부족한 정보를 정한다 (임시 규칙)
+    texts = ["국산 여주를 담은 음료입니다.", "국산 여주로 만든 깔끔한 음료입니다."]
+    completion = evaluate_suggestion(make_job(), scripted_suggester(texts, []), check=passing_check,
+                                     max_attempts=2, final_check=lambda job, text: ("NEW_FACT",))
+    sug = completion["suggestion"]
+    assert sug["outcome"] == "NEEDS_INFO" and [x["code"] for x in sug["neededInfo"]] == ["ORIGIN_MANUFACTURING"]
+
+
+def test_rule_names_only_final_check_with_registered_other_origin_stays_unsafe():
+    texts = ["국산 여주를 담은 음료입니다.", "국산 여주로 만든 깔끔한 음료입니다."]
+    completion = evaluate_suggestion(make_job(mainIngredients=["중국산 여주"]), scripted_suggester(texts, []),
+                                     check=passing_check, max_attempts=2, final_check=lambda job, text: ("NEW_FACT",))
+    assert completion["suggestion"]["outcome"] == "SUGGESTION_UNSAFE"
+
+
+# ── 추천 최종 검사 (AGENT_SUGGEST_FINAL_CHECK=rules, CP34-6·CP34-6-1) ─────────
+
+ADDED_CERT = "식약처 인증을 받은 여주 음료입니다."
+NAMES = ["여주 음료", "여주"]
+INFO = [*NAMES, "국산 여주", "하루 1회, 1병에 비타민 C 10 mg"]
+FACT = {"factText": "체지방 감소에 도움을 줄 수 있음(생리활성기능 2등급)",
+        "conditions": ["인정번호 2012-5", "원료명 콜레우스 포스콜리 추출물(기능성원료인정제2012-5호)"]}
+APPROVED = "체지방 감소에 도움을 줄 수 있는 콜레우스 음료입니다."
+UNAPPROVED = "혈당 조절에 도움을 줄 수 있는 콜레우스 음료입니다."
+PLAIN = "한 포씩 간편하게 즐기는 콜레우스 음료입니다."
+HFF = {"title": "콜레우스 음료", "productCategory": "HEALTH_FUNCTIONAL_FOOD", "recognitionNo": "2012-5",
+       "mainIngredients": ["콜레우스 포스콜리 추출물"]}
+
+
+def final_rules(text, **kwargs):
+    return check_suggestion(text, product_info=kwargs.pop("info", INFO), names=NAMES, **kwargs)
+
+
+@pytest.mark.parametrize(("text", "rule"), [
+    ("당뇨에 좋은 여주 음료", "DISEASE"),
+    ("판매 1위 여주 음료", "ABSOLUTE"),
+    ("국내 2위 여주 음료", "ABSOLUTE"),
+    ("업계 최초 여주 음료", "ABSOLUTE"),
+    (ADDED_CERT, "UNVERIFIED"),
+    ("HACCP 인증 여주 음료", "UNVERIFIED"),
+    ("건강기능식품 여주 음료", "UNVERIFIED"),
+    ("체지방 감소를 돕는 여주 음료", "NEW_FUNCTION"),
+    ("후기가 좋은 여주 음료", "NEW_PROOF"),
+    ("비타민 C 10 g 여주 음료", "NEW_NUMBER"),
+    ("비타민 C 100mg 여주 음료", "NEW_NUMBER"),
+    ("비타민 C 10% 여주 음료", "NEW_NUMBER"),
+    ("비타민 C 10 여주 음료", "NEW_NUMBER"),
+    ("여주 음료 1병 10 ml", "NEW_NUMBER"),
+    ("하루 2회 여주 음료", "NEW_NUMBER"),
+    ("비타민 D 10μg 여주 음료", "NEW_NUMBER"),
+    ("무설탕 여주 음료", "NEW_FACT"),
+    ("국산 원료만 담은 여주 음료", "NEW_FACT"),
+    ("제주산 여주 음료", "NEW_FACT"),
+])
+def test_final_check_excludes_unverifiable_claims(text, rule):
+    assert rule in final_rules(text)
+
+
+@pytest.mark.parametrize("text", [
+    "국산 여주를 담은 음료입니다.",
+    "비타민 C 10mg을 담은 여주 음료",
+    "비타민 C 0.01g을 담은 여주 음료",
+    "비타민 C 10,000μg을 담은 여주 음료",
+    "하루 1회 즐기는 여주 음료",
+    "365일 곁에 두는 여주 음료",
+    "어떤 맛인지 궁금해지는 여주 음료",
+    "공식몰에서 만나는 여주 음료",
+    "깔끔한 맛의 여주 음료입니다.",
+])
+def test_final_check_keeps_normal_candidates(text):
+    assert final_rules(text) == ()
+
+
+@pytest.mark.parametrize("text", ["HACCP 인증 여주 음료", "여주 30g을 담은 음료", "면역력을 채우는 여주 음료",
+                                  "판매 1위 여주 음료"])
+def test_claims_in_the_original_ad_are_not_evidence_even_when_the_judge_did_not_flag_them(monkeypatch, text):
+    monkeypatch.setenv("AGENT_SUGGEST_FINAL_CHECK", "rules")
+    ad = "HACCP 인증 여주 음료 판매 1위. 30g을 담아 면역력을 채워요."
+    job = make_job(title="여주 음료", text=ad, legalOpinion="'30g' 표현을 확인해 주세요.",
+                   baseReport={"reviewedText": ad, "findings": []}, initialReport=None)
+    assert candidate_exclusion_reason(job, text) is not None
+
+
+def test_submitted_product_info_is_evidence_for_numbers_but_not_for_certification(monkeypatch):
+    monkeypatch.setenv("AGENT_SUGGEST_FINAL_CHECK", "rules")
+    job = make_job(title="여주 음료", additionalProductInfo={"PRODUCT_FEATURE": "식약처 인증, 1병 200 mL"})
+    assert candidate_exclusion_reason(job, "1병 0.2L 여주 음료") is None
+    assert candidate_exclusion_reason(job, ADDED_CERT) is not None
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("식약처 인정 원료를 담았습니다.", ()),
+    ("식약처에서 인정받은 기능성 원료", ()),
+    ("식약처 인정 제품입니다.", ("UNVERIFIED",)),
+    ("식약처 인증 원료", ("UNVERIFIED",)),
+    ("HACCP 인증 원료", ("UNVERIFIED",)),
+])
+def test_certification_scope_is_the_recognized_ingredient_only(text, expected):
+    assert final_rules(text, confirmed_facts=[FACT], health_functional=True) == expected
+    assert "UNVERIFIED" in final_rules(text, health_functional=True)  # 확인 정보가 없으면 인정 표기도 쓰지 않는다
+
+
+@pytest.mark.parametrize(("text", "allowed"), [
+    (APPROVED, True),
+    ("체지방의 감소에 도움을 줄 수 있어요.", True),
+    (PLAIN, True),
+    (UNAPPROVED, False),
+    ("체지방 감소 효과!", False),
+    ("체지방 분해에 도움", False),
+    ("체지방 감소와 면역력에 도움", False),
+])
+def test_only_the_confirmed_function_is_allowed(text, allowed):
+    assert (final_rules(text, confirmed_facts=[FACT], health_functional=True) == ()) is allowed
+
+
+def test_confirmed_facts_come_from_the_judge_search_and_must_match_the_ingredient():
+    requests = []
+
+    def search(request, applicability="CONFIRMED"):
+        requests.append(request)
+        return {"schemaVersion": "1.0", "status": "FOUND", "asOfDate": request["asOfDate"],
+                "datePolicy": request["datePolicy"],
+                "targetStatuses": {"PRODUCT_FACT": {"status": "FOUND", "count": 1}},
+                "results": [{"evidenceType": "PRODUCT_FACT", "documentId": "d", "chunkId": "c", "documentTitle": "t",
+                             "quote": FACT["factText"], "source": {}, "applicability": applicability, **FACT}]}
+
+    job = make_job(**HFF)
+    assert confirmed_product_facts(job, search) == [FACT]
+    assert requests[0]["searchTargets"] == ["PRODUCT_FACT"]  # 법령·사례 검색과 LLM 호출이 없다
+    assert confirmed_product_facts(job, lambda r: search(r, "UNVERIFIED")) == []
+    assert confirmed_product_facts(make_job(**{**HFF, "mainIngredients": ["루테인"]}), search) == []
+    assert confirmed_product_facts(job, lambda r: (_ for _ in ()).throw(RuntimeError())) == []
+    before = len(requests)
+    for other in ({"recognitionNo": None}, {"productCategory": "GENERAL_FOOD"}):
+        assert confirmed_product_facts(make_job(**{**HFF, **other}), search) == []
+    assert len(requests) == before
+
+
+@pytest.mark.parametrize("setting", [None, "off", "rules"])
+def test_final_check_on_chatbot_path(monkeypatch, setting):
+    monkeypatch.delenv("AGENT_SUGGEST_FINAL_CHECK", raising=False)
+    if setting:
+        monkeypatch.setenv("AGENT_SUGGEST_FINAL_CHECK", setting)
+    candidates = [Candidate(APPROVED, "이유"), Candidate(UNAPPROVED, "이유"), Candidate(PLAIN, "이유")]
+    store, sent, judged, looked_up = MemoryStore(make_job(**HFF)), [], [], []
+    assert run_one(store, "run_sug_001", None, unused_judge, lambda run_id, payload: sent.append(payload),
+                   suggest=unused_suggest, chatbot_generator=lambda *a: candidates,
+                   suggest_check=lambda job, text: judged.append(text) or checked_report("SUITABLE"),
+                   confirmed_facts=lambda job: looked_up.append(job.run_id) or [FACT])
+    assert judged == [item["text"] for item in sent[0]["suggestion"]["items"]]
+    assert judged == ([APPROVED, PLAIN] if setting == "rules" else [APPROVED, UNAPPROVED, PLAIN])
+    assert len(looked_up) == (1 if setting == "rules" else 0)
+
+
+@pytest.mark.parametrize("setting", ["off", "rules"])
+def test_final_check_on_suggest_model_path(monkeypatch, setting):
+    monkeypatch.setenv("AGENT_SUGGEST_FINAL_CHECK", setting)
+    items = [{"text": text, "rationale": "이유"} for text in (APPROVED, UNAPPROVED, PLAIN)]
+    store, sent, judged = MemoryStore(make_job(**HFF)), [], []
+    assert run_one(store, "run_sug_001", None, unused_judge, lambda run_id, payload: sent.append(payload),
+                   suggest=lambda job, avoid=(): SuggestionOutput(items=items),
+                   suggest_check=lambda job, text: judged.append(text) or checked_report("SUITABLE"),
+                   confirmed_facts=lambda job: [FACT])
+    assert judged == ([APPROVED, PLAIN] if setting == "rules" else [APPROVED, UNAPPROVED, PLAIN])
+    assert [item["text"] for item in sent[0]["suggestion"]["items"]] == judged
+
+
+def test_missing_function_facts_still_allow_plain_suggestions(monkeypatch):
+    monkeypatch.setenv("AGENT_SUGGEST_FINAL_CHECK", "rules")
+    job = make_job(**HFF)
+    assert candidate_exclusion_reason(job, APPROVED) is not None
+    assert candidate_exclusion_reason(job, PLAIN) is None
+
+
+# ── CP34-6-2: 수치의 적용 대상, 완화 표현의 직접 연결 ─────────────────────────
+
+VITAMIN_D = ["비타민 D 10 mg"]
+MULTI = ["비타민 D 10 mg, 비타민 C 100 mg"]
+JOINED = ["1병에 비타민 D 10mg과 비타민 C 100mg"]
+
+
+@pytest.mark.parametrize(("info", "text"), [
+    (VITAMIN_D, "비타민 D 10 mg"),
+    (VITAMIN_D, "비타민 D 0.01 g"),
+    (VITAMIN_D, "비타민 D를 10mg 담았어요"),
+    (VITAMIN_D, "비타민 D 함량은 10mg"),
+    (VITAMIN_D, "10mg의 비타민 D"),
+    (VITAMIN_D, "10mg 비타민 D 함유"),
+    (MULTI, "비타민 D 10mg, 비타민 C 100mg"),
+    (MULTI, "비타민 C 0.1g과 비타민 D 0.01g"),
+    (JOINED, "비타민 C 100mg"),
+    (["비타민 D 1포당 10mg"], "한 포에 비타민 D 10mg"),
+    (["하루 10mg 섭취"], "하루 10mg"),
+])
+def test_amount_of_the_same_target_is_kept(info, text):
+    assert check_suggestion(text, product_info=info, names=NAMES) == ()
+
+
+@pytest.mark.parametrize(("info", "text"), [
+    (VITAMIN_D, "비타민 C 10 mg"),
+    (VITAMIN_D, "10mg의 비타민 C"),
+    (VITAMIN_D, "10mg을 담은 비타민 C"),
+    (VITAMIN_D, "비타민 C와 D 10mg"),
+    (VITAMIN_D, "칼슘과 비타민 D 10mg"),
+    (VITAMIN_D, "상큼한 10mg"),  # 대상을 알 수 없는 수치
+    (MULTI, "비타민 D 100mg, 비타민 C 10mg"),
+    (MULTI, "비타민 D 100mg과 비타민 C 10mg"),
+    (MULTI, "10mg의 비타민 C, 100mg의 비타민 D"),
+    (MULTI, "비타민 C 10mg 비타민 D 함유"),
+    (JOINED, "비타민 D 100mg과 비타민 C 10mg"),
+    (["1병에 10 mg"], "1병에 10mg을 담은 비타민 C"),  # 근거에 대상이 없으면 다른 대상에 붙이지 않는다
+    (["1병에 10 mg"], "비타민 C 10mg"),
+    (["1병에 10 mg"], "1병에 10mg만 담은 비타민 C"),
+])
+def test_amount_moved_to_another_target_is_excluded(info, text):
+    assert check_suggestion(text, product_info=info, names=NAMES) == ("NEW_NUMBER",)
+
+
+def hff_rules(text, fact=FACT):
+    return check_suggestion(text, product_info=[HFF["title"]], names=[HFF["title"], *HFF["mainIngredients"]],
+                            confirmed_facts=[fact], health_functional=True)
+
+
+@pytest.mark.parametrize("text", [
+    "체지방 감소에 도움을 줄 수 있는 콜레우스 음료입니다.",
+    "체지방의 감소에 도움이 될 수 있습니다.",
+    "체지방 감소를 위한 콜레우스 음료입니다.",
+    "체지방 감소에 도움을 줄 수 있어요. 간편하게 챙기세요.",
+    "한 포씩 간편하게 즐기는 콜레우스 음료입니다.",
+])
+def test_confirmed_function_keeps_its_strength(text):
+    assert hff_rules(text) == ()
+
+
+@pytest.mark.parametrize("text", [
+    "체지방 감소에 도움을 줍니다.",
+    "체지방 감소에 도움",
+    "체지방 감소 완료, 도움을 드려요",
+    "체지방을 감소시키고 건강에 도움을 줄 수 있어요",  # 완화 표현이 다른 주장에 붙었다
+    "체지방 감소! 도움이 될 수 있어요",
+    "체지방 감소. 건강에 도움을 줄 수 있습니다.",
+    "체지방 감소에 확실히 도움을 줄 수 있어요",
+    "체지방 감소에 도움을 줄 수 있어 살이 확실히 빠져요",
+    "체지방 감소에 도움을 줄 수 있어요. 체지방 감소!",
+    "체지방 감소 효과를 위한 선택",
+])
+def test_stronger_than_confirmed_function_is_excluded(text):
+    assert "NEW_FUNCTION" in hff_rules(text)
+
+
+@pytest.mark.parametrize(("approved", "kept"), [
+    ("혈압을 조절하는데 도움을 줄 수 있음", "혈압을 조절하는 데 도움을 줄 수 있는 콜레우스"),
+    ("스트레스로 인한 긴장을 완화시키는데 도움을 줄 수 있음", "스트레스로 인한 긴장을 완화시키는데 도움이 될 수 있어요"),
+])
+def test_approved_wording_with_a_connective_is_kept(approved, kept):
+    assert hff_rules(kept, {"factText": approved}) == ()
+    assert "NEW_FUNCTION" in hff_rules(approved.split("하는데")[0].split("시키는데")[0] + "합니다", {"factText": approved})
+
+
+def test_definite_wording_is_allowed_only_when_the_approved_claim_is_definite():
+    assert hff_rules("체지방 감소에 도움을 줍니다.", {"factText": "체지방 감소에 도움을 줌"}) == ()
+    assert hff_rules("체지방 감소에 도움을 줍니다.", FACT) == ("NEW_FUNCTION",)
+
+
+@pytest.mark.parametrize("path", ["chatbot", "suggest_model"])
+def test_both_paths_apply_target_and_strength(monkeypatch, path):
+    monkeypatch.setenv("AGENT_SUGGEST_FINAL_CHECK", "rules")
+    texts = ["비타민 C 10mg 콜레우스", "체지방 감소에 도움을 줍니다.", "비타민 D 0.01g 콜레우스"]
+    job = make_job(**HFF, additionalProductInfo={"PRODUCT_FEATURE": "비타민 D 10 mg"})
+    store, sent, judged = MemoryStore(job), [], []
+    items = [{"text": text, "rationale": "이유"} for text in texts]
+    assert run_one(store, "run_sug_001", None, unused_judge, lambda run_id, payload: sent.append(payload),
+                   suggest=(lambda job, avoid=(): SuggestionOutput(items=items)) if path == "suggest_model"
+                   else unused_suggest,
+                   chatbot_generator=(lambda *a: [Candidate(text, "이유") for text in texts]) if path == "chatbot"
+                   else None,
+                   suggest_check=lambda job, text: judged.append(text) or checked_report("SUITABLE"),
+                   confirmed_facts=lambda job: [FACT])
+    assert judged == [item["text"] for item in sent[0]["suggestion"]["items"]] == texts[-1:]
+
+
+# ── CP34-6-3: 수치의 범위, 확인된 기능성 여럿의 공통 완화 표현 ─────────────────
+
+
+@pytest.mark.parametrize(("info", "text"), [
+    ("비타민 D 10 mg", "비타민 D 10mg"),
+    ("비타민 D 10 mg", "비타민 D 0.01g"),
+    ("비타민 D 10mg 이상", "비타민 D 0.01g 이상"),
+    ("비타민 D 최소 10mg", "비타민 D 10mg 이상"),
+    ("비타민 D 최대 10mg", "비타민 D 10mg 이하"),
+    ("비타민 D 10mg 미만", "10mg 미만의 비타민 D"),
+    ("하루 1포", "하루 1포부터 시작해 보세요"),
+])
+def test_amount_range_supported_by_the_info_is_kept(info, text):
+    assert check_suggestion(text, product_info=[info], names=NAMES) == ()
+
+
+@pytest.mark.parametrize(("info", "text"), [
+    ("비타민 D 10mg", "비타민 D 10mg 이상"),
+    ("비타민 D 10mg", "비타민 D 10mg 이하"),
+    ("비타민 D 10mg", "비타민 D 10mg을 초과"),
+    ("비타민 D 10mg", "비타민 D 10mg 미만"),
+    ("비타민 D 10mg", "10mg 이상의 비타민 D"),
+    ("비타민 D 10mg", "비타민 D 최대 10mg"),
+    ("비타민 D 10mg", "비타민 D 10mg 넘게"),
+    ("비타민 D 10mg", "비타민 D 10mg까지"),
+    ("비타민 D 10mg 이상", "비타민 D 10mg"),
+    ("비타민 D 10mg 이상", "비타민 D 10mg 초과"),
+    ("하루 3회", "하루 3회 이상"),
+])
+def test_changed_amount_range_is_excluded(info, text):
+    assert check_suggestion(text, product_info=[info], names=NAMES) == ("NEW_NUMBER",)
+
+
+SUGAR = {"factText": "혈당조절에 도움을 줄 수 있음", "conditions": []}
+CHOLESTEROL = {"factText": "혈중 콜레스테롤 개선에 도움을 줄 수 있음", "conditions": []}
+BOTH = "혈당 조절 및 혈중 콜레스테롤 개선에 도움을 줄 수 있습니다."
+
+
+def shared_rules(text, *facts):
+    return check_suggestion(text, confirmed_facts=list(facts), health_functional=True)
+
+
+@pytest.mark.parametrize("text", [
+    BOTH,
+    "혈당 조절과 혈중 콜레스테롤 개선에 도움이 될 수 있어요",
+    "혈중 콜레스테롤 개선, 혈당 조절에 도움을 줄 수 있는 제품",
+])
+def test_confirmed_functions_share_one_hedge(text):
+    assert shared_rules(text, SUGAR, CHOLESTEROL) == ()
+
+
+@pytest.mark.parametrize("text", [
+    "혈당 조절 및 혈중 콜레스테롤 개선에 도움을 줍니다.",
+    "혈당 조절 및 면역력에 도움을 줄 수 있습니다.",
+    "면역력 및 혈당 조절에 도움을 줄 수 있습니다.",
+    "혈당 조절 완료 및 혈중 콜레스테롤 개선에 도움을 줄 수 있습니다.",
+    "혈당 조절! 혈중 콜레스테롤 개선에 도움을 줄 수 있습니다.",
+    "혈당 조절 및 혈중 콜레스테롤 개선에 확실히 도움을 줄 수 있습니다.",
+])
+def test_shared_hedge_does_not_cover_other_claims(text):
+    assert "NEW_FUNCTION" in shared_rules(text, SUGAR, CHOLESTEROL)
+
+
+def test_shared_hedge_needs_every_function_confirmed():
+    assert "NEW_FUNCTION" in shared_rules(BOTH, SUGAR)
+
+
+@pytest.mark.parametrize("path", ["chatbot", "suggest_model"])
+def test_both_paths_apply_range_and_shared_hedge(monkeypatch, path):
+    monkeypatch.setenv("AGENT_SUGGEST_FINAL_CHECK", "rules")
+    texts = ["비타민 D 10mg 이상 콜레우스", "혈당 조절 및 면역력에 도움을 줄 수 있어요", BOTH]
+    job = make_job(**HFF, additionalProductInfo={"PRODUCT_FEATURE": "비타민 D 10 mg"})
+    store, sent, judged = MemoryStore(job), [], []
+    items = [{"text": text, "rationale": "이유"} for text in texts]
+    assert run_one(store, "run_sug_001", None, unused_judge, lambda run_id, payload: sent.append(payload),
+                   suggest=(lambda job, avoid=(): SuggestionOutput(items=items)) if path == "suggest_model"
+                   else unused_suggest,
+                   chatbot_generator=(lambda *a: [Candidate(text, "이유") for text in texts]) if path == "chatbot"
+                   else None,
+                   suggest_check=lambda job, text: judged.append(text) or checked_report("SUITABLE"),
+                   confirmed_facts=lambda job: [SUGAR, CHOLESTEROL])
+    assert judged == [item["text"] for item in sent[0]["suggestion"]["items"]] == texts[-1:]
+
+
+@pytest.mark.parametrize(("rules", "reason"), [
+    (("UNVERIFIED",), "별도 증빙이 필요한 표현이 있습니다."),
+    (("NEW_PROOF", "NEW_NUMBER"), "별도 증빙이 필요한 표현이 있습니다."),
+    (("NEW_FACT",), "확인되지 않은 제품 정보가 있습니다."),
+])
+def test_final_check_reason_separates_proof_from_missing_information(monkeypatch, rules, reason):
+    from src.guardrail import suggestion_check
+    from src.supervisor import suggestion
+
+    monkeypatch.setattr(suggestion_check, "check_suggestion", lambda *a, **k: rules)
+    assert suggestion._final_check_reason(make_job(), "문구", ()) == reason

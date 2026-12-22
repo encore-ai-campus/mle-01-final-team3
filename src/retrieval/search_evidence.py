@@ -17,6 +17,7 @@ import re
 from types import SimpleNamespace
 import threading
 import time
+import traceback
 
 import numpy as np
 
@@ -32,6 +33,7 @@ from src.retrieval.evidence_contract import (
     TargetStatus,
 )
 from src.retrieval.fusion import FusedRetriever, rrf_fuse
+from src.retrieval import continued_chunks, figure_attachments
 from src.retrieval.graph_expansion import GraphExpander, GraphLink, graph_expander_from_env
 from src.retrieval.evidence_paths import EvidencePath, PathStep, seed_path, pair_path, reference_path
 from src.retrieval.evidence_hierarchy import build_hierarchy
@@ -343,6 +345,11 @@ class EvidenceSearchService:
         self.legal_strategy = legal_strategy
         # SEARCH_NOISE_FILTER(기본 category,organic, off면 끔): 관련성 낮은 법령 근거 거르기 (src/retrieval/noise_filter.py)
         self.noise_filter = noise_options()
+        # SEARCH_ATTACH_FIGURES=1(기본 꺼짐): 본문 근거 뒤에 딸린 그림 표를 붙인다 (src/retrieval/figure_attachments.py)
+        self.attach_figures = figure_attachments.enabled()
+        # SEARCH_ATTACH_CONTINUATION=1(기본 꺼짐): 쪽 경계에서 이어지는 이웃 청크를 붙인다 (src/retrieval/continued_chunks.py)
+        self.attach_continuation = continued_chunks.enabled()
+        self._figures: dict[str, dict[str, list[dict]]] = {}
         self._llm = None  # guarded_v17_llm: 첫 요청 때 만든다
         # DENSE_VECTOR_BACKEND=pgvector면 로컬 색인 폴더 없이 Agent DB 적재본으로 검색한다.
         self.use_pgvector = backend_name() == "pgvector"
@@ -353,6 +360,15 @@ class EvidenceSearchService:
             bundle = self._bundle(index_version)
             self._default_version = bundle.dense.meta["index_version"]
         return self
+
+    @property
+    def active_index_version(self) -> str | None:
+        """Return the response version of the already-loaded default bundle."""
+        with self._lock:
+            if self._default_version is None:
+                return None
+            bundle = self._bundles.get(self._default_version)
+            return bundle.version if bundle is not None else None
 
     def _resolve_version(self, version):
         if version is None:
@@ -451,7 +467,8 @@ class EvidenceSearchService:
             except SearchFailure:
                 raise
             except Exception as exc:
-                logger.exception("evidence index initialization failed", extra={"index_version": version})
+                logger.warning("evidence index initialization failed\n%s", "".join(traceback.format_tb(exc.__traceback__)),
+                               extra={"index_version": version})
                 raise SearchFailure("INDEX_INVALID", f"Cannot initialize index {version}: {exc}") from exc
             # Publish only a complete bundle. Failures are never cached.
             self._encoders[model_key] = (dense.embedder, encoder_lock)
@@ -471,6 +488,13 @@ class EvidenceSearchService:
         if (not isinstance(types, list)
                 or any(not isinstance(t, str) or t not in CS.RETRIEVAL_CHUNK_TYPES for t in types)):
             raise SearchFailure("INVALID_REQUEST", "filters.chunkTypes must be a list of supported chunk type strings")
+
+    def _figure_index(self, bundle):
+        """본문 청크 ID → 딸린 그림 표 청크. 색인 버전마다 한 번만 만든다."""
+        if bundle.version not in self._figures:
+            self._figures[bundle.version] = figure_attachments.figure_index(
+                (bundle.ownership_chunks or bundle.chunks).values())
+        return self._figures[bundle.version]
 
     def _evidence(self, hit, target, bundle):
         try:
@@ -698,8 +722,8 @@ class EvidenceSearchService:
             audit.removed(hits,selected,target,"FINAL_SELECTION","SELECTION_NOT_RETAINED")
             audit.removed(judgment,selected,target,"FINAL_SELECTION","SELECTION_NOT_RETAINED","judgment")
         logger.info("evidence search queries", extra={"request_id": parsed.requestId, "target": target,
-                    "search_strategy": strategy_version(self.legal_strategy), "original_query": query,
-                    "derived_queries": [{"rule": q.rule, "text": q.text} for q in expansions],
+                    "search_strategy": strategy_version(self.legal_strategy),
+                    "derived_query_rules": [q.rule for q in expansions],
                     "candidate_count": len(hits), "judgment_candidates": len(judgment),
                     "judgment_search_ms": subset_ms, "reserved_chunk_ids": reserved,
                     "example_hits": example_hits, "examples_sha256": examples_sha256(),
@@ -849,8 +873,9 @@ class EvidenceSearchService:
             return selected
         try:
             links = lookup([hit.chunk_id for hit in selected])
-        except Exception:  # noqa: BLE001 - graph trouble must not fail evidence search
-            logger.exception("graph reference expansion failed", extra={"request_id": parsed.requestId})
+        except Exception as exc:  # noqa: BLE001 - graph trouble must not fail evidence search
+            logger.warning("graph reference expansion failed\n%s", "".join(traceback.format_tb(exc.__traceback__)),
+                           extra={"request_id": parsed.requestId})
             return selected
         present = {hit.chunk_id for hit in selected}
         if progress is not None:
@@ -1027,8 +1052,9 @@ class EvidenceSearchService:
             pending = [h.chunk_id for h in hits if "neo4j-vector-cypher" not in h.retrieval_methods]
             if self.graph is not None and pending:
                 links.extend(self.graph.paired_provisions(pending))
-        except Exception:  # noqa: BLE001 - graph trouble must not fail evidence search
-            logger.exception("graph expansion failed", extra={"request_id": parsed.requestId})
+        except Exception as exc:  # noqa: BLE001 - graph trouble must not fail evidence search
+            logger.warning("graph expansion failed\n%s", "".join(traceback.format_tb(exc.__traceback__)),
+                           extra={"request_id": parsed.requestId})
         origin_hits = {hit.chunk_id: hit for hit in hits}
         origins = {item.chunkId: item for item in mapped}
         order = {hit.chunk_id: i for i, hit in enumerate(hits)}
@@ -1063,9 +1089,10 @@ class EvidenceSearchService:
                 rejected("SOURCE_UNVERIFIABLE")
                 logger.warning("graph pair source unverifiable", extra={"chunk_id": link.chunk_id})
                 continue
-            except Exception:  # noqa: BLE001 - 짝 하나의 문제로 법령 검색 전체를 실패시키지 않는다
+            except Exception as exc:  # noqa: BLE001 - 짝 하나의 문제로 법령 검색 전체를 실패시키지 않는다
                 rejected("GRAPH_CANDIDATE_ERROR")
-                logger.exception("graph pair skipped", extra={"chunk_id": link.chunk_id})
+                logger.warning("graph pair skipped\n%s", "".join(traceback.format_tb(exc.__traceback__)),
+                               extra={"chunk_id": link.chunk_id})
                 continue
             origin = origins[link.origin_chunk_id]
             seen.add(link.chunk_id)
@@ -1175,8 +1202,9 @@ class EvidenceSearchService:
             return empty()
         try:
             links = lookup(base)  # 그래프 확장기가 장애 시 빈 목록을 돌려준다 (예외 아님)
-        except Exception:  # noqa: BLE001 - 그래프 장애는 검색을 막지 않는다
-            logger.exception("hop reference expansion failed", extra={"request_id": parsed.requestId})
+        except Exception as exc:  # noqa: BLE001 - 그래프 장애는 검색을 막지 않는다
+            logger.warning("hop reference expansion failed\n%s", "".join(traceback.format_tb(exc.__traceback__)),
+                           extra={"request_id": parsed.requestId})
             return empty()
         r = bundle.retriever
         filtered = _hop_scope_list_ids(links, bundle.chunks) if filter_hubs else set()
@@ -1247,7 +1275,7 @@ class EvidenceSearchService:
         except SearchFailure as exc:
             return _failed(raw, exc.error)
         logger.info("evidence search request", extra={"run_id": parsed.runId, "request_id": parsed.requestId,
-                    "stage": parsed.stage, "search_request": parsed.model_dump(mode="json")})
+                    "stage": parsed.stage, "as_of_date": parsed.asOfDate})
         bundle = None
         if any(target in _SCOPES for target in parsed.searchTargets):
             try:
@@ -1302,6 +1330,10 @@ class EvidenceSearchService:
                     mapped.extend(self._graph_pairs(bundle, parsed, selected_hits, mapped,
                                                     audit=audit, progress=progress))
                     mapped = _merge_verified_notice_duplicates(mapped)
+                if self.attach_figures:
+                    mapped = figure_attachments.attach(mapped, self._figure_index(bundle))
+                if self.attach_continuation:
+                    mapped = continued_chunks.attach(mapped, bundle.ownership_chunks or bundle.chunks)
                 for item in mapped:
                     progress.selected(item)
                 statuses[target] = TargetStatus(status="FOUND" if mapped else "NO_MATCH", count=len(mapped), failure=None)
@@ -1312,8 +1344,9 @@ class EvidenceSearchService:
             except TimeoutError as exc:
                 error = SearchError(code="TIMEOUT", message=str(exc) or "Search timed out", retryable=True)
             except Exception as exc:
-                logger.exception("evidence target search failed", extra={"target": target, "request_id": parsed.requestId})
-                error = SearchError(code="SEARCH_ERROR", message=str(exc) or type(exc).__name__, retryable=True)
+                logger.warning("evidence target search failed\n%s", "".join(traceback.format_tb(exc.__traceback__)),
+                               extra={"target": target, "request_id": parsed.requestId})
+                error = SearchError(code="SEARCH_ERROR", message=type(exc).__name__, retryable=True)
             statuses[target] = TargetStatus(status="FAILED", count=0, failure=error)
             failures.append(TargetFailure(target=target, **error.model_dump()))
             progress.emit("CANDIDATES_FOUND", "FAILED",

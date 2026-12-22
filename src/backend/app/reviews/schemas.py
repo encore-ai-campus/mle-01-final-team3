@@ -119,7 +119,7 @@ class SuggestRequest(CamelModel):
     emphasis_points: list[Emphasis] = []  # 강조할 내용. '인정 기능성'은 건강기능식품만 (router.py에서 검사)
     base_copy: Annotated[Text, Field(max_length=RECHECK_TEXT_MAX)] | None = None  # 바탕 문구. 새로 추천받으면 null
     additional_product_info: dict[NeededInfoCode, Annotated[Text, Field(max_length=PRODUCT_INFO_MAX)]] = {}
-    skipped_info: list[NeededInfoCode] = []  # [이 내용 빼고 추천받기]로 뺀 정보. 기록 표시용이며 Agent에는 보내지 않는다
+    skipped_info: list[NeededInfoCode] = []  # [이 내용 빼고 추천받기]로 뺀 정보. Agent에 보내 그 주장을 빼고 만들게 하고, 기록에도 남긴다
 
     @model_validator(mode="after")
     def _request_chars(self):
@@ -376,10 +376,11 @@ class LegalCheckFlag(CamelModel):
 
 
 class ReportBody(CamelModel):
-    """Agent가 보내는 보고서. version·reviewedText는 백엔드가 채우므로 받지 않는다."""
+    """Agent가 보내는 보고서. 검토 사본이 원문과 다를 때 reviewedText를 받는다."""
 
     decision: Decision
     summary: Text
+    reviewed_text: OptText = None
     improvement_note: OptText = None
     findings: Annotated[list[Finding], Field(min_length=1)]
     legal_check_flags: list[LegalCheckFlag] = Field(default_factory=list)  # 1건 이상이면 "법무 검토 필요" 표시. 판정은 그대로

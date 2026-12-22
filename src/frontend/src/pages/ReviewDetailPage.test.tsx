@@ -129,7 +129,7 @@ describe("ReviewDetailPage", () => {
     await user.click(await screen.findByRole("button", { name: "AI 추천 요청" }));
     await user.click(screen.getByRole("button", { name: "원재료" }));
     await user.click(screen.getByRole("button", { name: "문구 추천받기" }));
-    expect(requestSuggestion).toHaveBeenCalledWith("revw_marketing", { emphasisPoints: ["원재료"], baseCopy: null, additionalProductInfo: {} });
+    expect(requestSuggestion).toHaveBeenCalledWith("revw_marketing", { emphasisPoints: ["원재료"], baseCopy: null, additionalProductInfo: {}, skippedInfo: [] });
     await user.click(await screen.findByRole("button", { name: /^수정된 광고 문구/ }));
     await user.click(screen.getByRole("button", { name: "이 문구로 재심의" }));
     await user.click(within(screen.getByRole("dialog", { name: "이 문구로 재심의하시겠습니까?" })).getByRole("button", { name: "재심의" }));

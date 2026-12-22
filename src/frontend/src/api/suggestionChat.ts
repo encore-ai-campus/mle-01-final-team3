@@ -39,6 +39,8 @@ export interface ChatRequest {
   /** 바탕 문구. 처음부터 새로 추천받으면 null */
   baseCopy: string | null;
   productInfo: ProductInfo;
+  /** [이 내용 빼고 추천받기]로 뺀 정보. Agent는 이 정보에 기대는 주장을 빼고 만든다. */
+  skipped?: NeededInfo[];
 }
 
 export interface SuggestionChatApi {

@@ -201,6 +201,8 @@ export interface SuggestionHistoryEntry {
   runStatus: RunStatus;
   emphasisPoints: string[];
   baseCopy: string | null;
+  /** [이 내용 빼고 추천받기]로 뺀 정보 */
+  skippedInfo?: NeededInfo[];
   suggestion: SuggestionResult | null;
   reply: GuardrailReply | null;
   canRecheck: boolean;
@@ -691,6 +693,7 @@ function parseSuggestionHistoryEntry(value: unknown, parent: unknown): Suggestio
     runStatus: readEnum(record.runStatus, ["QUEUED", "RUNNING", "SUCCEEDED", "FAILED"], "suggestionHistory[].runStatus", parent),
     emphasisPoints: record.emphasisPoints === undefined ? [] : readStringArray(record.emphasisPoints, "suggestionHistory[].emphasisPoints", parent),
     baseCopy: readNullableString(record.baseCopy ?? null, "suggestionHistory[].baseCopy", parent),
+    skippedInfo: record.skippedInfo === undefined ? [] : readStringArray(record.skippedInfo, "suggestionHistory[].skippedInfo", parent).filter((code): code is NeededInfo => (NEEDED_INFO_CODES as readonly string[]).includes(code)),
     suggestion: record.suggestion === null || record.suggestion === undefined ? null : parseSuggestionResult(record.suggestion, parent),
     reply: record.reply === null || record.reply === undefined ? null : parseGuardrailReply(record.reply, parent),
     canRecheck: record.canRecheck === true,

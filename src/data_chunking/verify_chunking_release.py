@@ -29,12 +29,22 @@ def main():
             item["count"] += 1
             item["min"] = n if item["min"] is None else min(item["min"], n)
             item["max"] = max(item["max"], n)
-        if row["chunk_type"] == "table":
+        # 본문 그림의 표(table_role=figure)는 별표 상위·행 구조가 아니다. 원문 PDF와의 대조는
+        # scripts/add_penalty_figures_addendum_20261222.py 가 한다.
+        if row["chunk_type"] == "table" and row.get("table_role") != "figure":
             tables[row["parent_id"] or row["chunk_id"]].append(row)
     problems = []
     page_stats = collections.Counter()
+    parsed_law_documents = 0
     for source_path, rows in ocr.items():
         source = json.loads((ROOT / source_path).read_text(encoding="utf-8"))
+        if "pages" not in source:
+            if source.get("document", {}).get("parser") == "law_pdf_parser":
+                # Structured law PDF chunks use article/page locations, not OCR line spans.
+                parsed_law_documents += 1
+                continue
+            problems.append((source_path, "unsupported page source format"))
+            continue
         pages = {page["page_number"]: page for page in source["pages"]}
         covered = collections.defaultdict(list)
         for row in rows:
@@ -106,7 +116,9 @@ def main():
         actual = [line for row in children for line in row["text"].splitlines()]
         if expected != actual:
             problems.append((parent_id, "table source row coverage mismatch"))
-    result = {"ocr_documents": len(ocr), "ocr_pages": dict(page_stats),
+    result = {"ocr_documents": len(ocr) - parsed_law_documents,
+              "parsed_law_documents_not_line_checked": parsed_law_documents,
+              "ocr_pages": dict(page_stats),
               "txt_documents": len(txt), "txt_chunks": sum(len(rows) for rows in txt.values()),
               "table_parents": len(tables),
               "catalog_ranges": dict(catalogs), "chunk_types": dict(kinds),

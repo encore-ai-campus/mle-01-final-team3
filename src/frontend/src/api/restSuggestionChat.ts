@@ -29,13 +29,13 @@ const emphasisByLabel = new Map((Object.entries(emphasisLabel) as [Emphasis, str
 export function toRestoredTurns(history: SuggestionHistoryEntry[], productInfo: ProductInfo): RestoredTurn[] {
   return history.map((entry) => ({
     runId: entry.runId,
-    request: { emphasis: entry.emphasisPoints.flatMap((label) => emphasisByLabel.get(label) ?? []), baseCopy: entry.baseCopy, productInfo },
+    request: { emphasis: entry.emphasisPoints.flatMap((label) => emphasisByLabel.get(label) ?? []), baseCopy: entry.baseCopy, productInfo, skipped: entry.skippedInfo ?? [] },
     result: historyEntryToResult(entry),
     canRecheck: entry.canRecheck,
   }));
 }
 
-/** 화면 요청 → 백엔드 본문. 빈 제품 정보는 보내지 않는다. */
+/** 화면 요청 → 백엔드 본문. 빈 제품 정보는 보내지 않고, 값을 입력한 정보는 뺀 정보에서 지운다. */
 export function toSuggestionRequestInput(request: ChatRequest): SuggestionRequestInput {
   const info: ProductInfo = {};
   for (const [code, value] of Object.entries(request.productInfo) as [keyof ProductInfo, string | undefined][]) {
@@ -45,6 +45,7 @@ export function toSuggestionRequestInput(request: ChatRequest): SuggestionReques
     emphasisPoints: request.emphasis.map((item) => emphasisLabel[item]),
     baseCopy: request.baseCopy?.trim() ? request.baseCopy.trim() : null,
     additionalProductInfo: info,
+    skippedInfo: [...new Set(request.skipped ?? [])].filter((code) => !info[code]),
   };
 }
 

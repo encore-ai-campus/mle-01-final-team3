@@ -102,6 +102,7 @@ def provision_label(c: dict) -> str:
     out = f"제{c['article']}조" + (f"의{c['article_sub']}" if c.get("article_sub") else "")
     out += f"제{c['paragraph']}항" if c.get("paragraph") else ""
     out += f"제{c['item']}호" if c.get("item") else ""
+    out += f"의{c['item_sub']}" if c.get("item") and c.get("item_sub") else ""
     return out + (f"{c['subitem']}목" if c.get("subitem") else "")
 
 
@@ -127,7 +128,7 @@ def citation_structure(text: str, src: dict, cid: str) -> tuple[list, list, dict
         entities.append(C.entity(pid, "LegalProvision", label, normalized_value=label,
                                  attributes={"law_name_raw": N.clean_text(raw), "law_name": law,
                                              **{f"citation_{x}": c.get(x) for x in
-                                                ("article", "article_sub", "paragraph", "item", "subitem")}},
+                                                ("article", "article_sub", "paragraph", "item", "item_sub", "subitem")}},
                                  extraction_status="uncertain", review_status="pending",
                                  evidence_list=[C.evidence(src, label, "direct_text", "entity_mention")]))
         by_article.setdefault((c["article"], c.get("article_sub")), pid)
