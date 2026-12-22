@@ -6,8 +6,8 @@ interface DialogProps {
   description?: string;
   children: ReactNode;
   onClose: () => void;
-  /** wide: 법령 원문처럼 넓은 팝업 */
-  size?: "wide";
+  /** wide: 법령 원문처럼 넓은 팝업, side: 화면 오른쪽에서 열리는 창 */
+  size?: "wide" | "side";
 }
 
 export function Dialog({ open, title, description, children, onClose, size }: DialogProps) {
@@ -28,7 +28,7 @@ export function Dialog({ open, title, description, children, onClose, size }: Di
     <div className="dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div
         ref={dialogRef}
-        className={size === "wide" ? "dialog dialog--wide" : "dialog"}
+        className={size ? `dialog dialog--${size}` : "dialog"}
         role="dialog"
         aria-modal="true"
         aria-labelledby="dialog-title"

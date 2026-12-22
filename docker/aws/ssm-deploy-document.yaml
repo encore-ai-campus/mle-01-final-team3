@@ -1,0 +1,23 @@
+# SSM 문서 "Cosafy-Deploy". GitHub Actions 역할은 이 문서 하나만 실행할 수 있다.
+# 만들기: AWS 콘솔 → Systems Manager → 문서 → 문서 생성 → 명령 또는 세션, 형식 YAML, 이 내용 붙여넣기
+# 서버의 코드는 /opt/cosafy/deploy에 있고 root가 도커를 켠다(12/21 이전 작업 기준).
+schemaVersion: "2.2"
+description: Cosafy backend deploy (runs docker/deploy.sh)
+parameters:
+  CommitSha:
+    type: String
+    description: Commit to deploy (40 hex)
+    allowedPattern: "^[0-9a-f]{40}$"
+  AlembicDone:
+    type: String
+    description: true if alembic upgrade was already run
+    allowedValues: ["true", "false"]
+    default: "false"
+mainSteps:
+  - action: aws:runShellScript
+    name: deploy
+    inputs:
+      timeoutSeconds: "1800"
+      runCommand:
+        - export HOME=/root
+        - bash /opt/cosafy/deploy/docker/deploy.sh "{{ CommitSha }}" "{{ AlembicDone }}"

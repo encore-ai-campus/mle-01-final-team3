@@ -242,6 +242,8 @@ export interface LegalSubmissionListItem {
   decision: ReportDecision | null;
   /** "법무 검토 필요" 표시. 예전 백엔드 응답에는 없다 */
   needsLegalCheck?: boolean;
+  /** 걸린 사내 규칙 번호 (R-1). 예전 백엔드 응답에는 없다 */
+  ruleCodes?: string[];
   legalStatus: Exclude<LegalStatus, "NOT_SENT">;
   reviewer: ReviewAuthor | null;
   sentAt: string;
@@ -276,6 +278,11 @@ export interface BackendDashboard {
   recentReports: BackendDashboardRow[];
 }
 
+/** 대조한 사내 규칙 1개. 안 걸린 규칙(hit=false)도 온다 */
+export interface RuleCheckResult { ruleId: string; code: string; rule: string; lawRefs: string[]; hit: boolean; matches: { phrase: string; text: string }[] }
+/** 보고서가 접수될 때 사내 규칙과 대조한 결과 (법무만) */
+export interface RuleCheck { status: "DONE" | "FAILED"; results: RuleCheckResult[] }
+
 export interface LegalSubmissionDetail {
   submissionId: string;
   recognitionNo?: string | null;
@@ -294,6 +301,8 @@ export interface LegalSubmissionDetail {
   report: ReviewReport;
   /** 직전 버전의 {version, decision, reviewedText}. 1차 보고서면 null */
   previousReport: PreviousReport | null;
+  /** null이면 대조한 적이 없는 건, undefined면 예전 백엔드 응답 */
+  ruleCheck?: RuleCheck | null;
   legalStatus: Exclude<LegalStatus, "NOT_SENT">;
   reviewer: ReviewAuthor | null;
   startedAt: string | null;
@@ -526,12 +535,34 @@ export function parseLegalSubmissionDetail(payload: unknown): LegalSubmissionDet
     decision: readEnum(record.decision, ["SUITABLE", "UNSUITABLE"], "decision", payload),
     report: parseReport(record.report, payload),
     previousReport: record.previousReport === null || record.previousReport === undefined ? null : parsePreviousReport(record.previousReport, payload),
+    ruleCheck: record.ruleCheck === null || record.ruleCheck === undefined ? record.ruleCheck : parseRuleCheck(record.ruleCheck, payload),
     legalStatus: readEnum(record.legalStatus, ["PENDING", "IN_REVIEW", "OPINION_SENT"], "legalStatus", payload),
     reviewer: record.reviewer === null ? null : parseAuthor(record.reviewer, payload),
     startedAt: readNullableString(record.startedAt, "startedAt", payload),
     decidedAt: readNullableString(record.decidedAt, "decidedAt", payload),
     reason: readNullableString(record.reason, "reason", payload),
     allowedActions: readEnumArray(record.allowedActions, ["START_LEGAL_REVIEW", "SEND_OPINION"], "allowedActions", payload),
+  };
+}
+
+export function parseRuleCheck(value: unknown, payload: unknown): RuleCheck {
+  const record = requireRecord(value, "사내 규칙 확인");
+  return {
+    status: readEnum(record.status, ["DONE", "FAILED"], "ruleCheck.status", payload),
+    results: readArray(record.results, "ruleCheck.results", payload).map((item) => {
+      const result = requireRecord(item, "ruleCheck.results[]");
+      return {
+        ruleId: readString(result.ruleId, "ruleId", payload),
+        code: readString(result.code, "code", payload),
+        rule: readString(result.rule, "rule", payload),
+        lawRefs: readStringArray(result.lawRefs, "lawRefs", payload),
+        hit: result.hit === true,
+        matches: readArray(result.matches, "matches", payload).map((match) => {
+          const found = requireRecord(match, "matches[]");
+          return { phrase: readString(found.phrase, "phrase", payload), text: readString(found.text, "text", payload) };
+        }),
+      };
+    }),
   };
 }
 
@@ -614,6 +645,7 @@ function parseLegalSubmissionListItem(value: unknown, parent: unknown): LegalSub
     stage: readNullableEnum(record.stage, ["AI_SCREENING", "RA_RECHECK"], "stage", parent),
     decision: readNullableEnum(record.decision, ["SUITABLE", "UNSUITABLE"], "decision", parent),
     needsLegalCheck: record.needsLegalCheck === true,
+    ruleCodes: record.ruleCodes === undefined ? undefined : readStringArray(record.ruleCodes, "ruleCodes", parent),
     legalStatus: readEnum(record.legalStatus, ["PENDING", "IN_REVIEW", "OPINION_SENT"], "legalStatus", parent),
     reviewer: record.reviewer === null ? null : parseAuthor(record.reviewer, parent),
     sentAt: readString(record.sentAt, "sentAt", parent),

@@ -22,6 +22,7 @@ from app.core.origin import add_origin_check
 from app.legal.router import router as legal_router
 from app.library.laws import sync_laws_quietly
 from app.library.router import router as library_router
+from app.library.rules import router as rules_router
 from app.notifications.router import router as notifications_router
 from app.reviews.actions import router as review_actions_router
 from app.reviews.attachments import HideSignature
@@ -74,6 +75,7 @@ app.include_router(lists_router, prefix=API_PREFIX, tags=["검토함 목록"])
 app.include_router(versions_router, prefix=API_PREFIX, tags=["버전 이력"])
 app.include_router(legal_router, prefix=API_PREFIX, tags=["법무 검토"])
 app.include_router(library_router, prefix=API_PREFIX, tags=["자료실"])
+app.include_router(rules_router, prefix=API_PREFIX, tags=["자료실"])
 app.include_router(notifications_router, prefix=API_PREFIX, tags=["알림"])
 app.include_router(pdf_router, prefix=API_PREFIX, tags=["PDF"])
 app.include_router(dashboard_router, prefix=API_PREFIX, tags=["대시보드"])

@@ -3,7 +3,8 @@
 형식: 접두어_순번  예) usr_001, revw_001 (팀 결정: 배포 후에도 순번을 그대로 쓴다)
 
 접두어 (팀 합의): usr(users), revw(reviews), run(review_runs),
-               att(attachments), sub(legal_submissions), ntf(notifications), log(activity_logs)
+               att(attachments), sub(legal_submissions), ntf(notifications), log(activity_logs),
+               rule(company_rules)
 """
 
 import re

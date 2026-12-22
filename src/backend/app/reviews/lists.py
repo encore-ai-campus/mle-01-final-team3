@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session as DbSession
 from sqlalchemy.orm import aliased, defer
 
@@ -23,7 +23,7 @@ from app.core.deps import Lawyer, Marketer, get_db
 from app.core.pagination import memory_page
 from app.core.security import utcnow
 from app.core.times import KST, to_kst
-from app.models import LegalSubmission, Report, Review, ReviewRun, User
+from app.models import LegalSubmission, Report, Review, ReviewRun, RuleCheck, User
 from app.reviews import codes as C
 from app.reviews.runs import expire_overdue_runs
 from app.reviews.state import base_actions, user_ref
@@ -434,6 +434,15 @@ def list_legal_submissions(
     if decidedPeriod:
         filters["day"] = kst_day_start(utcnow()).date().isoformat()  # 날짜가 바뀌면 커서도 바뀜
     page, next_cursor = memory_page(rows, Row.key, limit=limit, cursor=cursor, filters=filters)
+    codes = rule_codes(db, [r.row_id for r in page])
     db.commit()
-    return {"items": [r.data for r in page], "nextCursor": next_cursor}
+    return {"items": [{**r.data, "ruleCodes": codes.get(r.row_id, [])} for r in page], "nextCursor": next_cursor}
+
+
+def rule_codes(db: DbSession, submission_ids: list[str]) -> dict[str, list[str]]:
+    """법무 검토 건별로 걸린 사내 규칙 번호. 마케팅과 함께 쓰는 load_snapshot에는 넣지 않는다 (마케팅에 내보내지 않는 값)."""
+    if not submission_ids:
+        return {}
+    codes = func.jsonb_path_query_array(RuleCheck.results, "$[*] ? (@.hit == true).code")
+    return {sid: found for sid, found in db.execute(select(RuleCheck.submission_id, codes).where(RuleCheck.submission_id.in_(submission_ids)))}
 
