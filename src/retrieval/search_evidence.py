@@ -32,6 +32,7 @@ from src.retrieval.evidence_contract import (
     TargetStatus,
 )
 from src.retrieval.fusion import FusedRetriever, rrf_fuse
+from src.retrieval import continued_chunks, figure_attachments
 from src.retrieval.graph_expansion import GraphExpander, GraphLink, graph_expander_from_env
 from src.retrieval.evidence_paths import EvidencePath, PathStep, seed_path, pair_path, reference_path
 from src.retrieval.evidence_hierarchy import build_hierarchy
@@ -343,6 +344,11 @@ class EvidenceSearchService:
         self.legal_strategy = legal_strategy
         # SEARCH_NOISE_FILTER(기본 category,organic, off면 끔): 관련성 낮은 법령 근거 거르기 (src/retrieval/noise_filter.py)
         self.noise_filter = noise_options()
+        # SEARCH_ATTACH_FIGURES=1(기본 꺼짐): 본문 근거 뒤에 딸린 그림 표를 붙인다 (src/retrieval/figure_attachments.py)
+        self.attach_figures = figure_attachments.enabled()
+        # SEARCH_ATTACH_CONTINUATION=1(기본 꺼짐): 쪽 경계에서 이어지는 이웃 청크를 붙인다 (src/retrieval/continued_chunks.py)
+        self.attach_continuation = continued_chunks.enabled()
+        self._figures: dict[str, dict[str, list[dict]]] = {}
         self._llm = None  # guarded_v17_llm: 첫 요청 때 만든다
         # DENSE_VECTOR_BACKEND=pgvector면 로컬 색인 폴더 없이 Agent DB 적재본으로 검색한다.
         self.use_pgvector = backend_name() == "pgvector"
@@ -471,6 +477,13 @@ class EvidenceSearchService:
         if (not isinstance(types, list)
                 or any(not isinstance(t, str) or t not in CS.RETRIEVAL_CHUNK_TYPES for t in types)):
             raise SearchFailure("INVALID_REQUEST", "filters.chunkTypes must be a list of supported chunk type strings")
+
+    def _figure_index(self, bundle):
+        """본문 청크 ID → 딸린 그림 표 청크. 색인 버전마다 한 번만 만든다."""
+        if bundle.version not in self._figures:
+            self._figures[bundle.version] = figure_attachments.figure_index(
+                (bundle.ownership_chunks or bundle.chunks).values())
+        return self._figures[bundle.version]
 
     def _evidence(self, hit, target, bundle):
         try:
@@ -1302,6 +1315,10 @@ class EvidenceSearchService:
                     mapped.extend(self._graph_pairs(bundle, parsed, selected_hits, mapped,
                                                     audit=audit, progress=progress))
                     mapped = _merge_verified_notice_duplicates(mapped)
+                if self.attach_figures:
+                    mapped = figure_attachments.attach(mapped, self._figure_index(bundle))
+                if self.attach_continuation:
+                    mapped = continued_chunks.attach(mapped, bundle.ownership_chunks or bundle.chunks)
                 for item in mapped:
                     progress.selected(item)
                 statuses[target] = TargetStatus(status="FOUND" if mapped else "NO_MATCH", count=len(mapped), failure=None)
