@@ -93,6 +93,7 @@ class ReviewJob(BaseModel):
     base_report: dict[str, Any] | None = None
     initial_report: dict[str, Any] | None = None
     legal_opinion: Text | None = None
+    skipped_info: list[str] = Field(default_factory=list)
 
 
 class RunIdConflict(Exception):
