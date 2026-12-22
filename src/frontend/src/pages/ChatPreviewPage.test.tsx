@@ -63,6 +63,13 @@ describe("AI 추천 문구 창", () => {
     expect(await screen.findByText(/추천 문구 3개입니다/)).toBeInTheDocument();
   });
 
+  it("강조할 내용에 없는 정보를 빼도 같은 질문이 반복되지 않는다", async () => {
+    const user = await opened("needs-info"); // 강조할 내용 없이도 제품 특징을 묻는 경우 (광고 원문의 주장)
+    await user.click(screen.getByRole("button", { name: "문구 추천받기" }));
+    await user.click(await screen.findByRole("button", { name: "이 내용 빼고 추천받기" }));
+    expect(await screen.findByText(/추천 문구 3개입니다/)).toBeInTheDocument();
+  });
+
   it("이어서 추천이 실패해도 이전 추천 문구를 쓸 수 있다", async () => {
     const user = await opened();
     await user.click(screen.getByRole("button", { name: "문구 추천받기" }));

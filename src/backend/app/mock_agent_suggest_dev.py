@@ -50,7 +50,7 @@ app.state.mode = "auto"
 
 
 def missing_info(job: dict) -> list[str]:
-    known = set(job.get("additionalProductInfo") or {})
+    known = set(job.get("additionalProductInfo") or {}) | set(job.get("skippedInfo") or [])  # 뺀 정보는 다시 묻지 않는다
     if job.get("mainIngredients"):
         known.add("MAIN_INGREDIENT")
     codes = [NEEDS[point] for point in job.get("emphasisPoints") or []]

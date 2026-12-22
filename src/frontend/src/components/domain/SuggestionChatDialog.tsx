@@ -58,6 +58,8 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
   const nextId = useRef(1);
   const [turns, setTurns] = useState<Turn[]>(() => (history ?? []).map((item) => restoredTurn(item, nextId.current++)));
   const [productInfo, setProductInfo] = useState<ProductInfo>(review.productInfo);
+  // 뺀 정보는 다음 추천에도 이어 간다. 새로고침하면 마지막 추천 기록에서 되살린다
+  const [skipped, setSkipped] = useState<NeededInfo[]>(() => history?.at(-1)?.request.skipped ?? []);
   const [pickerOpen, setPickerOpen] = useState(() => !history?.length);
   const [message, setMessage] = useState("");
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -107,7 +109,7 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
     work.then((result) => {
       if (abort.signal.aborted) return;
       // 실행이 성공한 제품 정보만 남긴다. 가드레일이 막았거나 실패한 요청의 정보는 백엔드도 저장하지 않는다.
-      if (result.runStatus === "SUCCEEDED" && !result.reply) setProductInfo(request.productInfo);
+      if (result.runStatus === "SUCCEEDED" && !result.reply) { setProductInfo(request.productInfo); setSkipped(request.skipped ?? []); }
       // 개인정보로 거절되면 화면에 적어 둔 입력도 감춘다
       const hidden = result.runStatus === "SUCCEEDED" && result.reply?.reason === "PRIVACY";
       const canRecheck = result.runStatus === "SUCCEEDED" && result.suggestion?.outcome === "SUGGESTED" && !!result.runId;
@@ -133,16 +135,20 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
     setMessage("");
   };
   const requestEmphasis = (emphasis: Emphasis[], basis: SuggestionBasis, again: boolean) => {
-    start(requestText(emphasis, basis === "CURRENT_TEXT", again), { emphasis, baseCopy: basis === "CURRENT_TEXT" ? copy.trim() : null, productInfo });
+    // 강조할 내용으로 다시 고른 정보는 뺀 정보에서 지운다
+    const chosen = emphasis.flatMap((item) => emphasisInfo[item] ?? []);
+    start(requestText(emphasis, basis === "CURRENT_TEXT", again), { emphasis, baseCopy: basis === "CURRENT_TEXT" ? copy.trim() : null, productInfo, skipped: skipped.filter((code) => !chosen.includes(code)) });
   };
   const addInfo = (request: ChatRequest, values: ProductInfo) => {
     const merged = { ...productInfo, ...values };
-    start((Object.keys(values) as NeededInfo[]).map((code) => `${neededInfoField[code].label}: ${values[code]}`).join("\n"), { ...request, productInfo: merged });
+    const codes = Object.keys(values) as NeededInfo[];
+    start(codes.map((code) => `${neededInfoField[code].label}: ${values[code]}`).join("\n"), { ...request, productInfo: merged, skipped: (request.skipped ?? []).filter((code) => !codes.includes(code)) });
   };
-  /** [이 내용 빼고 추천받기]: 명세대로 해당 항목을 강조할 내용에서 빼고 다시 요청한다. */
+  /** [이 내용 빼고 추천받기]: 명세대로 해당 항목을 강조할 내용에서 빼고, skippedInfo에 넣어 다시 요청한다.
+   *  광고 원문에서 나온 주장(예: 국산)은 강조할 내용에 없으므로 skippedInfo가 있어야 Agent가 빼고 만든다. */
   const skipInfo = (request: ChatRequest, codes: NeededInfo[]) => {
     const emphasis = request.emphasis.filter((item) => { const code = emphasisInfo[item]; return !code || !codes.includes(code); });
-    start(`${codes.map((code) => neededInfoField[code].label).join(", ")} 내용 빼고 추천받기`, { ...request, emphasis });
+    start(`${codes.map((code) => neededInfoField[code].label).join(", ")} 내용 빼고 추천받기`, { ...request, emphasis, skipped: [...new Set([...(request.skipped ?? []), ...codes])] });
   };
   const put = (next: Picked) => { setPicked(next); setCopy(next.text); setSwapTo(null); setRecheckError(null); };
   const pick = (next: Picked) => {
