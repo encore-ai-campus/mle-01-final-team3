@@ -10,9 +10,12 @@ from typing import Literal
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from pydantic.alias_generators import to_camel
+from src.guardrail.output_privacy import OutputPrivacyError, protect_report
+from src.retrieval.document_status import parse_date
 
 from .experiment_options import apply_prompt_variant
 from .model_http import chat_payload, is_openai_api
+from .review_checks import LAW_VALIDITY_UNKNOWN, needed_info
 from .review_jobs import ReviewJob, Text
 from src.retrieval.evidence_paths import EvidencePath
 from src.retrieval.evidence_hierarchy import EvidenceHierarchy
@@ -48,6 +51,8 @@ class FixedEvidence(BaseModel):
     source: SourceLocation
     notice_no: Text | None = None
     effective_from: Text | None = None
+    effective_to: Text | None = None
+    temporal_status: Literal["IN_FORCE", "SCHEDULED", "EXPIRED", "UNKNOWN"] | None = None
     case_date: Text | None = None
     allowed_codes: list[Text] = Field(default_factory=list)
     conditions: list[Text] = Field(default_factory=list)
@@ -311,7 +316,24 @@ def _report(job: ReviewJob, prediction: Prediction, evidence: list[FixedEvidence
              if p.targetChunkId == item.chunk_id]
     if paths:
         finding["evidencePaths"] = paths
-    return {"decision": prediction.decision, "summary": prediction.rationale, "improvementNote": None, "findings": [finding]}
+    report = {"decision": prediction.decision, "summary": prediction.rationale,
+              "improvementNote": None, "findings": [finding]}
+    unknown_laws = [item.result_id for item in cited_laws if item.temporal_status in (None, "UNKNOWN")]
+    if unknown_laws:
+        report["legalCheckFlags"] = [{
+            "rule": LAW_VALIDITY_UNKNOWN,
+            "message": "인용한 법령의 시행 상태를 확인할 수 없어 법무 검토가 필요합니다.",
+            "evidenceIds": unknown_laws,
+        }]
+    return report
+
+
+def law_out_of_force(status: str | None, start: str | None, end: str | None, as_of: date) -> bool:
+    if status in {"SCHEDULED", "EXPIRED"}:
+        return True
+    if status == "UNKNOWN":  # main의 기간 충돌은 UNKNOWN으로 분류한다.
+        return False
+    return bool((start and parse_date(start) > as_of) or (end and parse_date(end) <= as_of))
 
 
 def _fail(job: ReviewJob, code: str, reason: str) -> dict:
@@ -350,7 +372,15 @@ def evaluate_search(job: ReviewJob, search: FixedSearchResult, judge: Judge) -> 
     legal_status = search.target_statuses.get("LEGAL_PROVISION")
     if search.status == "FAILED" or legal_status == "FAILED":
         return fail("SEARCH_FAILED", f"검색 실패 status={search.status} LEGAL_PROVISION={legal_status}")
-    evidence = [item for item in search.results if search.target_statuses.get(item.evidence_type) == "FOUND"]
+    try:
+        evidence = [
+            item for item in search.results
+            if search.target_statuses.get(item.evidence_type) == "FOUND"
+            and (item.evidence_type != "LEGAL_PROVISION" or not law_out_of_force(
+                item.temporal_status, item.effective_from, item.effective_to, search.as_of_date))
+        ]
+    except ValueError:
+        return fail("SEARCH_FAILED", "법령 시행 기간 형식 오류")
     if search.status == "NO_MATCH" or legal_status != "FOUND" or not any(
         item.evidence_type == "LEGAL_PROVISION" and item.citation for item in evidence
     ):
@@ -360,13 +390,23 @@ def evaluate_search(job: ReviewJob, search: FixedSearchResult, judge: Judge) -> 
 
     try:
         report = _report(job, judge(job, search.model_copy(update={"results": evidence})), evidence)
+        if report["decision"] == "SUITABLE":
+            missing = [item["label"] for item in needed_info(job)]
+            if (job.product_category == "HEALTH_FUNCTIONAL_FOOD" and job.recognition_no
+                    and not search.product_facts):
+                missing.append("개별인정형 원료의 인정번호에 해당하는 증빙")
+            if missing:
+                report["improvementNote"] = "확인 필요 정보 — " + ", ".join(dict.fromkeys(missing))
         audit = dump_audit(search.candidate_audit)
         if audit is not None:
             report["findings"][0]["candidateAudit"] = audit
+        report = protect_report(report, prompt=SYSTEM_PROMPT)
     except ModelUnavailable:
         return fail("MODEL_FAILED", "판정 모델 주소·이름이 설정되지 않음 (AGENT_MODEL_BASE_URL, AGENT_MODEL_NAME)")
     except (httpx.HTTPError, httpx.InvalidURL) as exc:
-        return fail("MODEL_FAILED", f"판정 모델 호출 실패: {type(exc).__name__}: {exc}")
+        return fail("MODEL_FAILED", f"판정 모델 호출 실패: {type(exc).__name__}")
+    except OutputPrivacyError:
+        return fail("INVALID_MODEL_OUTPUT", "판정 응답 개인정보 보호 검사 실패")
     except InvalidModelOutput:
         return fail("INVALID_MODEL_OUTPUT", "판정 결과를 읽을 수 없거나 인용 근거·위반 코드와 맞지 않음")
     return {**identity, "runStatus": "SUCCEEDED", "report": report}

@@ -29,7 +29,7 @@ _TITLE_PAREN_RE = re.compile(r"^\s*\([^)]*\)")
 _WINDOW_STOP_RE = re.compile(r"별표|「|\s및\s|\s또는\s|,|;|이\s*규칙|이\s*영|같은\s*법")
 ARTICLE_RE = re.compile(r"제\s*(\d+)\s*조(?:의\s*(\d+))?")
 PARA_RE = re.compile(r"(?:제\s*)?(\d+)\s*항")
-ITEM_RE = re.compile(r"(?:제\s*)?(\d+)\s*호")
+ITEM_RE = re.compile(r"(?:제\s*)?(\d+)\s*(?:호\s*의\s*(\d+)|의\s*(\d+)\s*호|호)")
 # 목 글자(가~하)만, 앞이 한글이면 호(…호가목)일 때만 — "품목"·"항목"·"조사목적"을 목으로 읽지 않는다
 SUBITEM_RE = re.compile(r"(?:(?<=호)|(?<![가-힣]))([가나다라마바사아자차카타파하])\s*목")
 _NEW_SUBSECTION_RE = re.compile(r"(?m)^\s*[가나다라마바사아자차카타파하]\s*[.)]")
@@ -67,6 +67,7 @@ def parse_citations(text: str) -> list[dict]:
             "article_sub": sub_article,
             "paragraph": int(para.group(1)) if para else None,
             "item": int(item.group(1)) if item else None,
+            "item_sub": int(item.group(2) or item.group(3)) if item and (item.group(2) or item.group(3)) else None,
             "subitem": sub.group(1) if sub else None,
         })
     return citations
@@ -111,6 +112,8 @@ def _provision_label(cit: dict) -> str:
         s += f" 제{cit['paragraph']}항"
     if cit.get("item"):
         s += f" 제{cit['item']}호"
+        if cit.get("item_sub"):
+            s += f"의{cit['item_sub']}"
     if cit.get("subitem"):
         s += f" {cit['subitem']}목"
     return s
@@ -119,7 +122,7 @@ def _provision_label(cit: dict) -> str:
 def _provision(provision_id: str, document_id: str, cit: dict, src: dict, quote: str, etype: str) -> dict:
     """LegalProvision 엔티티. 키 = provision_id(document_id:chunk_id, 스키마 v1.1) → 원문 청크 하나 = 노드 하나."""
     prov_id, scope = N.global_id("LegalProvision", provision_id)
-    attrs = {k: cit[k] for k in ("article", "article_sub", "paragraph", "item", "subitem") if cit.get(k) is not None}
+    attrs = {k: cit[k] for k in ("article", "article_sub", "paragraph", "item", "item_sub", "subitem") if cit.get(k) is not None}
     attrs.update({"provision_id": provision_id, "document_id": document_id, "identity_scope": scope})
     if cit.get("law_name"):
         attrs["law_name"] = cit["law_name"]
@@ -247,7 +250,7 @@ def from_law_chunk(chunk: dict) -> dict | None:
     law_name = law_name_for_document(doc_key)
     cit = {
         "law_name": law_name, "law_name_trusted": True, "article": chunk["article"], "article_sub": chunk.get("article_sub"),
-        "paragraph": chunk.get("paragraph"), "item": chunk.get("item"),
+        "paragraph": chunk.get("paragraph"), "item": chunk.get("item"), "item_sub": chunk.get("item_sub"),
         "subitem": chunk.get("subitem"),
     }
     prov = _provision(PI.provision_id_for_chunk(doc_key, chunk["chunk_id"]), doc_key, cit, src, text, "direct_text")

@@ -92,8 +92,8 @@ PR #276의 `check_suggestion()`은 `("NEW_FACT", ...)`처럼 규칙 이름만 �
 
 - **불일치:** 부족하다고 나온 항목이 이미 입력돼 있으면 불일치로 본다. 제품 정보에 다른 원산지가 있거나("중국산 여주" → "국산"), 같은 원산지를 다른 대상에 붙인 경우("국산 보리" → "국산 원료")도 불일치다. 인정 기능성을 입력했는데도 다시 걸리면 같은 항목을 또 묻지 않는다.
 - **찾지 못하면:** 문구에서 해당 표현을 찾지 못하면 정보 부족으로 보지 않는다 (SUGGESTION_UNSAFE).
-- **한계:** 문구에 원산지와 무첨가가 함께 있으면 하나만 문제여도 둘 다 묻는다. 표현 패턴은 PR #276의 `suggestion_check.py`에서 옮겨 온 사본이라, 그 PR이 합쳐지면 그 모듈의 공개 패턴이나 상세 결과로 바꾼다.
-- 확인된 인정 기능성(`confirmed_facts`)은 PR #276의 `confirmed_product_facts()`가 합쳐진 뒤 넘긴다. 그 전에는 건강기능식품의 NEW_FUNCTION을 APPROVED_FUNCTION으로 묻고, 입력 뒤에도 걸리면 불일치로 끝낸다.
+- **한계:** 문구에 원산지와 무첨가가 함께 있으면 하나만 문제여도 둘 다 묻는다. 표현 패턴은 `src/guardrail/suggestion_check.py`의 공개 패턴(`ORIGIN_RE`·`FACT_RE`·`QUANTITY_RE`)을 그대로 쓴다. 상세 결과(`code`·`neededInfo`·`conflict`)는 가드레일 담당이 후속으로 넣기로 했다.
+- 확인된 인정 기능성은 워커가 `confirmed_product_facts()`로 찾은 값(건강기능식품만)을 넘긴다. 확인된 기능성이 있는데도 NEW_FUNCTION이면 인정 범위를 넘은 표현이라 불일치로 본다.
 
 ## 4. skippedInfo 처리 🙅
 
@@ -105,7 +105,7 @@ PR #276의 `check_suggestion()`은 `("NEW_FACT", ...)`처럼 규칙 이름만 �
 
 ## 5. 남은 일 📋
 
-1. PR #276이 합쳐지면 `check_suggestion()`을 워커의 `suggest_final_check`로 연결하고, 임시 규칙의 패턴 사본을 그 모듈의 것으로 바꾼다. 상세 결과를 주게 되면 임시 규칙은 쓰지 않는다.
+1. (완료, #276 병합 뒤) `AGENT_SUGGEST_FINAL_CHECK=rules`면 `check_suggestion()` 결과가 NEEDS_INFO 판단으로 들어간다 (`suggestion.default_final_check`). 직접 넘긴 `suggest_final_check`가 있으면 그것이 우선이다. skippedInfo 처리는 옮겨진 `review_checks.needed_info()`에 넣었다. 상세 결과가 생기면 Agent의 규칙 이름 해석은 쓰지 않는다.
 2. 원재료 정보 부족의 실제 코드 이름을 확인한다.
 3. 백엔드: 추천 작업에 `skippedInfo` 포함, 추천 생성 뒤에도 NEEDS_INFO가 올 수 있음을 연동 문서에 반영한다.
 4. 1절 "확인이 필요한 곳" 1번을 가드레일 담당과 정한다.

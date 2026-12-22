@@ -30,13 +30,16 @@ def rows():
         registry = {r['document_id']: r for r in csv.DictReader(fh)}
     metadata = load_temporal_metadata()
     found = {}
+    from src.retrieval import chunk_validity  # 청크 날짜는 날짜 파일이 기준이다(청킹 규칙 합의서 13절)
+    dates = chunk_validity.dates_path_for(TEXT_PATH)
+    overrides = chunk_validity.load(dates) if dates else {}
     with TEXT_PATH.open(encoding='utf-8') as fh:
         for line in fh:
             c = json.loads(line)
             if c.get('chunk_id') in IDS:
                 if c['chunk_id'] in found:
                     raise ValueError('duplicate chunk ID')
-                found[c['chunk_id']] = c
+                found[c['chunk_id']] = chunk_validity.merge_dates(c, overrides)
     if set(found) != set(IDS):
         raise ValueError(f'missing chunks: {sorted(set(IDS)-set(found))}')
     result = []

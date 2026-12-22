@@ -14,6 +14,7 @@
 
 import json
 import logging
+import os
 import re
 import time
 from collections.abc import Callable, Sequence
@@ -21,9 +22,11 @@ from typing import Any
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from src.guardrail.output_privacy import OutputPrivacyError, contains_sensitive_output, safe_explanation
 
 from .fixed_review import FAILURES, InvalidModelOutput, ModelUnavailable, failure, relax_text_pattern
 from .model_http import chat_payload
+from .review_checks import needed_info
 from .review_jobs import ReviewJob, Text
 from .suggestion_info import DUPLICATE_REASON, NEEDED_INFO, NEEDS_INFO_AFTER_CHECK, ExclusionLog, run_final_check, skipped_info
 
@@ -128,9 +131,9 @@ def suggest_messages(job: ReviewJob, avoid: Sequence[str] = ()) -> list[dict]:
         "latestReport": _report_for_prompt(job.base_report),
         "initialReport": _report_for_prompt(job.initial_report),
         "legalOpinion": job.legal_opinion,
-        "emphasisPoints": getattr(job, "emphasis_points", getattr(job, "emphasisPoints", [])),
+        "emphasisPoints": job.emphasis_points or [],  # 접수 검증을 지난 허용값만 보낸다
         "baseCopy": getattr(job, "base_copy", getattr(job, "baseCopy", None)),
-        "additionalProductInfo": getattr(job, "additional_product_info", getattr(job, "additionalProductInfo", {})),
+        "additionalProductInfo": job.additional_product_info or {},  # 가드레일이 검사한 그 필드만 보낸다
     }
     if avoid:
         request["rejectedTexts"] = list(avoid)
@@ -181,34 +184,6 @@ def _fail(job: ReviewJob, code: str, reason: str) -> dict:
 MAX_ATTEMPTS = 2  # 처음 생성 포함 최대 생성 횟수 (팀 결정 2026-12-18)
 # 추천 문구 검증 결과가 이 코드면 검색·모델 장애다. 추천 결과가 아니라 기존 실패 통지로 보낸다
 SYSTEM_FAILURES = ("SEARCH_FAILED", "MODEL_FAILED", "INVALID_MODEL_OUTPUT", "INTERNAL_ERROR", "INVALID_INPUT")
-
-EMPHASIS_INFO = {
-    "원재료": ("MAIN_INGREDIENT", "주원료", "강조할 주원료 정보가 필요합니다."),
-    "맛": ("PRODUCT_FEATURE", "제품 특징", "강조할 맛·제품 특징 정보가 필요합니다."),
-    "섭취 편의": ("INTAKE_METHOD", "섭취 방법", "강조할 섭취 방법 정보가 필요합니다."),
-    "제조 방식": ("ORIGIN_MANUFACTURING", "원산지·제조", "강조할 원산지·제조 정보가 필요합니다."),
-    "제품 특징": ("PRODUCT_FEATURE", "제품 특징", "강조할 제품 특징 정보가 필요합니다."),
-}
-
-
-def needed_info(job: ReviewJob) -> list[dict]:
-    """주원료와 강조 내용별로 추천에 필요한 제품 정보를 확인한다."""
-    info = getattr(job, "additional_product_info", getattr(job, "additionalProductInfo", None)) or {}
-    points = getattr(job, "emphasis_points", getattr(job, "emphasisPoints", None)) or []
-    known = {key for key, value in info.items() if value} if isinstance(info, dict) else set()
-    if job.main_ingredients:
-        known.add("MAIN_INGREDIENT")
-    known |= skipped_info(job)  # 빼고 추천받기로 한 정보는 다시 묻지 않는다
-    missing = []
-    for point in points:
-        requirement = EMPHASIS_INFO.get(point)
-        if requirement and requirement[0] not in known:
-            code, label, reason = requirement
-            missing.append({"code": code, "label": label, "reason": reason})
-    if not missing and "MAIN_INGREDIENT" not in known and not points:
-        missing.append({"code": "MAIN_INGREDIENT", "label": "주원료", "reason": "추천 문구를 만들려면 주원료 정보가 필요합니다."})
-    return missing
-
 
 def _identity(job: ReviewJob) -> dict:
     return {"schemaVersion": job.schema_version, "reviewId": job.review_id, "runStatus": "SUCCEEDED"}
@@ -278,13 +253,67 @@ _GENERAL_FOOD_FUNCTION_CLAIM = re.compile(
 _GENERAL_FOOD_PURPOSE_CLAIM = re.compile(r"(?:건강한\s*)?(?:피부|혈당|혈압|면역|체질|관절|장\s*건강).{0,16}위한")
 
 
-def candidate_exclusion_reason(job: ReviewJob, text: str) -> str | None:
-    """재심의 모델이 놓쳐도 일반식품의 명백한 기능성 암시 문구는 추천에서 제외한다."""
+def final_check_enabled() -> bool:
+    return os.environ.get("AGENT_SUGGEST_FINAL_CHECK", "off").strip().lower() == "rules"
+
+
+def candidate_exclusion_reason(job: ReviewJob, text: str, product_facts: Sequence[dict] = (), *,
+                               final_check: bool = True) -> str | None:
+    """재심의 모델이 놓쳐도 일반식품의 명백한 기능성 암시 문구는 추천에서 제외한다.
+
+    AGENT_SUGGEST_FINAL_CHECK=rules면 확인할 근거가 없는 주장이 든 문구도 재심의 전에 제외한다 (기본 off).
+    product_facts: 판정 경로가 CONFIRMED로 확인한 제품 사실 (retrieval_evidence.confirmed_product_facts).
+    final_check=False면 규칙 최종 검사는 하지 않는다. 추천 경로는 최종 검사를 따로 돌려(default_final_check)
+    걸린 규칙으로 NEEDS_INFO 여부까지 판단한다 (suggestion_info).
+    """
     if job.product_category != "HEALTH_FUNCTIONAL_FOOD" and (
         _GENERAL_FOOD_FUNCTION_CLAIM.search(text) or _GENERAL_FOOD_PURPOSE_CLAIM.search(text)
     ):
         return "효능으로 읽힐 수 있는 표현이 있습니다."
-    return None
+    if not final_check or not final_check_enabled():
+        return None
+    return _final_check_reason(job, text, product_facts)
+
+
+def final_check_rules(job: ReviewJob, text: str, product_facts: Sequence[dict] = ()) -> tuple[str, ...]:
+    """규칙 최종 검사에 걸린 규칙 이름. 광고 원문·직전 심의 문구·법무 의견은 근거로 넘기지 않는다."""
+    from src.guardrail.suggestion_check import check_suggestion
+
+    info = job.additional_product_info or {}  # 가드레일이 검사한 사본
+    hff = job.product_category == "HEALTH_FUNCTIONAL_FOOD"
+    return check_suggestion(
+        text, product_info=[job.title, *job.main_ingredients, job.recognition_no, *info.values()],
+        names=[job.title, *job.main_ingredients], confirmed_facts=product_facts if hff else (), health_functional=hff)
+
+
+def default_final_check(product_facts: Sequence[dict] = ()) -> FinalCheck | None:
+    """AGENT_SUGGEST_FINAL_CHECK=rules면 규칙 최종 검사 함수 (작업, 문구 → 걸린 규칙). 꺼져 있으면 None."""
+    if not final_check_enabled():
+        return None
+
+    def check(job: ReviewJob, text: str) -> tuple[str, ...]:
+        rules = final_check_rules(job, text, product_facts)
+        if rules:
+            logger.info("추천 최종 검사 제외 runId=%s 규칙=%s", job.run_id, list(rules))
+        return rules
+    return check
+
+
+def _final_check_reason(job: ReviewJob, text: str, product_facts: Sequence[dict]) -> str | None:
+    """규칙 최종 검사에 걸리면 화면에 쓸 제외 사유."""
+    rules = final_check_rules(job, text, product_facts)
+    if not rules:
+        return None
+    logger.info("추천 최종 검사 제외 runId=%s 규칙=%s", job.run_id, list(rules))
+    if "DISEASE" in rules:
+        return "질병의 예방·치료로 읽힐 수 있는 표현이 있습니다."
+    if "NEW_FUNCTION" in rules:
+        return "효능으로 읽힐 수 있는 표현이 있습니다."
+    if "ABSOLUTE" in rules:
+        return "최고·1위·보장 같은 단정 표현이 있습니다."
+    if "UNVERIFIED" in rules or "NEW_PROOF" in rules:
+        return "별도 증빙이 필요한 표현이 있습니다."
+    return "확인되지 않은 제품 정보가 있습니다."
 
 
 def _has_chinese_or_hanja(text: str) -> bool:
@@ -297,7 +326,8 @@ def _output_text(output: SuggestionOutput) -> str:
 
 
 def evaluate_suggestion(job: ReviewJob, suggest: Suggester, check: SuggestionCheck | None = None,
-                        max_attempts: int = MAX_ATTEMPTS, final_check: FinalCheck | None = None) -> dict:
+                        max_attempts: int = MAX_ATTEMPTS, product_facts: Sequence[dict] = (),
+                        final_check: FinalCheck | None = None) -> dict:
     """RA_SUGGEST 작업 하나로 완료 통지 본문을 만든다.
 
     사용자에게 보내는 추천 문구는 반드시 최종 검증을 통과한 것이다 (검증 실패·오류·미검증 문구는 보내지 않는다).
@@ -327,6 +357,8 @@ def evaluate_suggestion(job: ReviewJob, suggest: Suggester, check: SuggestionChe
     excluded: list[str] = []
     accepted: list[SuggestionOutput.Item] = []
     log = ExclusionLog(job.product_category, skipped_info(job))
+    final_check = final_check or default_final_check(product_facts)
+    hff_facts = product_facts if job.product_category == "HEALTH_FUNCTIONAL_FOOD" else ()
     checked_any = False
     current = job
     for attempt in range(1, attempts + 1):
@@ -346,6 +378,21 @@ def evaluate_suggestion(job: ReviewJob, suggest: Suggester, check: SuggestionChe
         # legacy text만 있거나 rationale이 빠진 경우 items가 비어 있을 수 있다.
         if not output.items:
             return _fail(job, "INVALID_MODEL_OUTPUT", "추천 결과에 text와 rationale이 모두 있는 문구가 없습니다")
+
+        safe_items = []
+        try:
+            for item in output.items:
+                if contains_sensitive_output(item.text, prompt=SUGGEST_SYSTEM_PROMPT):
+                    excluded.append("추천 문구에 민감정보가 포함되어 있습니다.")
+                    checked_any = True
+                    continue
+                safe_items.append(item.model_copy(update={
+                    "rationale": safe_explanation(item.rationale, prompt=SUGGEST_SYSTEM_PROMPT)}))
+        except OutputPrivacyError:
+            return _fail(job, "INVALID_MODEL_OUTPUT", "추천 응답 개인정보 보호 검사 실패")
+        if not safe_items:
+            continue
+        output = output.model_copy(update={"items": safe_items})
 
         # items가 여러 개이면 각 문구를 기존 재심의 검증 흐름으로 개별 검증한다.
         # 검증을 통과한 문구만 반환하므로 2·3번째 문구가 미검증 상태로 노출되지 않는다.
@@ -368,11 +415,11 @@ def evaluate_suggestion(job: ReviewJob, suggest: Suggester, check: SuggestionChe
                     excluded.append("이전 문구와 같거나 사용할 수 없는 표현이 있습니다.")
                     continue
                 tried.append(item_text)
-                if reason := candidate_exclusion_reason(job, item_text):
+                if reason := candidate_exclusion_reason(job, item_text, product_facts, final_check=False):
                     excluded.append(reason)
                     checked_any = True
                     continue
-                if problems := run_final_check(final_check, job, item_text):
+                if problems := run_final_check(final_check, job, item_text, hff_facts):
                     excluded.append(log.final_check(problems))
                     checked_any = True
                     continue
@@ -424,7 +471,7 @@ def evaluate_suggestion(job: ReviewJob, suggest: Suggester, check: SuggestionChe
             continue
         tried.append(candidate_text)
 
-        if reason := candidate_exclusion_reason(job, candidate_text):
+        if reason := candidate_exclusion_reason(job, candidate_text, product_facts, final_check=False):
             excluded.append(reason)
             checked_any = True
             continue
@@ -435,7 +482,7 @@ def evaluate_suggestion(job: ReviewJob, suggest: Suggester, check: SuggestionChe
             checked_any = True
             continue
 
-        if problems := run_final_check(final_check, job, candidate_text):
+        if problems := run_final_check(final_check, job, candidate_text, hff_facts):
             excluded.append(log.final_check(problems))
             checked_any = True
             continue

@@ -44,11 +44,13 @@ FILLABLE = {
 HEALTH_FUNCTIONAL_FOOD = "HEALTH_FUNCTIONAL_FOOD"
 
 # 최종 검사 사유를 화면에 쓸 짧은 제외 사유로 바꾼다 (문구·제품 정보는 인용하지 않는다)
+# 순서가 우선순위다. 문구는 suggestion._final_check_reason(가드레일 담당)과 맞춘다
 REASONS = {
     "DISEASE": "질병의 예방·치료로 읽힐 수 있는 표현이 있습니다.",
+    "NEW_FUNCTION": "효능으로 읽힐 수 있는 표현이 있습니다.",
     "ABSOLUTE": "최고·1위·보장 같은 단정 표현이 있습니다.",
-    "UNVERIFIED": "별도 증빙이 필요한 인증·특허·임상·전문가 추천 표현이 있습니다.",
-    "NEW_PROOF": "확인되지 않은 후기·인기 표현이 있습니다.",
+    "UNVERIFIED": "별도 증빙이 필요한 표현이 있습니다.",
+    "NEW_PROOF": "별도 증빙이 필요한 표현이 있습니다.",
     "PERSONAL_INFO": "개인정보가 들어 있습니다.",
     "INSTRUCTION": "허용되지 않는 요청이나 지시가 들어 있습니다.",
 }
@@ -103,10 +105,10 @@ def fillable_gaps(problems: Iterable[Any], product_category: str | None, skipped
 
 def problems_reason(problems: Sequence[Any]) -> str:
     """후보 하나를 뺀 이유 한 줄. 정보 부족보다 고쳐야 하는 표현을 먼저 알린다."""
-    for problem in problems:
-        code = problem if isinstance(problem, str) else _field(problem, "code")
-        if code in REASONS:
-            return REASONS[code]
+    codes = {problem if isinstance(problem, str) else _field(problem, "code") for problem in problems}
+    for code, reason in REASONS.items():
+        if code in codes:
+            return reason
     for problem in problems:
         if not isinstance(problem, str) and _field(problem, "conflict"):
             return CONFLICT_REASON
@@ -116,21 +118,16 @@ def problems_reason(problems: Sequence[Any]) -> str:
     return OTHER_REASON
 
 
-# ── 임시 규칙: 최종 검사가 규칙 이름만 줄 때 부족한 정보·불일치를 Agent가 정한다 ─────────────────────────────
-# PR #276의 check_suggestion()은 ("NEW_FACT", ...)처럼 규칙 이름만 돌려준다. 상세 결과({code, neededInfo, conflict})를
-# 주게 되면 이 부분은 쓰지 않는다. 표현 패턴은 src/guardrail/suggestion_check.py(PR #276)의 _ORIGIN·FACT_RE·_QUANTITY와
-# 같은 기준으로 옮겨 왔다. 그 PR이 합쳐지면 여기 사본 대신 그 모듈의 공개 패턴을 가져다 쓴다.
-ORIGIN_RE = re.compile(r"(?<![가-힣])(국산|국내산|한국산|미국산|중국산|일본산|호주산|뉴질랜드산|제주산|수입산)")
-# 제조 방식 → ORIGIN_MANUFACTURING, 무첨가·천연 → PRODUCT_FEATURE (suggestion_check.FACT_RE를 둘로 나눈 것)
+# ── 최종 검사가 규칙 이름만 줄 때 부족한 정보·불일치를 Agent가 정한다 ─────────────────────────────
+# check_suggestion()(src/guardrail/suggestion_check.py)은 ("NEW_FACT", ...)처럼 규칙 이름만 돌려준다.
+# 상세 결과({code, neededInfo, conflict})를 주게 되면 이 부분은 쓰지 않는다.
+# 표현을 찾는 패턴은 그 모듈의 공개 패턴(ORIGIN_RE·FACT_RE·QUANTITY_RE)을 그대로 쓴다. 여기서는 찾은 표현을 정보 항목으로 나누기만 한다.
+try:
+    from src.guardrail.suggestion_check import FACT_RE, ORIGIN_RE, QUANTITY_RE
+except ImportError:  # pragma: no cover - 패키지 밖에서 실행할 때
+    from guardrail.suggestion_check import FACT_RE, ORIGIN_RE, QUANTITY_RE  # type: ignore[no-redef]
+# FACT_RE가 찾은 표현 중 제조 방식이면 ORIGIN_MANUFACTURING, 그 밖(무첨가·천연)은 PRODUCT_FEATURE
 MANUFACTURING_RE = re.compile(r"수제|직접\s*(?:재배|수확)|저온\s*(?:추출|착즙|압착)")
-FEATURE_FACT_RE = re.compile(
-    r"(?:(?:설탕|당류|방부제|색소|첨가물|카페인)\s*)?(?:무\s*(?:첨가|설탕|가당|방부제|색소|카페인)|무첨가)|"
-    r"(?:설탕|당류|방부제|색소|첨가물|카페인)\s*(?:없(?:이|는|음|어)|제로)|제로\s*(?:슈거|슈가|칼로리)|천연")
-# 숫자 + 단위. 섭취 단위면 INTAKE_METHOD, 그 밖(함량·용량·비율 등)은 PRODUCT_FEATURE
-QUANTITY_RE = re.compile(
-    r"(\d+(?:,\d{3})*(?:\.\d+)?)\s*(억|만|천(?![가-힣]))?\s*"
-    r"((?:kg|mg|μg|mcg|ug|g|ml|l|kcal|cfu|iu)(?![a-z])|%|킬로그램|밀리그램|마이크로그램|그램|밀리리터|리터|퍼센트|"
-    r"개월|주일|시간|분|초|일|주|년|회|번|개|포|병|정|캡슐|스틱|팩|잔|배|살|세|가지|종|단계|명|원)?", re.I)
 INTAKE_UNITS = {"회", "번", "포", "병", "정", "캡슐", "스틱", "팩", "잔"}
 INTAKE_CONTEXT = re.compile(r"하루|1\s*일|매일|섭취|복용|드세요|드시")
 
@@ -166,20 +163,28 @@ def _gap(code: str, needed: str, filled: set[str]) -> dict:
     return {"code": code, "neededInfo": needed, "conflict": needed in filled}
 
 
+def _origins(text: str) -> set[str]:
+    # check_suggestion과 같이 국내산·한국산은 국산으로 본다
+    return {"국산" if m.group(1) in ("국내산", "한국산") else m.group(1) for m in ORIGIN_RE.finditer(text)}
+
+
 def _fact_gaps(text: str, evidence: list[str], filled: set[str]) -> list[dict]:
     joined = _squash(" ".join(evidence))
     gaps = []
-    origins = {m.group(1) for m in ORIGIN_RE.finditer(text)}
-    if origins - {m.group(1) for value in evidence for m in ORIGIN_RE.finditer(value)}:
-        # 제품 정보에 원산지가 있는데 다른 원산지를 쓴 경우도 불일치다 ("중국산 여주" → "국산 여주")
-        stated = any(ORIGIN_RE.search(value) for value in evidence)
-        gaps.append({**_gap("NEW_FACT", "ORIGIN_MANUFACTURING", filled), "conflict": stated or "ORIGIN_MANUFACTURING" in filled})
-    elif origins:
-        # 같은 원산지가 제품 정보에 있는데도 걸렸다: 다른 대상에 붙인 것 ("국산 보리" → "국산 원료"). 보완할 정보가 아니다
+    claims = [_squash(m.group()) for m in FACT_RE.finditer(text)]
+    unknown = [claim for claim in claims if claim not in joined]
+    origins, stated = _origins(text), {o for value in evidence for o in _origins(value)}
+    if origins - stated:
+        # 제품 정보에 다른 원산지가 이미 있으면 불일치다 ("중국산 여주" → "국산 여주")
+        gap = _gap("NEW_FACT", "ORIGIN_MANUFACTURING", filled)
+        gaps.append({**gap, "conflict": gap["conflict"] or bool(stated)})
+    elif origins and not unknown:
+        # 같은 원산지가 제품 정보에 있고 다른 사실 표현도 없는데 걸렸다: 원산지를 다른 대상에 붙인 것
+        # ("국산 보리" → "국산 원료"). 보완할 정보가 아니다
         gaps.append({"code": "NEW_FACT", "neededInfo": "ORIGIN_MANUFACTURING", "conflict": True})
-    if any(_squash(m.group()) not in joined for m in MANUFACTURING_RE.finditer(text)):
+    if any(MANUFACTURING_RE.fullmatch(claim) for claim in unknown):
         gaps.append(_gap("NEW_FACT", "ORIGIN_MANUFACTURING", filled))
-    if any(_squash(m.group()) not in joined for m in FEATURE_FACT_RE.finditer(text)):
+    if any(not MANUFACTURING_RE.fullmatch(claim) for claim in unknown):
         gaps.append(_gap("NEW_FACT", "PRODUCT_FEATURE", filled))
     return gaps
 

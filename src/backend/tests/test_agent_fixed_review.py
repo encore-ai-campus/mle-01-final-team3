@@ -82,7 +82,7 @@ def test_live_search_result_reaches_the_backend_report(mkt, agent, agent_http, a
     def search(request):
         assert request["claim"]["text"] == "면역력 강화, 피로회복"
         assert request["searchTargets"] == ["LEGAL_PROVISION", "REFERENCE_CASE"]
-        return recorded
+        return {**recorded, "asOfDate": request["asOfDate"]}
 
     def judge(job, evidence):
         assert evidence.results[0].allowed_codes == ["3"]  # 법 제8조제1항제3호 → Agent가 붙인 코드 후보

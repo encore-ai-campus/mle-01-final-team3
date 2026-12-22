@@ -164,6 +164,44 @@ def test_retrieved_evidence_reaches_report():
     assert (source["chunkId"], source["evidenceId"], source["reference"]) == (LAW_CHUNK, f"law:{LAW_CHUNK}", "제8조 제1항 제3호")
 
 
+@pytest.mark.parametrize("state", ["SCHEDULED", "EXPIRED"])
+def test_inactive_law_cannot_reach_judge(state):
+    job = make_job()
+    search = search_from_retrieval(response([result(LAW_CHUNK, temporal=state)]), job, {})
+    assert search.results[0].temporal_status == state
+    assert evaluate_search(job, search, unused_judge)["error"]["code"] == "NO_EVIDENCE"
+
+
+@pytest.mark.parametrize("cite_unknown", [True, False])
+def test_only_cited_unknown_law_is_flagged_and_annex_codes_are_retained(cite_unknown):
+    job = make_job()
+    annex, case = "426e:B001:R003", "case-doc:R005006"
+    search = search_from_retrieval(response([
+        result(LAW_CHUNK),
+        result(annex, title=DECREE, citation="별표 1 / 원본 줄 7-8", temporal="UNKNOWN"),
+        result(case, "REFERENCE_CASE", citation=None, temporal="UNKNOWN"),
+        result("future:A008", temporal="SCHEDULED"),
+        result("expired:A008", temporal="EXPIRED"),
+    ]), job, {annex: ["1-가"]})
+
+    def judge(job, evidence):
+        assert [(item.chunk_id, item.temporal_status) for item in evidence.results] == [
+            (LAW_CHUNK, "IN_FORCE"), (annex, "UNKNOWN"), (case, "UNKNOWN"),
+        ]
+        assert evidence.results[1].allowed_codes == ["1-가"]
+        return Prediction(sentenceId="s1", decision="UNSUITABLE", violationCode="1-가" if cite_unknown else "3",
+                          rationale="기능성 표현", evidenceIds=[f"law:{annex if cite_unknown else LAW_CHUNK}"],
+                          caseIds=[f"case:{case}"])
+
+    completion = evaluate_search(job, search, judge)
+    assert completion["runStatus"] == "SUCCEEDED"
+    assert completion["report"]["decision"] == "UNSUITABLE"
+    flags = completion["report"].get("legalCheckFlags", [])
+    assert [(flag["rule"], flag["evidenceIds"]) for flag in flags] == (
+        [("LAW_VALIDITY_UNKNOWN", [f"law:{annex}"])] if cite_unknown else []
+    )
+
+
 def unused_judge(job, search):
     pytest.fail("판정 모델까지 가면 안 됩니다.")
 
@@ -195,6 +233,39 @@ ADAPTER_RECORD = ROOT / "data/data_evaluation/retrieval_poc_runs/search_evidence
 def law_judge(job, evidence):
     return Prediction(sentenceId="s1", decision="UNSUITABLE", violationCode="3", rationale="기능성 표현",
                       evidenceIds=[f"law:{LAW_CHUNK}"], caseIds=[])
+
+
+@pytest.mark.parametrize(("product", "facts", "expected_note"), [
+    ({}, [], "확인 필요 정보 — 주원료"),
+    ({"mainIngredients": ["콩"]}, [], None),
+    ({"mainIngredients": ["콩"], "emphasisPoints": ["제조 방식"]}, [], "확인 필요 정보 — 원산지·제조"),
+    ({"mainIngredients": ["콩"], "productCategory": "HEALTH_FUNCTIONAL_FOOD", "recognitionNo": "2023-40"},
+     [], "확인 필요 정보 — 개별인정형 원료의 인정번호에 해당하는 증빙"),
+    ({"mainIngredients": ["콩"], "productCategory": "HEALTH_FUNCTIONAL_FOOD", "recognitionNo": "2023-40"},
+     ["확인된 원료"], None),
+])
+def test_cp30_product_info_note_preserves_suitable_decision(product, facts, expected_note):
+    job = make_job(**product)
+    search = search_from_retrieval(response([result(LAW_CHUNK)]), job).model_copy(update={"product_facts": facts})
+
+    def suitable(*_):
+        return Prediction(sentenceId="s1", decision="SUITABLE", violationCode=None,
+                          rationale="제품 설명입니다.", evidenceIds=[], caseIds=[])
+
+    completion = evaluate_search(job, search, suitable)
+    assert completion["runStatus"] == "SUCCEEDED"
+    assert completion["report"]["decision"] == "SUITABLE"
+    assert completion["report"]["improvementNote"] == expected_note
+
+
+def test_cp30_product_info_does_not_change_unsuitable_or_missing_law():
+    job = make_job()
+    search = search_from_retrieval(response([result(LAW_CHUNK)]), job)
+    report = evaluate_search(job, search, law_judge)["report"]
+    assert report["decision"] == "UNSUITABLE" and report["improvementNote"] is None
+    missing_law = search_from_retrieval(response([], status="NO_MATCH"), job)
+    completion = evaluate_search(job, missing_law, unused_judge)
+    assert completion["error"]["code"] == "NO_EVIDENCE" and "report" not in completion
 
 
 def test_agent_request_passes_the_adapter_contract_model():

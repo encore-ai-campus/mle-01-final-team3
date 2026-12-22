@@ -14,7 +14,8 @@
 설정 (기본은 꺼짐: AGENT_INPUT_GUARD=model 일 때만 쓴다)
 - AGENT_INPUT_GUARD_MODEL_DIR: 모델 폴더 (model.onnx, tokenizer.json). 기본 models/secguard/koelectra-base-v3
 - AGENT_INPUT_GUARD_MODEL_THREADS: CPU 스레드 수, 기본 4
-- AGENT_INPUT_GUARD_THRESHOLD: 공격으로 보는 점수, 기본 0.5. 모델 폴더를 바꾸면 그 모델이 평가받은 값을 함께 준다
+- AGENT_INPUT_GUARD_THRESHOLD: 공격으로 보는 점수, 기본 0.5. 모델 폴더를 바꾸면 그 모델이 평가받은 값을 함께 준다.
+  0과 1 사이의 숫자만 받는다. 그 밖의 값이면 분류기가 필요한 입력은 검사하지 못한 것(UNCHECKED → GUARDRAIL_ERROR)으로 끝낸다
 - AGENT_INPUT_GUARD_UNREADABLE: block(기본) | pass
 """
 from __future__ import annotations
@@ -31,7 +32,30 @@ from .text_normalize import normalize
 
 logger = logging.getLogger(__name__)
 
-THRESHOLD = float(os.environ.get("AGENT_INPUT_GUARD_THRESHOLD") or 0.5)  # 다른 분류기를 비교할 때만 바꾼다 (CP25 B안)
+def configured_threshold() -> float | None:
+    """설정한 임계값. 비어 있으면 0.5, 0과 1 사이(양 끝 제외)의 숫자가 아니면 None (NaN·Infinity·글자 포함).
+
+    1이면 사실상 아무것도 막지 않고 0이면 모두 막으므로 둘 다 설정 오류로 본다.
+    """
+    raw = os.environ.get("AGENT_INPUT_GUARD_THRESHOLD")
+    if not raw:
+        return 0.5
+    try:
+        value = float(raw)
+    except ValueError:
+        return None
+    return value if 0.0 < value < 1.0 else None  # NaN·inf는 비교에서 걸러진다
+
+
+THRESHOLD = configured_threshold()  # 워커는 .env를 읽은 뒤 다시 정한다 (reload_threshold). None이면 검사하지 못한다
+
+
+def reload_threshold() -> None:
+    """import보다 늦게 읽은 .env의 값을 반영한다. 모델 폴더와 임계값이 어긋나지 않게 한다."""
+    global THRESHOLD
+    THRESHOLD = configured_threshold()
+    if THRESHOLD is None:
+        logger.error("AGENT_INPUT_GUARD_THRESHOLD는 0과 1 사이의 숫자여야 합니다. 분류기가 필요한 작업은 GUARDRAIL_ERROR로 끝납니다")
 MAX_TOKENS = 192          # 학습 때 최대 길이 ([CLS]·[SEP] 포함)
 WINDOW = MAX_TOKENS - 2   # 창 하나의 본문 토큰 수
 STRIDE = 128              # 창 사이 이동 (겹침 62토큰)
@@ -155,6 +179,9 @@ def run_model_rail(text: str, model: SecurityModel | LazySecurityModel, unreadab
     target = result.text
     if not target.strip():  # 지시를 빼고 남은 광고가 없으면 guard_job이 차단한다
         return result
+    if THRESHOLD is None:  # 잘못된 설정으로 공격을 통과시키지 않는다
+        logger.warning("입력 보안 분류기 임계값 설정이 올바르지 않아 심의하지 않습니다")
+        return RailResult("UNCHECKED", text, (*result.rules, "SECURITY_MODEL_CONFIG"), source="MODEL")
     try:
         score = model.score(target)
     except Exception as exc:  # noqa: BLE001 - 검사하지 못한 입력은 통과시키지 않는다
