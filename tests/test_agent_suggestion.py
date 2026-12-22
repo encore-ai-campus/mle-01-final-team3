@@ -56,12 +56,12 @@ def make_job(**overrides) -> ReviewJob:
     return ReviewJob.model_validate({**data, **overrides})
 
 
-def checked_report(decision, code=None, summary="요약", rationale="혈당 관리 표현이 남았다"):
+def checked_report(decision, code=None):
     """추천 문구 최종 검증(재심의와 같은 검색·판정) 결과."""
     return {"schemaVersion": "1.0", "reviewId": "revw_001", "runStatus": "SUCCEEDED",
-            "report": {"decision": decision, "summary": summary, "improvementNote": None,
+            "report": {"decision": decision, "summary": "요약", "improvementNote": None,
                        "findings": [{"sentenceId": "s1", "text": "x", "decision": decision,
-                                     "rationale": rationale, "violationCode": code, "sources": []}]}}
+                                     "rationale": "혈당 관리 표현이 남았다", "violationCode": code, "sources": []}]}}
 
 
 def passing_check(job, text):
@@ -568,28 +568,8 @@ def test_missing_product_facts_is_needs_info_without_calling_the_model():
     assert [x["code"] for x in sug["neededInfo"]] == ["MAIN_INGREDIENT"] and sug["items"] == []
 
 
-def test_all_candidates_excluded_for_unconfirmed_product_facts_returns_needs_info():
-    completion = evaluate_suggestion(
-        make_job(mainIngredients=[]), scripted_suggester([FIRST, SECOND], []),
-        check=lambda job, text: checked_report("UNSUITABLE", "1-나", summary="원료 정보가 확인되지 않았습니다."),
-        max_attempts=2,
-    )
-    sug = completion["suggestion"]
-    assert sug["outcome"] == "NEEDS_INFO"
-    assert [item["code"] for item in sug["neededInfo"]] == ["MAIN_INGREDIENT"]
-    assert sug["items"] == [] and sug["excluded"] == []
 
 
-def test_mixed_information_and_policy_exclusions_remain_unsafe():
-    # 주원료가 있어야 생성 전 정보 확인을 지나 문구 생성·최종 검사까지 간다
-    replies = [checked_report("UNSUITABLE", "1-나", rationale="원료 정보가 확인되지 않았습니다."),
-               checked_report("UNSUITABLE", "1-나", rationale="효능으로 읽힐 수 있습니다.")]
-    completion = evaluate_suggestion(make_job(), scripted_suggester([FIRST, SECOND], []),
-                                     check=lambda job, text: replies.pop(0), max_attempts=2)
-    sug = completion["suggestion"]
-    assert sug["outcome"] == "SUGGESTION_UNSAFE"
-    assert {x["reason"] for x in sug["excluded"]} == {"확인되지 않은 제품 정보가 있습니다.",
-                                                      "효능으로 읽힐 수 있는 표현이 있습니다."}
 
 
 def test_product_facts_from_additional_info_are_enough():
@@ -658,16 +638,6 @@ def test_chatbot_exclusion_uses_short_reason_instead_of_review_summary():
     assert completion["suggestion"]["excluded"] == [{"reason": "효능으로 읽힐 수 있는 표현이 있습니다."}]
 
 
-def test_chatbot_all_candidates_excluded_for_missing_facts_returns_needs_info():
-    _, completion = run_chatbot(
-        lambda *a: [Candidate(FIRST, "첫 문구"), Candidate(SECOND, "둘째 문구")],
-        mainIngredients=[],
-        check=lambda job, text: checked_report("UNSUITABLE", "1-나", summary="원료 정보가 확인되지 않았습니다."),
-    )
-    sug = completion["suggestion"]
-    assert sug["outcome"] == "NEEDS_INFO"
-    assert [item["code"] for item in sug["neededInfo"]] == ["MAIN_INGREDIENT"]
-    assert sug["items"] == [] and sug["excluded"] == []
 
 
 def test_chatbot_drops_general_food_claim_before_review_check():
@@ -724,3 +694,188 @@ def test_chatbot_request_omits_temperature_for_luna(monkeypatch, model, has_temp
     run_chatbot(generator)
     assert sent[0]["model"] == (model or "gpt-5.6-luna") and DEFAULT_MODEL == "gpt-5.6-luna"
     assert ("temperature" in sent[0]) is has_temperature
+
+
+# ── 추천 최종 검사 뒤 NEEDS_INFO (가드레일 담당 기준 2026-12-22, suggestion_info) ──────────────────────────
+ORIGIN_GAP = {"code": "NEW_FACT", "neededInfo": "ORIGIN_MANUFACTURING"}
+
+
+def final_check_returning(*problem_lists):
+    """후보마다 차례로 최종 검사 문제 목록을 돌려준다. 빈 목록이면 통과."""
+    replies = list(problem_lists)
+
+    def final_check(job, text):
+        return replies.pop(0)
+    return final_check
+
+
+def test_all_candidates_missing_origin_returns_needs_info_after_generation():
+    # 원문 '국산 여주' + 제품 정보 '여주'만 등록 (CP34-7): 후보가 모두 원산지 누락으로 빠진다
+    calls, checked = [], []
+    completion = evaluate_suggestion(
+        make_job(), scripted_suggester([FIRST, SECOND], calls),
+        check=lambda job, text: checked.append(text) or passing_check(job, text),
+        max_attempts=2, final_check=final_check_returning([ORIGIN_GAP], [ORIGIN_GAP]),
+    )
+    sug = completion["suggestion"]
+    assert len(calls) == 2  # 문구를 만든 뒤 최종 검사에서 빠졌다 (생성 전 정보 확인이 아니다)
+    assert checked == []  # 최종 검사에 걸린 문구는 판정 모델로 재심의하지 않는다
+    assert completion["runStatus"] == "SUCCEEDED" and sug["outcome"] == "NEEDS_INFO"
+    assert [x["code"] for x in sug["neededInfo"]] == ["ORIGIN_MANUFACTURING"]
+    assert sug["items"] == [] and sug["excluded"] == []
+
+
+def test_missing_info_mixed_with_model_rejection_stays_unsafe():
+    completion = evaluate_suggestion(
+        make_job(), scripted_suggester([FIRST, SECOND], []),
+        check=lambda job, text: checked_report("UNSUITABLE", "1-나"),
+        max_attempts=2, final_check=final_check_returning([ORIGIN_GAP], []),
+    )
+    sug = completion["suggestion"]
+    assert sug["outcome"] == "SUGGESTION_UNSAFE" and sug["neededInfo"] == []
+    assert "확인되지 않은 제품 정보가 있습니다." in [x["reason"] for x in sug["excluded"]]
+
+
+def test_conflict_with_registered_product_info_is_not_needs_info():
+    conflict = {**ORIGIN_GAP, "conflict": True}
+    completion = evaluate_suggestion(
+        make_job(), scripted_suggester([FIRST, SECOND], []), check=passing_check,
+        max_attempts=2, final_check=final_check_returning([conflict], [conflict]),
+    )
+    sug = completion["suggestion"]
+    assert sug["outcome"] == "SUGGESTION_UNSAFE"
+    assert {x["reason"] for x in sug["excluded"]} == {"등록된 제품 정보와 맞지 않는 표현이 있습니다."}
+
+
+def test_proof_required_claims_are_not_needs_info():
+    unverified = {"code": "UNVERIFIED"}
+    completion = evaluate_suggestion(
+        make_job(), scripted_suggester([FIRST, SECOND], []), check=passing_check,
+        max_attempts=2, final_check=final_check_returning([unverified], [ORIGIN_GAP, unverified]),
+    )
+    assert completion["suggestion"]["outcome"] == "SUGGESTION_UNSAFE"
+
+
+def test_one_passing_candidate_keeps_suggested():
+    completion = evaluate_suggestion(
+        make_job(), scripted_suggester([FIRST, SECOND], []), check=passing_check,
+        max_attempts=2, final_check=final_check_returning([ORIGIN_GAP], []),
+    )
+    sug = completion["suggestion"]
+    assert sug["outcome"] == "SUGGESTED" and [x["text"] for x in sug["items"]] == [SECOND]
+
+
+def test_skipped_info_is_not_asked_again_after_generation():
+    completion = evaluate_suggestion(
+        make_job(skippedInfo=["ORIGIN_MANUFACTURING"]), scripted_suggester([FIRST, SECOND], []), check=passing_check,
+        max_attempts=2, final_check=final_check_returning([ORIGIN_GAP], [ORIGIN_GAP]),
+    )
+    assert completion["suggestion"]["outcome"] == "SUGGESTION_UNSAFE"
+
+
+def test_skipped_info_skips_the_check_before_generation():
+    calls = []
+    completion = evaluate_suggestion(make_job(mainIngredients=[], skippedInfo=["MAIN_INGREDIENT"]),
+                                     scripted_suggester([SECOND], calls), check=passing_check, max_attempts=1)
+    assert len(calls) == 1 and completion["suggestion"]["outcome"] == "SUGGESTED"
+
+
+def test_repeated_candidate_does_not_block_needs_info():
+    # 두 번째 생성에서 이미 본 문구를 다시 낸 것은 새 판단이 아니다
+    completion = run_chatbot_with_final_check(
+        lambda *a: [Candidate(FIRST, "첫 문구"), Candidate(SECOND, "둘째 문구")],
+        final_check_returning([ORIGIN_GAP], [ORIGIN_GAP]),
+    )
+    assert completion["suggestion"]["outcome"] == "NEEDS_INFO"
+
+
+def test_skipped_info_goes_to_the_prompt_only_when_present():
+    plain = suggest_messages(make_job())
+    assert plain[0]["content"] == SUGGEST_SYSTEM_PROMPT and "skippedInfo" not in json.loads(plain[1]["content"])
+    skipped = suggest_messages(make_job(skippedInfo=["ORIGIN_MANUFACTURING", "모르는 코드"]))
+    assert "skippedInfo" in skipped[0]["content"]
+    assert json.loads(skipped[1]["content"])["skippedInfo"] == [{"code": "ORIGIN_MANUFACTURING", "label": "원산지·제조"}]
+
+
+def two_candidates_once():
+    """처음 부를 때만 후보 2개를 내는 챗봇 생성기 (다시 부르면 새 후보 없음)."""
+    calls = []
+
+    def generate(*args):
+        calls.append(args)
+        return [Candidate(FIRST, "첫 문구"), Candidate(SECOND, "둘째 문구")] if len(calls) == 1 else []
+    return generate
+
+
+def run_chatbot_with_final_check(generator, final_check, check=passing_check, **job_fields):
+    store, sent = MemoryStore(make_job(**job_fields)), []
+    assert run_one(store, "run_sug_001", None, unused_judge, lambda run_id, payload: sent.append(payload),
+                   suggest=unused_suggest, chatbot_generator=generator, suggest_check=check,
+                   suggest_final_check=final_check)
+    return sent[0]
+
+
+def test_chatbot_all_candidates_missing_origin_returns_needs_info():
+    checked = []
+    completion = run_chatbot_with_final_check(
+        two_candidates_once(),
+        final_check_returning([ORIGIN_GAP], [ORIGIN_GAP]),
+        check=lambda job, text: checked.append(text) or passing_check(job, text),
+    )
+    sug = completion["suggestion"]
+    assert checked == []
+    assert sug["outcome"] == "NEEDS_INFO" and [x["code"] for x in sug["neededInfo"]] == ["ORIGIN_MANUFACTURING"]
+    assert sug["items"] == [] and sug["excluded"] == []
+
+
+def test_chatbot_missing_info_mixed_with_other_reason_stays_unsafe():
+    completion = run_chatbot_with_final_check(
+        two_candidates_once(),
+        final_check_returning([ORIGIN_GAP], [{"code": "ABSOLUTE"}]),
+    )
+    sug = completion["suggestion"]
+    assert sug["outcome"] == "SUGGESTION_UNSAFE"
+    assert {x["reason"] for x in sug["excluded"]} == {"확인되지 않은 제품 정보가 있습니다.",
+                                                      "최고·1위·보장 같은 단정 표현이 있습니다."}
+
+
+def test_chatbot_skipped_info_is_not_asked_again():
+    completion = run_chatbot_with_final_check(
+        two_candidates_once(),
+        final_check_returning([ORIGIN_GAP], [ORIGIN_GAP]), skippedInfo=["ORIGIN_MANUFACTURING"],
+    )
+    assert completion["suggestion"]["outcome"] == "SUGGESTION_UNSAFE"
+
+
+def test_chatbot_prompt_adds_skipped_info_only_when_present(monkeypatch):
+    sent = []
+
+    def create(**request):
+        sent.append(request)
+        content = json.dumps({"suggestions": [{"text": SUGGESTED, "reason": "이유"}]}, ensure_ascii=False)
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
+
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    monkeypatch.setitem(sys.modules, "openai", SimpleNamespace(OpenAI=lambda **options: client))
+    run_chatbot(OpenAIRecommendationGenerator())
+    run_chatbot(OpenAIRecommendationGenerator(), skippedInfo=["ORIGIN_MANUFACTURING"])
+    plain, skipped = sent[0]["messages"], sent[1]["messages"]
+    assert "skippedInfo" not in plain[0]["content"] and "skippedInfo" not in json.loads(plain[1]["content"])
+    assert "skippedInfo" in skipped[0]["content"]
+    assert json.loads(skipped[1]["content"])["skippedInfo"] == [{"code": "ORIGIN_MANUFACTURING", "label": "원산지·제조"}]
+
+
+def test_rule_names_only_final_check_still_returns_origin_needs_info():
+    # PR #276 check_suggestion처럼 규칙 이름만 돌려줘도 문구·제품 정보로 부족한 정보를 정한다 (임시 규칙)
+    texts = ["국산 여주를 담은 음료입니다.", "국산 여주로 만든 깔끔한 음료입니다."]
+    completion = evaluate_suggestion(make_job(), scripted_suggester(texts, []), check=passing_check,
+                                     max_attempts=2, final_check=lambda job, text: ("NEW_FACT",))
+    sug = completion["suggestion"]
+    assert sug["outcome"] == "NEEDS_INFO" and [x["code"] for x in sug["neededInfo"]] == ["ORIGIN_MANUFACTURING"]
+
+
+def test_rule_names_only_final_check_with_registered_other_origin_stays_unsafe():
+    texts = ["국산 여주를 담은 음료입니다.", "국산 여주로 만든 깔끔한 음료입니다."]
+    completion = evaluate_suggestion(make_job(mainIngredients=["중국산 여주"]), scripted_suggester(texts, []),
+                                     check=passing_check, max_attempts=2, final_check=lambda job, text: ("NEW_FACT",))
+    assert completion["suggestion"]["outcome"] == "SUGGESTION_UNSAFE"
