@@ -858,8 +858,9 @@ def test_chatbot_prompt_adds_skipped_info_only_when_present(monkeypatch):
     client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
     monkeypatch.setitem(sys.modules, "openai", SimpleNamespace(OpenAI=lambda **options: client))
     run_chatbot(OpenAIRecommendationGenerator())
+    first_run_calls = len(sent)  # 후보가 3개보다 적으면 한 번 더 생성하므로 실행마다 호출 수가 다를 수 있다
     run_chatbot(OpenAIRecommendationGenerator(), skippedInfo=["ORIGIN_MANUFACTURING"])
-    plain, skipped = sent[0]["messages"], sent[1]["messages"]
+    plain, skipped = sent[0]["messages"], sent[first_run_calls]["messages"]
     assert "skippedInfo" not in plain[0]["content"] and "skippedInfo" not in json.loads(plain[1]["content"])
     assert "skippedInfo" in skipped[0]["content"]
     assert json.loads(skipped[1]["content"])["skippedInfo"] == [{"code": "ORIGIN_MANUFACTURING", "label": "원산지·제조"}]
