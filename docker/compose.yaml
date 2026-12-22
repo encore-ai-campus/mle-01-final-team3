@@ -1,5 +1,6 @@
 # 백엔드·Agent 접수 서버·워커를 함께 켠다. 사용법: docs/운영/도커_실행_가이드.md
 # DB는 포함하지 않는다. 먼저 공유 DB SSH 터널(5433)을 켠다.
+# 경로는 이 파일(docker/) 기준이라 저장소 최상위는 ..이다. 실행: docker compose -f docker/compose.yaml up -d --build
 name: cosafy
 
 x-common: &common
@@ -13,7 +14,7 @@ x-common: &common
 services:
   backend:
     <<: *common
-    build: {context: ., dockerfile: docker/Dockerfile, target: backend}
+    build: {context: .., dockerfile: docker/Dockerfile, target: backend}
     environment:
       DB_HOST: host.docker.internal
       AGENT_URL: http://agent:9000
@@ -21,9 +22,9 @@ services:
       LAW_AUTO_LOAD: "false" # 켤 때마다 공유 DB의 법령 사본을 다시 넣지 않는다
     ports: ["127.0.0.1:8000:8000"]
     volumes:
-      - ./.env:/run/app.env:ro
-      - ./data:/app/data:ro
-      - ./src/backend/storage:/app/src/backend/storage
+      - ../.env:/run/app.env:ro
+      - ../data:/app/data:ro
+      - ../src/backend/storage:/app/src/backend/storage
     healthcheck:
       test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 3)"]
       interval: 10s
@@ -31,11 +32,11 @@ services:
 
   agent:
     <<: *common
-    build: {context: ., dockerfile: docker/Dockerfile, target: agent}
+    build: {context: .., dockerfile: docker/Dockerfile, target: agent}
     environment:
       DB_HOST: host.docker.internal
     volumes:
-      - ./.env:/run/app.env:ro
+      - ../.env:/run/app.env:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 9000), 3)"]
       interval: 10s
@@ -43,16 +44,16 @@ services:
 
   worker:
     <<: *common
-    build: {context: ., dockerfile: docker/Dockerfile, target: worker}
+    build: {context: .., dockerfile: docker/Dockerfile, target: worker}
     environment:
       DB_HOST: host.docker.internal
       AGENT_BACKEND_BASE_URL: http://backend:8000
       DENSE_VECTOR_BACKEND: numpy # tmp/retrieval/dense의 색인 파일을 쓴다
     volumes:
-      - ./.env:/run/app.env:ro
-      - ./data:/app/data:ro
+      - ../.env:/run/app.env:ro
+      - ../data:/app/data:ro
       - retrieval-cache:/app/tmp/retrieval
-      - ./tmp/retrieval/dense:/app/tmp/retrieval/dense:ro
+      - ../tmp/retrieval/dense:/app/tmp/retrieval/dense:ro
       # 모델 폴더가 hub/blobs를 링크로 가리킬 수 있어 hub 전체를 연결한다
       - ${HF_HUB_DIR:-${HOME}/.cache/huggingface/hub}:/home/app/.cache/huggingface/hub:ro
     depends_on:
