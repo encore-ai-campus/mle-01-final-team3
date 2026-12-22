@@ -17,10 +17,12 @@ try:
     from .chatbot_agent import AgentContext, ChatbotAgent  # type: ignore[import-not-found]
     from .chatbot_agent_schema import ChatbotRequest, ChatbotResponse  # type: ignore[import-not-found]
     from .review_jobs import normalize_job_input  # type: ignore[import-not-found]
+    from .suggestion_info import skipped_info  # type: ignore[import-not-found]
 except ImportError:
     from src.supervisor.chatbot_agent import AgentContext, ChatbotAgent  # noqa: E402
     from src.supervisor.chatbot_agent_schema import ChatbotRequest, ChatbotResponse  # noqa: E402
     from src.supervisor.review_jobs import normalize_job_input  # noqa: E402
+    from src.supervisor.suggestion_info import skipped_info  # noqa: E402
 
 
 CompletionSender = Callable[[str, dict[str, Any]], None]
@@ -48,8 +50,10 @@ class ChatbotAdapter:
                     return value
             return fallback
 
+        # 가드레일이 검사하지 않는 자유 글 칸(message·citations)은 작업에서 읽지 않는다.
+        # previousSuggestions는 백엔드가 보내는 이전 추천 문구(Agent가 만들고 최종 검증을 통과한 문구)라 중복 방지에 그대로 쓴다.
+        # skippedInfo는 정해진 정보 코드만 받는다 (suggestion_info.skipped_info).
         message = first_text(
-            get("message"),
             get("base_copy"),
             get("baseCopy"),
             get("text"),
@@ -65,6 +69,7 @@ class ChatbotAdapter:
             emphasisPoints=get("emphasis_points", get("emphasisPoints", [])) or [],  # 검증한 필드 (dict는 emphasisPoints)
             baseCopy=get("base_copy", get("baseCopy")),
             previousSuggestions=get("previous_suggestions", get("previousSuggestions", [])) or [],
+            skippedInfo=sorted(skipped_info(job)),
             additionalProductInfo=product_info or {},
             productCategory=get("product_category", get("productCategory")),
             mainIngredients=get("main_ingredients", get("mainIngredients", [])) or [],
@@ -78,7 +83,7 @@ class ChatbotAdapter:
         return AgentContext(
             original_copy=get("text", ""),
             report=report,
-            citations=get("citations", []) or [],
+            citations=[],
         )
 
     @staticmethod

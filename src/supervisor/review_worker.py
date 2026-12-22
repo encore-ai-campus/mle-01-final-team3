@@ -31,8 +31,9 @@ from . import worker_ready
 from .review_jobs import InvalidJobInput, ReviewJob, ReviewJobStore, job_database_url
 from .step_timing import StepTimer
 from .suggestion import (SUGGEST_SYSTEM_PROMPT, Suggester, SuggestionCheck, _excluded_reason,
-                         _rule_violation, candidate_exclusion_reason, evaluate_suggestion, final_check_enabled,
-                         suggest_with_http)
+                         _rule_violation, candidate_exclusion_reason, default_final_check, evaluate_suggestion,
+                         final_check_enabled, suggest_with_http)
+from .suggestion_info import run_final_check
 
 from .chatbot_adapter import ChatbotAdapter
 from .chatbot_agent import CHATBOT_SYSTEM_PROMPT, DEFAULT_MODEL as CHATBOT_MODEL, ChatbotAgent, Generator, openai_generator
@@ -113,7 +114,7 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
             checkpointer=None, run_timeout: float | None = None, planner=None, search_with=None,
             retry=None, hop=None, suggest_check: SuggestionCheck | None = None, suggest_attempts: int = 2,
             chatbot_generator: Generator | None = None, input_guard=None,
-            active_index_version: str | None = None, confirmed_facts=None) -> bool | str:
+            active_index_version: str | None = None, confirmed_facts=None, suggest_final_check=None) -> bool | str:
     """작업 한 건을 단계별로 처리하고 완료 통지를 보낸다.
 
     - AI_SCREENING·RA_RECHECK: search(검색기 함수)를 주면 검색기로, 아니면 snapshot 고정 근거 파일로 판정 → report
@@ -132,6 +133,9 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
     planner(job → 계획)·search_with(전략 → 검색기)는 그래프일 때만 쓴다 (계획 단계, review_plan).
     input_guard(job → guardrail.job_guard.GuardDecision)를 주면 판정·추천·검색 전에 입력을 검사한다.
     BLOCK·ERROR면 모델을 부르지 않고 실패 통지(GUARDRAIL_*)를 보내고, NEUTRALIZE면 조작 지시를 뺀 사본으로 진행한다.
+    suggest_final_check(작업, 문구 → 걸린 문제 목록)를 주면 그 검사를, 없으면 AGENT_SUGGEST_FINAL_CHECK=rules일 때
+    가드레일 규칙 최종 검사(check_suggestion)를 추천 문구 재심의 전에 한다.
+    모든 후보가 필요한 제품 정보의 누락만으로 빠지면 NEEDS_INFO로 안내한다 (suggestion_info). 없으면 지금과 같다.
     """
     completion = store.pending_completion(run_id)
     if completion is not None:
@@ -178,14 +182,19 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
             completion = guarded
         elif job.stage == "RA_SUGGEST":
             facts = confirmed_facts(job) if confirmed_facts is not None and final_check_enabled() else []
+            # 규칙 최종 검사: 직접 넘긴 것이 우선, 없으면 AGENT_SUGGEST_FINAL_CHECK=rules일 때 가드레일 규칙 (기본 꺼짐)
+            final_check = suggest_final_check or default_final_check(facts)
+            hff_facts = facts if job.product_category == "HEALTH_FUNCTIONAL_FOOD" else []
             if chatbot_generator is not None:
                 sink = _open_sink(progress, run_id)
 
                 def verify(candidate, request, context):
                     if _rule_violation(candidate.text):
                         return False, "추천 문구에 허용되지 않는 요청이나 지시가 있습니다."
-                    if reason := candidate_exclusion_reason(job, candidate.text, facts):
+                    if reason := candidate_exclusion_reason(job, candidate.text, facts, final_check=False):
                         return False, reason
+                    if problems := run_final_check(final_check, job, candidate.text, hff_facts):
+                        return False, "", problems  # 사유 문구는 ChatbotAgent가 문제 목록으로 정한다
                     if suggest_check is None:  # 검증하지 못한 문구는 보내지 않는다
                         return False, "CHECK_UNAVAILABLE"
                     checked = suggest_check(job, candidate.text)
@@ -225,7 +234,8 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
                         sink.close()
             else:
                 completion = evaluate_suggestion(job, suggest or _no_suggester, check=suggest_check,
-                                                 max_attempts=suggest_attempts, product_facts=facts)
+                                                 max_attempts=suggest_attempts, product_facts=facts,
+                                                 final_check=final_check)
         elif search:
             sink = _open_sink(progress, run_id)
             options = {"on_progress": sink} if sink is not None else {}

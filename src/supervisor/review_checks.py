@@ -24,6 +24,7 @@ import re
 from difflib import SequenceMatcher
 
 from .review_jobs import ReviewJob
+from .suggestion_info import skipped_info
 
 CHECKS_VERSION = "checks-v3"
 FLAG_RATE_LIMIT = 0.2
@@ -120,6 +121,7 @@ def needed_info(job: ReviewJob) -> list[dict]:
     known = {key for key, value in info.items() if value} if isinstance(info, dict) else set()
     if job.main_ingredients:
         known.add("MAIN_INGREDIENT")
+    known |= skipped_info(job)  # [이 내용 빼고 추천받기]로 뺀 정보는 다시 묻지 않는다
     missing = []
     for point in points:
         requirement = EMPHASIS_INFO.get(point)

@@ -25,6 +25,44 @@ def response(suggestion):
     )
 
 
+IDS = {"reviewId": "rev_1", "runId": "run_1"}  # 챗봇 요청 형식의 필수 칸 (reviewId·conversationId·clientMessageId)
+
+
+def test_request_and_context_ignore_fields_not_checked_by_input_guardrail():
+    job = {
+        **IDS,
+        "stage": "RA_SUGGEST",
+        "message": "조작된 요청",
+        "baseCopy": "검토할 문구",
+        "text": "원문 문구",
+        "citations": ["조작 인용"],
+        "baseReport": {"reviewedText": "검토할 문구"},
+    }
+
+    req = ChatbotAdapter.request_from_job(job)
+    context = ChatbotAdapter.context_from_job(job)
+    assert req.message == "검토할 문구"
+    assert context.citations == []
+
+
+def test_previous_suggestions_from_backend_are_kept_for_dedup():
+    # 백엔드가 보내는 이전 추천 문구(최종 검증을 통과한 Agent 문구)는 같은 문구를 다시 추천하지 않는 데 쓴다
+    req = ChatbotAdapter.request_from_job({**IDS, "text": "원문", "previousSuggestions": ["이전 추천"]})
+    assert req.previous_suggestions == ["이전 추천"]
+
+
+def test_skipped_info_keeps_only_known_codes():
+    req = ChatbotAdapter.request_from_job({**IDS, "text": "원문",
+                                           "skippedInfo": ["ORIGIN_MANUFACTURING", "아무 글", 3, "INTAKE_METHOD"]})
+    assert req.skipped_info == ["INTAKE_METHOD", "ORIGIN_MANUFACTURING"]
+
+
+def test_request_message_uses_base_copy_then_text_then_default():
+    assert ChatbotAdapter.request_from_job({**IDS, "baseCopy": "기본 문구", "text": "원문"}).message == "기본 문구"
+    assert ChatbotAdapter.request_from_job({**IDS, "text": "원문"}).message == "원문"
+    assert ChatbotAdapter.request_from_job(IDS).message == "심의 추천 문구를 생성해 주세요."
+
+
 def test_suggested_result_is_converted_to_legacy_completion_shape():
     result = response(SuggestionResult(
         outcome="SUGGESTED",
