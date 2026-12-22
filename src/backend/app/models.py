@@ -253,6 +253,55 @@ class LawImport(Base):
     loaded_at: Mapped[datetime] = mapped_column(TS)
 
 
+class CompanyRule(Base):
+    """사내 규칙 (법무만). AI(GPT) 초안을 법무가 승인하면 규칙이 된다. 사용 중(ACTIVE)인 규칙만 적합 보고서와 대조한다."""
+
+    __tablename__ = "company_rules"
+
+    id: Mapped[str] = mapped_column(ID, primary_key=True)  # 예: rule_001
+    # MAKING(만드는 중), FAILED(만들지 못함), DRAFT(승인 대기), DROPPED(버림), ACTIVE(사용 중), OFF(꺼짐)
+    status: Mapped[str] = mapped_column(CODE)
+    number: Mapped[int | None] = mapped_column(Integer, unique=True)  # 화면의 R-1, R-2. 승인할 때 붙인다
+    rule: Mapped[str | None] = mapped_column(String(200))  # 규칙 한 문장. 만드는 중이면 null
+    product_category: Mapped[str | None] = mapped_column(CODE)  # 적용 분류. null이면 전체
+    phrases: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"))  # 보고서와 대조할 표현
+    law_refs: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"))  # 근거 조문
+    reason: Mapped[str | None] = mapped_column(Text)  # AI가 적은 공통 이유
+    attempt: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))  # 초안 만들기 회차. 늦게 온 예전 결과를 버릴 때 쓴다
+    error_code: Mapped[str | None] = mapped_column(String(50))  # FAILED일 때 이유
+    drop_reason: Mapped[str | None] = mapped_column(String(200))
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))  # 초안은 자동으로 생기므로 지금은 비어 있다
+    approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(TS)
+    updated_at: Mapped[datetime] = mapped_column(TS)
+    approved_at: Mapped[datetime | None] = mapped_column(TS)
+
+
+class CompanyRuleCase(Base):
+    """규칙 초안의 재료가 된 사례 (의견을 보낸 법무 검토 건)."""
+
+    __tablename__ = "company_rule_cases"
+    __table_args__ = (PrimaryKeyConstraint("rule_id", "submission_id"),)
+
+    rule_id: Mapped[str] = mapped_column(ForeignKey("company_rules.id"))
+    submission_id: Mapped[str] = mapped_column(ForeignKey("legal_submissions.id"), index=True)
+
+
+class RuleCheck(Base):
+    """법무 검토 건을 사내 규칙과 대조한 결과. 접수될 때 한 번 저장하고, 규칙이 나중에 바뀌어도 그대로 둔다.
+
+    법무 API에서만 내보낸다. 마케팅 응답과 Agent(챗봇) 요청에는 넣지 않는다.
+    """
+
+    __tablename__ = "rule_checks"
+
+    submission_id: Mapped[str] = mapped_column(ForeignKey("legal_submissions.id"), primary_key=True)
+    status: Mapped[str] = mapped_column(CODE)  # DONE, FAILED
+    # 대조한 규칙마다 1개 [{ruleId, code, rule, lawRefs, hit, matches: [{phrase, text}]}]. 안 걸린 규칙도 남긴다
+    results: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"))
+    checked_at: Mapped[datetime] = mapped_column(TS)
+
+
 class IdempotencyKey(Base):
     """중복 요청 방지 키."""
 

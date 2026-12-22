@@ -13,6 +13,8 @@ FROM base AS backend
 COPY docker/requirements-backend.txt /tmp/requirements.txt
 RUN uv pip install --system -r /tmp/requirements.txt
 COPY src/backend /app/src/backend
+# 사내 규칙 초안을 외부로 보내기 전에 개인정보를 가릴 때 읽는다 (app/library/drafting.py)
+COPY src/guardrail/external_mask.py /app/src/guardrail/external_mask.py
 WORKDIR /app/src/backend
 USER app
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

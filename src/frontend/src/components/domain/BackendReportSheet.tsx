@@ -4,12 +4,13 @@ import type { DataProvider } from "../../types/api";
 import type { ReviewDetail, ReviewWorkflowRole } from "../../types/domain";
 import { ReportFindings } from "./ReportFindings";
 import { LegalCheckMark } from "./LegalCheckMark";
+import { MarkedText } from "./MarkedText";
 import { ChunkNamesContext, useRunChunkNames } from "./chunkNamesContext";
 import { ReviewAttachments } from "./ReviewAttachments";
 import { categoryLabel, decisionLabel, dotDate, legalStatusLabel } from "./reportFormat";
 
 /** 실제 API 보고서를 카드 한 장(머리글 → 문구 → 요약 → 근거 → 이전 문구·법무 의견 → 하단 버튼)으로 보여준다. */
-export function BackendReportSheet({ detail, reviewFlow, workflowRole, footer, legalView = false, trace }: { detail: ReviewDetail; reviewFlow?: DataProvider["reviewFlow"]; workflowRole: ReviewWorkflowRole; footer: ReactNode; trace?: ReactNode; /** 법무 검토 보고서(LG02) 모양 */ legalView?: boolean }) {
+export function BackendReportSheet({ detail, reviewFlow, workflowRole, footer, legalView = false, trace, ruleCheck, marks = [] }: { detail: ReviewDetail; reviewFlow?: DataProvider["reviewFlow"]; workflowRole: ReviewWorkflowRole; footer: ReactNode; trace?: ReactNode; /** 법무 보고서의 '사내 규칙 확인' 칸 */ ruleCheck?: ReactNode; /** 광고 문구에서 밑줄 칠 표현 (걸린 사내 규칙) */ marks?: string[]; /** 법무 검토 보고서(LG02) 모양 */ legalView?: boolean }) {
   const [tab, setTab] = useState<"report" | "trace">("report");
   // 탈락 후보 기록에 조문 이름을 붙이려고, 이 보고서를 만든 심의의 진행 기록을 읽는다
   const chunkNames = useRunChunkNames(reviewFlow, detail.backendReport?.runId);
@@ -51,7 +52,8 @@ export function BackendReportSheet({ detail, reviewFlow, workflowRole, footer, l
       <button type="button" role="tab" id="report-tab-trace" aria-controls="report-panel-trace" aria-selected={tab === "trace"} onClick={() => setTab("trace")}>AI 탐색 과정</button>
     </div> : null}
     {tab === "trace" && trace ? <div role="tabpanel" id="report-panel-trace" aria-labelledby="report-tab-trace" className="ai-report-sheet__section">{trace}</div> : <div role={trace ? "tabpanel" : undefined} id={trace ? "report-panel-report" : undefined} aria-labelledby={trace ? "report-tab-report" : undefined}>
-    <section className="ai-report-sheet__section"><h3>검토한 광고 문구</h3><p className="ai-report-copybox report-copy">{report.reviewedText}</p></section>
+    <section className="ai-report-sheet__section"><h3>검토한 광고 문구</h3><p className="ai-report-copybox report-copy"><MarkedText text={report.reviewedText} marks={marks} /></p></section>
+    {ruleCheck ? <section className="ai-report-sheet__section">{ruleCheck}</section> : null}
     {previous ? <section className="ai-report-sheet__section"><h3>이전 문구 (v{previous.version} · {previous.version}차 {decisionLabel(previous.decision)})</h3><p className="ai-report-copybox ai-report-copybox--previous report-copy">{previous.reviewedText}</p></section> : null}
     {body}
     </div>}
