@@ -180,7 +180,7 @@ def build_dense_index(*, embedder: Embedder, chunk_path: Path = CS.TEXT_PATH, ou
     manifest = {
         "index_version": version, "model": model,
         "corpus": {"chunk_path": str(chunk_path), "sha256": corpus_sha, "chunk_count": len(chunks),
-                   "rule": "RETRIEVAL_CHUNK_TYPES and table_role != parent"},
+                   "rule": "RETRIEVAL_CHUNK_TYPES and table_role not in (parent, figure)"},
         "metadata": metadata, "index_text_format": INDEX_TEXT_FORMAT, "selection_sha256": _digest(ids),
         "truncated_count": len(truncated), "truncated_chunk_ids": truncated,
         "build": {"started_at": started, "finished_at": datetime.now(timezone.utc).isoformat(),

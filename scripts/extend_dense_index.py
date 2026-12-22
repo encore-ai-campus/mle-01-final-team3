@@ -108,7 +108,7 @@ def main() -> None:
     manifest = {
         "index_version": version, "model": model_cfg,
         "corpus": {"chunk_path": str(CS.TEXT_PATH), "sha256": corpus_sha, "chunk_count": len(ids),
-                   "rule": "RETRIEVAL_CHUNK_TYPES and table_role != parent"},
+                   "rule": "RETRIEVAL_CHUNK_TYPES and table_role not in (parent, figure)"},
         "metadata": metadata, "index_text_format": D.INDEX_TEXT_FORMAT, "selection_sha256": D._digest(ids),
         "truncated_count": len(truncated), "truncated_chunk_ids": truncated,
         "build": {"started_at": started, "finished_at": datetime.now(timezone.utc).isoformat(),

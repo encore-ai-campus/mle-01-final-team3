@@ -14,7 +14,7 @@ def load_index_chunks(chunk_path: Path = CS.TEXT_PATH, *,
     if exclude_law_headings is None:
         exclude_law_headings = os.getenv("EXCLUDE_LAW_HEADINGS") == "1"
     chunks = [c for c in CS.iter_chunks(chunk_types=CS.RETRIEVAL_CHUNK_TYPES, source=chunk_path)
-              if c.get("table_role") != "parent" and not (
+              if c.get("table_role") not in CS.NOT_INDEXED_TABLE_ROLES and not (
                   exclude_law_headings and c.get("chunk_type") == "guide"
                   and str(c.get("source_path") or "").startswith("data/data_parsing/law/")
                   and re.match(r"^제\s*\d+\s*[장절](?!\w)", c.get("text") or ""))]

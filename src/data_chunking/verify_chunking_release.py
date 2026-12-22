@@ -29,7 +29,9 @@ def main():
             item["count"] += 1
             item["min"] = n if item["min"] is None else min(item["min"], n)
             item["max"] = max(item["max"], n)
-        if row["chunk_type"] == "table":
+        # 본문 그림의 표(table_role=figure)는 별표 상위·행 구조가 아니다. 원문 PDF와의 대조는
+        # scripts/add_penalty_figures_addendum_20261222.py 가 한다.
+        if row["chunk_type"] == "table" and row.get("table_role") != "figure":
             tables[row["parent_id"] or row["chunk_id"]].append(row)
     problems = []
     page_stats = collections.Counter()

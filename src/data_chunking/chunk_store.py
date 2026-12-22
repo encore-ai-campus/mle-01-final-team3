@@ -40,6 +40,10 @@ RECORD_TYPE = "record"
 # 검색(임베딩) 대상 = chunk_schema.json 의 chunk_type 중 record 를 뺀 전부
 RETRIEVAL_CHUNK_TYPES = frozenset({"addendum", "appendix", "article", "case", "guide",
                                    "item", "paragraph", "subitem", "table"})
+# 검색 색인에 넣지 않는 표 청크. parent=별표·표 전체(내용이 행 청크와 겹치고 길어서 행으로 검색),
+# figure=본문 그림의 표(2026-12-22 합의서 3.2절: 숫자만 있어 광고 문구에 엉뚱하게 걸리므로
+# 본문 청크가 검색될 때 붙여서만 보여 준다. src/retrieval/figure_attachments.py).
+NOT_INDEXED_TABLE_ROLES = frozenset({"parent", "figure"})
 # 같은 품목제조보고번호가 여러 데이터셋에 있을 때 검색 색인에 남길 우선순위.
 # I1250(품목제조보고: 제품 속성) > C002(품목제조보고 원재료). 원재료는 그래프 CONTAINS 로 연결된다.
 PRODUCT_DOC_PRIORITY = ("DOC-8E5CFCD60A", "DOC-D1DABDE9E3")
@@ -253,7 +257,7 @@ def iter_retrieval_chunks(*, include_records: bool = False,
     (PRODUCT_DOC_PRIORITY 순서로 먼저 나온 레코드를 남김). 원천 레코드 파일은 그대로 둔다.
     """
     for rec in iter_chunks(chunk_types=RETRIEVAL_CHUNK_TYPES):
-        if rec.get("table_role") == "parent":   # 별표 전체(부모)는 행 청크와 내용이 겹치고 길어서 제외
+        if rec.get("table_role") in NOT_INDEXED_TABLE_ROLES:   # 별표 전체(부모)·본문 그림 표는 제외
             continue
         if (exclude_law_headings and rec.get("chunk_type") == "guide"
                 and re.match(r"^제\s*\d+\s*[장절](?!\w)", rec.get("text") or "")

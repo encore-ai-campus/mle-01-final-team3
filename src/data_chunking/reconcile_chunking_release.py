@@ -420,7 +420,7 @@ def main():
     schema["properties"]["text"]["minLength"] = 1
     schema["properties"]["text"]["pattern"] = r"\S"
     schema["properties"]["record_id_semantics"] = {"type": "string"}
-    schema["properties"]["table_role"] = {"enum": ["parent", "row"]}
+    schema["properties"]["table_role"] = {"enum": ["parent", "row", "figure"]}
     (output / "chunk_schema.json").write_text(
         json.dumps(schema, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     required = set(schema["required"])
