@@ -664,6 +664,10 @@ p {
 .inbox-decision-dot { width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; vertical-align: 1px; }
 .inbox-decision-dot--ok { background: #2e8a57; }
 .inbox-decision-dot--bad { background: #d14343; }
+/* 표 제목 옆 ⓘ: 올리면 아래로 설명이 뜬다 */
+.info-tip { position: relative; display: inline-flex; margin-left: 4px; color: #94a3b8; vertical-align: -2px; cursor: help; }
+.info-tip:hover, .info-tip:focus-visible { color: #475569; outline: none; }
+.info-tip:hover::after, .info-tip:focus-visible::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); left: -8px; z-index: 5; width: max-content; max-width: 260px; padding: 7px 10px; border-radius: 6px; background: #1f2a44; color: #fff; font-size: 12px; font-weight: 500; line-height: 1.5; white-space: normal; text-align: left; pointer-events: none; }
 .inbox-card td:last-child, .inbox-card th:last-child { text-align: right; }
 .legal-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-4) 0; }
 .legal-filters input, .legal-filters select { min-height: 2.5rem; padding: 0.5rem 0.625rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: white; color: var(--color-text); font: inherit; }
