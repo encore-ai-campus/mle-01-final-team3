@@ -634,6 +634,8 @@ p {
 .rejected-candidates table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
 .rejected-candidates th, .rejected-candidates td { padding: var(--space-2); border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
 .rejected-candidates small { display: block; color: var(--color-muted); overflow-wrap: anywhere; }
+/* 탈락 후보였지만 연결 조항으로 최종 근거가 된 것: 이름 아래 연한 파랑 알약 한 줄 */
+.rejected-candidates .rejected-candidates__returned { display: inline-flex; align-items: center; gap: 4px; width: fit-content; margin-top: 6px; padding: 2px 8px; border-radius: 999px; background: #EEF3FC; color: #3B5BA5; font-size: 12px; line-height: 18px; }
 .rejected-candidates code { overflow-wrap: anywhere; }
 /* 마케팅 검토함: 검색·필터 한 줄 + 알약 표시 표 */
 .inbox-card { padding: var(--space-5, 1.25rem) var(--space-5, 1.25rem) var(--space-4); }

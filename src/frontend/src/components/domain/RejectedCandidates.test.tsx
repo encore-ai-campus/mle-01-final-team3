@@ -30,7 +30,7 @@ describe("rejected candidates", () => {
     const rows = screen.getAllByRole("row").slice(1);
     expect(rows).toHaveLength(3);
     expect(rows[0]).toHaveTextContent("1");
-    expect(rows[0]).toHaveTextContent("다른 경로로 최종 근거에 포함됨");
+    expect(rows[0]).toHaveTextContent("검색에선 빠졌지만 연결 조항으로 최종 근거에 들어감");
     expect(screen.queryByText(/제외되었습니다/)).not.toBeInTheDocument();
   });
   it("names candidates from the run trace and falls back to the article number", () => {
