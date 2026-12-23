@@ -65,7 +65,7 @@ def test_functional_first_option_is_called_from_final_search_path(monkeypatch):
                              herbal=None, nutrients={}, item_headings={})
     parsed = SimpleNamespace(topK={"LEGAL_PROVISION": 5}, asOfDate="2026-12-03", datePolicy="IN_FORCE",
                              filters={}, requestId="test", claim=SimpleNamespace(text="면역력 강화에 좋은 차"),
-                             product=SimpleNamespace(productCategory="GENERAL_FOOD"))
+                             product=SimpleNamespace(productCategory="GENERAL_FOOD", mainIngredients=[], title=""))
     service = EvidenceSearchService(legal_strategy="guarded_v18")
     service.noise_filter = frozenset()
     monkeypatch.setattr(service, "_recognized_functions", lambda _parsed: {"immune"})
