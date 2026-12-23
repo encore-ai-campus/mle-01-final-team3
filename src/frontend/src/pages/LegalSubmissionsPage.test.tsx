@@ -17,7 +17,8 @@ describe("LegalSubmissionsPage", () => {
     }] }) } as unknown as DataProvider;
     render(<MemoryRouter><LegalSubmissionsPage provider={provider} /></MemoryRouter>);
     expect(await screen.findByRole("heading", { name: "검토함" })).toBeInTheDocument();
-    expect(await screen.findByRole("columnheader", { name: "AI 판정" })).toBeInTheDocument();
+    expect(await screen.findByRole("columnheader", { name: "보고서" })).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "AI 판정" })).not.toBeInTheDocument(); // 법무로는 적합만 넘어와서 칸이 없다
     expect(screen.getByRole("link", { name: "결과 보기" })).toHaveAttribute("href", "/reviews/fixture-review-1");
   });
   it("keeps the submission list area when the API request fails", async () => {

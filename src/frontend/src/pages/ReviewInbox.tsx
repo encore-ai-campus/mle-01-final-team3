@@ -342,7 +342,6 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
       </div>
       {state.status === "ready" ? <DataTable rows={rows} getRowKey={(item) => item.submissionId} renderExpanded={versionRows} emptyState={<div className="report-empty"><strong>검토할 보고서가 없습니다.</strong><p>적합 보고서가 생성되면 이곳에 자동 접수됩니다.</p></div>} columns={[
         { key: "title", header: "보고서", render: (item) => <span className="inbox-title">{item.title}{item.needsLegalCheck ? <LegalCheckMark iconOnly /> : null}{versionToggle(item)}</span> },
-        { key: "decision", header: "AI 판정", render: (item) => item.decision ? <span className={`dashboard-pill dashboard-pill--dot dashboard-pill--${item.decision === "SUITABLE" ? "success" : "danger"}`}>{decisionText[item.decision]}</span> : <span className="inbox-muted">–</span> },
         { key: "rules", header: "사내 규칙", headerTip: "법무팀이 승인한 규칙에 걸린 건입니다. 걸린 건부터 보면 같은 지적을 빨리 처리할 수 있습니다.", render: (item) => item.ruleCodes?.length ? <span className="rule-codes">{item.ruleCodes.map((code) => <span key={code} className="rule-code">{code}</span>)}</span> : <span className="inbox-muted">–</span> },
         { key: "status", header: "처리 상태", headerTip: "보고서를 열면 ‘검토 대기’가 ‘검토 중’으로 바뀌고, 연 사람이 담당자가 됩니다.", render: (item) => legalStatusPill(String(item.status)) },
         { key: "reviewer", header: "담당자", render: (item) => item.reviewerName ?? <span className="inbox-muted">–</span> },
