@@ -153,7 +153,7 @@ export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, on
         ) : null}
       </div>
       {/* 잘못 눌러 쓰던 의견이 날아가지 않게 한 번 묻는다 (12/23) */}
-      {onLogout ? <Dialog open={logoutOpen} title="로그아웃 하시겠습니까?" onClose={() => setLogoutOpen(false)}>
+      {onLogout ? <Dialog open={logoutOpen} title="로그아웃 하시겠습니까?" hideClose onClose={() => setLogoutOpen(false)}>
         <div className="actions"><Button variant="secondary" onClick={() => setLogoutOpen(false)}>취소</Button><Button onClick={() => { setLogoutOpen(false); onLogout(); }}>로그아웃</Button></div>
       </Dialog> : null}
     </aside>
