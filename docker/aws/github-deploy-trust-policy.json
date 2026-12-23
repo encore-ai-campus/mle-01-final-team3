@@ -10,7 +10,7 @@
       "Condition": {
         "StringEquals": {
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub": "repo:encore-ai-campus/mle-01-final-team3:ref:refs/heads/main"
+          "token.actions.githubusercontent.com:sub": "repo:encore-ai-campus@292992870/mle-01-final-team3@1464814693:ref:refs/heads/main"
         }
       }
     }
