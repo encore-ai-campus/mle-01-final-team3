@@ -222,6 +222,30 @@ def test_agent_fills_reference_cases_when_model_picks_none(decision, chosen, exp
     assert [item["caseRef"] for item in completion["report"]["findings"][0]["referenceCases"]] == expected
 
 
+def enforcement(seq, law, violation):
+    return json.dumps({"PRCSCITYPOINT_BSSHNM": "업체", "ADDR": "서울특별시 중구 세종대로 110", "LAWORD_CD_NM": law,
+                       "VILTCN": violation, "DSPSCN": "시정명령", "DSPSDTLS_SEQ": seq}, ensure_ascii=False)
+
+
+def test_agent_skips_enforcement_records_unrelated_to_ads():
+    job = make_job()
+    unrelated = result("e251:R001", "REFERENCE_CASE", "식품관련법 위반사례_식품안전나라", None,
+                       enforcement("1", "식품위생법 제37조(영업허가 등)", "영업시설 전부철거"))
+    ad = result("e251:R002", "REFERENCE_CASE", "식품관련법 위반사례_식품안전나라", None,
+                enforcement("2", "식품 등의 표시·광고에 관한 법률 제8조", "부당한 광고"))
+    casebook = result("book:R003", "REFERENCE_CASE", "식품 등 온라인 부당광고 사례집", None, "면역력 강화 광고")
+    search = search_from_retrieval(response([result(LAW_CHUNK), unrelated, ad, casebook]), job, {})
+
+    def judge(job, evidence):
+        return Prediction(sentenceId="s1", decision="UNSUITABLE", violationCode="3", rationale="이유",
+                          evidenceIds=[f"law:{LAW_CHUNK}"], caseIds=[])
+
+    completion = evaluate_search(job, search, judge)
+    assert completion["runStatus"] == "SUCCEEDED", completion
+    assert [item["caseRef"] for item in completion["report"]["findings"][0]["referenceCases"]] == [
+        "e251:R002", "book:R003"]
+
+
 def unused_judge(job, search):
     pytest.fail("판정 모델까지 가면 안 됩니다.")
 
