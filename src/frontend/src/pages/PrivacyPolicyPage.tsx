@@ -72,7 +72,7 @@ export function PrivacyPolicyPage() {
     <div className="page-stack">
       <PageHeader
         eyebrow="PRIVACY"
-        title="SK네트웍스 CoSafety 개인정보보호방침"
+        title="CoSafy 개인정보보호방침"
         description="서비스 이용자의 개인정보 보호를 위한 운영 방침입니다."
         actions={<Link className="button button--secondary" to={withRouteContext("/account", search)}>내 정보</Link>}
       />
