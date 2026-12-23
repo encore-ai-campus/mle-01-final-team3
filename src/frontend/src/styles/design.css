@@ -538,3 +538,12 @@ button.nitem:hover { background: #F5F7FA; }
 .session-check__spinner { width: 22px; height: 22px; border: 2.5px solid var(--color-border); border-top-color: var(--color-primary); border-radius: 50%; animation: session-spin .8s linear infinite; }
 @keyframes session-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .session-check__spinner { animation-duration: 2.4s; } }
+
+/* 작은 확인 창 (로그아웃 등, 12/23): 가운데 정렬 · 설명 한 줄 · 같은 너비 버튼 두 개 */
+.dialog--confirm { width: 380px; padding: 28px 28px 24px; text-align: center; }
+.dialog--confirm .dialog__header { position: relative; display: block; }
+.dialog--confirm .dialog__header .icon-button { position: absolute; top: -14px; right: -14px; }
+.dialog--confirm .dialog__header h2 { margin: 4px 0 0; font-size: 18px; }
+.dialog--confirm .dialog__header #dialog-description { margin: 8px 0 0; color: var(--color-muted); font-size: 14px; line-height: 1.6; word-break: keep-all; }
+.confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 24px; }
+.confirm-actions > .button { justify-content: center; width: 100%; }
