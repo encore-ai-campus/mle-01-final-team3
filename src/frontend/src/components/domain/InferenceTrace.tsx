@@ -137,7 +137,6 @@ const traceItems = (events: RunEvent[], legal: boolean, titles: Titles): TraceIt
       }
       // 선택 묶음: 어디서 온 근거인지 건수로 나눠 적는다 (둘 이상으로 나뉠 때만)
       if (first.kind === "SELECTED") {
-        const ids = run.map(idOf);
         // 펼친 상자를 어디서 온 근거인지로 나눈다. 제목은 앞 줄들과 같은 말로: "2건 남음" · "꼭 확인할 3건 추가" · "연결 조항으로 이동"
         const groups = [
           [legal ? `관련도 상위 ${top}건 중 남은 조문` : `상위 ${top}건에서 남은 조항`, run.filter((event) => shown.has(idOf(event)))],
