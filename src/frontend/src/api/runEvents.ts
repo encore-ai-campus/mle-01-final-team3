@@ -7,11 +7,15 @@ export const rows = (value: unknown): Record<string, unknown>[] => Array.isArray
 export const nodeLabel = (value: unknown): string => { const node = asObject(value); return String(node.label || node.chunkId || "이름 없는 근거"); };
 const PAGE_LABEL = /^page (\d+)(?:,\s*lines? [\d-]+)?$/i;
 const ROW_LABEL = /^(.*?)\s*\/\s*원본 줄 (\d+)-(\d+)$/;
-/** 검색 색인의 위치 표시를 읽기 쉽게: "page 203, lines 19-21" → "203쪽", "별표 1 / 원본 줄 7-16" → "별표 1 7~16행" */
+/** 사례 모음 파일(JSONL)의 한 줄 = 사례 하나. 청킹이 붙인 위치 표시 "record 4769" */
+const RECORD_LABEL = /^record (\d+)$/i;
+/** 검색 색인의 위치 표시를 읽기 쉽게: "page 203, lines 19-21" → "203쪽", "별표 1 / 원본 줄 7-16" → "별표 1 7~16행", "record 4769" → "4769번 사례" */
 export const prettyLabel = (label: string): string => {
   const text = label.trim();
   const page = PAGE_LABEL.exec(text);
   if (page) return `${page[1]}쪽`;
+  const record = RECORD_LABEL.exec(text);
+  if (record) return `${record[1]}번 사례`;
   const row = ROW_LABEL.exec(text);
   if (row) return `${row[1]} ${row[2] === row[3] ? row[2] : `${row[2]}~${row[3]}`}행`;
   return text;
@@ -19,6 +23,7 @@ export const prettyLabel = (label: string): string => {
 /** 문장 안에 섞인 위치 표시도 같은 방식으로 바꾼다 (사유 설명 등) */
 export const prettyText = (text: string): string => text
   .replace(/page (\d+), lines? [\d-]+/gi, "$1쪽")
+  .replace(/\brecord (\d+)/gi, "$1번 사례")
   .replace(/\s*\/\s*원본 줄 (\d+)-(\d+)/g, (_, a: string, b: string) => ` ${a === b ? a : `${a}~${b}`}행`);
 /** 기록 전체에서 chunkId → 문서 이름. 후보 목록 기록에는 문서 이름이 없어서 뒤 기록에서 찾아 쓴다 */
 export function titleIndex(events: RunEvent[]): Map<string, string> {
@@ -39,14 +44,14 @@ export const nodeName = (value: unknown, titles?: Map<string, string>, withDoc =
   // 시행령 별표 1 행은 "원본 줄" 대신 호·목과 뜻으로: 별표 1 제5호 사목 ‘조제유류 모유 동등·우수 오인’
   const label = clause ? `${annexName(clause)}${annexTopic(clause) ? ` ‘${annexTopic(clause)}’` : ""}` : prettyLabel(raw);
   const title = typeof node.title === "string" && node.title ? node.title : titles?.get(String(node.chunkId ?? "")) ?? "";
-  return title && title !== raw && (withDoc || PAGE_LABEL.test(raw.trim())) ? `「${title}」 ${label}` : label;
+  return title && title !== raw && (withDoc || PAGE_LABEL.test(raw.trim()) || RECORD_LABEL.test(raw.trim())) ? `「${title}」 ${label}` : label;
 };
-/** 마케팅 화면 이름: 쪽·행 단위 자료는 문서 이름만, 조문(제N조, 시행령 별표 1 호·목)은 문서 이름과 함께 (법무 화면은 nodeName으로 쪽까지) */
+/** 마케팅 화면 이름: 쪽·행·사례 한 줄 단위 자료는 문서 이름만, 조문(제N조, 시행령 별표 1 호·목)은 문서 이름과 함께 (법무 화면은 nodeName으로 쪽까지) */
 export const marketingName = (value: unknown, titles?: Map<string, string>): string => {
   const node = asObject(value);
   const raw = nodeLabel(node).trim();
   // 쪽 단위 자료와, 호·목을 풀 수 없는 별표 행("별표 1 207~208행")은 문서 이름만 → 문서별로 묶인다
-  if (PAGE_LABEL.test(raw) || (ROW_LABEL.test(raw) && !annexClause(String(node.chunkId ?? "")))) {
+  if (PAGE_LABEL.test(raw) || RECORD_LABEL.test(raw) || (ROW_LABEL.test(raw) && !annexClause(String(node.chunkId ?? "")))) {
     const title = typeof node.title === "string" && node.title ? node.title : titles?.get(String(node.chunkId ?? "")) ?? "";
     return title ? `「${title}」` : "문서 자료";
   }
