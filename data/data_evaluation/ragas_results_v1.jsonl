@@ -1,152 +1,76 @@
-{"case_id": "AG-0001", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0002", "faithfulness": 0.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0003", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0004", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0005", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0006", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0007", "faithfulness": 0.75, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0008", "faithfulness": 0.75, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0009", "faithfulness": 0.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0010", "faithfulness": 0.3333333333333333, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0011", "faithfulness": 0.75, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0012", "faithfulness": 0.75, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0013", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0014", "faithfulness": 0.6666666666666666, "context_recall": 0.6666666666666666, "context_precision": 0.0}
-{"case_id": "AG-0015", "faithfulness": 0.25, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0016", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0017", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0018", "faithfulness": 0.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0019", "faithfulness": 0.3333333333333333, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0020", "faithfulness": 0.6, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0021", "faithfulness": 0.6666666666666666, "context_recall": 0.6666666666666666, "context_precision": 0.0}
-{"case_id": "AG-0022", "faithfulness": 0.75, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0023", "faithfulness": 0.6, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0024", "faithfulness": 0.6666666666666666, "context_recall": 0.6666666666666666, "context_precision": 0.0}
-{"case_id": "AG-0025", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0026", "faithfulness": 0.5714285714285714, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0027", "faithfulness": 0.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0028", "faithfulness": 0.3333333333333333, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0029", "faithfulness": 0.3333333333333333, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0030", "faithfulness": 0.75, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0031", "faithfulness": 0.3333333333333333, "context_recall": 0.0, "context_precision": 0.1249999999875}
-{"case_id": "AG-0032", "faithfulness": 0.75, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0033", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0034", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0035", "faithfulness": 0.3333333333333333, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0036", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0037", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.09999999999}
-{"case_id": "AG-0038", "faithfulness": 0.6, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0039", "faithfulness": 0.8, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0040", "faithfulness": 0.75, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0041", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0042", "faithfulness": 0.3333333333333333, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0043", "faithfulness": 0.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0044", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0045", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0046", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0047", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0048", "faithfulness": 0.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0049", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0050", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0051", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0052", "faithfulness": 1.0, "context_recall": 0.6666666666666666, "context_precision": 0.0}
-{"case_id": "AG-0053", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0054", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0055", "faithfulness": 0.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0056", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0057", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0058", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0059", "faithfulness": 0.3333333333333333, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0060", "faithfulness": 0.6, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0061", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0062", "faithfulness": 0.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0063", "faithfulness": 0.3333333333333333, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0064", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0065", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0066", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0067", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0068", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0069", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0070", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0071", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0072", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0073", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0074", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0075", "faithfulness": 0.2, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0076", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0077", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0078", "faithfulness": 0.25, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0079", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0080", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0081", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.11111111109999999}
-{"case_id": "AG-0082", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.2574074073988271}
-{"case_id": "AG-0083", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.2777777777685185}
-{"case_id": "AG-0084", "faithfulness": 0.75, "context_recall": 0.0, "context_precision": 0.39388888888101115}
-{"case_id": "AG-0085", "faithfulness": 0.75, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0086", "faithfulness": 0.4, "context_recall": 0.0, "context_precision": 0.09999999999}
-{"case_id": "AG-0087", "faithfulness": 0.6, "context_recall": 0.25, "context_precision": 0.22499999998875}
-{"case_id": "AG-0088", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0089", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0090", "faithfulness": 0.75, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0091", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0092", "faithfulness": 0.8, "context_recall": 0.0, "context_precision": 0.249999999975}
-{"case_id": "AG-0093", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.34166666665527773}
-{"case_id": "AG-0094", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.3166666666561111}
-{"case_id": "AG-0095", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.2839646464575474}
-{"case_id": "AG-0096", "faithfulness": 0.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0097", "faithfulness": 0.6, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0098", "faithfulness": 0.3333333333333333, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0099", "faithfulness": 0.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0100", "faithfulness": 0.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0101", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0102", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0103", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0104", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0105", "faithfulness": 0.75, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0106", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0107", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0108", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0109", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0110", "faithfulness": 0.3333333333333333, "context_recall": 0.6666666666666666, "context_precision": 0.0}
-{"case_id": "AG-0111", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "AG-0112", "faithfulness": 0.6, "context_recall": 0.0, "context_precision": 0.249999999975}
-{"case_id": "RA-0001", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0002", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0003", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.11111111109999999}
-{"case_id": "RA-0004", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0005", "faithfulness": 0.3333333333333333, "context_recall": 0.0, "context_precision": 0.15555555554777778}
-{"case_id": "RA-0006", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0007", "faithfulness": 0.16666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0008", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0009", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0010", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0011", "faithfulness": 0.4, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0012", "faithfulness": 0.75, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0013", "faithfulness": 0.25, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0014", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.1249999999875}
-{"case_id": "RA-0015", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0016", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0017", "faithfulness": 1.0, "context_recall": 1.0, "context_precision": 0.0}
-{"case_id": "RA-0018", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0019", "faithfulness": 0.75, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0020", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0021", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.09999999999}
-{"case_id": "RA-0022", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0023", "faithfulness": 0.5, "context_recall": 0.6666666666666666, "context_precision": 0.0}
-{"case_id": "RA-0024", "faithfulness": 0.7142857142857143, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0025", "faithfulness": 0.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0026", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0027", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0028", "faithfulness": 0.3333333333333333, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0029", "faithfulness": 0.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0030", "faithfulness": 0.75, "context_recall": 0.0, "context_precision": 0.3946428571329911}
-{"case_id": "RA-0031", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0032", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0033", "faithfulness": 0.0, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0034", "faithfulness": 0.25, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0035", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.09999999999}
-{"case_id": "RA-0036", "faithfulness": 0.25, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0037", "faithfulness": 0.3333333333333333, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0038", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0039", "faithfulness": 0.16666666666666666, "context_recall": 0.0, "context_precision": 0.0}
-{"case_id": "RA-0040", "faithfulness": 0.75, "context_recall": 0.0, "context_precision": 0.19999999998}
+{"case_id": "AG-0001", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 0.5, "context_precision": 0.0}
+{"case_id": "AG-0002", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0003", "expected_decision": "UNSUITABLE", "predicted_decision": "SUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0004", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0005", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0006", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.5, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0007", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.5, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0008", "expected_decision": "UNSUITABLE", "predicted_decision": "SUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 0.6666666666666666, "context_precision": 0.0}
+{"case_id": "AG-0009", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.3333333333333333, "context_recall": 0.0, "context_precision": 0.0}
+{"case_id": "AG-0010", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0011", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 1.0, "context_recall": 0.0, "context_precision": 0.0}
+{"case_id": "AG-0012", "expected_decision": "UNSUITABLE", "predicted_decision": "SUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 0.6666666666666666, "context_precision": 0.0}
+{"case_id": "AG-0013", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0014", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.3333333333333333, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0015", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 0.0, "context_precision": 0.0}
+{"case_id": "AG-0016", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.6, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0017", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.4, "context_recall": 1.0, "context_precision": 0.4444444444296296}
+{"case_id": "AG-0021", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0022", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.25, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0024", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.8333333333333334, "context_recall": 1.0, "context_precision": 0.1249999999875}
+{"case_id": "AG-0025", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.6, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0029", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.6, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0030", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
+{"case_id": "AG-0031", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.3333333333}
+{"case_id": "AG-0032", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0033", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0034", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0035", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0036", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.75, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0037", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.75, "context_recall": 1.0, "context_precision": 0.49999999995}
+{"case_id": "AG-0038", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.3333333333333333, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0039", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 0.0, "context_precision": 0.0}
+{"case_id": "AG-0040", "expected_decision": "UNSUITABLE", "predicted_decision": "SUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.2, "context_recall": 0.0, "context_precision": 0.0}
+{"case_id": "AG-0041", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.75, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0042", "expected_decision": "UNSUITABLE", "predicted_decision": "SUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.25, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0043", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0044", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.5, "context_recall": 1.0, "context_precision": 0.9999999999}
+{"case_id": "AG-0045", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.3333333333333333, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0046", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.2, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0047", "expected_decision": "UNSUITABLE", "predicted_decision": "SUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.5, "context_recall": 1.0, "context_precision": 0.2916666666520833}
+{"case_id": "AG-0051", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0052", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.5, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0053", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.6666666666666666, "context_recall": 1.0, "context_precision": 0.3499999999825}
+{"case_id": "AG-0054", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.3333333333333333, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0058", "expected_decision": "UNSUITABLE", "predicted_decision": "SUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 0.6666666666666666, "context_precision": 0.0}
+{"case_id": "AG-0059", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.3333333333333333, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0060", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 0.0, "context_precision": 0.0}
+{"case_id": "AG-0061", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0062", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.6, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0063", "expected_decision": "UNSUITABLE", "predicted_decision": "SUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 0.4, "context_precision": 0.0}
+{"case_id": "AG-0064", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 1.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0065", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.22499999998875}
+{"case_id": "AG-0066", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 1.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0067", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0068", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0069", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.5, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0070", "expected_decision": "UNSUITABLE", "predicted_decision": "SUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.0}
+{"case_id": "AG-0071", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 0.0, "context_precision": 0.0}
+{"case_id": "AG-0072", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0073", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.3333333333333333, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0074", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.25, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0075", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.2, "context_recall": 1.0, "context_precision": 0.9999999999}
+{"case_id": "AG-0076", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.6666666666666666, "context_recall": 0.0, "context_precision": 0.19999999998}
+{"case_id": "AG-0077", "expected_decision": "UNSUITABLE", "predicted_decision": "SUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0078", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.2, "context_recall": 0.6666666666666666, "context_precision": 0.0}
+{"case_id": "AG-0079", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0080", "expected_decision": "UNSUITABLE", "predicted_decision": "SUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.3333333333333333, "context_recall": 1.0, "context_precision": 0.49999999995}
+{"case_id": "AG-0101", "expected_decision": "UNSUITABLE", "predicted_decision": "SUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0103", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.11111111109999999}
+{"case_id": "AG-0104", "expected_decision": "UNSUITABLE", "predicted_decision": "SUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 1.0, "context_precision": 0.0}
+{"case_id": "AG-0105", "expected_decision": "UNSUITABLE", "predicted_decision": "SUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 0.0, "context_precision": 0.0}
+{"case_id": "AG-0106", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.2, "context_recall": 0.0, "context_precision": 0.0}
+{"case_id": "AG-0107", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.5, "context_recall": 0.0, "context_precision": 0.0}
+{"case_id": "AG-0108", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.3333333333333333, "context_recall": 0.0, "context_precision": 0.0}
+{"case_id": "AG-0109", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.0, "context_recall": 0.0, "context_precision": 0.0}
+{"case_id": "AG-0110", "expected_decision": "UNSUITABLE", "predicted_decision": "UNSUITABLE", "retrieval_status": "succeeded", "answer_status": "generated", "faithfulness": 0.3333333333333333, "context_recall": 1.0, "context_precision": 0.09999999999}
