@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
+import pytest
+
 from src.retrieval.legal_llm_fallback import (
     EXCEPTION_PREFIX, LlmHypothesizer, RULE_PREFIX, _sampling, is_llm_exception, is_llm_rule, item_rows_v2,
     llm_fallback_queries, load_items, query_text,
@@ -15,15 +17,26 @@ from src.retrieval.legal_recall_v17 import _head_count
 class FakeClient:
     """chat.completions.create만 흉내 낸다. 부른 횟수와 받은 인자를 남긴다."""
 
-    def __init__(self, answer: dict):
+    def __init__(self, answer: dict | list):
+        self.answers = list(answer) if isinstance(answer, list) else None
         self.answer = answer
         self.calls: list[dict] = []
+        self.options: list[dict] = []
         self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
+
+    def with_options(self, **kwargs):
+        self.options.append(kwargs)
+        return self
 
     def _create(self, **kwargs):
         self.calls.append(kwargs)
-        message = SimpleNamespace(content=json.dumps(self.answer, ensure_ascii=False))
-        return SimpleNamespace(choices=[SimpleNamespace(message=message)])
+        answer = self.answers.pop(0) if self.answers is not None else self.answer
+        content = answer if isinstance(answer, str) else json.dumps(answer, ensure_ascii=False)
+        finish_reason = None
+        if isinstance(answer, tuple):
+            finish_reason, content = answer
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content),
+                                                        finish_reason=finish_reason)])
 
 
 def _hypothesizer(tmp_path, answer, variant="v3", model="gpt-4.1-mini"):
@@ -69,6 +82,79 @@ def test_ask_uses_cache_file(tmp_path):
     again, client2 = _hypothesizer(tmp_path, {"suspects": []})
     assert again.ask("감기약의 한 종류인 유자차", "GENERAL_FOOD")["suspects"][0]["code"] == "2-나"
     assert client2.calls == []
+
+
+def test_normal_empty_answer_is_cached_and_reused(tmp_path):
+    hyp, client = _hypothesizer(tmp_path, {"suspects": []})
+    assert hyp.ask("빈 답", "GENERAL_FOOD")["suspects"] == []
+    assert hyp.ask("빈 답", "GENERAL_FOOD")["suspects"] == []
+    assert len(client.calls) == 1
+    assert json.loads(hyp.cache_path.read_text(encoding="utf-8").splitlines()[0])["formatChecked"] is True
+
+
+def test_bad_first_answer_retries_and_caches_only_valid_answer(tmp_path):
+    hyp, client = _hypothesizer(tmp_path, ["{bad", {"suspects": [{"code": "2-나", "reason": "ok"}]}])
+    assert hyp.ask("다시 질문", "GENERAL_FOOD")["suspects"][0]["code"] == "2-나"
+    assert len(client.calls) == 2 and client.options[0]["max_retries"] == 0
+    assert client.options[0]["timeout"] <= 15
+    records = hyp.cache_path.read_text(encoding="utf-8").splitlines()
+    assert len(records) == 1 and json.loads(records[0])["suspects"][0]["code"] == "2-나"
+
+
+def test_two_bad_answers_are_not_cached_and_failure_is_counted_once(tmp_path):
+    hyp, client = _hypothesizer(tmp_path, ["{bad", "[]", "{bad", "[]"])
+    rules = [LegalQuery("factual_content", "규칙 질의")]
+    assert llm_fallback_queries("광고", "GENERAL_FOOD", rules, set(), hyp) == rules
+    assert len(client.calls) == 2 and hyp.failures == 1
+    assert not hyp._cache and not hyp.cache_path.exists()
+    assert llm_fallback_queries("광고", "GENERAL_FOOD", rules, set(), hyp) == rules
+    assert len(client.calls) == 4 and hyp.failures == 2
+    assert not hyp._cache and not hyp.cache_path.exists()
+
+
+def test_all_unreadable_shapes():
+    from src.retrieval.legal_llm_fallback import UnreadableLlmAnswer, _validated_answer
+    for content, finish_reason, reason in [("", None, "empty"), ("{", None, "invalid_json"),
+                                           ("[]", None, "not_object"), ('{"other": []}', None, "invalid_suspects"),
+                                           ('{"suspects": {}}', None, "invalid_suspects"),
+                                           ('{"suspects": []}', "length", "truncated")]:
+        with pytest.raises(UnreadableLlmAnswer) as caught:
+            _validated_answer(content, finish_reason)
+        assert caught.value.reason == reason
+
+
+def test_insufficient_retry_time_skips_retry(tmp_path, monkeypatch):
+    import src.retrieval.legal_llm_fallback as llm
+    hyp, client = _hypothesizer(tmp_path, "{bad")
+    ticks = iter([0.0, 12.5])
+    monkeypatch.setattr(llm.time, "monotonic", lambda: next(ticks))
+    with pytest.raises(llm.UnreadableLlmAnswer):
+        hyp.ask("느린 답", "GENERAL_FOOD")
+    assert len(client.calls) == 1 and not client.options
+
+
+def test_retry_uses_only_remaining_timeout(tmp_path, monkeypatch):
+    import src.retrieval.legal_llm_fallback as llm
+    hyp, client = _hypothesizer(tmp_path, ["{bad", {"suspects": []}])
+    ticks = iter([0.0, 4.25])
+    monkeypatch.setattr(llm.time, "monotonic", lambda: next(ticks))
+    hyp.ask("답변 지연", "GENERAL_FOOD")
+    assert client.options[0]["timeout"] == 10.75
+    assert len(client.calls) == 2
+
+
+def test_old_cache_without_format_checked_is_reused(tmp_path):
+    import hashlib
+    from src.retrieval.legal_llm_fallback import PROMPT_VERSION
+    hyp, _ = _hypothesizer(tmp_path, {"suspects": []})
+    user = hyp._user("예전 기록", "GENERAL_FOOD", ())
+    key = hashlib.sha256(f"{PROMPT_VERSION}|{hyp.model}|{hyp.system}|{user}".encode()).hexdigest()
+    record = {"key": key, "model": hyp.model, "prompt": PROMPT_VERSION, "text": "예전 기록",
+              "category": "GENERAL_FOOD", "recognized": [], "suspects": [{"code": "2-나", "reason": "예전"}]}
+    hyp.cache_path.write_text(json.dumps(record, ensure_ascii=False) + "\n", encoding="utf-8")
+    again, client = _hypothesizer(tmp_path, {"suspects": []})
+    assert again.ask("예전 기록", "GENERAL_FOOD")["suspects"] == record["suspects"]
+    assert client.calls == []
 
 
 def test_v3_prompt_includes_recognized_functions(tmp_path):

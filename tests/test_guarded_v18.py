@@ -82,6 +82,14 @@ def test_unreadable_team_answer_is_not_cached(tmp_path):
     assert hyp.failures == 1 and not hyp.cache_path.exists()
 
 
+def test_team_answer_without_suspects_is_not_cached_or_retried(tmp_path):
+    sent = []
+    hyp = _team(tmp_path, json.dumps({"functional": True}), sent)
+    assert llm_fallback_queries("입소문 난 간식", "GENERAL_FOOD", [], set(), hyp) == []
+    assert len(sent) == 1
+    assert hyp.failures == 1 and not hyp._cache and not hyp.cache_path.exists()
+
+
 @pytest.mark.parametrize("url", ["", "https://api.openai.com/v1"])
 def test_team_strategy_never_falls_over_to_openai(tmp_path, monkeypatch, url):
     monkeypatch.setenv("AGENT_MODEL_BASE_URL", url)

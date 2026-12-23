@@ -63,6 +63,7 @@ import logging
 import os
 import re
 import threading
+import time
 from pathlib import Path
 
 from src.guardrail.external_mask import mask_external
@@ -190,6 +191,30 @@ def _sampling(model: str) -> dict:
     return {} if re.match(r"gpt-([5-9]|\d{2,})", model) else {"temperature": 0, "seed": 7}
 
 
+class UnreadableLlmAnswer(ValueError):
+    """모델 답의 형식이 없어 캐시에 넣을 수 없을 때 발생한다."""
+
+    def __init__(self, reason: str):
+        self.reason = reason
+        super().__init__(reason)
+
+
+def _validated_answer(content, finish_reason=None) -> dict:
+    if not isinstance(content, str) or not content.strip():
+        raise UnreadableLlmAnswer("empty")
+    if finish_reason == "length":
+        raise UnreadableLlmAnswer("truncated")
+    try:
+        answer = json.loads(content)
+    except (json.JSONDecodeError, TypeError):
+        raise UnreadableLlmAnswer("invalid_json") from None
+    if not isinstance(answer, dict):
+        raise UnreadableLlmAnswer("not_object")
+    if not isinstance(answer.get("suspects"), list):
+        raise UnreadableLlmAnswer("invalid_suspects")
+    return answer
+
+
 class LlmHypothesizer:
     """광고 문구 → 의심 목 코드 0~2개. 답은 프롬프트 해시로 파일에 저장한다."""
 
@@ -237,14 +262,29 @@ class LlmHypothesizer:
                 'JSON으로만 답해라: {"suspects": [{"code": "목록의 코드", "reason": "한 문장"}]' + (extra or "}"))
 
     def _complete(self, user: str, category: str | None, recognized=()) -> dict:
-        """모델에게 묻고 JSON 답을 돌려준다. 읽을 수 없는 답은 빈 답으로 본다."""
-        response = self.client.chat.completions.create(
-            model=self.model, **_sampling(self.model), response_format={"type": "json_object"},
-            messages=[{"role": "system", "content": self.system}, {"role": "user", "content": user}])
+        """OpenAI의 읽을 수 없는 답만 남은 시간 안에서 한 번 다시 묻는다."""
+        kwargs = dict(model=self.model, **_sampling(self.model), response_format={"type": "json_object"},
+                      messages=[{"role": "system", "content": self.system}, {"role": "user", "content": user}])
+        started = time.monotonic()
+
+        def request(client):
+            response = client.chat.completions.create(**kwargs)
+            choice = response.choices[0]
+            return _validated_answer(choice.message.content, getattr(choice, "finish_reason", None))
+
         try:
-            return json.loads(response.choices[0].message.content or "{}")
-        except json.JSONDecodeError:
-            return {}
+            return request(self.client)
+        except UnreadableLlmAnswer as first_error:
+            remaining = LLM_TIMEOUT_SECONDS - (time.monotonic() - started)
+            if remaining < 3:
+                logger.warning("LLM 답을 읽지 못했습니다: %s", first_error.reason)
+                raise
+            try:
+                retry_client = self.client.with_options(timeout=remaining, max_retries=0)
+                return request(retry_client)
+            except UnreadableLlmAnswer as exc:
+                logger.warning("LLM 답을 읽지 못했습니다: %s", exc.reason)
+                raise
 
     def suspects(self, text: str, category: str | None, recognized=()) -> list[dict]:
         return self.ask(text, category, recognized)["suspects"]
@@ -279,7 +319,7 @@ class LlmHypothesizer:
         exceptions = pick(answer.get("exceptions"), EXCEPTION_ROWS, 1) if self.variant == "v2" else []
         functional = answer.get("functional") is True and self.variant == "v3" and category in NON_HFF
         altered = answer.get("altered") is True and self.variant == "v3" and category == HFF and any(recognized)
-        record = {"key": key, "model": self.model, "prompt": PROMPT_VERSION, "text": text,
+        record = {"key": key, "model": self.model, "prompt": PROMPT_VERSION, "formatChecked": True, "text": text,
                   "category": category, "recognized": list(recognized), "suspects": found, "exceptions": exceptions,
                   "functional": functional, "altered": altered}
         with self._lock:
@@ -333,7 +373,8 @@ class TeamHypothesizer(LlmHypothesizer):
         response = client.post("/chat/completions", json=chat_payload(
             str(client.base_url), self.model, messages, self.answer_schema(category, recognized), "suspects", 512))
         response.raise_for_status()
-        return json.loads(response.json()["choices"][0]["message"]["content"])
+        choice = response.json()["choices"][0]
+        return _validated_answer(choice["message"].get("content"), choice.get("finish_reason"))
 
 
 def chunk_for(rule: str, chunks: dict[str, list[str]]) -> str | None:
