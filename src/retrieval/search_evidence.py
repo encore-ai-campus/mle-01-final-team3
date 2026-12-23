@@ -63,7 +63,7 @@ from src.retrieval.legal_recall_v16 import (
     herbal_names, medical_queries_v16,
 )
 from src.retrieval.legal_llm_fallback import (
-    STRATEGY_VERSION as LLM_STRATEGY_VERSION, LlmHypothesizer, chunk_for, is_llm_exception, is_llm_rule,
+    BODY_GATE, STRATEGY_VERSION as LLM_STRATEGY_VERSION, LlmHypothesizer, TeamHypothesizer, chunk_for, is_llm_exception, is_llm_rule,
     DIRECT_RULE_CHUNKS, FUNCTIONAL_RULES, disease_context, forced_rule_names, LLM_FUNCTIONAL_RULE, LLM_HEAD_COUNTS, RULE_NAMES, direct_chunk, r012_eligible_llm, llm_fallback_queries, rule_queries,
 )
 from src.retrieval.legal_recall_v17 import (
@@ -150,14 +150,19 @@ def _hop_scope_list_ids(links, chunks):
 _FUSED_PREFIX = f"bm25-{TOKENIZER_VERSION}+"
 JUDGMENT_SLOTS = 3
 LEGAL_STRATEGIES = ("v7.1", "guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14",
-                    "guarded_v16", "guarded_v17", "guarded_v17_llm")
-_GUARDED = ("guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm")  # 가설 질의·R012 검사·예외 보존을 쓰는 전략
-_V9_SELECTION = ("guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm")  # 공전 선택 조정을 쓰는 전략
-_V10_QUERIES = ("guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm")  # 4·7호 가설 질의를 쓰는 전략
-_V11_REFERENCES = ("guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm")  # 그래프 조항 인용 확장을 쓰는 전략
-_V12_NUTRIENTS = ("guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm")  # 공전 영양성분 규칙을 쓰는 전략
-_V17 = ("guarded_v17", "guarded_v17_llm")  # v17 규칙을 쓰는 전략 (_llm은 규칙이 못 잡을 때 LLM 의심 목 질의를 더하는 실험)
-_V16_RULES = ("guarded_v16", "guarded_v17", "guarded_v17_llm")  # 한약 처방명·질병 증상 가설과 replace_broader를 쓰는 전략
+                    "guarded_v16", "guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")
+_GUARDED = ("guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # 가설 질의·R012 검사·예외 보존을 쓰는 전략
+_V9_SELECTION = ("guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # 공전 선택 조정을 쓰는 전략
+_V10_QUERIES = ("guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # 4·7호 가설 질의를 쓰는 전략
+_V11_REFERENCES = ("guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # 그래프 조항 인용 확장을 쓰는 전략
+_V12_NUTRIENTS = ("guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # 공전 영양성분 규칙을 쓰는 전략
+_V17 = ("guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # v17 규칙을 쓰는 전략 (_llm은 규칙이 못 잡을 때 LLM 의심 목 질의를 더하는 실험)
+_MEANING_RULES = ("guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # v17 뒤에 더한 규칙(legal_llm_fallback.rule_queries 등)을 쓰는 전략
+_LLM_SUSPECTS = ("guarded_v17_llm", "guarded_v18_vllm")  # 의심 조항을 LLM에게 묻는 전략. guarded_v18은 같은 규칙에서 이 질문만 뺐다
+_TEAM_LLM = ("guarded_v18_vllm",)  # 그 질문을 OpenAI가 아니라 팀 모델 서버(vLLM)에 하는 전략
+_V16_RULES = ("guarded_v16", "guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # 한약 처방명·질병 증상 가설과 replace_broader를 쓰는 전략
+# guarded_v18: guarded_v17_llm의 규칙은 그대로, 외부 LLM 질문만 뺀 전략 (광고 문구를 밖으로 보내지 않는다)
+V18_STRATEGY_VERSION = "ad-copy-legal-v18-meaning-rules-no-llm" + ("-bodygate" if BODY_GATE else "")
 EXAMPLE_THRESHOLD = 0.6495708227157593  # 안내서 문구 1~8호, 호간 최댓값의 95분위수
 
 
@@ -462,7 +467,7 @@ class EvidenceSearchService:
                                  item_headings(dense.chunks) if self.legal_strategy in _V9_SELECTION else {},
                                  nutrient_requirements(dense.chunks) if self.legal_strategy in _V12_NUTRIENTS else {},
                                  herbal_names(dense.chunks) if self.legal_strategy in _V16_RULES else {},
-                                 build_notice_table(dense.chunks) if self.legal_strategy == "guarded_v17_llm" else {},
+                                 build_notice_table(dense.chunks) if self.legal_strategy in _MEANING_RULES else {},
                                  {c["chunk_id"]: c for c in CS.iter_chunks(source=self.chunk_path)})
             except SearchFailure:
                 raise
@@ -575,19 +580,20 @@ class EvidenceSearchService:
         if v17 and legal:
             recognized = self._recognized_functions(parsed)
             notice = None
-            if self.legal_strategy == "guarded_v17_llm" and not recognized:
+            if self.legal_strategy in _MEANING_RULES and not recognized:
                 notice = self._notice_functions(bundle, parsed)
             expansions = queries_v17(parsed.claim.text, parsed.product.productCategory, expansions,
                                      nutrient_claim=nutrient_target is not None,
                                      recognized=recognized or (notice.firm if notice else ()), herbal=bundle.herbal)
-            if self.legal_strategy == "guarded_v17_llm":
+            if self.legal_strategy in _MEANING_RULES:
                 expansions = rule_queries(parsed.claim.text, expansions, parsed.product.productCategory,
                                           recognized or (notice.firm if notice else ()),
                                           conditional=notice.conditional if notice else ())
                 narrow = frozenset(narrow) | RULE_NAMES
-                expansions = llm_fallback_queries(parsed.claim.text, parsed.product.productCategory, expansions,
-                                                  narrow, self._llm_hypothesizer(),
-                                                  recognized=self._recognized_functions(parsed))
+                if self.legal_strategy in _LLM_SUSPECTS:
+                    expansions = llm_fallback_queries(parsed.claim.text, parsed.product.productCategory, expansions,
+                                                      narrow, self._llm_hypothesizer(),
+                                                      recognized=self._recognized_functions(parsed))
                 narrow = frozenset(narrow) | {q.rule for q in expansions
                                               if is_llm_rule(q.rule) or q.rule == LLM_FUNCTIONAL_RULE}
         elif v14 and target == "LEGAL_PROVISION":
@@ -612,7 +618,7 @@ class EvidenceSearchService:
                 ranked, example_hits = example_ranking(bundle, query, subset_rankings["original"])
                 if ranked:
                     subset_rankings["examples"] = ranked
-                if self.legal_strategy == "guarded_v17_llm":
+                if self.legal_strategy in _MEANING_RULES:
                     dropped, llm_base_top = self._drop_covered_llm(subset_rankings, bundle, narrow)
                     if dropped:
                         expansions = [q for q in expansions if q.rule not in dropped]
@@ -628,7 +634,7 @@ class EvidenceSearchService:
             hits = sorted(hits, key=lambda hit: _legal_citation(hit.source_span) is None)
             if self.legal_strategy in _GUARDED:
                 said = any(q.rule == LLM_FUNCTIONAL_RULE for q in expansions)  # LLM이 효능을 말한다고 답함
-                gate = (partial(r012_eligible_llm, llm_functional=said) if self.legal_strategy == "guarded_v17_llm"
+                gate = (partial(r012_eligible_llm, llm_functional=said) if self.legal_strategy in _MEANING_RULES
                         else r012_eligible_v17 if v17 else r012_eligible)
                 def eligible(hit, source="original"):
                     if progress is not None:
@@ -675,7 +681,7 @@ class EvidenceSearchService:
                                               progress=progress)
         if target == "LEGAL_PROVISION" and self.legal_strategy in _V12_NUTRIENTS:
             selected = self._attach_nutrient_standard(bundle, parsed, selected)
-        if target == "LEGAL_PROVISION" and self.legal_strategy == "guarded_v17_llm":
+        if target == "LEGAL_PROVISION" and self.legal_strategy in _MEANING_RULES:
             selected = self._attach_notice_standard(bundle, parsed, selected)
         if target == "LEGAL_PROVISION" and v14:
             selected = self._attach_hff_term(bundle, parsed, options, selected)
@@ -685,7 +691,7 @@ class EvidenceSearchService:
             # 식당 예외(별표 1 비고)는 위반 코드가 없어 예약되지 않으므로 질의 상위 예외 행을 덧붙인다.
             selected = attach_exception_rows(selected, subset_rankings.get(RESTAURANT_RULE[0], []),
                                              lambda hit: usable_codes_for_hit(hit, self._annex1_codes))
-        if target == "LEGAL_PROVISION" and self.legal_strategy == "guarded_v17_llm":
+        if target == "LEGAL_PROVISION" and self.legal_strategy in _MEANING_RULES:
             # 규칙이 켜졌는데 그 행이 예약에서 밀렸으면 덧붙인다(7차 요청). 3호 가설 → R012(T35-01 등, 문지기 통과 때만),
             # 4-라·성 기능 5-자·5-아 규칙 → 그 행, '인정받은 + 질병' 5-자 → R032(1호 뒤, 팀 결정 2026-12-14).
             forced = forced_rule_names(parsed.claim.text, subset_rankings)
@@ -733,7 +739,7 @@ class EvidenceSearchService:
 
     def _derived_ranking(self, bundle, derived, subset_options) -> list:
         """가설 질의 하나의 판정 행 순위. guarded_v17_llm의 LLM 목 가설은 그 목의 별표 1 행을 바로 넣는다(6차 '나')."""
-        if self.legal_strategy == "guarded_v17_llm" and (is_llm_rule(derived.rule) or derived.rule in RULE_NAMES):
+        if self.legal_strategy in _MEANING_RULES and (is_llm_rule(derived.rule) or derived.rule in RULE_NAMES):
             chunk = direct_chunk(derived.rule, self._llm_hypothesizer().chunks)
             if chunk is not None and chunk in bundle.judgment_ids:
                 direct = bundle.retriever.search(derived.text, **(subset_options | {"allowed_chunk_ids": {chunk}}))
@@ -762,11 +768,11 @@ class EvidenceSearchService:
         return dropped, (heads[0] if heads else None)
 
     def _head_counts(self) -> dict[str, int] | None:
-        return LLM_HEAD_COUNTS if self.legal_strategy == "guarded_v17_llm" else None
+        return LLM_HEAD_COUNTS if self.legal_strategy in _MEANING_RULES else None
 
     def _llm_hypothesizer(self) -> LlmHypothesizer:
         if self._llm is None:
-            self._llm = LlmHypothesizer()
+            self._llm = TeamHypothesizer() if self.legal_strategy in _TEAM_LLM else LlmHypothesizer()
         return self._llm
 
     def _recognized_functions(self, parsed) -> list[str]:
@@ -1396,6 +1402,12 @@ def strategy_version(legal_strategy: str) -> str:
             "guarded_v17_llm": (f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}+graph-references-v1+{V12_STRATEGY_VERSION}"
                                 f"+{V13_STRATEGY_VERSION}+{V14_STRATEGY_VERSION}+{V16_STRATEGY_VERSION}"
                                 f"+{V17_STRATEGY_VERSION}+{LLM_STRATEGY_VERSION}"),
+            "guarded_v18": (f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}+graph-references-v1+{V12_STRATEGY_VERSION}"
+                            f"+{V13_STRATEGY_VERSION}+{V14_STRATEGY_VERSION}+{V16_STRATEGY_VERSION}"
+                            f"+{V17_STRATEGY_VERSION}+{V18_STRATEGY_VERSION}"),
+            "guarded_v18_vllm": (f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}+graph-references-v1"
+                                 f"+{V12_STRATEGY_VERSION}+{V13_STRATEGY_VERSION}+{V14_STRATEGY_VERSION}"
+                                 f"+{V16_STRATEGY_VERSION}+{V17_STRATEGY_VERSION}+{LLM_STRATEGY_VERSION}-team-model"),
             }.get(legal_strategy, STRATEGY_VERSION)
 
 
