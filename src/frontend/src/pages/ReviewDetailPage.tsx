@@ -23,7 +23,6 @@ import { reportStagesForStatus } from "../components/domain/reviewStageNavigatio
 import { Icon } from "../components/ui/Icon";
 import { BackendReportSheet } from "../components/domain/BackendReportSheet";
 import { ReportWithVersions } from "../components/domain/ReportWithVersions";
-import { RulesInUse } from "../components/domain/RulesInUse";
 import { decisionLabel } from "../components/domain/reportFormat";
 import { SuggestionChatDialog } from "../components/domain/SuggestionChatDialog";
 import { toSuggestionChatReview } from "../components/domain/suggestionChatReview";
@@ -231,7 +230,6 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
     const actions = marketingActions ?? (state.data.canDecide && (provider.reviewFlow || state.data.report) ? <ReviewWorkflowActions reviewId={reviewId} status={state.data.status} judgment={state.data.judgment} role={workflowRole} allowedActions={state.data.allowedActions} onAllowedAction={performBackendAction} onAction={performAction} onClose={() => navigate(`/reviews${search}`)} pending={backendPending || mutation?.status === "loading"} /> : <ReviewDecisionForm detail={state.data} onSubmit={submitDecision} pending={mutation?.status === "loading"} />);
     const editForm = editMode ? <ReviewEditForm detail={state.data} pending={editMutation?.status === "loading"} onSave={saveEdit} onCancel={() => navigate(`/reviews/${reviewId}${detailSearch()}`, { replace: true })} /> : null;
     if (provider.reviewFlow && state.data.backendReport) return <>{editForm}<ReportWithVersions report={state.data.backendReport} meta={{ title: state.data.title, category: state.data.category, author: state.data.author }} reviewFlow={provider.reviewFlow} loadVersions={loadVersions} footer={actions}
-      side={marketingReport && provider.library ? <RulesInUse api={provider.library} /> : undefined} sideLabel="사내 규칙"
       sheet={<BackendReportSheet detail={state.data} reviewFlow={provider.reviewFlow} workflowRole={workflowRole} footer={null} />} /></>;
     return <>{editForm}<Card><h2>{state.data.title}</h2><p className="report-copy">{state.data.copy}</p></Card><ReviewAttachments detail={state.data} reviewFlow={provider.reviewFlow} />{!provider.reviewFlow ? <ReportMeta detail={state.data} /> : null}{state.data.report ? <ReviewReportTabs provider={provider} reviewId={reviewId} stages={reportStagesForStatus(state.data.status, state.data.report)} activeReport={state.data.report} /> : null}<ReviewEvidencePanel detail={state.data} failureMessage={runError && runError.runId === failedRunId ? runError.message : null} />{workflowRole === "marketing" && state.data.legalOpinion ? <Card><h2>법무 검토 의견</h2><p className="report-copy">{state.data.legalOpinion}</p></Card> : null}{actions}</>;
   })()}</div>;

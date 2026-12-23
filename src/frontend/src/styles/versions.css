@@ -23,19 +23,15 @@
 .version-no--current { background: var(--color-primary); color: #FFFFFF; }
 
 /* ── 보고서 배치: 본문 + 하단 버튼(마케팅) 또는 오른쪽 의견란(법무) ── */
-.ai-report-page:has(.report-layout--legal), .ai-report-page:has(.report-layout--side) { max-width: 1320px; }
+.ai-report-page:has(.report-layout--legal) { max-width: 1320px; }
 .ai-report-page:has(.report-layout.is-open) { max-width: 1480px; }
 .report-layout .ai-report-sheet { padding: 0; overflow: hidden; border: 1px solid var(--color-border); border-radius: 14px; box-shadow: none; }
 .report-layout__sheet[hidden] { display: none; }
 .report-layout__footer { margin-top: 20px; border: 1px solid var(--color-border); border-radius: 14px; background: #FFFFFF; }
 .report-layout__footer > .marketing-report-footer { padding: 20px 24px; }
 .report-layout__footer > .workflow-actions, .report-layout__footer > .card { padding: 20px 24px; border: 0; box-shadow: none; }
-.report-layout--legal, .report-layout--side:not(.is-open) { display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-items: start; gap: 20px; }
+.report-layout--legal { display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-items: start; gap: 20px; }
 .report-layout__side { position: sticky; top: 24px; }
-/* 마케팅: 왼쪽에 보고서·하단 버튼, 오른쪽에 사내 규칙 칸 */
-.report-layout--side:not(.is-open) > .report-layout__sheet, .report-layout--side:not(.is-open) > .report-layout__footer { grid-column: 1; }
-.report-layout--side:not(.is-open) > .report-layout__footer { margin-top: 0; }
-.report-layout--side:not(.is-open) > .report-layout__side { grid-column: 2; grid-row: 1 / span 2; }
 .opinion-panel { padding: 18px 22px 22px; }
 .opinion-panel h2 { margin: 0 0 12px; font-size: 17px; }
 .opinion-panel__body { display: flex; flex-direction: column; gap: 12px; }
@@ -88,7 +84,7 @@
 .version-toggle:focus-visible, .version-tab:focus-visible, .version-report__picks button:focus-visible, .trace-table__law:focus-visible, .opinion-panel textarea:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 
 @media (max-width: 1100px) {
-  .report-layout--legal, .report-layout--side:not(.is-open), .report-layout__columns { display: block; }
+  .report-layout--legal, .report-layout__columns { display: block; }
   .report-layout__columns > .version-report { display: block; }
   .report-layout__columns > .version-report + .version-report, .report-layout__side { margin-top: 20px; }
   .report-layout__side { position: static; }

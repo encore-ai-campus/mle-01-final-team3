@@ -240,3 +240,13 @@ a.rule-code { text-decoration: none; }
 .rule-register { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--color-border); font-size: 13px; color: #475569; }
 .rule-register a { color: #1F4E8C; font-weight: 600; text-underline-offset: 3px; }
 .rule-register--hint { color: #94a3b8; }
+
+/* 검토하기 화면: 왼쪽 입력, 오른쪽 사용 중인 사내 규칙 (12/23) */
+.check-create-page:has(.check-create-layout) { max-width: 1320px; }
+.check-create-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.check-create-layout > .card { padding: clamp(1.5rem, 3vw, 3rem); }
+.check-create-layout__side { position: sticky; top: 24px; }
+@media (max-width: 1100px) {
+  .check-create-layout { display: block; }
+  .check-create-layout__side { position: static; margin-top: 20px; }
+}

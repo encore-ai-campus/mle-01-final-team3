@@ -65,7 +65,7 @@ function AppRoutes() {
     provider={provider} workDepartment={workDepartment ?? undefined} apiMode={!useFixtures}>
     <Routes>
       <Route path="/" element={!useFixtures && isAdmin ? <Navigate to="/employees" replace /> : <DashboardPage provider={provider} />} />
-      <Route path="/checks/new" element={canUseMarketingRoutes ? <CheckFormPage provider={checkProvider} /> : accessDenied} />
+      <Route path="/checks/new" element={canUseMarketingRoutes ? <CheckFormPage provider={checkProvider} library={provider.library} /> : accessDenied} />
       <Route path="/checks/:checkId" element={canUseMarketingRoutes ? <CheckResultPage provider={checkProvider} /> : accessDenied} />
       <Route path="/progress" element={canUseMarketingRoutes ? <ProgressPage provider={checkProvider} /> : accessDenied} />
       <Route path="/progress/:checkId" element={canUseMarketingRoutes ? <ProgressPage provider={checkProvider} /> : accessDenied} />
