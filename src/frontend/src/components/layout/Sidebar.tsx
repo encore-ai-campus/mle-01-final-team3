@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import type { UserRole } from "../../types/domain";
 import type { WorkDepartment } from "../../utils/workBadge";
 import { withRouteContext } from "../../utils/routeContext";
+import { Button } from "../ui/Button";
+import { Dialog } from "../ui/Dialog";
 import { Icon, type IconName } from "../ui/Icon";
 
 export interface ShellUser {
@@ -66,6 +68,7 @@ function SidebarLink({ item, active, currentSearch, onNavigate, onClose, classNa
 
 export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, onClose, onLogout, inboxBadge = false, apiMode = false, workDepartment }: SidebarProps) {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
   const accountMenuItemRefs = useRef<Array<HTMLAnchorElement | HTMLButtonElement | null>>([]);
   const isCurrent = (path: string) => path === "/" ? currentPath === path : currentPath === path || currentPath.startsWith(`${path}/`);
@@ -145,10 +148,14 @@ export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, on
             <div className="sidebar__account-menu-head"><b>{user.name}</b><span>{user.email ?? user.department}</span></div>
             <a ref={(element) => { accountMenuItemRefs.current[0] = element; }} className="sidebar__account-menu-item" href={withRouteContext("/account", currentSearch)} role="menuitem" onClick={(event) => { event.preventDefault(); navigateFromAccountMenu("/account"); }}><Icon name="users" size={16} />마이페이지</a>
             <a ref={(element) => { accountMenuItemRefs.current[1] = element; }} className="sidebar__account-menu-item" href={withRouteContext("/privacy-policy", currentSearch)} role="menuitem" onClick={(event) => { event.preventDefault(); navigateFromAccountMenu("/privacy-policy"); }}><Icon name="shield" size={16} />개인정보보호방침</a>
-            {onLogout ? <button ref={(element) => { accountMenuItemRefs.current[2] = element; }} type="button" className="sidebar__account-menu-item sidebar__account-menu-item--danger" role="menuitem" onClick={() => { closeAccountMenu(); onLogout(); }}><Icon name="logout" size={16} />로그아웃</button> : null}
+            {onLogout ? <button ref={(element) => { accountMenuItemRefs.current[2] = element; }} type="button" className="sidebar__account-menu-item sidebar__account-menu-item--danger" role="menuitem" onClick={() => { closeAccountMenu(); setLogoutOpen(true); }}><Icon name="logout" size={16} />로그아웃</button> : null}
           </div>
         ) : null}
       </div>
+      {/* 잘못 눌러 쓰던 의견이 날아가지 않게 한 번 묻는다 (12/23) */}
+      {onLogout ? <Dialog open={logoutOpen} title="로그아웃 하시겠습니까?" onClose={() => setLogoutOpen(false)}>
+        <div className="actions"><Button variant="secondary" onClick={() => setLogoutOpen(false)}>취소</Button><Button onClick={() => { setLogoutOpen(false); onLogout(); }}>로그아웃</Button></div>
+      </Dialog> : null}
     </aside>
   );
 }

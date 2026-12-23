@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { AppShell } from "./AppShell";
@@ -114,8 +114,16 @@ describe("AppShell", () => {
     expect(screen.getByRole("menuitem", { name: "개인정보보호방침" })).toHaveAttribute("href", "/privacy-policy?demo=true");
 
     await user.click(screen.getByRole("menuitem", { name: "로그아웃" }));
-    expect(onLogout).toHaveBeenCalledOnce();
     expect(screen.queryByRole("menu", { name: "계정 메뉴" })).not.toBeInTheDocument();
+    // 한 번 더 묻는다: 취소하면 그대로, 확인하면 로그아웃
+    const confirm = screen.getByRole("dialog", { name: "로그아웃 하시겠습니까?" });
+    await user.click(within(confirm).getByRole("button", { name: "취소" }));
+    expect(onLogout).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "담당자 계정 메뉴" }));
+    await user.click(screen.getByRole("menuitem", { name: "로그아웃" }));
+    await user.click(within(screen.getByRole("dialog", { name: "로그아웃 하시겠습니까?" })).getByRole("button", { name: "로그아웃" }));
+    expect(onLogout).toHaveBeenCalledOnce();
   });
 
   it("supports keyboard navigation and returns focus to the account button on escape", async () => {
