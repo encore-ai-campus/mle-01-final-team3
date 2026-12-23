@@ -66,6 +66,7 @@ import threading
 from pathlib import Path
 
 from src.guardrail.external_mask import mask_external
+from src.supervisor.model_http import chat_payload, is_openai_api
 from src.retrieval.legal_candidate_guard import ANNEX1_R012, clause_applicable
 from src.retrieval.legal_query_expansion import LegalQuery
 from src.retrieval.legal_recall_v16 import _affirmed
@@ -83,6 +84,8 @@ DEFAULT_MODEL = "gpt-6-luna"  # 2026-12-15 gpt-5.6-luna와 같은 성능(실험 
 RULESET_VERSION = "notice-ingredients-2026-12-16"
 RULE_PREFIX = "llm:"
 MAX_SUSPECTS = 2
+TEAM_MODEL = "qwen25-base"  # guarded_v18_vllm 기본 모델 (팀 vLLM 서버). SEARCH_TEAM_LLM_MODEL로 바꾼다
+TEAM_REASON_CHARS = 60  # 팀 모델은 이유를 길게 쓰면 15초를 넘긴다(시험 8건 중 3건, 200자일 때 2026-12-23)
 LLM_TIMEOUT_SECONDS = 15  # 실측 중앙값 2초, 최대 7초(2026-12-14, 115회)
 ANNEX1_DOC = "426e03491e10c123:B001:"
 HFF = "HEALTH_FUNCTIONAL_FOOD"
@@ -233,6 +236,16 @@ class LlmHypothesizer:
         return (f"제품 구분: {category or '모름'}\n{known}광고 문구: {text}\n\n별표 1 목록:\n{menu(self.items)}\n\n"
                 'JSON으로만 답해라: {"suspects": [{"code": "목록의 코드", "reason": "한 문장"}]' + (extra or "}"))
 
+    def _complete(self, user: str, category: str | None, recognized=()) -> dict:
+        """모델에게 묻고 JSON 답을 돌려준다. 읽을 수 없는 답은 빈 답으로 본다."""
+        response = self.client.chat.completions.create(
+            model=self.model, **_sampling(self.model), response_format={"type": "json_object"},
+            messages=[{"role": "system", "content": self.system}, {"role": "user", "content": user}])
+        try:
+            return json.loads(response.choices[0].message.content or "{}")
+        except json.JSONDecodeError:
+            return {}
+
     def suspects(self, text: str, category: str | None, recognized=()) -> list[dict]:
         return self.ask(text, category, recognized)["suspects"]
 
@@ -250,13 +263,7 @@ class LlmHypothesizer:
                 record = self._cache[key]
                 return {"suspects": record["suspects"], "exceptions": record.get("exceptions", []),
                         "functional": record.get("functional", False), "altered": record.get("altered", False)}
-        response = self.client.chat.completions.create(
-            model=self.model, **_sampling(self.model), response_format={"type": "json_object"},
-            messages=[{"role": "system", "content": self.system}, {"role": "user", "content": user}])
-        try:
-            answer = json.loads(response.choices[0].message.content or "{}")
-        except json.JSONDecodeError:
-            answer = {}
+        answer = self._complete(user, category, recognized)
 
         def pick(raw, allowed, limit):
             found, seen = [], set()
@@ -285,6 +292,48 @@ class LlmHypothesizer:
             except OSError as exc:  # 읽기 전용 환경에서도 검색은 계속한다
                 logger.warning("LLM 답 캐시를 쓰지 못했습니다: %s", type(exc).__name__)
         return {"suspects": found, "exceptions": exceptions, "functional": functional, "altered": altered}
+
+
+class TeamHypothesizer(LlmHypothesizer):
+    """guarded_v18_vllm: 같은 질문을 OpenAI 대신 팀 모델 서버(vLLM, AGENT_MODEL_BASE_URL)에 묻는다.
+
+    주소가 없거나 OpenAI 주소면 묻지 않고 오류를 낸다 → 규칙만으로 검색한다(OpenAI로 넘어가지 않는다).
+    온도 0과 출력 형식(목록에 있는 코드만)을 고정한다. 읽을 수 없는 답은 저장하지 않고 실패로 센다.
+    """
+
+    def __init__(self, model: str | None = None, cache_path: Path = CACHE_PATH, client=None, variant: str = VARIANT):
+        super().__init__(model or os.getenv("SEARCH_TEAM_LLM_MODEL") or TEAM_MODEL, cache_path, client, variant)
+
+    @property
+    def client(self):
+        if self._client is None:
+            import httpx
+            base_url = (os.getenv("AGENT_MODEL_BASE_URL") or "").rstrip("/")
+            if not base_url or is_openai_api(base_url):
+                raise RuntimeError("팀 모델 서버 주소(AGENT_MODEL_BASE_URL)가 없거나 OpenAI 주소입니다")
+            key = os.getenv("AGENT_MODEL_API_KEY", "")
+            self._client = httpx.Client(base_url=base_url, timeout=LLM_TIMEOUT_SECONDS,
+                                        headers={"Authorization": f"Bearer {key}"} if key else {})
+        return self._client
+
+    def answer_schema(self, category: str | None, recognized=()) -> dict:
+        codes = [code for code in self.items if not (code == BODY_CODE and category == HFF)]
+        properties = {"suspects": {"type": "array", "maxItems": MAX_SUSPECTS, "items": {
+            "type": "object", "additionalProperties": False, "required": ["code", "reason"],
+            "properties": {"code": {"type": "string", "enum": codes}, "reason": {"type": "string", "maxLength": TEAM_REASON_CHARS}}}}}
+        if category in NON_HFF:
+            properties["functional"] = {"type": "boolean"}
+        elif category == HFF and any(recognized):
+            properties["altered"] = {"type": "boolean"}
+        return {"type": "object", "additionalProperties": False, "required": list(properties), "properties": properties}
+
+    def _complete(self, user: str, category: str | None, recognized=()) -> dict:
+        client = self.client
+        messages = [{"role": "system", "content": self.system}, {"role": "user", "content": user}]
+        response = client.post("/chat/completions", json=chat_payload(
+            str(client.base_url), self.model, messages, self.answer_schema(category, recognized), "suspects", 512))
+        response.raise_for_status()
+        return json.loads(response.json()["choices"][0]["message"]["content"])
 
 
 def chunk_for(rule: str, chunks: dict[str, list[str]]) -> str | None:

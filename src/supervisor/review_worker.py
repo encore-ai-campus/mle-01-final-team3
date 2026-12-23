@@ -48,7 +48,8 @@ RESIDENT = "worker:resident"  # 프로세스 하나가 계속 처리한다 (--se
 REPLY = "@@review-worker "    # --serve가 표준 출력에 결과를 알리는 줄의 앞부분. 뒤에 [runId, 종료 코드] JSON이 온다
 # 검색기 모듈은 무거워 live에서만 불러오므로 이름만 여기 둔다 (search_evidence.LEGAL_STRATEGIES와 같음을 테스트로 확인)
 LEGAL_STRATEGIES = ("v7.1", "guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13",
-                    "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm")
+                    "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm", "guarded_v18",
+                    "guarded_v18_vllm")
 DEFAULT_LEGAL_STRATEGY = "guarded_v17_llm"
 
 
@@ -376,7 +377,7 @@ def main() -> int:
     parser.add_argument("--legal-strategy", choices=LEGAL_STRATEGIES, default=None,
                         help="live 법령 근거 검색 전략. 없으면 SEARCH_LEGAL_STRATEGY, 그것도 없으면 "
                              f"{DEFAULT_LEGAL_STRATEGY}(규칙 + OpenAI 의심 조항). OpenAI로 광고 문구를 보내지 않으려면 "
-                             "guarded_v17, 이전 운영 방식으로 되돌리려면 guarded_v8")
+                             "guarded_v18(같은 규칙, 전송 없음) 또는 guarded_v17, 이전 운영 방식으로 되돌리려면 guarded_v8")
     parser.add_argument("--prompt-variant", choices=PROMPT_VARIANTS, default="baseline",
                         help="실험 옵션. baseline(기본): 운영 판정 프롬프트 그대로, cot: 단계별 근거 검토 지시를 덧붙임")
     parser.add_argument("--supplement", choices=SUPPLEMENT_MODES, default="off",
@@ -532,6 +533,8 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
         strategy = _strategy(args)
         if strategy == "guarded_v17_llm" and not os.environ.get("OPENAI_API_KEY"):
             logger.warning("OPENAI_API_KEY가 없어 LLM 의심 조항 없이 규칙만으로 검색합니다.")
+        if strategy == "guarded_v18_vllm" and not os.environ.get("AGENT_MODEL_BASE_URL"):
+            logger.warning("AGENT_MODEL_BASE_URL이 없어 팀 모델 의심 조항 없이 규칙만으로 검색합니다.")
         try:
             with timer.step("검색기 준비 (모델·색인)"):
                 service = initialize_search(args.index_version, graph_expansion=True, legal_strategy=strategy,
