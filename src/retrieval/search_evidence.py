@@ -160,6 +160,7 @@ _V12_NUTRIENTS = ("guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "g
 _V17 = ("guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # v17 규칙을 쓰는 전략 (_llm은 규칙이 못 잡을 때 LLM 의심 목 질의를 더하는 실험)
 _MEANING_RULES = ("guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # v17 뒤에 더한 규칙(legal_llm_fallback.rule_queries 등)을 쓰는 전략
 FUNCTIONAL_FIRST = os.getenv("SEARCH_FUNCTIONAL_FIRST", "off").strip().lower() in {"on", "1", "true", "yes"}
+RULE_MISREAD_FIX = os.getenv("SEARCH_RULE_MISREAD_FIX", "off").strip().lower() in {"on", "1", "true", "yes"}
 ANNEX1_R021 = "426e03491e10c123:B001:R021"
 _LLM_SUSPECTS = ("guarded_v17_llm", "guarded_v18_vllm")  # 의심 조항을 LLM에게 묻는 전략. guarded_v18은 같은 규칙에서 이 질문만 뺐다
 _TEAM_LLM = ("guarded_v18_vllm",)  # 그 질문을 OpenAI가 아니라 팀 모델 서버(vLLM)에 하는 전략
@@ -606,8 +607,12 @@ class EvidenceSearchService:
             if self.legal_strategy in _MEANING_RULES:
                 expansions = rule_queries(parsed.claim.text, expansions, parsed.product.productCategory,
                                           recognized or (notice.firm if notice else ()),
-                                          conditional=notice.conditional if notice else ())
-                narrow = frozenset(narrow) | RULE_NAMES
+                                          conditional=notice.conditional if notice else (),
+                                          main_ingredients=parsed.product.mainIngredients or (),
+                                          product_name=parsed.product.title or "",
+                                          misread_fix=RULE_MISREAD_FIX)
+                added_rule_names = RULE_NAMES if RULE_MISREAD_FIX else RULE_NAMES - {"ingredient_efficacy_confusion"}
+                narrow = frozenset(narrow) | added_rule_names
                 if self.legal_strategy in _LLM_SUSPECTS:
                     expansions = llm_fallback_queries(parsed.claim.text, parsed.product.productCategory, expansions,
                                                       narrow, self._llm_hypothesizer(),
@@ -1430,7 +1435,12 @@ def strategy_version(legal_strategy: str) -> str:
                                  f"+{V12_STRATEGY_VERSION}+{V13_STRATEGY_VERSION}+{V14_STRATEGY_VERSION}"
                                  f"+{V16_STRATEGY_VERSION}+{V17_STRATEGY_VERSION}+{LLM_STRATEGY_VERSION}-team-model"),
             }.get(legal_strategy, STRATEGY_VERSION)
-    return f"{version}+functional-first-v1" if FUNCTIONAL_FIRST and legal_strategy in _MEANING_RULES else version
+    if legal_strategy in _MEANING_RULES:
+        if FUNCTIONAL_FIRST:
+            version += "+functional-first-v1"
+        if RULE_MISREAD_FIX:
+            version += "+rule-misread-v1"
+    return version
 
 
 def llm_first_heads(rankings: dict, base_top, heads: list, limit: int = 2) -> list:

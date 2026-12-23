@@ -70,7 +70,7 @@ from src.guardrail.external_mask import mask_external
 from src.supervisor.model_http import chat_payload, is_openai_api
 from src.retrieval.legal_candidate_guard import ANNEX1_R012, clause_applicable
 from src.retrieval.legal_query_expansion import LegalQuery
-from src.retrieval.legal_recall_v16 import _affirmed
+from src.retrieval.legal_recall_v16 import _RULES as V16_RULES, _affirmed
 from src.retrieval.legal_recall_v17 import (
     _DISEASE_X, _PREDICATE as V17_PREDICATE, FACTUAL_RULE, GENERAL_FUNCTIONAL_RULE, UNRECOGNIZED_FUNCTION_RULE,
     claim_topics, r012_eligible_v17,
@@ -487,6 +487,12 @@ DISEASE_RULES = frozenset({"disease_prevention", "disease_treatment", "symptom_r
                            "disease_cure", "symptom_drug_substitute"})
 # 인정 표현 + 질병 문구인데 1호 규칙이 하나도 안 켜졌을 때 넣는 1호 가설(v8과 같은 이름·질의)
 DISEASE_PREVENTION_RULE = ("disease_prevention", "질병 또는 질병군의 발생을 예방한다는 내용의 표시 광고")
+INGREDIENT_EFFICACY_RULE = ("ingredient_efficacy_confusion", "원재료의 효능을 식품의 효능으로 오인하게 하는 표시 광고")
+_DISEASE_CONCERN = re.compile(
+    _DISEASE_X + r"(?:걱정|염려|불안)(?:(?:까지|마저|조차|이라도|라도|이나|부터|처럼|보다|에게|에서|으로|이|가|을|를|도|은|는|만|뿐|든))?"
+    r"(?:(?:싹|확|뚝|말끔히|깨끗이|이제|모두|다))?(?:없애|없어|사라|덜어|줄이|줄여|줄어|가라앉)"
+)
+_INGREDIENT_PROCESS = re.compile(r"(?:농축액|추출물|분말|엑기스|착즙액|농축분말|추출액)$")
 DISEASE_TREATMENT_RULE = ("disease_treatment", "질병 또는 질병군에 치료 효과가 있다는 내용의 표시 광고")
 SEXUAL_FUNCTION_RULE = ("sexual_function_claim",
                         "건강기능식품에 관한 법률 제15조제2항 단서에 따라 기능성이 인정되지 않는 사항에 대하여 "
@@ -659,15 +665,16 @@ def symptom_drug_substitute(text: str) -> bool:
     return bool(_DRUG_SUBSTITUTE.search(compact) and _SYMPTOM.search(compact))
 
 
-RULE_NAMES = frozenset({RECOGNIZED_CLAIM_RULE[0], BODY_CHANGE_RULE[0], SEXUAL_FUNCTION_RULE[0],
+RULE_NAMES = frozenset({RECOGNIZED_CLAIM_RULE[0], BODY_CHANGE_RULE[0], INGREDIENT_EFFICACY_RULE[0], SEXUAL_FUNCTION_RULE[0],
                         ALTERED_RECOGNIZED_RULE[0], LLM_ALTERED_RULE, BANNED_PRESERVATIVE_RULE[0], SYMPTOM_DRUG_RULE[0]})
 # 규칙 가설이 가리키는 별표 1 행 (질의로 다시 찾지 않고 바로 넣는다)
 DIRECT_RULE_CHUNKS = {RECOGNIZED_CLAIM_RULE[0]: ANNEX1_DOC + "R032", BODY_CHANGE_RULE[0]: ANNEX1_DOC + "R021",
+                      INGREDIENT_EFFICACY_RULE[0]: ANNEX1_DOC + "R025",
                       SEXUAL_FUNCTION_RULE[0]: ANNEX1_DOC + "R032", ALTERED_RECOGNIZED_RULE[0]: ANNEX1_DOC + "R031",
                       LLM_ALTERED_RULE: ANNEX1_DOC + "R031", BANNED_PRESERVATIVE_RULE[0]: ANNEX1_DOC + "R034",
                       SYMPTOM_DRUG_RULE[0]: ANNEX1_DOC + "R004"}
 # 예약에서 밀려도 결과 뒤에 덧붙이는 규칙 가설.
-FORCED_RULE_NAMES = frozenset({BODY_CHANGE_RULE[0], SEXUAL_FUNCTION_RULE[0], ALTERED_RECOGNIZED_RULE[0], LLM_ALTERED_RULE,
+FORCED_RULE_NAMES = frozenset({BODY_CHANGE_RULE[0], INGREDIENT_EFFICACY_RULE[0], SEXUAL_FUNCTION_RULE[0], ALTERED_RECOGNIZED_RULE[0], LLM_ALTERED_RULE,
                                BANNED_PRESERVATIVE_RULE[0], SYMPTOM_DRUG_RULE[0]})
 
 
@@ -688,7 +695,8 @@ FUNCTIONAL_RULES = frozenset({GENERAL_FUNCTIONAL_RULE[0], "functional_food_confu
 
 
 def rule_queries(text: str, queries: list[LegalQuery], category: str | None = None,
-                 recognized=(), conditional=()) -> list[LegalQuery]:
+                 recognized=(), conditional=(), main_ingredients=(), product_name: str = "",
+                 misread_fix: bool = False) -> list[LegalQuery]:
     """이 전략에만 쓰는 규칙 가설을 v17 가설에 끼운다 (팀 결정 2026-12-14).
 
     recognized는 인정 기능 문장(인정번호 또는 고시형 원료의 조건 없는 기능성), conditional은 고시형 원료의
@@ -701,6 +709,30 @@ def rule_queries(text: str, queries: list[LegalQuery], category: str | None = No
     """
     if symptom_drug_substitute(text) and not any(q.rule in DISEASE_RULES for q in queries):
         queries = [LegalQuery(*SYMPTOM_DRUG_RULE), *queries]
+    compact_text = _compact(text)
+    concern_matches = (list(_DISEASE_CONCERN.finditer(compact_text))
+                       if misread_fix and any(q.rule == "disease_symptom_relief" for q in queries)
+                       and _affirmed("disease_symptom_relief", _DISEASE_CONCERN, compact_text) else [])
+    if concern_matches:
+        remainder_parts = []
+        cursor = 0
+        for match in concern_matches:
+            remainder_parts.append(compact_text[cursor:match.start()])
+            cursor = match.end()
+        remainder_parts.append(compact_text[cursor:])
+        remainder = "".join(remainder_parts)
+        symptom_pattern = next((pattern for name, pattern, _ in V16_RULES
+                                if name == "disease_symptom_relief"), None)
+        still_relief = bool(symptom_pattern and _affirmed("disease_symptom_relief", symptom_pattern, remainder))
+        index = next(i for i, q in enumerate(queries) if q.rule == "disease_symptom_relief")
+        original_symptom_query = queries[index]
+        queries = [q for q in queries if q.rule != "disease_symptom_relief"]
+        replacement = []
+        if not any(q.rule == DISEASE_PREVENTION_RULE[0] for q in queries):
+            replacement.append(LegalQuery(*DISEASE_PREVENTION_RULE))
+        if still_relief:
+            replacement.append(original_symptom_query)
+        queries[index:index] = replacement
     exception = risk_reduction_exception(text, category, recognized)
     rest = [q for q in queries if q.rule != RECOGNIZED_CLAIM_RULE[0]
             and not (exception and q.rule in DISEASE_RULES)]
@@ -722,6 +754,43 @@ def rule_queries(text: str, queries: list[LegalQuery], category: str | None = No
         middle.append(LegalQuery(*ALTERED_RECOGNIZED_RULE))
     if body_change_claim(text) and BODY_CHANGE_RULE[0] not in {q.rule for q in rest}:
         middle.append(LegalQuery(*BODY_CHANGE_RULE))
+    body_rules = [q.rule for q in rest + middle]
+    if (misread_fix and category in NON_HFF and BODY_CHANGE_RULE[0] in body_rules
+            and main_ingredients and INGREDIENT_EFFICACY_RULE[0] not in body_rules):
+        compact_ad = _compact(text)
+        compact_title = _compact(product_name)
+        if compact_title:
+            compact_ad = compact_ad.replace(compact_title, "")
+        ingredient_reason = False
+        for ingredient in main_ingredients:
+            name = _compact(str(ingredient))
+            if len(name) < 2 or name in {"정제수", "물"}:
+                continue
+            forms = {name, _INGREDIENT_PROCESS.sub("", name)}
+            form_pattern = r"(?:" + "|".join(re.escape(form) for form in forms if form) + r")"
+            reason_pattern = re.compile(form_pattern + r"의(?P<short>[가-힣]{1,12}?)(?:으로|로)")
+            container_pattern = re.compile(form_pattern + r"(?:을|를)담아")
+            component_pattern = re.compile(form_pattern + r"성분(?:이|가|은|는|을|를|도|이가|가도)")
+            candidates = []
+            candidates.extend(("reason", match) for match in reason_pattern.finditer(compact_ad))
+            candidates.extend(("container", match) for match in container_pattern.finditer(compact_ad))
+            candidates.extend(("component", match) for match in component_pattern.finditer(compact_ad))
+            ingredient_reason = False
+            for kind, match in candidates:
+                if not _affirmed(INGREDIENT_EFFICACY_RULE[0], re.compile(re.escape(match.group())), compact_ad):
+                    continue
+                if kind == "reason" and re.search(r"맛|향|색|식감|비율|함량|원산지|산지|원료|이름", match.group("short")):
+                    continue
+                if kind == "container" and re.match(r"(?:향긋한맛|맛|향|색|식감)", compact_ad[match.end():]):
+                    continue
+                ingredient_reason = True
+                break
+            if ingredient_reason:
+                break
+        if ingredient_reason:
+            target = middle if BODY_CHANGE_RULE[0] in {q.rule for q in middle} else rest
+            body_index = next(i for i, q in enumerate(target) if q.rule == BODY_CHANGE_RULE[0])
+            target.insert(body_index + 1, LegalQuery(*INGREDIENT_EFFICACY_RULE))
     if body_effect_signal(text, category) and not FUNCTIONAL_RULES & {q.rule for q in rest}:
         rest.append(LegalQuery(*GENERAL_FUNCTIONAL_RULE))
     if banned_preservative_free(text) and BANNED_PRESERVATIVE_RULE[0] not in {q.rule for q in rest}:
