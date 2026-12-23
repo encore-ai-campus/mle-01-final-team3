@@ -12,6 +12,7 @@ from functools import partial
 from datetime import datetime
 import json
 import logging
+import os
 from pathlib import Path
 import re
 from types import SimpleNamespace
@@ -63,7 +64,7 @@ from src.retrieval.legal_recall_v16 import (
     herbal_names, medical_queries_v16,
 )
 from src.retrieval.legal_llm_fallback import (
-    BODY_GATE, STRATEGY_VERSION as LLM_STRATEGY_VERSION, LlmHypothesizer, TeamHypothesizer, chunk_for, is_llm_exception, is_llm_rule,
+    BODY_GATE, NON_HFF, STRATEGY_VERSION as LLM_STRATEGY_VERSION, LlmHypothesizer, TeamHypothesizer, body_change_claim, chunk_for, is_llm_exception, is_llm_rule,
     DIRECT_RULE_CHUNKS, FUNCTIONAL_RULES, disease_context, forced_rule_names, LLM_FUNCTIONAL_RULE, LLM_HEAD_COUNTS, RULE_NAMES, direct_chunk, r012_eligible_llm, llm_fallback_queries, rule_queries,
 )
 from src.retrieval.legal_recall_v17 import (
@@ -158,6 +159,8 @@ _V11_REFERENCES = ("guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "
 _V12_NUTRIENTS = ("guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # 공전 영양성분 규칙을 쓰는 전략
 _V17 = ("guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # v17 규칙을 쓰는 전략 (_llm은 규칙이 못 잡을 때 LLM 의심 목 질의를 더하는 실험)
 _MEANING_RULES = ("guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # v17 뒤에 더한 규칙(legal_llm_fallback.rule_queries 등)을 쓰는 전략
+FUNCTIONAL_FIRST = os.getenv("SEARCH_FUNCTIONAL_FIRST", "off").strip().lower() in {"on", "1", "true", "yes"}
+ANNEX1_R021 = "426e03491e10c123:B001:R021"
 _LLM_SUSPECTS = ("guarded_v17_llm", "guarded_v18_vllm")  # 의심 조항을 LLM에게 묻는 전략. guarded_v18은 같은 규칙에서 이 질문만 뺐다
 _TEAM_LLM = ("guarded_v18_vllm",)  # 그 질문을 OpenAI가 아니라 팀 모델 서버(vLLM)에 하는 전략
 _V16_RULES = ("guarded_v16", "guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # 한약 처방명·질병 증상 가설과 replace_broader를 쓰는 전략
@@ -184,6 +187,21 @@ def example_ranking(bundle, query: str, original: list, threshold: float = EXAMP
     return ([eligible[cid] for cid, _ in ordered],
             [{"chunk_id": cid, "phrase": item["phrase"], "source_chunk_id": item["source_chunk_id"],
               "score": score} for cid, (score, item) in ordered])
+
+
+def functional_first(items: list, claim_text: str, product_category: str) -> list:
+    """R012를 R021 바로 앞으로 옮기되, 다른 근거의 상대 순서는 유지한다."""
+    ids = [item.chunk_id for item in items]
+    if (product_category not in NON_HFF or body_change_claim(claim_text, extended=True)
+            or ANNEX1_R012 not in ids or ANNEX1_R021 not in ids):
+        return items
+    r012_index, r021_index = ids.index(ANNEX1_R012), ids.index(ANNEX1_R021)
+    if r012_index < r021_index:
+        return items
+    result = list(items)
+    r012 = result.pop(r012_index)
+    result.insert(result.index(next(item for item in result if item.chunk_id == ANNEX1_R021)), r012)
+    return result
 
 
 def usable_codes_for_hit(hit, annex1_codes):
@@ -727,6 +745,9 @@ class EvidenceSearchService:
         if audit is not None:
             audit.removed(hits,selected,target,"FINAL_SELECTION","SELECTION_NOT_RETAINED")
             audit.removed(judgment,selected,target,"FINAL_SELECTION","SELECTION_NOT_RETAINED","judgment")
+        if (FUNCTIONAL_FIRST and target == "LEGAL_PROVISION" and self.legal_strategy in _MEANING_RULES
+                and parsed.product.productCategory in NON_HFF):
+            selected = functional_first(selected, parsed.claim.text, parsed.product.productCategory)
         logger.info("evidence search queries", extra={"request_id": parsed.requestId, "target": target,
                     "search_strategy": strategy_version(self.legal_strategy),
                     "derived_query_rules": [q.rule for q in expansions],
@@ -1386,7 +1407,7 @@ class EvidenceSearchService:
 
 def strategy_version(legal_strategy: str) -> str:
     """법령 검색 전략 이름 → 기록용 전략 버전 문자열."""
-    return {"guarded_v8": V8_STRATEGY_VERSION, "guarded_v9": V9_STRATEGY_VERSION,
+    version = {"guarded_v8": V8_STRATEGY_VERSION, "guarded_v9": V9_STRATEGY_VERSION,
             "guarded_v10": f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}",
             "guarded_v11": f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}+graph-references-v1",
             "guarded_v12": f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}+graph-references-v1+{V12_STRATEGY_VERSION}",
@@ -1409,6 +1430,7 @@ def strategy_version(legal_strategy: str) -> str:
                                  f"+{V12_STRATEGY_VERSION}+{V13_STRATEGY_VERSION}+{V14_STRATEGY_VERSION}"
                                  f"+{V16_STRATEGY_VERSION}+{V17_STRATEGY_VERSION}+{LLM_STRATEGY_VERSION}-team-model"),
             }.get(legal_strategy, STRATEGY_VERSION)
+    return f"{version}+functional-first-v1" if FUNCTIONAL_FIRST and legal_strategy in _MEANING_RULES else version
 
 
 def llm_first_heads(rankings: dict, base_top, heads: list, limit: int = 2) -> list:
