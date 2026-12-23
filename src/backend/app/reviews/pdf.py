@@ -9,6 +9,7 @@ GET /legal-submissions/{submissionId}/report.pdf   법무: 요청 시점에 고�
 
 import re
 from io import BytesIO
+from pathlib import Path
 from urllib.parse import quote
 from xml.sax.saxutils import escape
 
@@ -19,6 +20,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import HRFlowable, ListFlowable, ListItem, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
@@ -34,8 +36,17 @@ from app.reviews.state import current_report, get_review_or_404, report_of_versi
 
 router = APIRouter()
 
-FONT = "HYGothic-Medium"
-pdfmetrics.registerFont(UnicodeCIDFont(FONT))
+# 글꼴: 화면과 같은 Noto Sans KR(본문 Regular · 제목 Bold, SIL OFL 1.1, fonts/OFL.txt). 12/23 노션 문서 모양에 맞춰 넣음.
+# 가변 글꼴(Google Fonts)에서 굵기 400·700만 잘라 낸 파일이다. 파일이 없으면 reportlab 내장 CID 글꼴로 대신한다
+FONT_DIR = Path(__file__).with_name("fonts")
+if (FONT_DIR / "NotoSansKR-Regular.ttf").exists() and (FONT_DIR / "NotoSansKR-Bold.ttf").exists():
+    FONT, FONT_BOLD = "NotoSansKR", "NotoSansKR-Bold"
+    pdfmetrics.registerFont(TTFont(FONT, str(FONT_DIR / "NotoSansKR-Regular.ttf")))
+    pdfmetrics.registerFont(TTFont(FONT_BOLD, str(FONT_DIR / "NotoSansKR-Bold.ttf")))
+    pdfmetrics.registerFontFamily(FONT, normal=FONT, bold=FONT_BOLD, italic=FONT, boldItalic=FONT_BOLD)
+else:
+    FONT = FONT_BOLD = "HYGothic-Medium"
+    pdfmetrics.registerFont(UnicodeCIDFont(FONT))
 
 CATEGORY = {"HEALTH_FUNCTIONAL_FOOD": "건강기능식품", "GENERAL_FOOD": "일반식품", "CHILDREN_PREFERRED_FOOD": "어린이기호식품"}
 CHANNEL = {"DETAIL_PAGE": "상세페이지", "SNS": "SNS", "BANNER": "배너"}
@@ -46,9 +57,9 @@ LEGAL_STATUS = {"PENDING": "검토 대기", "IN_REVIEW": "검토 중", "OPINION_
 # 표 칸선은 쓰지 않고 여백과 글자 크기로 구분한다
 INK, MUTED, LINE, BOX = "#37352F", "#787774", "#E9E9E7", "#F1F1EF"
 _BASE = ParagraphStyle("base", fontName=FONT, fontSize=10, leading=16, wordWrap="CJK", textColor=INK)
-TITLE = ParagraphStyle("title", parent=_BASE, fontSize=22, leading=30, spaceAfter=6)
-H2 = ParagraphStyle("h2", parent=_BASE, fontSize=14, leading=20, spaceBefore=14, spaceAfter=6)
-H3 = ParagraphStyle("h3", parent=_BASE, fontSize=11.5, leading=17, spaceBefore=10, spaceAfter=3)
+TITLE = ParagraphStyle("title", parent=_BASE, fontName=FONT_BOLD, fontSize=22, leading=30, spaceAfter=6)
+H2 = ParagraphStyle("h2", parent=_BASE, fontName=FONT_BOLD, fontSize=14, leading=20, spaceBefore=14, spaceAfter=6)
+H3 = ParagraphStyle("h3", parent=_BASE, fontName=FONT_BOLD, fontSize=11.5, leading=17, spaceBefore=10, spaceAfter=3)
 BODY = _BASE
 SMALL = ParagraphStyle("small", parent=_BASE, fontSize=9, leading=14, textColor=MUTED)
 PROP_KEY = ParagraphStyle("prop_key", parent=_BASE, fontSize=9.5, leading=15, textColor=MUTED)
@@ -56,8 +67,9 @@ PROP_VAL = ParagraphStyle("prop_val", parent=_BASE, fontSize=9.5, leading=15)
 
 
 def _safe(text: str | None) -> str:
-    """태그로 해석되지 않게 escape하고 줄바꿈은 그대로 둔다. 가운뎃점(·)은 내장 한글 글꼴에 없어 깨지므로 한글 가운뎃점(ㆍ)으로."""
-    return escape(text or "-").replace("·", "ㆍ").replace("\n", "<br/>")
+    """태그로 해석되지 않게 escape하고 줄바꿈은 그대로 둔다. 내장 CID 글꼴로 대신할 때는 가운뎃점(·)이 깨져 한글 가운뎃점(ㆍ)으로."""
+    out = escape(text or "-").replace("\n", "<br/>")
+    return out.replace("·", "ㆍ") if FONT == "HYGothic-Medium" else out
 
 
 def _p(text: str | None, style: ParagraphStyle = BODY) -> Paragraph:
