@@ -15,7 +15,7 @@ import { BackendReportSheet } from "../components/domain/BackendReportSheet";
 import { Icon } from "../components/ui/Icon";
 import { LawOriginalDialog } from "../components/domain/LawOriginalDialog";
 import { ReportWithVersions } from "../components/domain/ReportWithVersions";
-import { dotDate } from "../components/domain/reportFormat";
+import { dotDate, reportFilename } from "../components/domain/reportFormat";
 import { InferenceTrace } from "../components/domain/InferenceTrace";
 import { RuleCheckBox } from "../components/domain/RuleCheckBox";
 import { RuleRegister } from "../components/domain/RuleRegister";
@@ -134,7 +134,7 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
   const ruleBox = library && detail.ruleCheck !== undefined ? <RuleCheckBox check={detail.ruleCheck} api={library} submissionId={detail.submissionId} onWrite={canSend ? writeFromRule : undefined} onRecheck={recheckRules} /> : null;
   const marks = detail.ruleCheck?.results.flatMap((result) => result.matches.map((match) => match.text)) ?? [];
   return <div className="page-stack ai-report-page legal-report-page">
-    {header(provider.reviewFlow ? <PdfAction pdfUrl={null} download={() => provider.reviewFlow!.downloadReport(detail.reviewId, detail.submissionId)} filename={`legal-report-${detail.reviewId}.pdf`} /> : null)}
+    {header(provider.reviewFlow ? <PdfAction pdfUrl={null} download={() => provider.reviewFlow!.downloadReport(detail.reviewId, detail.submissionId)} filename={reportFilename(detail.title, detail.report.version, true)} /> : null)}
     <ReportWithVersions legalView report={detail.report} meta={{ title: detail.title, category: detail.productCategory, author: detail.sender?.name ?? "미지정" }} reviewFlow={provider.reviewFlow} loadVersions={loadVersions} side={opinionPanel}
       sheet={<BackendReportSheet legalView detail={mapped} reviewFlow={provider.reviewFlow} workflowRole="legal" ruleCheck={ruleBox} marks={marks} trace={provider.reviewFlow ? <InferenceTrace reviewFlow={provider.reviewFlow} runId={detail.reportRunId} mode="legal" adCopy={detail.report.reviewedText} hierarchies={hierarchies} finished onOpenLaw={library ? setLawId : undefined} /> : null} footer={null} />} />
     {library ? <LawOriginalDialog api={library} provisionId={lawId} onClose={closeLaw} notFoundText="자료실에 원문이 없는 근거입니다. 현행 법률·시행령·시행규칙·고시의 조문만 볼 수 있습니다." /> : null}
