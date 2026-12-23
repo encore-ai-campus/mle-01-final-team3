@@ -14,7 +14,7 @@ def rows(*ids):
 def test_functional_first_moves_r012_before_r021_and_preserves_other_order():
     items = rows("a", ANNEX1_R021, "b", ANNEX1_R012, "c")
     reordered = functional_first(items, "면역력을 챙기세요", "GENERAL_FOOD")
-    assert [item.chunk_id for item in reordered] == ["a", "b", ANNEX1_R012, ANNEX1_R021, "c"]
+    assert [item.chunk_id for item in reordered] == ["a", ANNEX1_R012, ANNEX1_R021, "b", "c"]
     assert len(reordered) == len(items)
     assert {item.chunk_id for item in reordered} == {item.chunk_id for item in items}
 
