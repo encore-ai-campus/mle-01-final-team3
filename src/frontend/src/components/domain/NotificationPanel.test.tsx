@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { NotificationPanel } from "./NotificationPanel";
 
@@ -9,6 +10,31 @@ describe("NotificationPanel", () => {
     expect(screen.getByRole("button", { name: "모두 읽음" })).toBeInTheDocument();
     expect(screen.getByText("확인")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "모두 읽음" })).toBeInTheDocument();
+  });
+
+  it("splits notifications into tabs by type and counts new ones per tab", async () => {
+    const notifications = [
+      { id: "1", type: "RA_COMPLETED", title: "심의 완료", message: "재심의 결과 적합입니다.", createdAt: "오늘", read: false },
+      { id: "2", type: "LEGAL_OPINION_SENT", title: "검토 의견", message: "법무팀 검토 의견이 도착했습니다.", createdAt: "오늘", read: false },
+      { id: "3", type: "LEGAL_OPINION_SENT", title: "검토 의견", message: "지난 의견", createdAt: "오늘", read: true },
+      { id: "4", type: "PASSWORD_CHANGE_REQUIRED", title: "비밀번호 변경 필요", message: "비밀번호를 바꿔 주세요.", createdAt: "오늘", read: true },
+    ];
+    render(<NotificationPanel state={{ status: "ready", data: { notifications } }} onMarkAllRead={vi.fn()} onClose={vi.fn()} />);
+    const tabs = screen.getByRole("tablist", { name: "알림 종류" });
+    // 받은 종류만 탭이 된다 (마케팅이라 '검토 요청' 탭은 없다)
+    expect(within(tabs).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["전체2", "심의·AI 추천1", "법무 의견1", "계정·업무"]);
+    expect(within(tabs).getByRole("tab", { name: /전체/ })).toHaveAttribute("aria-selected", "true");
+    await userEvent.click(within(tabs).getByRole("tab", { name: /법무 의견/ }));
+    expect(screen.getByText("법무팀 검토 의견이 도착했습니다.")).toBeInTheDocument();
+    expect(screen.getByText("지난 의견")).toBeInTheDocument();
+    expect(screen.queryByText("재심의 결과 적합입니다.")).not.toBeInTheDocument();
+    expect(screen.queryByText("비밀번호를 바꿔 주세요.")).not.toBeInTheDocument();
+  });
+
+  it("hides the tabs when every notification is the same kind", () => {
+    const notifications = [1, 2].map((n) => ({ id: String(n), type: "SUBMISSION_RECEIVED", title: "검토 요청 접수", message: `요청 ${n}`, createdAt: "오늘", read: false }));
+    render(<NotificationPanel state={{ status: "ready", data: { notifications } }} onMarkAllRead={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
   });
 
   it("renders an empty notification state", () => {

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { DataState, Notification, NotificationFeed } from "../../types/domain";
 import { StateView } from "../ui/StateView";
 import { NotificationEmptyState } from "./NotificationEmptyState";
@@ -17,6 +17,23 @@ function typeColor(title: string): string {
   return /의견|법무|접수|재지정/.test(title) ? "#8A4B06" : "#1F4E8C";
 }
 
+/** 알림 탭 (12/22 멘토링: 알림을 종류별로 나눠 보기). 백엔드 알림 종류 → 탭. 종류가 없는 가짜 데이터는 제목으로 고른다 */
+const TABS = [
+  { key: "review", label: "심의·AI 추천", types: ["RA_COMPLETED", "RA_SUGGESTED", "RUN_RETRIED", "REVIEW_CLOSED"] },
+  { key: "opinion", label: "법무 의견", types: ["LEGAL_OPINION_SENT"] },
+  { key: "request", label: "검토 요청", types: ["SUBMISSION_RECEIVED", "LEGAL_REASSIGN_NEEDED"] },
+  { key: "account", label: "계정·업무", types: ["WORK_HANDED_OVER", "PASSWORD_CHANGE_REQUIRED"] },
+] as const;
+type TabKey = (typeof TABS)[number]["key"] | "all";
+function tabOf(item: Notification): TabKey {
+  const byType = TABS.find((tab) => (tab.types as readonly string[]).includes(item.type ?? ""));
+  if (byType) return byType.key;
+  if (/의견/.test(item.title)) return "opinion";
+  if (/접수|재지정/.test(item.title)) return "request";
+  if (/비밀번호|이관|넘겨/.test(item.title + item.message)) return "account";
+  return "review";
+}
+
 export function NotificationPanel({ state, onMarkAllRead, onClose, recentOnly = false, onNavigate }: NotificationPanelProps) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
@@ -24,8 +41,13 @@ export function NotificationPanel({ state, onMarkAllRead, onClose, recentOnly = 
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  const [tab, setTab] = useState<TabKey>("all");
   const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
-  const notifications = state.status === "ready" ? state.data.notifications.filter((item) => !recentOnly || Number.isNaN(Date.parse(item.createdAt)) || Date.parse(item.createdAt) >= cutoff) : [];
+  const recent = state.status === "ready" ? state.data.notifications.filter((item) => !recentOnly || Number.isNaN(Date.parse(item.createdAt)) || Date.parse(item.createdAt) >= cutoff) : [];
+  // 받은 알림에 있는 종류만 탭으로 보여 준다 (마케팅·법무가 받는 종류가 달라 역할마다 탭이 다르다). 한 종류뿐이면 탭을 숨긴다
+  const tabs = TABS.filter((item) => recent.some((notification) => tabOf(notification) === item.key));
+  const current = tabs.some((item) => item.key === tab) ? tab : "all";
+  const notifications = current === "all" ? recent : recent.filter((item) => tabOf(item) === current);
   const unread = notifications.filter((item) => !item.read);
   const read = notifications.filter((item) => item.read);
 
@@ -37,6 +59,14 @@ export function NotificationPanel({ state, onMarkAllRead, onClose, recentOnly = 
 
   return <aside className="notification-panel npanel" aria-label="알림 패널">
     <div className="npanel__head"><h2>알림</h2>{state.status === "ready" && unread.length > 0 ? <button type="button" className="button button--secondary button--compact" onClick={onMarkAllRead}>모두 읽음</button> : null}</div>
+    {tabs.length > 1 ? <div className="npanel__tabs" role="tablist" aria-label="알림 종류">
+      {[{ key: "all" as TabKey, label: "전체" }, ...tabs].map((item) => {
+        const fresh = (item.key === "all" ? recent : recent.filter((notification) => tabOf(notification) === item.key)).filter((notification) => !notification.read).length;
+        return <button key={item.key} type="button" role="tab" aria-selected={current === item.key} className={current === item.key ? "is-on" : undefined} onClick={() => setTab(item.key)}>
+          {item.label}{fresh ? <span className="npanel__tab-count" aria-label={`새 알림 ${fresh}건`}>{fresh}</span> : null}
+        </button>;
+      })}
+    </div> : null}
     {state.status === "ready"
       ? notifications.length === 0
         ? <div className="npanel__empty"><strong>알림이 없습니다.</strong><p>검토 결과나 처리 결과가 나오면 알려드립니다.</p></div>
