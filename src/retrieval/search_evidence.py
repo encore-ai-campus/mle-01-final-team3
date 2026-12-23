@@ -1316,15 +1316,23 @@ class EvidenceSearchService:
                         raise
                 if target == "LEGAL_PROVISION":
                     mapped = _merge_verified_notice_duplicates(mapped)
+                    # 검색기가 topK 위에 일부러 덧붙인 필수 근거(R012·R032·인용 조항 등)는 자르지 않는다.
+                    # topK는 판 중복을 합쳐 모자란 만큼 더 넓게 찾아 채울 때의 상한으로만 쓴다.
                     requested = parsed.topK[target]
-                    fetch = requested
-                    while len(mapped) < requested and len(hits) >= fetch:
+                    fetch, latest = requested, hits
+                    seen_hits = {hit.chunk_id: hit for hit in hits}
+                    while len(mapped) < requested and len(latest) >= fetch:
                         fetch *= 2
                         expanded = parsed.model_copy(update={"topK": {**parsed.topK, target: fetch}})
-                        hits = self._search_target(bundle, expanded, target, query, audit=audit, progress=progress)
-                        expanded_items = [self._evidence(hit, target, bundle) for hit in hits]
-                        mapped = _merge_verified_notice_duplicates(expanded_items)
-                    mapped = mapped[:requested]
+                        latest = self._search_target(bundle, expanded, target, query, audit=audit, progress=progress)
+                        known = {item.chunkId for item in mapped} | {
+                            source.chunkId for item in mapped for source in item.supportingSources}
+                        added = [self._evidence(hit, target, bundle) for hit in latest if hit.chunk_id not in known]
+                        for hit in latest:
+                            seen_hits.setdefault(hit.chunk_id, hit)
+                        # 이미 고른 근거가 앞에 있으므로 새로 채운 것만 잘린다.
+                        mapped = _merge_verified_notice_duplicates([*mapped, *added])[:requested]
+                    hits = list(seen_hits.values())
                     selected_ids = {item.chunkId for item in mapped}
                     selected_hits = [hit for hit in hits if hit.chunk_id in selected_ids]
                     mapped.extend(self._graph_pairs(bundle, parsed, selected_hits, mapped,
