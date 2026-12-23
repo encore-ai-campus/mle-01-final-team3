@@ -29,6 +29,20 @@ function byOverlap(items: string[], query: string): string[] {
   return items.map((item, index) => ({ item, index, score: stems.filter((stem) => item.includes(stem)).length }))
     .sort((a, b) => b.score - a.score || a.index - b.index).map((row) => row.item);
 }
+/** 사례집 장 제목 → 위반 유형(표시광고법 제8조 항목 번호). 비방(6)의 긴 제목엔 "비교하는 표현"이 들어 있어 비방을 먼저 본다 */
+const HEADING_TYPES: [string, RegExp][] = [["6", /비방/], ["1", /질병/], ["2", /의약품/], ["3", /건강기능식품/], ["5", /기만/], ["4", /거짓|과장/], ["7", /비교/], ["8", /사행|음란/]];
+function caseHeading(text: string): string | null {
+  const first = caseItems(text)[0] ?? "";
+  return /^\d+\.\s/.test(first) ? first : null;
+}
+/** 지적의 위반 유형과 다른 장의 사례인지. 장 제목이 없거나 유형을 모르면 그대로 둔다
+ *  (예: 비방 건에 "5. 소비자를 기만하는 광고" 사례가 붙으면 숨김. 사례집에 비방 사례가 거의 없어 검색이 다른 장을 가져온다, 12/23) */
+function otherTypeCase(summary: string, violationCode: string | null | undefined): boolean {
+  const ho = /^(\d+)(?:-|$)/.exec(violationCode ?? "")?.[1];
+  const heading = ho ? caseHeading(summary) : null;
+  const type = heading ? HEADING_TYPES.find(([, pattern]) => pattern.test(heading))?.[0] : undefined;
+  return Boolean(type && type !== ho);
+}
 type EvidenceItem = CheckFinding["evidence"][number];
 /** 근거 위치 한 줄: 소속 계층이 있으면 "별표 1 › 18~19행"(문서 이름은 제목에 있어 뺀다), 없으면 원문 위치·쪽 */
 function location(item: EvidenceItem): string {
@@ -107,6 +121,8 @@ function groupCases(cases: ReferenceCase[]): { title: string; items: ReferenceCa
 
 /** showPaths: 근거 탐색 경로 상자. 법무 화면에서만 켠다 (마케팅은 추론 과정을 볼 필요 없음, 12/15 결정) */
 export function EvidenceCard({ finding, showPaths = false }: { finding: CheckFinding; showPaths?: boolean }) {
+  const cases = (finding.referenceCases ?? []).filter((item) => !otherTypeCase(item.summary, finding.violationCode));
+  const hiddenAll = cases.length === 0 && (finding.referenceCases?.length ?? 0) > 0;
   return (
     <div className="evidence-card">
       {showPaths ? <EvidencePaths paths={finding.evidencePaths} /> : null}
@@ -132,12 +148,12 @@ export function EvidenceCard({ finding, showPaths = false }: { finding: CheckFin
           </ul>
         ) : <p>근거 자료가 없습니다.</p>}
       </div>
-      {finding.referenceCases && finding.referenceCases.length > 0 ? (
+      {cases.length > 0 || hiddenAll ? (
         <div>
           {/* 판정 모델은 사례를 고르지 않게 학습돼 있어, Agent가 검색 상위 사례를 붙인다 (12/23). 판정 근거로 오해하지 않게 적는다 */}
           <h3>비슷한 사례<InfoTip text="검색으로 찾은 비슷한 사례 · 판정 근거에 해당하지 않음" /></h3>
-          <ul className="evidence-card__items">
-            {groupCases(finding.referenceCases).map((group) => (
+          {hiddenAll ? <p className="evidence-case__empty">같은 위반 유형의 사례가 없습니다.</p> : <ul className="evidence-card__items">
+            {groupCases(cases).map((group) => (
               <li className="evidence-card__item" key={group.title}>
                 <strong>{group.title}</strong>
                 {group.items.map((item) => {
@@ -152,7 +168,7 @@ export function EvidenceCard({ finding, showPaths = false }: { finding: CheckFin
                 })}
               </li>
             ))}
-          </ul>
+          </ul>}
         </div>
       ) : null}
       {/* 대안 문구는 AI 추천을 받았을 때만 채워진다. 비어 있으면 칸을 숨긴다 */}

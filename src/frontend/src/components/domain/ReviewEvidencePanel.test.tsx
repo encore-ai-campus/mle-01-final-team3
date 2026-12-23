@@ -103,6 +103,24 @@ describe("ReviewEvidencePanel", () => {
     expect(screen.getByText("(2024.11.04)", { exact: false })).toBeInTheDocument();
     expect(screen.queryByText(/- 14 -/)).not.toBeInTheDocument();
   });
+  it("hides casebook cases from a chapter of another violation type", () => {
+    const deceive = "5. 소비자를 기만하는 광고 ○ 체험기 광고 ○ 슈퍼푸드 광고";
+    const slander = "6. 다른 업체나 다른 업체의 제품을 비방하는 표시 또는 광고 ○ 타사 제품은 화학 범벅 ○ 다른 제품과 달리";
+    const base = { id: "s9", severity: "violation-suspected", phrase: "타사 제품과 달리", reason: "근거", allowedCopy: null, alternatives: [], evidence: [] } as const;
+    const view = render(<ReviewEvidencePanel detail={{ findings: [{ ...base, violationCode: "6",
+      referenceCases: [{ title: "사례집", summary: deceive, caseRef: null, caseDate: null, url: null }, { title: "사례집", summary: slander, caseRef: null, caseDate: null, url: null }] }] } as unknown as ReviewDetail} />);
+    // 비방 건: 기만 장 사례는 숨기고 비방 장만 남긴다
+    expect(screen.queryByText("5. 소비자를 기만하는 광고")).not.toBeInTheDocument();
+    expect(screen.getByText("6. 다른 업체나 다른 업체의 제품을 비방하는 표시 또는 광고")).toBeInTheDocument();
+    // 맞는 장이 하나도 없으면 칸 제목 아래 안내만 남는다
+    view.rerender(<ReviewEvidencePanel detail={{ findings: [{ ...base, violationCode: "6",
+      referenceCases: [{ title: "사례집", summary: deceive, caseRef: null, caseDate: null, url: null }] }] } as unknown as ReviewDetail} />);
+    expect(screen.getByText("같은 위반 유형의 사례가 없습니다.")).toBeInTheDocument();
+    // 세부 항목이 있는 코드(5-다)는 앞 번호로 맞춘다: 기만 장은 그대로
+    view.rerender(<ReviewEvidencePanel detail={{ findings: [{ ...base, violationCode: "5-다",
+      referenceCases: [{ title: "사례집", summary: deceive, caseRef: null, caseDate: null, url: null }] }] } as unknown as ReviewDetail} />);
+    expect(screen.getByText("5. 소비자를 기만하는 광고")).toBeInTheDocument();
+  });
   it("writes the evidence as a short list with the location from its hierarchy", () => {
     const node = { documentId: "d", parentId: null, article: null, paragraph: null, item: null, subitem: null, sourcePage: null, sourceSpan: null, documentVersion: null };
     const finding = { id: "s4", severity: "violation-suspected", phrase: "광고", reason: "근거", allowedCopy: null, alternatives: [],

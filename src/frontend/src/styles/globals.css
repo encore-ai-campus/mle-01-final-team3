@@ -770,4 +770,5 @@ p {
 .evidence-case + .evidence-case { margin-top: 6px; padding-top: 10px; border-top: 1px solid #e6ecf4; }
 .evidence-case__page { justify-self: start; font-size: 0.75rem; font-weight: 700; color: #1e3a6e; background: #eef3fa; border-radius: 6px; padding: 1px 8px; }
 .evidence-case__broken { margin: 0; color: #5b6b84; }
+.evidence-case__empty { margin: 0; color: #94a3b8; font-size: 13px; }
 .evidence-case__raw { margin: 0; font-size: 0.8rem; color: #94a3b8; }
