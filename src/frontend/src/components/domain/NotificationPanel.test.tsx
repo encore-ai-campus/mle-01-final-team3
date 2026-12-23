@@ -31,6 +31,19 @@ describe("NotificationPanel", () => {
     expect(screen.queryByText("비밀번호를 바꿔 주세요.")).not.toBeInTheDocument();
   });
 
+  it("gives legal a 사내 규칙 tab for draft notifications", async () => {
+    const notifications = [
+      { id: "1", type: "SUBMISSION_RECEIVED", title: "검토 요청 접수", message: "새봄 녹즙 · 검토 요청", createdAt: "오늘", read: false },
+      { id: "2", type: "RULE_DRAFT_READY", title: "사내 규칙 초안", message: "골드 홍삼 · 비슷한 의견이 모여 사내 규칙 초안이 만들어졌습니다.", createdAt: "오늘", read: false },
+    ];
+    render(<NotificationPanel state={{ status: "ready", data: { notifications } }} onMarkAllRead={vi.fn()} onClose={vi.fn()} />);
+    const tabs = screen.getByRole("tablist", { name: "알림 종류" });
+    expect(within(tabs).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["전체2", "검토 요청1", "사내 규칙1"]);
+    await userEvent.click(within(tabs).getByRole("tab", { name: /사내 규칙/ }));
+    expect(screen.getByText(/사내 규칙 초안이 만들어졌습니다/)).toBeInTheDocument();
+    expect(screen.queryByText("새봄 녹즙 · 검토 요청")).not.toBeInTheDocument();
+  });
+
   it("hides the tabs when every notification is the same kind", () => {
     const notifications = [1, 2].map((n) => ({ id: String(n), type: "SUBMISSION_RECEIVED", title: "검토 요청 접수", message: `요청 ${n}`, createdAt: "오늘", read: false }));
     render(<NotificationPanel state={{ status: "ready", data: { notifications } }} onMarkAllRead={vi.fn()} onClose={vi.fn()} />);

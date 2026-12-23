@@ -212,6 +212,20 @@ def test_draft_appears_only_when_similar_opinions_gather(mkt, legal, agent_http,
     assert [(d["status"], sorted(d["caseTitles"])) for d in drafts(legal)] == [("DRAFT", ["골드 스틱", "새봄 녹즙"])]
 
 
+def test_draft_shows_on_the_report_and_notifies_legal(mkt, legal, agent_http, gpt):
+    first = make_case(mkt, legal, agent_http)
+    assert legal.get(f"{API}/legal-submissions/{first}").json()["ruleDraft"] is None  # 한 건으로는 안 만든다
+    second = make_case(mkt, legal, agent_http, "면역력 강화에 좋은 스틱", "골드 홍삼", "면역력 강화는 쓸 수 없습니다.")
+    [made] = drafts(legal)
+    for sid in (first, second):  # 초안에 쓴 두 건 보고서에 모두 보인다
+        assert legal.get(f"{API}/legal-submissions/{sid}").json()["ruleDraft"] == {"ruleId": made["ruleId"], "code": None, "status": "DRAFT"}
+    notes = [n for n in legal.get(f"{API}/notifications").json()["items"] if n["type"] == "RULE_DRAFT_READY"]
+    assert len(notes) == 1 and notes[0]["target"] == second and "골드 홍삼" in notes[0]["message"]
+    assert not [n for n in mkt.get(f"{API}/notifications").json()["items"] if n["type"] == "RULE_DRAFT_READY"]
+    approved(legal)
+    assert legal.get(f"{API}/legal-submissions/{first}").json()["ruleDraft"]["code"] == "R-1"
+
+
 def test_no_draft_without_api_key(two_cases, legal, gpt, monkeypatch, db):
     monkeypatch.setattr(settings, "openai_api_key", "")
     before = len(gpt.sent)

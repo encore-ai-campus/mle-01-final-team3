@@ -18,6 +18,7 @@ import { ReportWithVersions } from "../components/domain/ReportWithVersions";
 import { dotDate } from "../components/domain/reportFormat";
 import { InferenceTrace } from "../components/domain/InferenceTrace";
 import { RuleCheckBox } from "../components/domain/RuleCheckBox";
+import { RuleRegister } from "../components/domain/RuleRegister";
 import { ruleOpinion } from "../components/domain/ruleOpinion";
 
 export function LegalReviewDetail({ provider, submissionId }: { provider: DataProvider; submissionId: string }) {
@@ -119,6 +120,7 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
       <p className="opinion-panel__sent"><Icon name="check" size={18} strokeWidth={2.2} />의견을 전송했습니다.</p>
       {detail.reason ? <p className="ai-report-copybox ai-report-copybox--opinion report-copy">{detail.reason}</p> : null}
       <p className="opinion-panel__hint">{[detail.reviewer?.name, dotDate(detail.decidedAt)].filter(Boolean).join(" · ")}</p>
+      {provider.library ? <RuleRegister linked={detail.ruleDraft} /> : null}
     </div> : canSend ? <div className="opinion-panel__body opinion-panel__body--form">
       <textarea ref={opinionRef} aria-label="검토 의견" value={opinion} onChange={(event) => setOpinion(event.target.value)} placeholder="마케팅 담당자에게 전달할 의견을 작성해 주세요." maxLength={OPINION_MAX} />
       {filledBy ? <p role="status" className="opinion-panel__filled">사내 규칙 {filledBy} 내용으로 채웠습니다. 고친 뒤 보내세요.</p> : hint}

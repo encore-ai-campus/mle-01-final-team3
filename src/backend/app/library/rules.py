@@ -36,6 +36,7 @@ from app.core.times import to_kst
 from app.library.drafting import PHRASES_MAX, RULE_MAX, DraftCase, DraftFailed, NoCommonReason, clean_phrases, make_draft
 from app.library.rule_check import find_phrases, rule_code
 from app.library.similar import is_fine, similar_to
+from app.notifications.service import notify
 from app.models import CompanyRule, CompanyRuleCase, LegalSubmission, Report, Review, RuleCheck, User
 from app.reviews import codes as C
 from app.reviews.state import user_ref
@@ -281,6 +282,7 @@ def run_draft(rule_id: str, attempt: int) -> None:
                 .order_by(LegalSubmission.decided_at.desc(), LegalSubmission.id.desc())
             ).all()  # fmt: skip
             ids, cases = [row[0].id for row in rows], [_draft_case(*row[:3]) for row in rows]
+            latest_title = rows[0][1].title if rows else ""
         draft = make_draft(cases)
         unused = [sid for i, sid in enumerate(ids) if i not in draft.used]
         values = {
@@ -310,6 +312,10 @@ def run_draft(rule_id: str, attempt: int) -> None:
             if unused:
                 db.execute(links.where(CompanyRuleCase.submission_id.in_(unused)))
             db.execute(update(CompanyRule).where(CompanyRule.id == rule_id).values(**values, updated_at=utcnow()))
+            if values["status"] == DRAFT:
+                # 승인은 법무팀 누구나 하므로 법무팀 전원에게 알린다. 누르면 이번에 의견을 보낸 건의 보고서가 열리고, 거기서 초안으로 간다
+                for user_id in db.scalars(select(User.id).where(User.role == "LEGAL", User.status == "ACTIVE")):
+                    notify(db, user_id, "RULE_DRAFT_READY", f"{latest_title} · 비슷한 의견이 모여 사내 규칙 초안이 만들어졌습니다.", submission_id=ids[0])
         db.commit()
 
 

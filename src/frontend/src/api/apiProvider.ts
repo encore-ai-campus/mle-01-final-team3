@@ -377,6 +377,7 @@ function mapBackendNotifications(payload: NotificationListResponse): Notificatio
     REVIEW_CLOSED: "검토 종료",
     WORK_HANDED_OVER: "담당 건 이관",
     PASSWORD_CHANGE_REQUIRED: "비밀번호 변경 필요",
+    RULE_DRAFT_READY: "사내 규칙 초안",
   };
   return { notifications: payload.items.map((item) => ({
     id: item.notificationId,
@@ -385,7 +386,7 @@ function mapBackendNotifications(payload: NotificationListResponse): Notificatio
     message: item.message,
     createdAt: item.createdAt,
     read: item.readAt !== null,
-    targetPath: item.target ? `${item.type === "SUBMISSION_RECEIVED" || item.type === "LEGAL_REASSIGN_NEEDED" ? "/legal-submissions" : "/reviews"}/${encodeURIComponent(item.target)}` : null,
+    targetPath: item.target ? `${["SUBMISSION_RECEIVED", "LEGAL_REASSIGN_NEEDED", "RULE_DRAFT_READY"].includes(item.type) ? "/legal-submissions" : "/reviews"}/${encodeURIComponent(item.target)}` : null,
   })) };
 }
 

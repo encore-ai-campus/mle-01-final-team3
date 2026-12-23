@@ -210,24 +210,33 @@ a.rule-code { text-decoration: none; }
 .opinion-panel__filled { color: #1F4E8C; font-size: 13px; }
 @media (max-width: 900px) { .rule-sheet__body, .rule-form__pair { grid-template-columns: 1fr; } }
 
-/* 사용 중인 사내 규칙 (마케팅 읽기 전용, 12/23) */
-.rules-in-use { display: grid; gap: 14px; }
+/* 사용 중인 사내 규칙 (마케팅 읽기 전용, 12/23): 규칙마다 한 줄, 누르면 펼침 */
+.rules-in-use { display: grid; gap: 12px; }
 .rules-in-use--panel { padding: 20px; border: 1px solid var(--color-border); border-radius: 14px; background: #FFFFFF; }
-.rules-in-use__head h2, .rules-in-use__head h3 { margin: 0; font-size: 16px; }
+.rules-in-use__head h3 { margin: 0; font-size: 16px; }
 .rules-in-use__head p { margin: 4px 0 0; color: #64748b; font-size: 13px; }
 .rules-in-use__state { margin: 0; color: #64748b; font-size: 14px; }
-.rules-in-use__list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.rules-in-use__list > li { padding: 14px 16px; border: 1px solid var(--color-border); border-radius: 12px; background: #F8FAFD; }
-.rules-in-use__rule { display: flex; gap: 8px; align-items: baseline; margin: 0; color: #1E2B4A; font-weight: 600; line-height: 1.5; }
-.rules-in-use__rule .rule-code { flex: none; }
-.rules-in-use dl { display: grid; gap: 6px; margin: 10px 0 0; font-size: 13px; }
-.rules-in-use dl > div { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; }
+.rules-in-use__list { margin: 0; padding: 0; border: 1px solid var(--color-border); border-radius: 12px; background: #FFFFFF; list-style: none; overflow: hidden; }
+.rules-in-use__list > li + li { border-top: 1px solid var(--color-border); }
+.rules-in-use__list > li.is-open { background: #F8FAFD; }
+.rules-in-use__row { display: flex; gap: 10px; align-items: center; width: 100%; padding: 12px 16px; border: 0; background: none; color: #1E2B4A; font: inherit; text-align: left; cursor: pointer; }
+.rules-in-use__row:hover { background: #F5F7FA; }
+.rules-in-use__row .rule-code { flex: none; }
+.rules-in-use__rule { flex: 1; min-width: 0; font-weight: 600; line-height: 1.5; }
+.rules-in-use__target { flex: none; color: #94a3b8; font-size: 13px; }
+.rules-in-use__row svg { flex: none; color: #94a3b8; }
+.rules-in-use dl { display: grid; gap: 6px; margin: 0; padding: 0 16px 14px 16px; font-size: 13px; }
+.rules-in-use dl > div { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; }
 .rules-in-use dt { color: #94a3b8; }
 .rules-in-use dd { margin: 0; color: #334155; line-height: 1.5; }
 .rules-in-use__phrases { display: flex; flex-wrap: wrap; gap: 4px; }
 .rules-in-use__phrases span { padding: 1px 8px; border-radius: 999px; background: #EEF3FC; color: #1E2B4A; }
-.rules-in-use--page { padding: 24px; border: 1px solid var(--color-border); border-radius: 14px; background: #FFFFFF; }
-.rules-in-use--page .rules-in-use__list > li { padding: 18px 20px; }
-.rules-in-use--page .rules-in-use__rule { font-size: 15px; }
-.rules-in-use--page dl { font-size: 14px; }
-.rules-in-use--page dl > div { grid-template-columns: 80px minmax(0, 1fr); }
+/* 보고서 옆 칸은 좁아서 대상은 숨기고 규칙 글을 줄바꿈한다 */
+.rules-in-use--panel .rules-in-use__target { display: none; }
+.rules-in-use--panel .rules-in-use__row { align-items: flex-start; padding: 10px 12px; font-size: 14px; }
+.rules-in-use--panel dl { padding: 0 12px 12px; }
+
+/* 보고서의 사내 규칙 한 줄: 자동 초안 상태 (12/23) */
+.rule-register { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--color-border); font-size: 13px; color: #475569; }
+.rule-register a { color: #1F4E8C; font-weight: 600; text-underline-offset: 3px; }
+.rule-register--hint { color: #94a3b8; }

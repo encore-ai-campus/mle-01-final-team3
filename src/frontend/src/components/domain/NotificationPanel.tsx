@@ -22,12 +22,14 @@ const TABS = [
   { key: "review", label: "심의·AI 추천", types: ["RA_COMPLETED", "RA_SUGGESTED", "RUN_RETRIED", "REVIEW_CLOSED"] },
   { key: "opinion", label: "법무 의견", types: ["LEGAL_OPINION_SENT"] },
   { key: "request", label: "검토 요청", types: ["SUBMISSION_RECEIVED", "LEGAL_REASSIGN_NEEDED"] },
+  { key: "rules", label: "사내 규칙", types: ["RULE_DRAFT_READY"] },
   { key: "account", label: "계정·업무", types: ["WORK_HANDED_OVER", "PASSWORD_CHANGE_REQUIRED"] },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"] | "all";
 function tabOf(item: Notification): TabKey {
   const byType = TABS.find((tab) => (tab.types as readonly string[]).includes(item.type ?? ""));
   if (byType) return byType.key;
+  if (/사내 규칙/.test(item.title)) return "rules";
   if (/의견/.test(item.title)) return "opinion";
   if (/접수|재지정/.test(item.title)) return "request";
   if (/비밀번호|이관|넘겨/.test(item.title + item.message)) return "account";
