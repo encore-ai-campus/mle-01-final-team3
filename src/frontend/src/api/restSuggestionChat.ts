@@ -7,9 +7,32 @@ import { createMockSuggestionChat } from "./mockSuggestionChat";
 import type { ReviewFlowApi, SuggestionRequestInput } from "./reviewFlowApi";
 import type { SuggestionHistoryEntry } from "./reviewFlowTypes";
 import { pollReviewRun, type PollReviewRunOptions } from "./runPolling";
-import { emphasisLabel, type ChatRequest, type ChatResult, type Emphasis, type ProductInfo, type RestoredTurn, type SuggestionChatApi } from "./suggestionChat";
+import { SUGGEST_STEP_INDEX, emphasisLabel, type ChatRequest, type ChatResult, type ChatSendOptions, type Emphasis, type ProductInfo, type RestoredTurn, type SuggestionChatApi } from "./suggestionChat";
 
-type SuggestionFlow = Pick<ReviewFlowApi, "requestSuggestion" | "getRun" | "getReview">;
+type SuggestionFlow = Pick<ReviewFlowApi, "requestSuggestion" | "getRun" | "getReview"> & Partial<Pick<ReviewFlowApi, "getRunEvents">>;
+
+const STEP_POLL_MS = 1000;
+
+/** 실행이 끝날 때까지 진행 기록(SUGGEST_*)을 1초마다 읽어 단계를 알린다. 기록을 못 읽어도 추천은 계속 기다린다 */
+function watchSteps(flow: SuggestionFlow, runId: string, signal: AbortSignal, onStep?: (step: number) => void): () => void {
+  if (!onStep || !flow.getRunEvents) return () => undefined;
+  const getEvents = flow.getRunEvents.bind(flow);
+  let stopped = false;
+  let afterSeq = 0;
+  let step = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tick = async () => {
+    try {
+      const page = await getEvents(runId, afterSeq);
+      afterSeq = Math.max(afterSeq, page.lastSeq);
+      const next = Math.max(step, ...page.items.map((event) => SUGGEST_STEP_INDEX[event.step] ?? 0));
+      if (!stopped && next > step) { step = next; onStep(step); }
+    } catch { /* 진행 표시만 멈춘다 */ }
+    if (!stopped && !signal.aborted) timer = setTimeout(tick, STEP_POLL_MS);
+  };
+  void tick();
+  return () => { stopped = true; clearTimeout(timer); };
+}
 
 const failed = (code: string, message: string, retryable = true): ChatResult => ({ runStatus: "FAILED", error: { code, message, retryable } });
 
@@ -62,8 +85,9 @@ function requestError(error: unknown): ChatResult {
 
 export function createRestSuggestionChat(flow: SuggestionFlow, reviewId: string, polling: Omit<PollReviewRunOptions, "signal"> = {}): SuggestionChatApi {
   /** 실행이 끝날 때까지 기다린 뒤 추천 기록에서 결과를 읽는다. 창을 닫아도 서버의 실행은 계속된다. */
-  const waitResult = async (runId: string, signal: AbortSignal): Promise<ChatResult> => {
-    const run = await pollReviewRun((id) => flow.getRun(id), runId, { ...polling, signal });
+  const waitResult = async (runId: string, { signal, onStep }: ChatSendOptions): Promise<ChatResult> => {
+    const stopSteps = watchSteps(flow, runId, signal, onStep);
+    const run = await pollReviewRun((id) => flow.getRun(id), runId, { ...polling, signal }).finally(stopSteps);
     const detail = await flow.getReview(reviewId);
     const entry = detail.suggestionHistory?.find((item) => item.runId === runId);
     const result = entry ? historyEntryToResult(entry) : null;
@@ -80,8 +104,8 @@ export function createRestSuggestionChat(flow: SuggestionFlow, reviewId: string,
     }
   };
   return {
-    send: (request, { signal }) => guarded(signal, async () => waitResult((await flow.requestSuggestion(reviewId, toSuggestionRequestInput(request))).runId, signal)),
-    resume: (runId, { signal }) => guarded(signal, () => waitResult(runId, signal)),
+    send: (request, options) => guarded(options.signal, async () => waitResult((await flow.requestSuggestion(reviewId, toSuggestionRequestInput(request))).runId, options)),
+    resume: (runId, options) => guarded(options.signal, () => waitResult(runId, options)),
   };
 }
 

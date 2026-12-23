@@ -43,10 +43,20 @@ export interface ChatRequest {
   skipped?: NeededInfo[];
 }
 
+/** 추천 진행 단계. 0은 접수 직후, 1~3은 Agent가 보내는 SUGGEST_* 기록 */
+export const CHAT_STEPS = ["요청 내용 확인", "위반 표현 확인", "문구 작성", "작성한 문구 검증"] as const;
+export const SUGGEST_STEP_INDEX: Record<string, number> = { SUGGEST_ANALYZING: 1, SUGGEST_WRITING: 2, SUGGEST_CHECKING: 3 };
+
+export interface ChatSendOptions {
+  signal: AbortSignal;
+  /** 진행 단계가 바뀔 때 CHAT_STEPS의 번호로 알린다 (뒤로 가지 않음) */
+  onStep?: (step: number) => void;
+}
+
 export interface SuggestionChatApi {
-  send(request: ChatRequest, options: { signal: AbortSignal }): Promise<ChatResult>;
+  send(request: ChatRequest, options: ChatSendOptions): Promise<ChatResult>;
   /** 새로고침 전에 보낸 추천이 아직 실행 중이면 끝날 때까지 기다려 결과를 받는다. */
-  resume?(runId: string, options: { signal: AbortSignal }): Promise<ChatResult>;
+  resume?(runId: string, options: ChatSendOptions): Promise<ChatResult>;
 }
 
 /** 새로고침 전에 받은 추천 기록 한 건. result가 null이면 아직 실행 중이다. */

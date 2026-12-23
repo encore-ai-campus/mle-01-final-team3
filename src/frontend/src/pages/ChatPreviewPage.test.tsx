@@ -106,14 +106,19 @@ describe("AI 추천 문구 창", () => {
     expect(screen.getByLabelText("메시지 입력")).toBeEnabled();
   });
 
-  it("생성 중에는 단계 대신 생성 중 안내와 경과 시간을 보여준다", async () => {
+  it("생성 중에는 안내·경과 시간과 함께 진행 단계를 차례로 보여준다", async () => {
     const user = userEvent.setup();
     render(<ChatPreviewPage waitMs={1000} />);
     await user.click(screen.getByRole("button", { name: "AI 추천 요청" }));
     await user.click(screen.getByRole("button", { name: "문구 추천받기" }));
     expect(screen.getByText("문구를 생성하고 있습니다")).toBeInTheDocument();
     expect(screen.getByText("0초 경과")).toBeInTheDocument();
-    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+    const steps = within(screen.getByRole("list")).getAllByRole("listitem");
+    expect(steps.map((item) => item.textContent)).toEqual(["요청 내용 확인", "위반 표현 확인", "문구 작성", "작성한 문구 검증"]);
+    expect(steps[0]).toHaveAttribute("aria-current", "step");
+    // 가짜 응답은 waitMs를 넷으로 나눠 단계를 알린다
+    await waitFor(() => expect(screen.getByText("문구 작성").closest("li")).toHaveAttribute("aria-current", "step"));
+    expect(steps[0]).toHaveAttribute("data-state", "done");
   });
 
   it("가드레일이 막으면 안내 카드를 보여주고, 다시 요청할 수 있다", async () => {

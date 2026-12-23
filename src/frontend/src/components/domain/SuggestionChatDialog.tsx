@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { BASE_COPY_MAX, CHAT_NOT_SUPPORTED, PRODUCT_INFO_MAX, emphasisInfo, emphasisLabel, guardrailTitle, neededInfoField, type ChatRequest, type ChatResult, type Emphasis, type NeededInfo, type NeededInfoItem, type ProductInfo, type RestoredTurn, type SuggestionBasis, type SuggestionChatApi } from "../../api/suggestionChat";
+import { BASE_COPY_MAX, CHAT_NOT_SUPPORTED, CHAT_STEPS, PRODUCT_INFO_MAX, emphasisInfo, emphasisLabel, guardrailTitle, neededInfoField, type ChatRequest, type ChatResult, type Emphasis, type NeededInfo, type NeededInfoItem, type ProductInfo, type RestoredTurn, type SuggestionBasis, type SuggestionChatApi } from "../../api/suggestionChat";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
@@ -30,6 +30,8 @@ interface Turn {
   request: ChatRequest | null;
   status: "running" | "done";
   seconds: number;
+  /** 진행 단계 (CHAT_STEPS 번호) */
+  step?: number;
   result?: ChatResult;
   runId?: string;
   /** 이 추천의 문구로 재심의할 수 있는지. 재심의·닫기로 닫힌 추천은 false */
@@ -88,7 +90,7 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
     if (!pending?.runId || !api.resume || controller.current) return;
     const abort = new AbortController();
     controller.current = abort;
-    finish(pending.id, pending.request!, api.resume(pending.runId, { signal: abort.signal }), abort);
+    finish(pending.id, pending.request!, api.resume(pending.runId, { signal: abort.signal, onStep: stepOf(pending.id, abort) }), abort);
   }, []); // 처음 한 번만 실행한다
   useEffect(() => { onStatusChange?.({ running, hasSuggestion }); }, [hasSuggestion, onStatusChange, running]);
   useEffect(() => {
@@ -104,6 +106,10 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
   }, [open]);
   useLayoutEffect(() => { if (open && logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight; }, [open, turns.length, last?.status, pickerOpen]);
 
+  /** 진행 단계 알림을 그 대화 칸에 반영한다 */
+  function stepOf(turnId: number, abort: AbortController) {
+    return (step: number) => { if (!abort.signal.aborted) setTurns((list) => list.map((turn) => turn.id === turnId && turn.status === "running" ? { ...turn, step } : turn)); };
+  }
   function finish(turnId: number, request: ChatRequest, work: Promise<ChatResult>, abort: AbortController) {
     const update = (patch: Partial<Turn>) => setTurns((list) => list.map((turn) => turn.id === turnId ? { ...turn, ...patch } : turn));
     work.then((result) => {
@@ -126,7 +132,7 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
     controller.current = abort;
     setPickerOpen(false);
     setTurns((list) => [...list.filter((turn) => turn.id !== replaceId), { id: turnId, userText, baseText: request.baseCopy, request, status: "running", seconds: 0, canRecheck: false }]);
-    finish(turnId, request, api.send(request, { signal: abort.signal }), abort);
+    finish(turnId, request, api.send(request, { signal: abort.signal, onStep: stepOf(turnId, abort) }), abort);
   };
   const sendMessage = (text: string) => {
     const value = text.trim();
@@ -274,6 +280,7 @@ function TurnBody({ turn, request, active, picked, healthFunctional, onPick, onR
   const again = (label: string) => active ? <div className="chat__chips"><button type="button" className="chat-chip chat-chip--small" onClick={onAgain}>{label}</button></div> : null;
   if (turn.status === "running") return <div className="chat-card chat-run" role="status">
     <div className="chat-run__head"><span className="chat-run__spinner" aria-hidden="true" /><b>문구를 생성하고 있습니다</b><span aria-hidden="true">{turn.seconds}초 경과</span></div>
+    <ol className="chat-run__steps">{CHAT_STEPS.map((label, index) => { const step = turn.step ?? 0; const state = index < step ? "done" : index === step ? "now" : "wait"; return <li key={label} data-state={state} aria-current={state === "now" ? "step" : undefined}><span aria-hidden="true">{state === "done" ? <Icon name="check" size={14} strokeWidth={2.4} /> : null}</span>{label}</li>; })}</ol>
     <p>{turn.seconds >= SLOW_SECONDS ? "평소보다 오래 걸리고 있습니다. " : ""}창을 닫아도 계속 진행됩니다.</p>
   </div>;
   const result = turn.result;
