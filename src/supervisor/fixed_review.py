@@ -202,6 +202,7 @@ def relax_text_pattern(node):
 
 
 MAX_CITATIONS = 2  # 한 응답에서 인용할 수 있는 법령·사례 수. 정답 라벨은 법령 최대 2개, 사례 0개다
+FALLBACK_CASES = 2  # 모델이 사례를 고르지 않은 부적합 보고서에 Agent가 붙이는 참고 사례 수
 
 
 def narrow_schema(schema: dict, evidence: list[dict]) -> dict:
@@ -288,6 +289,10 @@ def _report(job: ReviewJob, prediction: Prediction, evidence: list[FixedEvidence
     if prediction.decision == "UNSUITABLE":
         if not any(prediction.violation_code in item.allowed_codes for item in cited_laws):
             raise InvalidModelOutput
+        if not cited_cases:
+            # 판정 모델은 사례를 고르지 않도록 학습됐다(정답 라벨의 사례가 0개). 부적합 보고서의 사례칸이
+            # 비지 않게, 검색이 찾은 참고 사례를 검색 순위대로 최대 FALLBACK_CASES건 붙인다
+            cited_cases = list(cases.values())[:FALLBACK_CASES]
     elif prediction.violation_code is not None:
         raise InvalidModelOutput
 

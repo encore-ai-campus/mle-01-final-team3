@@ -202,6 +202,26 @@ def test_only_cited_unknown_law_is_flagged_and_annex_codes_are_retained(cite_unk
     )
 
 
+@pytest.mark.parametrize(("decision", "chosen", "expected"), [
+    ("UNSUITABLE", [], ["c1:R001", "c2:R002"]),  # 모델이 사례를 안 고르면 검색 순위대로 2건
+    ("UNSUITABLE", ["c3:R003"], ["c3:R003"]),  # 모델이 고른 사례는 그대로
+    ("SUITABLE", [], []),  # 적합 보고서에는 붙이지 않는다
+])
+def test_agent_fills_reference_cases_when_model_picks_none(decision, chosen, expected):
+    job = make_job()
+    cases = ["c1:R001", "c2:R002", "c3:R003"]
+    search = search_from_retrieval(response(
+        [result(LAW_CHUNK)] + [result(case, "REFERENCE_CASE", "사례", None, "면역력") for case in cases]), job, {})
+
+    def judge(job, evidence):
+        return Prediction(sentenceId="s1", decision=decision, violationCode="3" if decision == "UNSUITABLE" else None,
+                          rationale="이유", evidenceIds=[f"law:{LAW_CHUNK}"], caseIds=[f"case:{c}" for c in chosen])
+
+    completion = evaluate_search(job, search, judge)
+    assert completion["runStatus"] == "SUCCEEDED", completion
+    assert [item["caseRef"] for item in completion["report"]["findings"][0]["referenceCases"]] == expected
+
+
 def unused_judge(job, search):
     pytest.fail("판정 모델까지 가면 안 됩니다.")
 
