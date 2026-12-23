@@ -3,6 +3,27 @@ import { Icon } from "../ui/Icon";
 import { toApiError } from "../../api/errors";
 import { ruleCategoryLabel, type LibraryApi, type RuleInUse } from "../../api/libraryApi";
 
+/** 식품표시광고법 제8조 제1항 각 호 → 마케팅이 읽을 이유 (12/23: 조문 번호만으로는 뭘 조심하라는지 모호하다는 의견) */
+const HO_REASON: Record<string, string> = {
+  "1": "질병을 예방·치료하는 효능이 있는 것으로 인식될 수 있음",
+  "2": "의약품으로 오인될 수 있음",
+  "3": "건강기능식품으로 오인될 수 있음",
+  "4": "거짓·과장 광고가 될 수 있음",
+  "5": "소비자를 속이는 광고가 될 수 있음",
+  "6": "다른 업체나 그 제품을 깎아내리는 광고가 될 수 있음",
+  "7": "부당하게 비교하는 광고가 될 수 있음",
+  "8": "사행심을 부추기거나 음란한 광고가 될 수 있음",
+  "9": "다른 회사 제품으로 오인·혼동될 수 있음",
+  "10": "심의를 받지 않은 광고가 될 수 있음",
+};
+const LAW8_HO = /표시\s*[ㆍ·]\s*광고에\s*관한\s*법률\s*제8조\s*제1항\s*제(\d+)호/;
+/** 조문 하나 → { 이유, 조문 줄임 }. 제8조 제1항 N호가 아니면 이유 없이 조문만 */
+export function lawReason(ref: string): { reason: string | null; ref: string } {
+  const ho = LAW8_HO.exec(ref)?.[1];
+  const short = ref.replace(/식품\s*등의\s*표시\s*[ㆍ·]\s*광고에\s*관한\s*법률/, "식품표시광고법");
+  return { reason: ho ? HO_REASON[ho] ?? null : null, ref: short };
+}
+
 /** 규칙 한 줄 (번호 · 규칙 · 대상). 누르면 피할 표현·근거 조문이 펼쳐진다.
  *  이유(reason)는 "두 사례 모두 …"처럼 법무가 본 사례 이야기라 마케팅에는 보여 주지 않는다 */
 function RuleRow({ rule }: { rule: RuleInUse }) {
@@ -16,7 +37,10 @@ function RuleRow({ rule }: { rule: RuleInUse }) {
     </button>
     {open ? <dl>
       {rule.phrases.length ? <div><dt>피할 표현</dt><dd className="rules-in-use__phrases">{rule.phrases.map((phrase) => <span key={phrase}>{phrase}</span>)}</dd></div> : null}
-      {rule.lawRefs.length ? <div><dt>근거 조문</dt><dd>{rule.lawRefs.join(", ")}</dd></div> : null}
+      {rule.lawRefs.length ? <div><dt>이유</dt><dd><ul className="rules-in-use__reasons">{rule.lawRefs.map((ref) => {
+        const { reason, ref: short } = lawReason(ref);
+        return <li key={ref}>{reason ? <>{reason} <small>({short})</small></> : short}</li>;
+      })}</ul></dd></div> : null}
     </dl> : null}
   </li>;
 }

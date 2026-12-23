@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { FixtureLibraryApi } from "../../api/libraryFixture";
 import { RestLibraryApi } from "../../api/libraryApi";
 import type { RestClient } from "../../api/restClient";
-import { RulesInUse } from "./RulesInUse";
+import { lawReason, RulesInUse } from "./RulesInUse";
 
 describe("사용 중인 사내 규칙 (마케팅 읽기 전용)", () => {
   it("승인된 규칙만 보이고, 승인 대기 초안은 보이지 않는다", async () => {
@@ -15,7 +15,11 @@ describe("사용 중인 사내 규칙 (마케팅 읽기 전용)", () => {
     expect(screen.queryByText("면역력 강화")).not.toBeInTheDocument();
     await userEvent.click(row);
     expect(within(row.closest("li")!).getByText("면역력 강화")).toBeInTheDocument();
-    expect(screen.queryByText("이유")).not.toBeInTheDocument(); // 사례 이야기라 마케팅에는 안 보여 준다
+    expect(screen.queryByText(/두 사례/)).not.toBeInTheDocument(); // GPT가 쓴 사례 이야기(reason)는 마케팅에 안 보여 준다
+    // 조문 번호 대신 왜 피해야 하는지 (식품표시광고법 제8조 제1항 제1호)
+    expect(within(row.closest("li")!).getByText("이유")).toBeInTheDocument();
+    expect(within(row.closest("li")!).getByText(/질병을 예방·치료하는 효능이 있는 것으로 인식될 수 있음/)).toBeInTheDocument();
+    expect(within(row.closest("li")!).getByText("(식품표시광고법 제8조 제1항 제1호)")).toBeInTheDocument();
     expect(screen.queryByText("일반식품에 소화 기능을 암시하는 표현 금지")).not.toBeInTheDocument(); // 초안
     expect(screen.getAllByRole("button")).toHaveLength(1); // 고치기·끄기 없음
   });
@@ -32,5 +36,10 @@ describe("사용 중인 사내 규칙 (마케팅 읽기 전용)", () => {
     const request = vi.fn().mockResolvedValue({ data: { rules: [] } });
     expect(await new RestLibraryApi({ request } as unknown as RestClient).listRulesInUse()).toEqual([]);
     expect(request.mock.calls[0][0]).toBe("library/rules-in-use");
+  });
+
+  it("제8조 제1항 각 호가 아니면 조문만 보인다", () => {
+    expect(lawReason("식품 등의 표시ㆍ광고에 관한 법률 제8조 제1항 제3호").reason).toBe("건강기능식품으로 오인될 수 있음");
+    expect(lawReason("건강기능식품에 관한 법률 제18조")).toEqual({ reason: null, ref: "건강기능식품에 관한 법률 제18조" });
   });
 });

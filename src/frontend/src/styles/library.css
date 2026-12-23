@@ -229,6 +229,8 @@ a.rule-code { text-decoration: none; }
 .rules-in-use dl > div { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; }
 .rules-in-use dt { color: #94a3b8; }
 .rules-in-use dd { margin: 0; color: #334155; line-height: 1.5; }
+.rules-in-use__reasons { margin: 0; padding: 0; list-style: none; }
+.rules-in-use__reasons small { color: #94a3b8; font-size: 12px; }
 .rules-in-use__phrases { display: flex; flex-wrap: wrap; gap: 4px; }
 .rules-in-use__phrases span { padding: 1px 8px; border-radius: 999px; background: #EEF3FC; color: #1E2B4A; }
 /* 보고서 옆 칸은 좁아서 대상은 숨기고 규칙 글을 줄바꿈한다 */
