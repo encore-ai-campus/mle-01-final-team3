@@ -12,12 +12,10 @@ interface LoginLocationState {
   from?: string;
 }
 
-type LoginRole = AuthDepartment | "admin";
-
-const roleOptions: Array<{ value: LoginRole; label: string }> = [
+// 관리자는 관리자 전용 로그인(/login/admin)에서만 들어온다
+const roleOptions: Array<{ value: AuthDepartment; label: string }> = [
   { value: "marketing", label: "마케팅 담당자" },
   { value: "legal", label: "법무 담당자" },
-  { value: "admin", label: "관리자" },
 ];
 
 export function LoginPage() {
@@ -28,7 +26,7 @@ export function LoginPage() {
   const isAdminLogin = location.pathname === "/login/admin";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<LoginRole | "">("");
+  const [role, setRole] = useState<AuthDepartment | "">("");
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const { showToast } = useReviewToast();
@@ -37,7 +35,7 @@ export function LoginPage() {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (useFixtures && !role && !isAdminLogin) {
-      setError("담당자 유형 또는 관리자 유형을 선택해 주세요.");
+      setError("담당자 유형을 선택해 주세요.");
       return;
     }
 
@@ -52,8 +50,8 @@ export function LoginPage() {
       await login({
         email,
         password,
-        loginType: isAdminLogin || role === "admin" ? "ADMIN" : "STAFF",
-        department: isAdminLogin || role === "admin" ? undefined : role || undefined,
+        loginType: isAdminLogin ? "ADMIN" : "STAFF",
+        department: isAdminLogin ? undefined : role || undefined,
       });
       navigate(withRouteContext(state?.from ?? "/", location.search), { replace: true });
     } catch (loginError) {
