@@ -49,8 +49,13 @@ class SearchTrace(logging.Handler):
         trace = self.by_request.setdefault(request_id, {"graph": {"status": "NOT_CALLED"}})
         message = record.getMessage()
         if message == "evidence search queries":
+            # 검색기 로그는 12-22(#276)부터 질의 글 없이 규칙 이름(derived_query_rules)만 남긴다.
+            # 읽는 쪽(q["rule"])이 그대로 돌도록 {"rule": …} 모양으로 맞춘다. 옛 로그면 그대로 쓴다.
+            derived = getattr(record, "derived_queries", None)
+            if derived is None:
+                derived = [{"rule": rule} for rule in getattr(record, "derived_query_rules", None) or []]
             trace.setdefault("queries", {})[record.target] = {
-                "strategy": record.search_strategy, "derivedQueries": record.derived_queries,
+                "strategy": record.search_strategy, "derivedQueries": derived,
                 "reservedChunkIds": record.reserved_chunk_ids, "candidateCount": record.candidate_count,
                 "judgmentCandidates": record.judgment_candidates, "exampleHits": record.example_hits}
         elif message == "graph expansion":
