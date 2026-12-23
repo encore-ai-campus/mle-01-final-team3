@@ -30,10 +30,13 @@ describe("ReviewEvidencePanel", () => {
         { kind: "RELATION", id: "DEFINED_BY", label: "정의 조항 →" },
         { kind: "CHUNK", id: "b", label: "법 제8조" },
       ] }] } satisfies CheckFinding;
-    const view = render(<ReviewEvidencePanel detail={{ findings: [finding] } as unknown as ReviewDetail} />);
+    const view = render(<ReviewEvidencePanel showPaths detail={{ findings: [finding] } as unknown as ReviewDetail} />);
     expect(screen.getByRole("list", { name: "근거 탐색 경로" })).toHaveTextContent("위반 유형 3");
     expect(screen.getByTitle("a")).toHaveTextContent("별표 1");
-    view.rerender(<ReviewEvidencePanel detail={{ findings: [{ ...finding, evidencePaths: [] }] } as unknown as ReviewDetail} />);
+    view.rerender(<ReviewEvidencePanel showPaths detail={{ findings: [{ ...finding, evidencePaths: [] }] } as unknown as ReviewDetail} />);
+    expect(screen.queryByRole("list", { name: "근거 탐색 경로" })).not.toBeInTheDocument();
+    // 마케팅 화면(기본값)에서는 경로가 있어도 숨긴다
+    view.rerender(<ReviewEvidencePanel detail={{ findings: [finding] } as unknown as ReviewDetail} />);
     expect(screen.queryByRole("list", { name: "근거 탐색 경로" })).not.toBeInTheDocument();
   });
   it("shows violation code, law details, and reference cases while omitting null fields", () => {

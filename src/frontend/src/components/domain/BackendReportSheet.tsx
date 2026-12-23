@@ -26,7 +26,7 @@ export function BackendReportSheet({ detail, reviewFlow, workflowRole, footer, l
     <section className="ai-report-sheet__section ai-report-sheet__section--summary"><h3>검토 요약</h3><p>{report.summary ? readableReason(report.summary, findings.flatMap((finding) => finding.evidence)) : "요약이 없습니다."}</p></section>
     <section className="ai-report-sheet__section"><h3>판단 근거 및 개선 의견</h3>
       {report.improvementNote ? <p>{report.improvementNote}</p> : null}
-      {findings.length > 0 ? <ReportFindings findings={findings} />
+      {findings.length > 0 ? <ReportFindings findings={findings} showPaths={legalView} />
         : !report.improvementNote ? <p className="ai-report-muted">연결된 AI 근거가 없습니다. 원문과 담당자 검토 기준을 확인해 주세요.</p> : null}
     </section>
     {detail.attachments.length > 0 ? <section className="ai-report-sheet__section ai-report-sheet__attachments"><ReviewAttachments detail={detail} reviewFlow={reviewFlow} /></section> : null}

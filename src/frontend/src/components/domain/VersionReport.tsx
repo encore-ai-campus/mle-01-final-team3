@@ -36,7 +36,7 @@ export function VersionReport({ version, meta, reviewFlow, legalView = false, ba
     <section className="ai-report-sheet__section version-report__findings"><h3>판단 근거 및 개선 의견</h3>
       <ChunkNamesContext.Provider value={legalView ? { ...chunkNames, showPages: true } : chunkNames}>
         {version.improvementNote ? <p>{version.improvementNote}</p> : null}
-        {findings.length ? <ReportFindings findings={findings} /> : !version.improvementNote ? <p className="ai-report-muted">연결된 AI 근거가 없습니다.</p> : null}
+        {findings.length ? <ReportFindings findings={findings} showPaths={legalView} /> : !version.improvementNote ? <p className="ai-report-muted">연결된 AI 근거가 없습니다.</p> : null}
       </ChunkNamesContext.Provider>
     </section>
     {opinion ? <section className="ai-report-sheet__section version-report__opinion"><h3>법무팀 검토 의견</h3><p className="ai-report-copybox ai-report-copybox--opinion report-copy">{opinion.reason}</p><p className="version-report__by">{[opinion.reviewer?.name, dotDate(opinion.decidedAt)].filter(Boolean).join(" · ")}</p></section> : null}

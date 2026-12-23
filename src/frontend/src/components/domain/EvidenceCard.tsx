@@ -86,10 +86,11 @@ function groupCases(cases: ReferenceCase[]): { title: string; items: ReferenceCa
   return groups;
 }
 
-export function EvidenceCard({ finding }: { finding: CheckFinding }) {
+/** showPaths: 근거 탐색 경로 상자. 법무 화면에서만 켠다 (마케팅은 추론 과정을 볼 필요 없음, 12/15 결정) */
+export function EvidenceCard({ finding, showPaths = false }: { finding: CheckFinding; showPaths?: boolean }) {
   return (
     <div className="evidence-card">
-      <EvidencePaths paths={finding.evidencePaths} />
+      {showPaths ? <EvidencePaths paths={finding.evidencePaths} /> : null}
       <RejectedCandidates audit={finding.candidateAudit} />
       {finding.violationCode ? <p className="evidence-card__violation">위반 유형: {finding.violationCode}</p> : null}
       <div>
