@@ -62,6 +62,26 @@ const CASE_LABELS: Record<string, string> = { 광고매체: "광고 매체", 부
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 /** 판단 안내서 사례 쪽("02 의약품 오인 광고 / • 광고 매체 : 온라인 / • 부당한 광고 문구 - … / • 행정처분 : …")을 이름표 붙은 칸으로 나눈다.
  *  이 형식이 아니면 null (원래대로 표시). 쪽 머리·바닥글("안내서 l 33", "30 l 식품의약품안전처 …")과 앞쪽 ※ 안내는 뺀다 */
+/** 식품안전나라 행정처분 기록(위반사례 JSON 한 줄, 새 청킹 "record N"): 판단에 필요한 칸만 이름표를 붙여 보여 준다.
+ *  주소·전화·대표자 같은 칸은 광고 판단과 상관없어 뺀다. JSON이 아니거나 아는 칸이 없으면 null */
+const RECORD_FIELDS: [string, string][] = [["VILTCN", "위반 내용"], ["DSPSCN", "처분"], ["LAWORD_CD_NM", "근거 법령"], ["DSPS_DCSNDT", "처분일"], ["INDUTY_CD_NM", "업종"]];
+const dotDay = (value: string) => /^\d{8}$/.test(value) ? `${value.slice(0, 4)}.${value.slice(4, 6)}.${value.slice(6)}` : value;
+export function recordCaseFields(text: string): CaseField[] | null {
+  if (!text.trim().startsWith("{")) return null;
+  let row: Record<string, unknown>;
+  try { row = JSON.parse(text) as Record<string, unknown>; } catch { return null; }
+  if (!row || typeof row !== "object" || Array.isArray(row)) return null;
+  const fields: CaseField[] = [];
+  for (const [key, label] of RECORD_FIELDS) {
+    const raw = typeof row[key] === "string" ? (row[key] as string).trim() : "";
+    if (!raw || raw === "-") continue;
+    // "(20240730)시설물 전부 멸실" → "시설물 전부 멸실 (2024.07.30 위반)"
+    const value = key === "VILTCN" ? raw.replace(/^\((\d{8})\)\s*(.*)$/, (_, day: string, rest: string) => `${rest} (${dotDay(day)} 위반)`) : dotDay(raw);
+    fields.push({ label, value, quotes: [] });
+  }
+  if (!fields.length && typeof row.DSPS_TYPECD_NM === "string") fields.push({ label: "처분", value: row.DSPS_TYPECD_NM, quotes: [] });
+  return fields.length ? fields : null;
+}
 export function caseFields(text: string): CaseField[] | null {
   if (!/광\s*고\s*매\s*체\s*[:：]/.test(text)) return null;
   const lines = text.split("\n").filter((line) => !/^\s*(\d+\s+[l|ㅣ]\s+.+|.+\s[l|ㅣ]\s+\d+)\s*$/.test(line) && !/^\s*※/.test(line));

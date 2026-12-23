@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { CheckFinding } from "../../types/domain";
 import { prettyLabel } from "../../api/runEvents";
 import { EvidencePaths } from "./EvidencePaths";
-import { caseFields, casePage, cleanLawText, evidencePlace, hierarchyTrail, isBrokenOcr, splitCaseDate } from "./evidenceFormat";
+import { caseFields, casePage, cleanLawText, evidencePlace, hierarchyTrail, isBrokenOcr, recordCaseFields, splitCaseDate } from "./evidenceFormat";
 import { RejectedCandidates } from "./RejectedCandidates";
 import { Icon } from "../ui/Icon";
 
@@ -40,7 +40,7 @@ function CaseLine({ text }: { text: string }) {
 /** 사례 요약: 항목 목록으로 보여 주고, 많으면 앞 3개만 보이고 [더보기]로 펼친다 */
 function CaseSummary({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
-  const fields = caseFields(text);
+  const fields = recordCaseFields(text) ?? caseFields(text);
   if (fields) return <CaseFields fields={fields} />;
   const items = caseItems(text);
   if (items.length === 1 && items[0].length <= CLAMP_AT) return <p className="evidence-case__text">{items[0]}</p>;
@@ -115,7 +115,9 @@ export function EvidenceCard({ finding, showPaths = false }: { finding: CheckFin
       </div>
       {finding.referenceCases && finding.referenceCases.length > 0 ? (
         <div>
-          <h3>참고 사례</h3>
+          {/* 판정 모델은 사례를 고르지 않게 학습돼 있어, Agent가 검색 상위 사례를 붙인다 (12/23). 판정 근거로 오해하지 않게 적는다 */}
+          <h3>비슷한 사례</h3>
+          <p className="evidence-card__note">검색으로 찾은 비슷한 사례입니다. AI 판정의 근거는 아닙니다.</p>
           <ul className="evidence-card__items">
             {groupCases(finding.referenceCases).map((group) => (
               <li className="evidence-card__item" key={group.title}>

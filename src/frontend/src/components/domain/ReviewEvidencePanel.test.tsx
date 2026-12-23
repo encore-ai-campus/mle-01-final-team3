@@ -58,12 +58,25 @@ describe("ReviewEvidencePanel", () => {
     render(<ReviewEvidencePanel detail={{ findings: [finding] } as unknown as ReviewDetail} />);
 
     expect(screen.getByText("위반 유형: 3")).toBeInTheDocument();
+    // 사례는 Agent가 검색으로 붙인 것이라 판정 근거가 아님을 적는다
+    expect(screen.getByRole("heading", { name: "비슷한 사례" })).toBeInTheDocument();
+    expect(screen.getByText("검색으로 찾은 비슷한 사례입니다. AI 판정의 근거는 아닙니다.")).toBeInTheDocument();
     expect(screen.getByText("법령 원문")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "고시" })).toHaveAttribute("href", "https://example.invalid/law");
     expect(screen.getByText("별표 1, 3~5행, 12쪽")).toBeInTheDocument();
     expect(screen.getByText("2026-11판")).toBeInTheDocument();
-    expect(screen.getAllByText("참고 사례").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("참고 사례")).toBeInTheDocument(); // 사례 제목 (칸 제목은 "비슷한 사례")
     expect(screen.queryByText("고시", { selector: "b" })).not.toBeInTheDocument();
+  });
+  it("shows an administrative-disposition record (JSON row) as labeled fields without address or phone", () => {
+    const row = { PRCSCITYPOINT_BSSHNM: "가나식당", INDUTY_CD_NM: "휴게음식점", DSPS_DCSNDT: "20261021", DSPS_TYPECD_NM: "영업소폐쇄",
+      VILTCN: "(20260826)시설물 전부 멸실", ADDR: "어느 시 어느 구 1", TELNO: "010-0000-0000", DSPSCN: "영업소폐쇄", LAWORD_CD_NM: "식품위생법 제36조(시설기준)" };
+    const finding = { id: "s4", severity: "violation-suspected", phrase: "광고", reason: "근거", allowedCopy: null, alternatives: [], evidence: [],
+      referenceCases: [{ title: "식품관련법 위반사례_식품안전나라", summary: JSON.stringify(row), caseRef: "abc:R004769", caseDate: null, url: null }] } satisfies CheckFinding;
+    render(<ReviewEvidencePanel detail={{ findings: [finding] } as unknown as ReviewDetail} />);
+    const fields = [...document.querySelectorAll(".evidence-case__fields > div")].map((div) => div.textContent);
+    expect(fields).toEqual(["위반 내용시설물 전부 멸실 (2026.08.26 위반)", "처분영업소폐쇄", "근거 법령식품위생법 제36조(시설기준)", "처분일2026.10.21", "업종휴게음식점"]);
+    expect(screen.queryByText(/PRCSCITYPOINT|어느 시|010-0000/)).not.toBeInTheDocument();
   });
   it("hides internal case IDs and folds long case summaries", async () => {
     const finding = { id: "s2", severity: "violation-suspected", phrase: "광고", reason: "근거", allowedCopy: null, alternatives: [], evidence: [],
