@@ -1,6 +1,19 @@
 {
-  "evaluated_rows": 152,
-  "skipped_rows": 0,
+  "evaluated_rows": 76,
+  "decision_only_rows": 74,
+  "skipped_rows": 2,
+  "diagnostics": {
+    "input_rows": 152,
+    "retrieval_rows": 78,
+    "decision_only_rows": 74,
+    "reference_context_rows": 78,
+    "response_missing": 2,
+    "retrieved_contexts_missing": 0,
+    "retrieval_failed": 2,
+    "answer_failed": 0,
+    "encoding_issue_rows": 0
+  },
+  "context_top_k": 10,
   "targets": {
     "faithfulness": 0.85,
     "context_recall": 0.8,
@@ -8,17 +21,17 @@
   },
   "metrics": {
     "faithfulness": {
-      "mean": 0.5888314536340852,
+      "mean": 0.2649122807017544,
       "target": 0.85,
       "met": false
     },
     "context_recall": {
-      "mean": 0.03453947368421053,
+      "mean": 0.7706140350877193,
       "target": 0.8,
       "met": false
     },
     "context_precision": {
-      "mean": 0.02775521505626192,
+      "mean": 0.06816520467250609,
       "target": 0.8,
       "met": false
     }
