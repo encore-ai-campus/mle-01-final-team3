@@ -38,6 +38,19 @@ describe("AppShell", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: /검토 요청 새 요청/ }));
     expect(onNavigate).toHaveBeenCalledWith("/legal-submissions/sub_001");
   });
+  it("closes the notification panel when clicking outside it, but not inside or on the bell", async () => {
+    const user = userEvent.setup();
+    render(<AppShell currentPath="/" user={{ name: "마케팅", department: "마케팅팀", role: "reviewer" }} onNavigate={vi.fn()}><p>본문</p></AppShell>);
+    await user.click(screen.getByRole("button", { name: "알림 열기" }));
+    const panel = screen.getByRole("complementary", { name: "알림 패널" });
+    await user.click(panel); // 창 안을 눌러도 그대로
+    expect(screen.getByRole("complementary", { name: "알림 패널" })).toBeInTheDocument();
+    await user.click(screen.getByText("본문")); // 창 밖을 누르면 닫힌다
+    expect(screen.queryByRole("complementary", { name: "알림 패널" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "알림 열기" }));
+    await user.click(screen.getByRole("button", { name: "알림 열기" })); // 종은 전처럼 여닫는다
+    expect(screen.queryByRole("complementary", { name: "알림 패널" })).not.toBeInTheDocument();
+  });
   it("marks the legal inbox menu seen when its list is opened in API mode", () => {
     const markMenuSeen = vi.fn().mockResolvedValue({ unreadCount: 2, menuBadges: { inbox: false, sentList: false } });
     const provider = { reviewFlow: { markMenuSeen, getNotificationSummary: vi.fn().mockResolvedValue({ unreadCount: 2, menuBadges: { inbox: true, sentList: false } }) } } as unknown as DataProvider;
