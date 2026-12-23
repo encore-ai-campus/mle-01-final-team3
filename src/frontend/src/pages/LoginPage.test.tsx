@@ -64,6 +64,8 @@ describe("LoginPage", () => {
       </AuthProvider>,
     );
 
+    // 관리자는 관리자 전용 로그인에서만 고른다
+    expect(screen.queryByRole("radio", { name: "관리자" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "로그인" }));
 
     expect(screen.getByRole("alert")).toHaveTextContent("담당자 유형");
