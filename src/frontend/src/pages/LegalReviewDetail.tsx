@@ -15,9 +15,10 @@ import { BackendReportSheet } from "../components/domain/BackendReportSheet";
 import { Icon } from "../components/ui/Icon";
 import { LawOriginalDialog } from "../components/domain/LawOriginalDialog";
 import { ReportWithVersions } from "../components/domain/ReportWithVersions";
-import { dotDate } from "../components/domain/reportFormat";
+import { dotDate, reportFilename } from "../components/domain/reportFormat";
 import { InferenceTrace } from "../components/domain/InferenceTrace";
 import { RuleCheckBox } from "../components/domain/RuleCheckBox";
+import { RuleRegister } from "../components/domain/RuleRegister";
 import { ruleOpinion } from "../components/domain/ruleOpinion";
 
 export function LegalReviewDetail({ provider, submissionId }: { provider: DataProvider; submissionId: string }) {
@@ -119,6 +120,7 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
       <p className="opinion-panel__sent"><Icon name="check" size={18} strokeWidth={2.2} />의견을 전송했습니다.</p>
       {detail.reason ? <p className="ai-report-copybox ai-report-copybox--opinion report-copy">{detail.reason}</p> : null}
       <p className="opinion-panel__hint">{[detail.reviewer?.name, dotDate(detail.decidedAt)].filter(Boolean).join(" · ")}</p>
+      {provider.library ? <RuleRegister linked={detail.ruleDraft} /> : null}
     </div> : canSend ? <div className="opinion-panel__body opinion-panel__body--form">
       <textarea ref={opinionRef} aria-label="검토 의견" value={opinion} onChange={(event) => setOpinion(event.target.value)} placeholder="마케팅 담당자에게 전달할 의견을 작성해 주세요." maxLength={OPINION_MAX} />
       {filledBy ? <p role="status" className="opinion-panel__filled">사내 규칙 {filledBy} 내용으로 채웠습니다. 고친 뒤 보내세요.</p> : hint}
@@ -132,7 +134,7 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
   const ruleBox = library && detail.ruleCheck !== undefined ? <RuleCheckBox check={detail.ruleCheck} api={library} submissionId={detail.submissionId} onWrite={canSend ? writeFromRule : undefined} onRecheck={recheckRules} /> : null;
   const marks = detail.ruleCheck?.results.flatMap((result) => result.matches.map((match) => match.text)) ?? [];
   return <div className="page-stack ai-report-page legal-report-page">
-    {header(provider.reviewFlow ? <PdfAction pdfUrl={null} download={() => provider.reviewFlow!.downloadReport(detail.reviewId, detail.submissionId)} filename={`legal-report-${detail.reviewId}.pdf`} /> : null)}
+    {header(provider.reviewFlow ? <PdfAction pdfUrl={null} download={() => provider.reviewFlow!.downloadReport(detail.reviewId, detail.submissionId)} filename={reportFilename(detail.title, detail.report.version, true)} /> : null)}
     <ReportWithVersions legalView report={detail.report} meta={{ title: detail.title, category: detail.productCategory, author: detail.sender?.name ?? "미지정" }} reviewFlow={provider.reviewFlow} loadVersions={loadVersions} side={opinionPanel}
       sheet={<BackendReportSheet legalView detail={mapped} reviewFlow={provider.reviewFlow} workflowRole="legal" ruleCheck={ruleBox} marks={marks} trace={provider.reviewFlow ? <InferenceTrace reviewFlow={provider.reviewFlow} runId={detail.reportRunId} mode="legal" adCopy={detail.report.reviewedText} hierarchies={hierarchies} finished onOpenLaw={library ? setLawId : undefined} /> : null} footer={null} />} />
     {library ? <LawOriginalDialog api={library} provisionId={lawId} onClose={closeLaw} notFoundText="자료실에 원문이 없는 근거입니다. 현행 법률·시행령·시행규칙·고시의 조문만 볼 수 있습니다." /> : null}

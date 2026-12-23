@@ -85,8 +85,10 @@ describe("ReviewsPage", () => {
     const user = userEvent.setup();
     expect(await screen.findAllByRole("link", { name: "결과 보기" })).toHaveLength(10);
     await waitFor(() => expect(listReviews).toHaveBeenNthCalledWith(2, expect.objectContaining({ cursor: "cursor-2" })));
-    expect(screen.getByText("1 / 2")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "다음" }));
+    expect(screen.getByRole("button", { name: "1페이지" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: "2페이지" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "다음 페이지" }));
+    expect(screen.getByRole("button", { name: "2페이지" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByText("광고 10")).toBeInTheDocument();
     await user.type(screen.getByRole("textbox", { name: "제품명 검색" }), "홍길동");
     expect(screen.getByText("광고 10")).toBeInTheDocument();
@@ -125,6 +127,21 @@ describe("ReviewsPage", () => {
     }
     expect(screen.queryByRole("img", { name: "요청 전" })).not.toBeInTheDocument();
     expect(screen.getByText("2026.11.19")).toBeInTheDocument();
+  });
+
+  it("marks each product name with a colored dot for the AI judgment", async () => {
+    const items = [
+      backendItem(0),
+      { ...backendItem(1), decision: "UNSUITABLE", result: "UNSUITABLE" },
+      { ...backendItem(2), decision: null, result: null, runStatus: "RUNNING" },
+    ];
+    renderReviews(new ApiProvider({ reviewFlow: { listReviews: vi.fn().mockResolvedValue({ items, nextCursor: null }) } as unknown as ReviewFlowApi }));
+    const table = await screen.findByRole("table");
+    const okDot = within(table).getByRole("img", { name: "AI 판정: 적합" });
+    expect(okDot).toHaveAttribute("data-tip", "AI 판정: 적합"); // 마우스를 올리면 판정이 뜬다
+    expect(okDot).toHaveClass("inbox-decision-dot--ok");
+    expect(within(table).getByRole("img", { name: "AI 판정: 부적합" })).toHaveClass("inbox-decision-dot--bad");
+    expect(within(table).getAllByRole("img", { name: /AI 판정/ })).toHaveLength(2); // 판정 전인 건은 점이 없다
   });
 
   it("filters the marketing inbox by review stage and author", async () => {

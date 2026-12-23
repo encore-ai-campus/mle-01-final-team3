@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { createApiError } from "../api/errors";
 import { FixtureLibraryApi } from "../api/libraryFixture";
@@ -8,9 +8,10 @@ import { RestLibraryApi } from "../api/libraryApi";
 import type { RestClient } from "../api/restClient";
 import { ReviewToastProvider } from "../components/ui/ReviewToast";
 import { LibraryPage } from "./LibraryPage";
+import { RulesPage } from "./RulesPage";
 
 function renderAt(path: string, api = new FixtureLibraryApi()) {
-  render(<MemoryRouter initialEntries={[path]}><ReviewToastProvider><LibraryPage api={api} /></ReviewToastProvider></MemoryRouter>);
+  render(<MemoryRouter initialEntries={[path]}><ReviewToastProvider>{path.startsWith("/rules") ? <RulesPage api={api} /> : <LibraryPage api={api} />}</ReviewToastProvider></MemoryRouter>);
   return { api, user: userEvent.setup() };
 }
 
@@ -26,7 +27,7 @@ describe("자료실: 사례 모아보기", () => {
     expect(within(drawer).getByText(/‘면역력’을 빼 주세요/)).toBeInTheDocument();
     expect(within(drawer).getByText("면역력을 높여 주는", { selector: "mark" })).toBeInTheDocument();
     expect(within(drawer).getByText("일반식품에 면역 기능 표현 금지")).toBeInTheDocument();
-    expect(within(drawer).getByRole("link", { name: "규칙 보기" })).toHaveAttribute("href", "/library?tab=rules&rule=rule_1");
+    expect(within(drawer).getByRole("link", { name: "규칙 보기" })).toHaveAttribute("href", "/rules?rule=rule_1");
     expect(within(drawer).getByRole("link", { name: "보고서 전체 열기" })).toHaveAttribute("href", "/legal-submissions/sub_7");
   });
 
@@ -55,8 +56,17 @@ describe("자료실: 사례 모아보기", () => {
 });
 
 describe("자료실: 사내 규칙", () => {
+  it("예전 주소(자료실 사내 규칙 탭)는 사이드바 메뉴의 사내 규칙으로 보낸다", async () => {
+    const api = new FixtureLibraryApi();
+    render(<MemoryRouter initialEntries={["/library?tab=rules"]}><ReviewToastProvider><Routes>
+      <Route path="/library" element={<LibraryPage api={api} />} /><Route path="/rules" element={<RulesPage api={api} />} />
+    </Routes></ReviewToastProvider></MemoryRouter>);
+    expect(await screen.findByRole("heading", { name: "사내 규칙", level: 1 })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "사내 규칙" })).not.toBeInTheDocument(); // 자료실 탭에서 빠짐
+  });
+
   it("초안을 고쳐서 승인하면 번호가 붙은 규칙이 된다", async () => {
-    const { api, user } = renderAt("/library?tab=rules");
+    const { api, user } = renderAt("/rules");
     const approve = vi.spyOn(api, "approveRule");
     await user.click(await screen.findByRole("link", { name: "검토하기" }));
     expect(await screen.findByText("사례 2건에서 만든 규칙")).toBeInTheDocument();
@@ -78,7 +88,7 @@ describe("자료실: 사내 규칙", () => {
   });
 
   it("초안은 이유를 골라 버리고, 규칙은 확인한 뒤 끈다", async () => {
-    const { api, user } = renderAt("/library?tab=rules&rule=rule_2");
+    const { api, user } = renderAt("/rules?rule=rule_2");
     const drop = vi.spyOn(api, "dropDraft");
     await user.click(await screen.findByRole("button", { name: "버리기" }));
     const dialog = screen.getByRole("dialog", { name: "이 초안을 버릴까요?" });
@@ -102,7 +112,7 @@ describe("자료실: 사내 규칙", () => {
       const as = (status: "MAKING" | "FAILED") => ({ ...list, drafts: [{ ...list.drafts[0], status, rule: null }] });
       vi.spyOn(api, "listRules").mockResolvedValueOnce(as("MAKING")).mockResolvedValue(as("FAILED"));
       const retry = vi.spyOn(api, "retryDraft").mockResolvedValue(list.drafts[0]);
-      renderAt("/library?tab=rules", api);
+      renderAt("/rules", api);
       expect(await screen.findByText("AI가 초안을 만드는 중")).toBeInTheDocument();
       await vi.advanceTimersByTimeAsync(2100);
       (await screen.findByRole("button", { name: "다시 만들기" })).click();
@@ -111,7 +121,7 @@ describe("자료실: 사내 규칙", () => {
   });
 
   it("규칙 상세에 걸린 보고서가 보인다", async () => {
-    renderAt("/library?tab=rules&rule=rule_1");
+    renderAt("/rules?rule=rule_1");
     expect(await screen.findByRole("link", { name: "단호박 스프" })).toHaveAttribute("href", "/legal-submissions/sub_9");
     expect(screen.getByText(/AI 초안\(사례 2건\) → 법무 담당자 A 승인/)).toBeInTheDocument();
   });
@@ -121,7 +131,7 @@ describe("자료실: 사내 규칙", () => {
     let finish: () => void = () => {};
     const getRule = api.getRule.bind(api);
     vi.spyOn(api, "getRule").mockImplementation((ruleId) => new Promise((resolve) => { finish = () => resolve(getRule(ruleId)); }));
-    const { user } = renderAt("/library?tab=rules", api);
+    const { user } = renderAt("/rules", api);
     await user.click(await screen.findByRole("link", { name: "일반식품에 면역 기능 표현 금지" }));
     expect(screen.getByRole("heading", { name: /일반식품에 면역 기능 표현 금지/ })).toBeInTheDocument();
     expect(screen.getAllByText("불러오는 중").length).toBeGreaterThan(0);
@@ -133,7 +143,7 @@ describe("자료실: 사내 규칙", () => {
 
   it("근거 조문을 누르면 원문이 열리고, 자료실에 없으면 알려 준다", async () => {
     const api = new FixtureLibraryApi();
-    const { user } = renderAt("/library?tab=rules&rule=rule_1", api);
+    const { user } = renderAt("/rules?rule=rule_1", api);
     const law = await screen.findByRole("button", { name: /제8조 제1항 제1호/ });
     await user.click(law);
     const dialog = await screen.findByRole("dialog", { name: "식품 등의 표시ㆍ광고에 관한 법률" });

@@ -23,7 +23,7 @@ import { reportStagesForStatus } from "../components/domain/reviewStageNavigatio
 import { Icon } from "../components/ui/Icon";
 import { BackendReportSheet } from "../components/domain/BackendReportSheet";
 import { ReportWithVersions } from "../components/domain/ReportWithVersions";
-import { decisionLabel } from "../components/domain/reportFormat";
+import { decisionLabel, reportFilename } from "../components/domain/reportFormat";
 import { SuggestionChatDialog } from "../components/domain/SuggestionChatDialog";
 import { toSuggestionChatReview } from "../components/domain/suggestionChatReview";
 import { createSuggestionChatApi, toRestoredTurns } from "../api/restSuggestionChat";
@@ -226,7 +226,7 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
         }} /> : null}
     </>;
   })() : null;
-  return <div className={provider.reviewFlow ? "page-stack ai-report-page" : "page-stack"}><PageHeader title="AI 심의 보고서" description="광고 문구의 판단 결과와 근거를 확인합니다." back={{ label: "검토함으로", href: `/reviews${search}`, onClick: () => navigate(`/reviews${search}`) }} actions={<>{state.status === "ready" ? <PdfAction pdfUrl={provider.reviewFlow ? null : state.data.pdfUrl} download={provider.reviewFlow && state.data.report ? () => provider.reviewFlow!.downloadReport(reviewId, workflowRole === "legal" ? state.data.legal?.submissionId : undefined) : undefined} filename={`review-report-${reviewId}.pdf`} /> : null}</>} />{state.status !== "ready" ? <StateView state={state} onRetry={load} /> : (() => {
+  return <div className={provider.reviewFlow ? "page-stack ai-report-page" : "page-stack"}><PageHeader title="AI 심의 보고서" description="광고 문구의 판단 결과와 근거를 확인합니다." back={{ label: "검토함으로", href: `/reviews${search}`, onClick: () => navigate(`/reviews${search}`) }} actions={<>{state.status === "ready" ? <PdfAction pdfUrl={provider.reviewFlow ? null : state.data.pdfUrl} download={provider.reviewFlow && state.data.report ? () => provider.reviewFlow!.downloadReport(reviewId, workflowRole === "legal" ? state.data.legal?.submissionId : undefined) : undefined} filename={reportFilename(state.data.title, state.data.backendReport?.version, workflowRole === "legal")} /> : null}</>} />{state.status !== "ready" ? <StateView state={state} onRetry={load} /> : (() => {
     const actions = marketingActions ?? (state.data.canDecide && (provider.reviewFlow || state.data.report) ? <ReviewWorkflowActions reviewId={reviewId} status={state.data.status} judgment={state.data.judgment} role={workflowRole} allowedActions={state.data.allowedActions} onAllowedAction={performBackendAction} onAction={performAction} onClose={() => navigate(`/reviews${search}`)} pending={backendPending || mutation?.status === "loading"} /> : <ReviewDecisionForm detail={state.data} onSubmit={submitDecision} pending={mutation?.status === "loading"} />);
     const editForm = editMode ? <ReviewEditForm detail={state.data} pending={editMutation?.status === "loading"} onSave={saveEdit} onCancel={() => navigate(`/reviews/${reviewId}${detailSearch()}`, { replace: true })} /> : null;
     if (provider.reviewFlow && state.data.backendReport) return <>{editForm}<ReportWithVersions report={state.data.backendReport} meta={{ title: state.data.title, category: state.data.category, author: state.data.author }} reviewFlow={provider.reviewFlow} loadVersions={loadVersions} footer={actions}

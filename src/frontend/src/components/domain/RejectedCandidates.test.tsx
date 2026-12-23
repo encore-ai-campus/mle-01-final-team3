@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { CandidateAudit } from "../../api/reviewFlowTypes";
 import { RejectedCandidates } from "./RejectedCandidates";
@@ -30,7 +30,11 @@ describe("rejected candidates", () => {
     const rows = screen.getAllByRole("row").slice(1);
     expect(rows).toHaveLength(3);
     expect(rows[0]).toHaveTextContent("1");
-    expect(rows[0]).toHaveTextContent("다른 경로로 최종 근거에 포함됨");
+    // 순위 칸의 🔗 아이콘에 마우스를 올리면 설명 (후보 이름 옆엔 글이 없다)
+    const mark = within(rows[0]).getByRole("img", { name: "연결 조항으로 최종 근거에 들어감" });
+    expect(mark.closest("td")).toBe(rows[0].querySelector("td"));
+    expect(mark).toHaveAttribute("data-tip", "검색 순위에선 빠졌지만 연결 조항으로 최종 근거에 들어감");
+    expect(within(rows[1]).queryByRole("img")).not.toBeInTheDocument();
     expect(screen.queryByText(/제외되었습니다/)).not.toBeInTheDocument();
   });
   it("names candidates from the run trace and falls back to the article number", () => {

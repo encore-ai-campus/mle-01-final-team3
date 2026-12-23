@@ -281,7 +281,7 @@ def test_report_pdf(mkt, mkt_b, legal, agent_http):
     r = mkt_b.get(f"{API}/reviews/{rid}/report.pdf")  # 팀 공유: 다른 작성자도 받는다
     assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
     assert r.content.startswith(b"%PDF")
-    assert "filename*=UTF-8''" in r.headers["content-disposition"] and "v1.pdf" in r.headers["content-disposition"]
+    assert "filename*=UTF-8''" in r.headers["content-disposition"] and "_v1_" in r.headers["content-disposition"]
     assert "면역 <음료> & 광고 검토 보고서" in pdf_text(r.content)  # 특수문자도 그대로
 
     sid = auto_submission(rid, run_id)

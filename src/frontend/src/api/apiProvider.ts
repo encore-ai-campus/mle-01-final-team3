@@ -375,14 +375,18 @@ function mapBackendNotifications(payload: NotificationListResponse): Notificatio
     LEGAL_REASSIGN_NEEDED: "법무 담당자 재지정 필요",
     RUN_RETRIED: "검토 재시도",
     REVIEW_CLOSED: "검토 종료",
+    WORK_HANDED_OVER: "담당 건 이관",
+    PASSWORD_CHANGE_REQUIRED: "비밀번호 변경 필요",
+    RULE_DRAFT_READY: "사내 규칙 초안",
   };
   return { notifications: payload.items.map((item) => ({
     id: item.notificationId,
+    type: item.type,
     title: titles[item.type] ?? item.type,
     message: item.message,
     createdAt: item.createdAt,
     read: item.readAt !== null,
-    targetPath: item.target ? `${item.type === "SUBMISSION_RECEIVED" || item.type === "LEGAL_REASSIGN_NEEDED" ? "/legal-submissions" : "/reviews"}/${encodeURIComponent(item.target)}` : null,
+    targetPath: item.target ? `${["SUBMISSION_RECEIVED", "LEGAL_REASSIGN_NEEDED", "RULE_DRAFT_READY"].includes(item.type) ? "/legal-submissions" : "/reviews"}/${encodeURIComponent(item.target)}` : null,
   })) };
 }
 

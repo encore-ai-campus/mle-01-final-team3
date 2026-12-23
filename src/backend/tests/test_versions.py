@@ -89,7 +89,7 @@ def test_pdf_of_an_old_version(mkt, legal, agent_http):
     rid, v2, v3 = three_versions(mkt, legal, agent_http)
     for client, path in ((mkt, f"reviews/{rid}"), (legal, f"legal-submissions/{v3}")):
         r = client.get(f"{API}/{path}/report.pdf", params={"version": 1})
-        assert r.status_code == 200 and "v1.pdf" in r.headers["content-disposition"]
+        assert r.status_code == 200 and "_v1_" in r.headers["content-disposition"]
         assert client.get(f"{API}/{path}/report.pdf", params={"version": 9}).status_code == 404
     # 요청받은 버전보다 새 보고서는 법무가 받을 수 없다
     assert legal.get(f"{API}/legal-submissions/{v2}/report.pdf", params={"version": 3}).status_code == 404

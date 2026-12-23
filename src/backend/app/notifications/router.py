@@ -61,8 +61,8 @@ def summary_view(db: DbSession, user: User) -> dict:
 
 
 def notification_view(n: Notification) -> dict:
-    # target: 알림을 눌렀을 때 열 보고서. 법무 알림은 법무 요청 건(submissionId), 마케팅 알림은 검토 건(reviewId). 계정 알림은 null
-    if n.type in ("SUBMISSION_RECEIVED", "LEGAL_REASSIGN_NEEDED"):
+    # target: 알림을 눌렀을 때 열 보고서. 법무 알림은 법무 요청 건(submissionId, 사내 규칙 초안 알림은 이번에 의견을 보낸 건), 마케팅 알림은 검토 건(reviewId). 계정 알림은 null
+    if n.type in ("SUBMISSION_RECEIVED", "LEGAL_REASSIGN_NEEDED", "RULE_DRAFT_READY"):
         target = n.submission_id
     else:
         target = n.review_id

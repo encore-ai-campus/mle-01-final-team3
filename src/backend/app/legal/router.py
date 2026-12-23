@@ -28,9 +28,9 @@ from app.core.idempotency import IdemKey, run_idempotent
 from app.core.schemas import CamelModel, Text
 from app.core.security import utcnow
 from app.core.times import to_kst
-from app.library.rule_check import DONE, rule_check_view, save_rule_check
+from app.library.rule_check import DONE, rule_check_view, rule_code, save_rule_check
 from app.library.rules import auto_draft
-from app.models import Attachment, LegalSubmission, Report, Review, ReviewAttachment, RuleCheck, User
+from app.models import Attachment, CompanyRule, CompanyRuleCase, LegalSubmission, Report, Review, ReviewAttachment, RuleCheck, User
 from app.notifications.service import notify
 from app.reviews import codes as C
 from app.reviews.state import report_view, user_ref
@@ -89,6 +89,17 @@ def _attachments_json(review_id_column):
     )
 
 
+def _rule_draft_json(submission_id_column):
+    """이 건으로 만든 사내 규칙 초안·규칙 (버린 것 제외) {ruleId, number, status}. 없으면 null. 본 쿼리에 끼워 넣는다."""
+    item = func.json_build_object("ruleId", CompanyRule.id, "number", CompanyRule.number, "status", CompanyRule.status)
+    return (
+        select(item).select_from(CompanyRule)
+        .join(CompanyRuleCase, CompanyRuleCase.rule_id == CompanyRule.id)
+        .where(CompanyRuleCase.submission_id == submission_id_column, CompanyRule.status != "DROPPED")
+        .limit(1).scalar_subquery()
+    )  # fmt: skip
+
+
 def submission_detail(db: DbSession, submission_id: str, user: User) -> dict:
     """GET /legal-submissions/{submissionId} 응답 (설계서 6장 '법무 검토 보고서 응답'). 보고서는 요청 시점에 고정된 것.
 
@@ -96,7 +107,7 @@ def submission_detail(db: DbSession, submission_id: str, user: User) -> dict:
     """
     sender, reviewer, prev = aliased(User), aliased(User), aliased(Report)
     found = db.execute(
-        select(LegalSubmission, Review, Report, prev, sender, reviewer, _attachments_json(Review.id), RuleCheck)
+        select(LegalSubmission, Review, Report, prev, sender, reviewer, _attachments_json(Review.id), RuleCheck, _rule_draft_json(LegalSubmission.id))
         .join(Review, Review.id == LegalSubmission.review_id)
         .join(Report, Report.run_id == LegalSubmission.report_run_id)
         # 직전 버전의 번호·판정·문구만 준다 (설계서 마케팅 previousReport와 같은 모양, 화면의 '이전 문구'). v1이면 null
@@ -108,7 +119,8 @@ def submission_detail(db: DbSession, submission_id: str, user: User) -> dict:
     ).first()
     if found is None:
         raise ApiError(404, "NOT_FOUND", "보고서를 찾을 수 없습니다.")
-    sub, review, report, prev_report, sender_user, reviewer_user, attachments, rule_check = found
+    sub, review, report, prev_report, sender_user, reviewer_user, attachments, rule_check, linked = found
+    rule_draft = {"ruleId": linked["ruleId"], "code": rule_code(linked["number"]), "status": linked["status"]} if linked else None
     previous = {"version": prev_report.version, "decision": prev_report.decision, "reviewedText": prev_report.reviewed_text} if prev_report else None
     return {
         "submissionId": sub.id,
@@ -128,6 +140,7 @@ def submission_detail(db: DbSession, submission_id: str, user: User) -> dict:
         "report": report_view(report),
         "previousReport": previous,
         "ruleCheck": rule_check_view(rule_check),  # 사내 규칙 대조 결과. 법무 응답에만 있다. 대조한 적이 없으면 null
+        "ruleDraft": rule_draft,  # 이 건으로 만든 사내 규칙 초안·규칙 {ruleId, code, status}. 없으면 null
         "legalStatus": sub.status,
         "reviewer": user_ref(reviewer_user),
         "startedAt": to_kst(sub.started_at),

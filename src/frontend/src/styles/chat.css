@@ -44,7 +44,17 @@
 .chat-run__head > span:last-child { margin-left: auto; color: var(--color-muted); font-size: 13px; }
 .chat-run__spinner { width: 20px; height: 20px; flex: none; border: 2px solid #C9D5EA; border-top-color: var(--color-primary); border-radius: 50%; animation: chat-spin .9s linear infinite; }
 @keyframes chat-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .chat-run__spinner { animation: none; } }
+/* 진행 단계: 접수 → 위반 표현 확인 → 문구 작성 → 문구 검증 */
+.chat-run__steps { display: flex; flex-direction: column; gap: 10px; margin: 14px 0 4px; padding: 0; list-style: none; }
+.chat-run__steps li { display: flex; align-items: center; gap: 10px; color: var(--color-muted); font-size: 14px; }
+.chat-run__steps li > span { display: flex; width: 20px; height: 20px; flex: none; align-items: center; justify-content: center; border: 2px solid var(--color-border); border-radius: 50%; }
+.chat-run__steps li[data-state="done"] { color: var(--color-text); }
+.chat-run__steps li[data-state="done"] > span { border-color: #E6F4EA; background: #E6F4EA; color: var(--color-success); }
+.chat-run__steps li[data-state="now"] { color: var(--color-primary); font-weight: 700; }
+.chat-run__steps li[data-state="now"] > span { border-color: #C9D5EA; border-top-color: var(--color-primary); animation: chat-spin .9s linear infinite; }
+/* "창을 닫아도 계속 진행됩니다." 안내: 단계 목록보다 작고 연하게 */
+.chat-run > p { margin: 12px 0 0; color: #94a3b8; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .chat-run__spinner, .chat-run__steps li[data-state="now"] > span { animation: none; } }
 .chat__options { display: flex; flex-direction: column; gap: 10px; }
 .chat-option { display: flex; width: 100%; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 1px solid var(--color-border); border-radius: 12px; background: #FFFFFF; color: var(--color-text); font: inherit; text-align: left; cursor: pointer; }
 .chat-option:hover:not(:disabled) { border-color: #8C96A8; }

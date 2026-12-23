@@ -57,6 +57,8 @@ export interface CompanyRule extends Omit<RuleContent, "rule"> {
 }
 export interface RuleListItem extends CompanyRule { caseTitles: string[]; hitCount: number }
 export interface RuleList { drafts: RuleListItem[]; rules: RuleListItem[] }
+/** 사용 중인 규칙 (마케팅도 읽음). 근거 사례·걸린 보고서·초안은 법무 전용이라 없다 */
+export type RuleInUse = Pick<CompanyRule, "ruleId" | "code" | "rule" | "productCategory" | "phrases" | "lawRefs" | "reason" | "approvedAt">;
 export interface RuleHit { submissionId: string; title: string; matchedTexts: string[]; legalStatus: "PENDING" | "IN_REVIEW" | "OPINION_SENT"; opinion: string | null; sentAt: string; decidedAt: string | null }
 export interface RuleDetail extends CompanyRule { approvedBy: { userId: string; name: string } | null; cases: LegalCase[]; hits: { total: number; items: RuleHit[] } }
 
@@ -72,6 +74,8 @@ export interface LibraryApi {
   /** 사례 모아보기. offset부터 20건씩 */
   listCases(query: CaseQuery, offset?: number): Promise<CaseList>;
   listRules(): Promise<RuleList>;
+  /** 사용 중인 규칙만, 번호 순 (마케팅·법무) */
+  listRulesInUse(): Promise<RuleInUse[]>;
   getRule(ruleId: string): Promise<RuleDetail>;
   /** [다시 만들기]. 바로 MAKING으로 돌아오고 뒤에서 만든다 */
   retryDraft(ruleId: string): Promise<CompanyRule>;
@@ -128,6 +132,7 @@ export class RestLibraryApi implements LibraryApi {
     return this.get<CaseList>(`library/cases?${params}`, (v) => Array.isArray(v.items) && typeof v.total === "number");
   }
   listRules() { return this.get<RuleList>("library/rules", (v) => Array.isArray(v.drafts) && Array.isArray(v.rules)); }
+  async listRulesInUse() { return (await this.get<{ rules: RuleInUse[] }>("library/rules-in-use", (v) => Array.isArray(v.rules))).rules; }
   getRule(ruleId: string) { return this.get<RuleDetail>(this.rulePath(ruleId), (v) => isRule(v) && Array.isArray(v.cases) && isRecord(v.hits)); }
   retryDraft(ruleId: string) { return this.send<CompanyRule>("POST", this.rulePath(ruleId, "/retry"), undefined, isRule); }
   approveRule(ruleId: string, content: RuleContent) { return this.send<CompanyRule>("POST", this.rulePath(ruleId, "/approve"), { ...content }, isRule); }

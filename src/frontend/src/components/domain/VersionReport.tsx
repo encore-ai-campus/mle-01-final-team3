@@ -11,7 +11,7 @@ import { ReportFindings } from "./ReportFindings";
 export interface VersionReportMeta { title: string; category: string; author: string }
 
 /** 한 버전의 보고서 (읽기 전용). 나란히 볼 때는 칸마다 높이를 맞추려고 구역 순서가 늘 같다: 머리글 → 문구 → 요약 → 근거 → 법무 의견 */
-export function VersionReport({ version, meta, reviewFlow, legalView = false, bar, label, showOpinion = true }: { version: ReportVersion; meta: VersionReportMeta; reviewFlow?: ReviewFlowApi | null; legalView?: boolean; /** 비교 화면의 맨 위 줄 (최신 버전 / 이전 버전 고르기) */ bar?: ReactNode; label: string; showOpinion?: boolean }) {
+export function VersionReport({ version, meta, reviewFlow, legalView = false, bar, label, showOpinion = true, opinionSlot }: { version: ReportVersion; meta: VersionReportMeta; reviewFlow?: ReviewFlowApi | null; legalView?: boolean; /** 비교 화면의 맨 위 줄 (최신 버전 / 이전 버전 고르기) */ bar?: ReactNode; label: string; showOpinion?: boolean; /** 법무 비교 화면: 이 버전에 쓰는 의견란. 법무 의견 자리(맨 아래)에 넣어 어느 버전 의견인지 분명하게 한다 */ opinionSlot?: ReactNode }) {
   const chunkNames = useRunChunkNames(reviewFlow, version.runId);
   const findings = version.findings.map(mapReviewFindingToDomain);
   const suitable = version.decision === "SUITABLE";
@@ -38,7 +38,9 @@ export function VersionReport({ version, meta, reviewFlow, legalView = false, ba
         {version.improvementNote ? <p>{version.improvementNote}</p> : null}
         {findings.length ? <ReportFindings findings={findings} showPaths={legalView} /> : !version.improvementNote ? <p className="ai-report-muted">연결된 AI 근거가 없습니다.</p> : null}
       </ChunkNamesContext.Provider>
+      {/* 의견란은 근거 바로 아래에 붙인다. 옆 칸 근거가 길어도 빈칸 없이 이어지게 (위쪽 구역 줄 맞춤은 그대로) */}
+      {opinionSlot ? <div className="version-report__opinion--slot" role="region" aria-label="이 버전에 대한 검토 의견">{opinionSlot}</div> : null}
     </section>
-    {opinion ? <section className="ai-report-sheet__section version-report__opinion"><h3>법무팀 검토 의견</h3><p className="ai-report-copybox ai-report-copybox--opinion report-copy">{opinion.reason}</p><p className="version-report__by">{[opinion.reviewer?.name, dotDate(opinion.decidedAt)].filter(Boolean).join(" · ")}</p></section> : null}
+    {opinion && !opinionSlot ? <section className="ai-report-sheet__section version-report__opinion"><h3>법무팀 검토 의견</h3><p className="ai-report-copybox ai-report-copybox--opinion report-copy">{opinion.reason}</p><p className="version-report__by">{[opinion.reviewer?.name, dotDate(opinion.decidedAt)].filter(Boolean).join(" · ")}</p></section> : null}
   </article>;
 }

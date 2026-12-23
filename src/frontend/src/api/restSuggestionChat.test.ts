@@ -53,6 +53,24 @@ describe("AI 추천 문구 창 서버 연결", () => {
     expect(historyEntryToResult(entry({ runStatus: "RUNNING" }))).toBeNull();
   });
 
+  it("기다리는 동안 진행 기록(SUGGEST_*)을 읽어 단계를 알리고, 끝나면 그만 읽는다", async () => {
+    const flow = flowWith([entry({ suggestion: suggested })]);
+    const slow = (value: ReviewRun) => new Promise<ReviewRun>((resolve) => setTimeout(() => resolve(value), 20));
+    flow.getRun.mockReset();
+    flow.getRun.mockImplementationOnce(() => slow(run("RUNNING"))).mockResolvedValueOnce(run("SUCCEEDED"));
+    const getRunEvents = vi.fn().mockResolvedValue({ runId: "run_004", runStatus: "RUNNING", lastSeq: 2, items: [
+      { seq: 1, step: "SUGGEST_ANALYZING", status: "STARTED", occurredAt: "" },
+      { seq: 2, step: "SUGGEST_WRITING", status: "STARTED", occurredAt: "" },
+    ] });
+    const onStep = vi.fn();
+    await createRestSuggestionChat({ ...flow, getRunEvents }, "revw_001", noWait).send(request, { signal: new AbortController().signal, onStep });
+    expect(getRunEvents).toHaveBeenCalledWith("run_004", 0);
+    expect(onStep).toHaveBeenCalledWith(2);
+    const calls = getRunEvents.mock.calls.length;
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    expect(getRunEvents.mock.calls.length).toBe(calls);
+  });
+
   it("추천 기록에 없으면 실행 상태의 오류를 보여준다", async () => {
     const flow = flowWith([], [run("FAILED", { code: "AGENT_UNAVAILABLE", message: "Agent에 연결하지 못했습니다.", retryable: true })]);
     const result = await createRestSuggestionChat(flow, "revw_001", noWait).send(request, { signal: new AbortController().signal });

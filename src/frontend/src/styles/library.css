@@ -63,21 +63,25 @@
 .dialog--wide { display: flex; width: min(100%, 64rem); flex-direction: column; overflow: hidden; }
 .dialog--wide .dialog__header { flex: none; }
 .dialog--wide .dialog__body { min-height: 0; overflow: auto; }
-.law-original { display: grid; grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr); gap: 20px; }
-.law-original__toc { display: flex; max-height: 60vh; flex-direction: column; overflow: auto; padding-right: 8px; border-right: 1px solid #C9D3E3; }
+/* 법령 원문: 목차와 본문이 같은 높이로 따로 스크롤된다. 마우스를 올린 쪽만 움직이고, 끝에 닿아도 다른 쪽·바깥으로 넘어가지 않는다 */
+.dialog--wide .dialog__body:has(> .law-original) { overflow: hidden; }
+.law-original { display: grid; height: min(70vh, 48rem); grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr); gap: 20px; }
+.law-original__toc, .law-original__body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.law-original__toc { display: flex; flex-direction: column; padding-right: 8px; border-right: 1px solid #C9D3E3; }
+.law-original__toc > * { flex: none; } /* 높이가 정해져도 목차 칸이 눌리지 않게 */
 .law-original__toc b { padding: 0 10px 8px; color: #1E2B4A; font-size: 13px; }
 .law-original__toc button { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 0; border-top: 1px solid #E3E8F0; border-radius: 0; background: none; color: #1F4E8C; font: inherit; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; }
 .law-original__toc button span { color: #5A6478; font-size: 12px; font-weight: 400; }
 .law-original__toc button.is-on { background: #E3ECF9; color: #1E2B4A; }
 .law-original__toc button.is-on span { color: #1E2B4A; }
 .law-original__toc button:not(.is-on):hover { background: #F3F7FD; }
-.law-original__body { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
+.law-original__body { display: flex; min-width: 0; flex-direction: column; gap: 8px; padding-right: 8px; }
 .law-original__row { margin: 0; padding: 6px 10px; border-radius: 4px; color: #2A3346; line-height: 1.7; white-space: pre-line; }
 .law-original__row--d0 { color: #1E2B4A; font-weight: 700; }
 .law-original__row--d1 { padding-left: 26px; }
 .law-original__row--d2 { padding-left: 42px; }
 .law-original__row.is-selected { background: #E3ECF9; color: #1E2B4A; }
-@media (max-width: 720px) { .law-original { grid-template-columns: 1fr; } .law-original__toc { max-height: 10rem; border-right: 0; border-bottom: 1px solid #E1E6EE; } }
+@media (max-width: 720px) { .law-original { height: auto; grid-template-columns: 1fr; } .dialog--wide .dialog__body:has(> .law-original) { overflow: auto; } .law-original__body { overflow: visible; } .law-original__toc { max-height: 10rem; border-right: 0; border-bottom: 1px solid #E1E6EE; } }
 
 /* ── 자료실 탭 · 사례 모아보기 · 사내 규칙 (시안 RC, RR) ── */
 .library-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid #DCE1EA; }
@@ -113,6 +117,8 @@
 
 .rule-codes { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 a.rule-code { text-decoration: none; }
+/* 검토함 제목 옆 사내 규칙 뱃지: 칸에 있을 때보다 작고 연하게 */
+.rule-code.rule-code--inline { height: 20px; margin-left: 6px; padding: 0 6px; border: 1px solid #C9D5EA; background: #EEF3FC; color: #1E2B4A; font-size: 11px; vertical-align: 1px; cursor: default; }
 .rule-code { display: inline-flex; flex: none; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; background: #1E2B4A; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .data-table td a.rule-code:not(.button), .data-table td a.rule-code:not(.button):hover { color: #fff; text-decoration: none; }
 .rule-code--off, .data-table td a.rule-code--off:not(.button), .data-table td a.rule-code--off:not(.button):hover { background: #EDF0F5; color: #5A6478; }
@@ -203,3 +209,46 @@ a.rule-code { text-decoration: none; }
 .rule-mark { border-bottom: 2px solid #1F4E8C; background: none; color: inherit; font-weight: 700; }
 .opinion-panel__filled { color: #1F4E8C; font-size: 13px; }
 @media (max-width: 900px) { .rule-sheet__body, .rule-form__pair { grid-template-columns: 1fr; } }
+
+/* 사용 중인 사내 규칙 (마케팅 읽기 전용, 12/23): 규칙마다 한 줄, 누르면 펼침 */
+.rules-in-use { display: grid; gap: 12px; }
+.rules-in-use--panel { padding: 20px; border: 1px solid var(--color-border); border-radius: 14px; background: #FFFFFF; }
+.rules-in-use__head h3 { margin: 0; font-size: 16px; }
+.rules-in-use__head p { margin: 4px 0 0; color: #64748b; font-size: 13px; }
+.rules-in-use__state { margin: 0; color: #64748b; font-size: 14px; }
+.rules-in-use__list { margin: 0; padding: 0; border: 1px solid var(--color-border); border-radius: 12px; background: #FFFFFF; list-style: none; overflow: hidden; }
+.rules-in-use__list > li + li { border-top: 1px solid var(--color-border); }
+.rules-in-use__list > li.is-open { background: #F8FAFD; }
+.rules-in-use__row { display: flex; gap: 10px; align-items: center; width: 100%; padding: 12px 16px; border: 0; background: none; color: #1E2B4A; font: inherit; text-align: left; cursor: pointer; }
+.rules-in-use__row:hover { background: #F5F7FA; }
+.rules-in-use__row .rule-code { flex: none; }
+.rules-in-use__rule { flex: 1; min-width: 0; font-weight: 600; line-height: 1.5; }
+.rules-in-use__target { flex: none; color: #94a3b8; font-size: 13px; }
+.rules-in-use__row svg { flex: none; color: #94a3b8; }
+.rules-in-use dl { display: grid; gap: 6px; margin: 0; padding: 0 16px 14px 16px; font-size: 13px; }
+.rules-in-use dl > div { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; }
+.rules-in-use dt { color: #94a3b8; }
+.rules-in-use dd { margin: 0; color: #334155; line-height: 1.5; }
+.rules-in-use__reasons { margin: 0; padding: 0; list-style: none; }
+.rules-in-use__reasons small { color: #94a3b8; font-size: 12px; }
+.rules-in-use__phrases { display: flex; flex-wrap: wrap; gap: 4px; }
+.rules-in-use__phrases span { padding: 1px 8px; border-radius: 999px; background: #EEF3FC; color: #1E2B4A; }
+/* 보고서 옆 칸은 좁아서 대상은 숨기고 규칙 글을 줄바꿈한다 */
+.rules-in-use--panel .rules-in-use__target { display: none; }
+.rules-in-use--panel .rules-in-use__row { align-items: flex-start; padding: 10px 12px; font-size: 14px; }
+.rules-in-use--panel dl { padding: 0 12px 12px; }
+
+/* 보고서의 사내 규칙 한 줄: 자동 초안 상태 (12/23) */
+.rule-register { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--color-border); font-size: 13px; color: #475569; }
+.rule-register a { color: #1F4E8C; font-weight: 600; text-underline-offset: 3px; }
+.rule-register--hint { color: #94a3b8; }
+
+/* 검토하기 화면: 왼쪽 입력, 오른쪽 사용 중인 사내 규칙 (12/23) */
+.check-create-page:has(.check-create-layout) { max-width: 1320px; }
+.check-create-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.check-create-layout > .card { padding: clamp(1.5rem, 3vw, 3rem); }
+.check-create-layout__side { position: sticky; top: 24px; }
+@media (max-width: 1100px) {
+  .check-create-layout { display: block; }
+  .check-create-layout__side { position: static; margin-top: 20px; }
+}
