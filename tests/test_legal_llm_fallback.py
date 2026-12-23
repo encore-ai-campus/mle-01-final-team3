@@ -528,6 +528,220 @@ def test_symptom_drug_substitute_puts_disease_treatment_first():
     assert [q.rule for q in out] == ["disease_treatment", "drug_substitute"]
 
 
+def test_rule_misread_fix_is_opt_in_and_routes_worry_away_from_relief():
+    from src.retrieval.legal_llm_fallback import rule_queries
+    base = [LegalQuery("disease_symptom_relief", "q")]
+    text = "아침마다 이 유자차 한 잔이면 감기 걱정이 사라집니다"
+    assert [q.rule for q in rule_queries(text, base, "GENERAL_FOOD")] == ["disease_symptom_relief"]
+    assert [q.rule for q in rule_queries(text, base, "GENERAL_FOOD", misread_fix=True)] == ["disease_prevention"]
+    both = "감기 걱정이 사라지고 비염도 가라앉아요"
+    out = rule_queries(both, base, "GENERAL_FOOD", misread_fix=True)
+    assert {q.rule for q in out} >= {"disease_prevention", "disease_symptom_relief"}
+    assert not any(q.rule == "disease_prevention" for q in rule_queries("감기 걱정 없이 하루를 시작", [], "GENERAL_FOOD", misread_fix=True))
+    assert not any(q.rule == "disease_prevention" for q in rule_queries("보존료 걱정이 사라지는 맛", [], "GENERAL_FOOD", misread_fix=True))
+    assert [q.rule for q in rule_queries("감기 걱정이 사라지지 않습니다", base, "GENERAL_FOOD", misread_fix=True)] == ["disease_symptom_relief"]
+    for text in ("감기 걱정을 없애 줍니다", "감기 걱정이 싹 사라집니다",
+                 "감기 걱정이 말끔히 사라져요", "감기 걱정은 이제 없어요"):
+        assert [q.rule for q in rule_queries(text, base, "GENERAL_FOOD", misread_fix=True)] == ["disease_prevention"], text
+    for modifier in ("싹", "확", "뚝", "말끔히", "깨끗이", "이제", "모두", "다"):
+        text = f"감기 걱정이{modifier}사라져요"
+        assert [q.rule for q in rule_queries(text, base, "GENERAL_FOOD", misread_fix=True)] == ["disease_prevention"], text
+    for text in ("감기 걱정 없이 비염이 사라져요", "감기 걱정 없이 비염이 가라앉아요"):
+        existing = [LegalQuery("disease_symptom_relief", "v16 original")]
+        off = rule_queries(text, existing, "GENERAL_FOOD", misread_fix=False)
+        on = rule_queries(text, existing, "GENERAL_FOOD", misread_fix=True)
+        assert [q.rule for q in on] == [q.rule for q in off] == ["disease_symptom_relief"]
+    original = LegalQuery("disease_symptom_relief", "original query")
+    out = rule_queries("감기 걱정이 사라지고 비염이 가라앉아요", [original], "GENERAL_FOOD", misread_fix=True)
+    assert out[1] is original
+    existing = [LegalQuery("disease_prevention", "existing"), original]
+    out = rule_queries("감기 걱정이 사라집니다", existing, "GENERAL_FOOD", misread_fix=True)
+    assert [q.rule for q in out].count("disease_prevention") == 1
+    negative = "감기 걱정이 사라지고 비염이 가라앉지는 않아요"
+    assert [q.rule for q in rule_queries(negative, [original], "GENERAL_FOOD", misread_fix=True)] == ["disease_prevention"]
+    double = "감기 걱정이 사라지고 비염 걱정도 사라집니다"
+    assert [q.rule for q in rule_queries(double, [original], "GENERAL_FOOD", misread_fix=True)] == ["disease_prevention"]
+
+
+def test_ingredient_efficacy_rule_requires_non_hff_body_change_and_copy_ingredient():
+    from src.retrieval.legal_llm_fallback import BODY_CHANGE_RULE, INGREDIENT_EFFICACY_RULE, direct_chunk, forced_rule_names, rule_queries
+    text = "레몬의 상쾌함으로 몸속 노폐물을 씻어내는 클린레몬 워터"
+    base = [LegalQuery("body_change_claim", "q")]
+    got = rule_queries(text, base, "GENERAL_FOOD", main_ingredients=["정제수", "레몬농축액"],
+                       product_name="클린레몬 워터", misread_fix=True)
+    assert [q.rule for q in got] == [BODY_CHANGE_RULE[0], INGREDIENT_EFFICACY_RULE[0]]
+    assert direct_chunk(INGREDIENT_EFFICACY_RULE[0], {}) == "426e03491e10c123:B001:R025"
+    assert INGREDIENT_EFFICACY_RULE[0] in forced_rule_names(text, {INGREDIENT_EFFICACY_RULE[0]})
+    assert [q.rule for q in rule_queries(text, base, "GENERAL_FOOD", main_ingredients=["정제수", "레몬농축액"], product_name="클린레몬 워터")] == [BODY_CHANGE_RULE[0]]
+    assert not any(q.rule == INGREDIENT_EFFICACY_RULE[0] for q in rule_queries("옥수수수염차로 붓기를 뺍니다", base, "GENERAL_FOOD", main_ingredients=["옥수수수염"], product_name="옥수수수염차", misread_fix=True))
+    assert not any(q.rule == INGREDIENT_EFFICACY_RULE[0] for q in rule_queries(text, base, "GENERAL_FOOD", misread_fix=True))
+    assert not any(q.rule == INGREDIENT_EFFICACY_RULE[0] for q in rule_queries(text, base, "HEALTH_FUNCTIONAL_FOOD", main_ingredients=["레몬"], misread_fix=True))
+    assert not any(q.rule == INGREDIENT_EFFICACY_RULE[0] for q in rule_queries("레몬의 상쾌한 맛으로 몸속 노폐물을 배출해요", base, "GENERAL_FOOD", main_ingredients=["레몬"], misread_fix=True))
+    assert not any(q.rule == INGREDIENT_EFFICACY_RULE[0] for q in rule_queries("레몬의 상쾌함이 가득한 맛", base, "GENERAL_FOOD", main_ingredients=["레몬"], misread_fix=True))
+    assert not any(q.rule == INGREDIENT_EFFICACY_RULE[0] for q in rule_queries("녹차를 담아 향긋한 맛", base, "GENERAL_FOOD", main_ingredients=["녹차"], misread_fix=True))
+    assert not any(q.rule == INGREDIENT_EFFICACY_RULE[0] for q in rule_queries("마늘 성분 함유로 몸속 노폐물을 배출해요", base, "GENERAL_FOOD", main_ingredients=["마늘"], misread_fix=True))
+    assert not any(q.rule == INGREDIENT_EFFICACY_RULE[0] for q in rule_queries("레몬 성분표 확인 후 몸속 노폐물을 배출해요", base, "GENERAL_FOOD", main_ingredients=["레몬"], misread_fix=True))
+    for copy in ("생강의 힘으로 몸속 노폐물을 배출해요", "생강의 따뜻한 기운으로 몸속 노폐물을 배출해요",
+                 "녹차를 담아 몸속 노폐물을 배출해요", "레몬농축액을 담아 몸속 노폐물을 배출해요",
+                 "마늘 성분이 몸속 노폐물을 배출해요"):
+        ingredient = ("생강" if copy.startswith("생강") else "녹차" if copy.startswith("녹차")
+                     else "레몬농축액" if copy.startswith("레몬") else "마늘")
+        assert any(q.rule == INGREDIENT_EFFICACY_RULE[0] for q in rule_queries(
+            copy, base, "GENERAL_FOOD", main_ingredients=[ingredient], misread_fix=True)), copy
+    for copy, ingredient in (("레몬의 상쾌한 맛으로 몸속 노폐물을 배출해요", "레몬"),
+                             ("레몬의 비율로 몸속 노폐물을 배출해요", "레몬"),
+                             ("레몬의 원산지로 유명한 원료로 몸속 노폐물을 배출해요", "레몬"),
+                             ("레몬 향을 담아 몸속 노폐물을 배출해요", "레몬"),
+                             ("옥수수수염차로 붓기를 빼요", "옥수수수염"),
+                             ("호박차 한 잔으로 붓기를 빼요", "호박")):
+        assert not any(q.rule == INGREDIENT_EFFICACY_RULE[0] for q in rule_queries(
+            copy, base, "GENERAL_FOOD", main_ingredients=[ingredient], misread_fix=True)), copy
+
+
+def test_rule_misread_version_and_llm_call_eligibility(monkeypatch):
+    from src.retrieval import search_evidence
+    from src.retrieval.legal_llm_fallback import llm_fallback_queries
+    monkeypatch.setattr(search_evidence, "FUNCTIONAL_FIRST", False)
+    monkeypatch.setattr(search_evidence, "RULE_MISREAD_FIX", False)
+    base_version = search_evidence.strategy_version("guarded_v17_llm")
+    base_v17 = search_evidence.strategy_version("guarded_v17")
+    assert search_evidence.strategy_version("guarded_v17_llm") == base_version
+    monkeypatch.setattr(search_evidence, "FUNCTIONAL_FIRST", True)
+    monkeypatch.setattr(search_evidence, "RULE_MISREAD_FIX", True)
+    version = search_evidence.strategy_version("guarded_v17_llm")
+    assert version.endswith("+functional-first-v1+rule-misread-v1")
+    assert search_evidence.strategy_version("guarded_v17") == base_v17
+    assert "guarded_v17" not in search_evidence._MEANING_RULES
+
+    class FakeHypothesizer:
+        variant = "v1"
+        calls = 0
+
+        def ask(self, *args, **kwargs):
+            self.calls += 1
+            return {"suspects": [], "exceptions": []}
+
+    fake = FakeHypothesizer()
+    name = "ingredient_efficacy_confusion"
+    llm_fallback_queries("문구", "GENERAL_FOOD", [LegalQuery(name, "q")], {name}, fake)
+    assert fake.calls == 0
+
+
+def test_guarded_v17_does_not_call_rule_queries_when_option_is_on(monkeypatch):
+    import threading
+    from types import SimpleNamespace
+    from src.retrieval import search_evidence as module
+    from src.retrieval.bm25_retriever import SearchHit
+    from src.retrieval.search_evidence import EvidenceSearchService
+
+    calls = []
+    monkeypatch.setattr(module, "RULE_MISREAD_FIX", True)
+    monkeypatch.setattr(module, "hypothesis_queries_v10", lambda *_: [])
+    monkeypatch.setattr(module, "nutrient_queries_v13", lambda qs, *_args, **_kwargs: qs)
+    monkeypatch.setattr(module, "medical_queries_v16", lambda _text, _category, qs, *_args, **_kwargs: qs)
+    monkeypatch.setattr(module, "queries_v17", lambda *_args, **_kwargs: [])
+    monkeypatch.setattr(module, "rule_queries", lambda *args, **kwargs: calls.append((args, kwargs)) or [])
+
+    class Retriever:
+        def search(self, _query, **_options):
+            return [SearchHit(1, 1.0, "other", "item", "law", "제1조", "data/data_parsing/law/law.json", None, "내용")]
+
+    bundle = SimpleNamespace(retriever=Retriever(), encoder_lock=threading.RLock(), judgment_ids=frozenset(),
+                             herbal={}, nutrients={}, item_headings={})
+    parsed = SimpleNamespace(topK={"LEGAL_PROVISION": 1}, asOfDate="2026-12-23", datePolicy="IN_FORCE",
+                             filters={}, requestId="test", claim=SimpleNamespace(text="질병 걱정 문구"),
+                             product=SimpleNamespace(productCategory="GENERAL_FOOD", mainIngredients=[], title="제품"))
+    service = EvidenceSearchService(legal_strategy="guarded_v17")
+    service.noise_filter = frozenset()
+    service._recognized_functions = lambda _parsed: []
+    service._annex1_codes = {}
+    service._search_target(bundle, parsed, "LEGAL_PROVISION", parsed.claim.text)
+    assert calls == []
+
+
+def test_r025_rule_hypothesis_is_added_from_empty_queries():
+    from src.retrieval.legal_llm_fallback import INGREDIENT_EFFICACY_RULE, rule_queries
+    text = "레몬의 상쾌함으로 몸속 노폐물을 씻어내는 클린레몬 워터"
+    qs = rule_queries(text, [], "GENERAL_FOOD",
+                      main_ingredients=["정제수", "레몬농축액"], product_name="클린레몬 워터",
+                      misread_fix=True)
+    assert [q.rule for q in qs] == ["body_change_claim", INGREDIENT_EFFICACY_RULE[0]]
+
+
+def test_r025_full_search_path_passes_product_fields_and_keeps_result(monkeypatch):
+    import threading
+    from types import SimpleNamespace
+    from src.retrieval import search_evidence as module
+    from src.retrieval.bm25_retriever import SearchHit
+    from src.retrieval.search_evidence import EvidenceSearchService
+    from src.retrieval.legal_llm_fallback import rule_queries as original_rule_queries
+
+    title = "식품 등의 표시ㆍ광고에 관한 법률 시행령"
+    path = "data/data_parsing/law/식품 등의 표시ㆍ광고에 관한 법률 시행령.json"
+    r003 = "426e03491e10c123:B001:R003"
+    r021 = "426e03491e10c123:B001:R021"
+    r025 = "426e03491e10c123:B001:R025"
+    r004 = "426e03491e10c123:B001:R004"
+    rows = {
+        r003: SearchHit(1, 1.0, r003, "law", title, "별표 1 / 원본 줄 15", path, None, "가. 질병 예방"),
+        r021: SearchHit(2, 0.9, r021, "law", title, "별표 1 / 원본 줄 32", path, None, "라. 신체 효과"),
+        r025: SearchHit(3, 0.8, r025, "law", title, "별표 1 / 원본 줄 36", path, None, "나. 원재료 효능 오인"),
+        r004: SearchHit(4, 0.7, r004, "law", title, "별표 1 / 원본 줄 17", path, None, "나. 질병 치료"),
+    }
+    calls = []
+
+    class FakeSearcher:
+        def __init__(self):
+            self.allowed = []
+
+        def search(self, query, **options):
+            allowed = options.get("allowed_chunk_ids")
+            self.allowed.append(allowed)
+            if allowed is not None:
+                if allowed == {r003, r021, r025, r004}:
+                    return [rows[r021], rows[r003], rows[r004]]
+                return [rows[cid] for cid in (r003, r021, r025, r004) if cid in allowed]
+            return [rows[r021], rows[r003], rows[r004]]
+
+    def capture_rule_queries(text, queries, category=None, recognized=(), conditional=(),
+                             main_ingredients=(), product_name="", misread_fix=False):
+        calls.append((list(main_ingredients), product_name, misread_fix))
+        return original_rule_queries(text, queries, category, recognized, conditional,
+                                     main_ingredients, product_name, misread_fix)
+
+    monkeypatch.setattr(module, "rule_queries", capture_rule_queries)
+
+    searcher = EvidenceSearchService.__new__(EvidenceSearchService)
+    searcher.legal_strategy = "guarded_v17_llm"
+    searcher.noise_filter = frozenset()
+    searcher._recognized_functions = lambda parsed: []
+    searcher._notice_functions = lambda bundle, parsed: None
+    searcher._llm = SimpleNamespace(chunks={})
+    searcher._product_conflict = lambda hit, parsed: False
+    searcher._annex1_codes = {r003: ["1-가"], r021: ["4-라"], r025: ["5-나"], r004: ["1-나"]}
+    searcher.graph = None
+    fake = FakeSearcher()
+    bundle = SimpleNamespace(encoder_lock=threading.RLock(), retriever=fake,
+                             judgment_ids={r003, r021, r025, r004}, nutrients={}, herbal={}, item_headings={})
+    parsed = SimpleNamespace(topK={"LEGAL_PROVISION": 5}, asOfDate="2026-12-23", datePolicy="IN_FORCE",
+                             filters={}, requestId="test", claim=SimpleNamespace(text="레몬의 상쾌함으로 몸속 노폐물을 씻어내는 클린레몬 워터"),
+                             product=SimpleNamespace(productCategory="GENERAL_FOOD",
+                                                     mainIngredients=["정제수", "레몬농축액"],
+                                                     title="클린레몬 워터"))
+    monkeypatch.setattr(module, "RULE_MISREAD_FIX", True)
+    monkeypatch.setattr(module, "FUNCTIONAL_FIRST", False)
+    result = searcher._search_target(bundle, parsed, "LEGAL_PROVISION", parsed.claim.text)
+    assert calls == [(["정제수", "레몬농축액"], "클린레몬 워터", True)]
+    assert r025 in {hit.chunk_id for hit in result}
+    assert {r025} in fake.allowed
+
+    calls.clear()
+    monkeypatch.setattr(module, "RULE_MISREAD_FIX", False)
+    disabled = searcher._search_target(bundle, parsed, "LEGAL_PROVISION", parsed.claim.text)
+    assert calls == [(["정제수", "레몬농축액"], "클린레몬 워터", False)]
+    assert r025 not in {hit.chunk_id for hit in disabled}
+
+
 # ---- 인정번호를 넘긴 채점에서 드러난 약점 수정 2026-12-16 --------------------------------------------------
 _GINKGO = "성인의 기억력 개선에 도움을 줄 수 있음, 혈행 개선에 도움을 줄 수 있음"
 
