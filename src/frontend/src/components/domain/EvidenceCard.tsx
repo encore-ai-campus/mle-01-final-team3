@@ -5,6 +5,7 @@ import { EvidencePaths } from "./EvidencePaths";
 import { caseFields, casePage, cleanLawText, evidencePlace, hierarchyTrail, isBrokenOcr, recordCaseFields, splitCaseDate } from "./evidenceFormat";
 import { RejectedCandidates } from "./RejectedCandidates";
 import { Icon } from "../ui/Icon";
+import { InfoTip } from "../ui/InfoTip";
 
 /** 검색 색인의 내부 번호 (예: fdb75433e5ba9e14:PG020:S0085). 사람이 읽는 사례 번호가 아니라 숨긴다 */
 const INTERNAL_ID = /^[0-9a-f]{12,}:/i;
@@ -116,8 +117,7 @@ export function EvidenceCard({ finding, showPaths = false }: { finding: CheckFin
       {finding.referenceCases && finding.referenceCases.length > 0 ? (
         <div>
           {/* 판정 모델은 사례를 고르지 않게 학습돼 있어, Agent가 검색 상위 사례를 붙인다 (12/23). 판정 근거로 오해하지 않게 적는다 */}
-          <h3>비슷한 사례</h3>
-          <p className="evidence-card__note">검색으로 찾은 비슷한 사례입니다. AI 판정의 근거는 아닙니다.</p>
+          <h3>비슷한 사례<InfoTip text="검색으로 찾은 비슷한 사례입니다. AI 판정의 근거는 아닙니다." /></h3>
           <ul className="evidence-card__items">
             {groupCases(finding.referenceCases).map((group) => (
               <li className="evidence-card__item" key={group.title}>

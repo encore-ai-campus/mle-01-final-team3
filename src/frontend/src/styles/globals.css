@@ -621,7 +621,6 @@ p {
 .evidence-card .evidence-hierarchy li + li::before { content: "›"; margin-right: 4px; color: #94a3b8; }
 .evidence-hierarchy small { flex-basis: 100%; }
 .evidence-card__meta { font-size: 0.8rem; }
-.evidence-card .evidence-card__note { margin: -2px 0 8px; color: #94a3b8; font-size: 12px; }
 .evidence-card .evidence-card__text { color: var(--color-text); line-height: 1.6; }
 .link-button { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--color-primary); cursor: pointer; }
 .hierarchy-position { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-1); }
