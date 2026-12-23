@@ -48,7 +48,7 @@ services:
     environment:
       DB_HOST: host.docker.internal
       AGENT_BACKEND_BASE_URL: http://backend:8000
-      DENSE_VECTOR_BACKEND: numpy # tmp/retrieval/dense의 색인 파일을 쓴다
+      DENSE_VECTOR_BACKEND: pgvector # Agent DB의 chunk_embeddings를 쓴다. 같은 색인 버전을 먼저 적재해야 한다 (scripts/load_pgvector_index.py)
     volumes:
       - ../.env:/run/app.env:ro
       - ../data:/app/data:ro
