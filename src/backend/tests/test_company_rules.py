@@ -306,6 +306,19 @@ def test_approve_with_edits_then_edit_and_turn_off(two_cases, legal, gpt):
     assert legal.get(url).json()["approvedBy"]["name"] == "법무A"
 
 
+def test_rules_in_use_are_readable_by_marketing_too(two_cases, mkt, legal, admin, client, gpt):
+    url = f"{API}/library/rules-in-use"
+    assert mkt.get(url).json() == {"rules": []}  # 승인 전 초안은 안 보인다
+    rule = approved(legal, rule="면역 표현 금지")
+    [seen] = mkt.get(url).json()["rules"]
+    assert (seen["code"], seen["rule"]) == ("R-1", "면역 표현 금지")
+    assert "caseTitles" not in seen and "hitCount" not in seen and "status" not in seen
+    assert legal.get(url).json()["rules"] == [seen]
+    legal.post(f"{API}/library/rules/{rule['ruleId']}/enabled", json={"enabled": False})
+    assert mkt.get(url).json() == {"rules": []}  # 꺼진 규칙은 빠진다
+    assert admin.get(url).status_code == 403 and client.get(url).status_code == 401
+
+
 # ---------- 보고서 대조 ----------
 
 

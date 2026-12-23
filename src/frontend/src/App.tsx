@@ -28,6 +28,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { PrivacyPolicyPage } from "./pages/PrivacyPolicyPage";
 import { LegalSubmissionsPage } from "./pages/LegalSubmissionsPage";
 import { LibraryPage } from "./pages/LibraryPage";
+import { RulesPage } from "./pages/RulesPage";
 import type { ReviewWorkflowRole } from "./types/domain";
 
 function AppRoutes() {
@@ -74,6 +75,7 @@ function AppRoutes() {
       <Route path="/legal-submissions" element={canUseLegalSubmissions ? <LegalSubmissionsPage provider={provider} /> : accessDenied} />
       <Route path="/legal-submissions/:submissionId" element={canUseLegalSubmissions ? <LegalSubmissionsPage provider={provider} /> : accessDenied} />
       <Route path="/library" element={canUseLegalSubmissions && provider.library ? <LibraryPage api={provider.library} /> : accessDenied} />
+      <Route path="/rules" element={!provider.library ? accessDenied : canUseLegalSubmissions ? <RulesPage api={provider.library} /> : canUseMarketingRoutes ? <RulesPage api={provider.library} readOnly /> : accessDenied} />
       <Route path="/employees" element={isAdmin ? provider.adminUsers ? <AdminEmployeesPage api={provider.adminUsers} /> : <EmployeesPage provider={provider} /> : accessDenied} />
       <Route path="/employees/new" element={isAdmin ? provider.adminUsers ? <AdminEmployeeFormPage api={provider.adminUsers} /> : <EmployeeFormPage provider={provider} /> : accessDenied} />
       <Route path="/employees/:employeeId" element={isAdmin ? provider.adminUsers ? <AdminEmployeeDetailPage api={provider.adminUsers} /> : <EmployeeDetailPage provider={provider} canDelete /> : accessDenied} />

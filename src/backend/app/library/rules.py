@@ -27,7 +27,7 @@ from sqlalchemy.orm import aliased
 
 from app.core.config import settings
 from app.core.db import SessionLocal
-from app.core.deps import Lawyer, get_db, lock_actor
+from app.core.deps import Lawyer, Staff, get_db, lock_actor
 from app.core.errors import ApiError
 from app.core.ids import new_id
 from app.core.schemas import CamelModel, Text
@@ -346,6 +346,14 @@ def list_rules(user: Lawyer, db: DbSession = Depends(get_db)):
         "drafts": [i for i in items if i["status"] in (MAKING, FAILED, DRAFT)],
         "rules": [i for i in items if i["status"] in (ACTIVE, OFF)],
     }
+
+
+@router.get("/rules-in-use", summary="사용 중인 사내 규칙 (마케팅·법무 읽기 전용)",
+            description="법무가 승인해 켜 둔 규칙(ACTIVE)만, 번호 순. 근거 사례·걸린 보고서·초안은 법무 전용이라 넣지 않는다 (12/23 팀 결정)")  # fmt: skip
+def list_rules_in_use(user: Staff, db: DbSession = Depends(get_db)):
+    rows = db.scalars(select(CompanyRule).where(CompanyRule.status == ACTIVE).order_by(CompanyRule.number)).all()
+    fields = ("ruleId", "code", "rule", "productCategory", "phrases", "lawRefs", "reason", "approvedAt")
+    return {"rules": [{key: view[key] for key in fields} for view in map(rule_view, rows)]}
 
 
 HITS_SHOWN = 20

@@ -36,6 +36,7 @@ const navItems: NavigationItem[] = [
   { path: "/reviews", label: "검토함", icon: "inbox" },
   { path: "/legal-submissions", label: "검토함", icon: "inbox" },
   { path: "/library", label: "자료실", icon: "book" },
+  { path: "/rules", label: "사내 규칙", icon: "shield" },
 ];
 
 const employeeItems: NavigationItem[] = [
@@ -103,9 +104,9 @@ export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, on
     <aside className={`sidebar ${open ? "sidebar--open" : ""}`} aria-label="사이드바">
       <nav className="sidebar__nav" aria-label="주요 메뉴" data-role={user.role === "admin" ? "admin" : "staff"}>
         {navItems.filter((item) => apiMode
-          ? user.role !== "admin" && (workDepartment === "legal" ? ["/", "/legal-submissions", "/library"].includes(item.path) : workDepartment === "marketing" && ["/", "/checks/new", "/reviews"].includes(item.path))
-          : workDepartment === "legal" ? ["/", "/legal-submissions", "/library"].includes(item.path)
-            : workDepartment === "marketing" ? ["/", "/checks/new", "/reviews"].includes(item.path)
+          ? user.role !== "admin" && (workDepartment === "legal" ? ["/", "/legal-submissions", "/library", "/rules"].includes(item.path) : workDepartment === "marketing" && ["/", "/checks/new", "/reviews", "/rules"].includes(item.path))
+          : workDepartment === "legal" ? ["/", "/legal-submissions", "/library", "/rules"].includes(item.path)
+            : workDepartment === "marketing" ? ["/", "/checks/new", "/reviews", "/rules"].includes(item.path)
               : !["/legal-submissions", "/library"].includes(item.path) || user.role === "admin" || user.department === "법무팀").map((item) => <SidebarLink key={item.path} item={item} currentSearch={currentSearch} active={isCurrent(item.path)} onNavigate={onNavigate} onClose={onClose} badge={inboxBadge && (user.department === "법무팀" ? item.path === "/legal-submissions" : item.path === "/reviews")} />)}
         {user.role === "admin" ? <>
           <div className="sidebar__group" role="group" aria-label="직원 관리">

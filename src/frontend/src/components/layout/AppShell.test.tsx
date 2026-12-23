@@ -57,6 +57,15 @@ describe("AppShell", () => {
     render(<AppShell currentPath="/legal-submissions" user={{ name: "법무 담당", department: "법무팀", role: "reviewer" }} onNavigate={vi.fn()} provider={provider} workDepartment="legal"><p>본문</p></AppShell>);
     expect(markMenuSeen).toHaveBeenCalledWith("INBOX");
   });
+  it("puts 사내 규칙 in the sidebar for both legal and marketing (outside the library)", () => {
+    const view = render(<AppShell currentPath="/rules" user={{ name: "법무 담당", department: "법무팀", role: "reviewer" }} onNavigate={vi.fn()} workDepartment="legal"><p>본문</p></AppShell>);
+    expect(screen.getByRole("link", { name: "사내 규칙" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "자료실" })).toBeInTheDocument();
+    view.unmount();
+    render(<AppShell currentPath="/reviews" user={{ name: "마케팅 담당", department: "마케팅팀", role: "reviewer" }} onNavigate={vi.fn()} workDepartment="marketing"><p>본문</p></AppShell>);
+    expect(screen.getByRole("link", { name: "사내 규칙" })).toHaveAttribute("href", "/rules");
+    expect(screen.queryByRole("link", { name: "자료실" })).not.toBeInTheDocument(); // 법령 원문 검색·사례 모아보기는 법무만
+  });
   it("shows the inbox badge from the backend summary", async () => {
     const provider = { reviewFlow: { getNotificationSummary: vi.fn().mockResolvedValue({ unreadCount: 1, menuBadges: { inbox: true, sentList: false } }) } } as unknown as DataProvider;
     render(<AppShell currentPath="/" user={{ name: "법무 담당", department: "법무팀", role: "reviewer" }} onNavigate={vi.fn()} provider={provider} workDepartment="legal"><p>본문</p></AppShell>);
