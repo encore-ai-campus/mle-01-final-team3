@@ -7,6 +7,7 @@ import { PageHeader } from "../components/layout/PageHeader";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { DataTable } from "../components/ui/DataTable";
+import { Pagination } from "../components/ui/Pagination";
 import { LegalCheckMark } from "../components/domain/LegalCheckMark";
 import { VersionRows } from "../components/domain/VersionRows";
 import { Icon } from "../components/ui/Icon";
@@ -296,7 +297,7 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
     ? <VersionRows currentVersion={item.version!} load={versionLoader(item)} showCheckMark={mode === "legal"} linkTo={(version) => withRouteContext(`${item.detailPath}?version=${version}`, searchParams.toString())} /> : null;
 
   const searchField = (label: string) => <input ref={searchInputRef} aria-label={label} placeholder={label} defaultValue={query} onChange={(event) => { if (!composingSearchRef.current) update("q", event.target.value); }} onCompositionStart={() => { composingSearchRef.current = true; }} onCompositionEnd={(event) => { composingSearchRef.current = false; update("q", event.currentTarget.value); }} />;
-  const pagination = state.status === "ready" && filtered.length > pageSize ? <div className="list-pagination"><Button variant="secondary" disabled={currentPage === 1} onClick={() => goPage(currentPage - 1)}>이전</Button><span>{currentPage} / {pageCount}</span><Button variant="secondary" disabled={currentPage >= pageCount} onClick={() => goPage(currentPage + 1)}>다음</Button></div> : null;
+  const pagination = state.status === "ready" && filtered.length > pageSize ? <Pagination current={currentPage} count={pageCount} onChange={goPage} /> : null;
 
   if (mode === "marketing") return <div className="page-stack">
     <PageHeader title="검토함" description="심의 결과와 법무팀 검토 의견이 자동으로 저장됩니다." actions={<Link className="button" to="/checks/new">+ 새 검토</Link>} />

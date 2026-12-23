@@ -267,6 +267,13 @@ p { color: var(--color-muted); }
 .data-table .button { min-height: 36px; height: 36px; padding: 0 14px; font-size: 13px; }
 
 /* ── 목록 페이지 넘김 (이전 · 쪽 번호 · 다음) ── */
+/* 목록 쪽 번호: 가운데 정렬, 지금 쪽만 진한 남색 */
+.pagination { display: flex; justify-content: center; align-items: center; gap: 4px; padding: 20px 0 8px; }
+.pagination button { display: inline-flex; min-width: 32px; height: 32px; align-items: center; justify-content: center; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: #475569; font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.pagination button:hover:not(:disabled):not(.is-on) { background: #F1F4F9; color: #1A2233; }
+.pagination button.is-on { background: #1E2B4A; color: #FFFFFF; font-weight: 700; cursor: default; }
+.pagination button:disabled { color: #C9D0DC; cursor: default; }
+.pagination__gap { min-width: 24px; color: #94a3b8; font-size: 13px; text-align: center; }
 .list-pagination { display: flex; align-items: center; gap: 16px; padding: 16px 0; }
 .list-pagination .button { width: auto; min-width: 0; min-height: 34px; height: 34px; padding: 0 16px; font-size: 13px; }
 .list-pagination > span { color: var(--color-muted); font-size: 13px; white-space: nowrap; }

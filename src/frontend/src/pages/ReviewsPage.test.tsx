@@ -85,8 +85,10 @@ describe("ReviewsPage", () => {
     const user = userEvent.setup();
     expect(await screen.findAllByRole("link", { name: "결과 보기" })).toHaveLength(10);
     await waitFor(() => expect(listReviews).toHaveBeenNthCalledWith(2, expect.objectContaining({ cursor: "cursor-2" })));
-    expect(screen.getByText("1 / 2")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "다음" }));
+    expect(screen.getByRole("button", { name: "1페이지" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: "2페이지" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "다음 페이지" }));
+    expect(screen.getByRole("button", { name: "2페이지" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByText("광고 10")).toBeInTheDocument();
     await user.type(screen.getByRole("textbox", { name: "제품명 검색" }), "홍길동");
     expect(screen.getByText("광고 10")).toBeInTheDocument();

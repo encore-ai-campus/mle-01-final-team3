@@ -162,8 +162,10 @@ describe("LegalSubmissionsPage", () => {
     render(<MemoryRouter><LegalSubmissionsPage provider={provider} /></MemoryRouter>);
     const user = userEvent.setup();
     expect(await screen.findAllByRole("link", { name: "결과 보기" })).toHaveLength(10);
-    expect(screen.getByText("1 / 2")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "다음" }));
+    expect(screen.getByRole("button", { name: "1페이지" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: "2페이지" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "다음 페이지" }));
+    expect(screen.getByRole("button", { name: "2페이지" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByText("광고 10")).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "AI 판정" })).not.toBeInTheDocument(); // 법무로는 적합만 넘어온다
     expect(listLegalSubmissions).toHaveBeenCalledWith(expect.objectContaining({ limit: 100 }));
