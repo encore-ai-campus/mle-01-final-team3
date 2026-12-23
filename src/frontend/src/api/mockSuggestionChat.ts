@@ -28,9 +28,11 @@ export function createMockSuggestionChat(getScenario: () => MockScenario = () =>
   let runs = 0;
   let used = 0; // 백엔드가 이전 추천 문구를 기억해 겹치지 않게 하는 것을 흉내 낸다
   return {
-    async send(request, { signal }) {
+    async send(request, { signal, onStep }) {
       const runId = `mock_run_${++runs}`;
-      return { ...(await respond(request, signal)), runId };
+      // 실제 Agent처럼 위반 표현 확인 → 문구 작성 → 문구 검증 단계를 차례로 알린다
+      const timers = [1, 2, 3].map((step) => setTimeout(() => { if (!signal.aborted) onStep?.(step); }, (waitMs * step) / 4));
+      try { return { ...(await respond(request, signal)), runId }; } finally { timers.forEach(clearTimeout); }
     },
   };
   async function respond(request: ChatRequest, signal: AbortSignal): Promise<ChatResult> {

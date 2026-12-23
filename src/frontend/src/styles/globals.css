@@ -660,6 +660,16 @@ p {
 .inbox-mark--done { background: #dcf1e4; color: #2e8a57; box-shadow: inset 0 0 0 1px #b8e0c7; }
 .inbox-mark--canceled { background: #fbe3e3; color: #c75454; box-shadow: inset 0 0 0 1px #efc4c4; }
 .inbox-mark[data-tip]:hover::after { content: attr(data-tip); position: absolute; top: 50%; left: calc(100% + 8px); z-index: 5; transform: translateY(-50%); padding: 5px 9px; border-radius: 6px; background: #1f2a44; color: #fff; font-size: 12px; font-weight: 500; line-height: 1.4; white-space: nowrap; pointer-events: none; }
+/* 마케팅 검토함 제품명 앞 판정 점 */
+.inbox-decision-dot { width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; vertical-align: 1px; }
+.inbox-decision-dot--ok { background: #2e8a57; }
+.inbox-decision-dot--bad { background: #d14343; }
+/* 표 제목 옆 ⓘ: 올리면 아래로 설명이 뜬다 */
+.info-tip { position: relative; display: inline-flex; margin-left: 4px; color: #94a3b8; vertical-align: -2px; cursor: help; }
+.info-tip:hover, .info-tip:focus-visible { color: #475569; outline: none; }
+.info-tip:hover::after, .info-tip:focus-visible::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); left: -8px; z-index: 5; width: max-content; max-width: 260px; padding: 7px 10px; border-radius: 6px; background: #1f2a44; color: #fff; font-size: 12px; font-weight: 500; line-height: 1.5; white-space: normal; text-align: left; pointer-events: none; }
+.info-tip--mark { margin-left: 6px; color: #3B5BA5; }
+.info-tip--right:hover::after, .info-tip--right:focus-visible::after { top: 50%; left: calc(100% + 8px); transform: translateY(-50%); }
 .inbox-card td:last-child, .inbox-card th:last-child { text-align: right; }
 .legal-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-4) 0; }
 .legal-filters input, .legal-filters select { min-height: 2.5rem; padding: 0.5rem 0.625rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: white; color: var(--color-text); font: inherit; }
@@ -749,10 +759,16 @@ p {
 .evidence-case__fields .link-button { font-size: 0.85rem; display: inline-flex; align-items: center; gap: 4px; }
 @media (max-width: 640px) { .evidence-case__fields > div { grid-template-columns: 1fr; gap: 2px; } }
 .evidence-case__date { color: #94a3b8; font-size: 0.8rem; }
+/* 사례집 한 쪽(사례 여러 건)은 한 줄로 접어 둔다: 소제목 · 사례 N건 ⌄ */
+.evidence-case__toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; padding: 6px 0; border: 0; background: none; color: var(--color-text); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; }
+.evidence-case__heading { color: #334155; }
+.evidence-case__count { padding: 0 8px; border-radius: 999px; background: #EEF3FC; color: #1E3A6E; font-size: 0.75rem; font-weight: 700; line-height: 20px; white-space: nowrap; }
+.evidence-case__toggle:hover .evidence-case__heading { text-decoration: underline; text-underline-offset: 3px; }
 
 /* 참고 사례: 같은 문서는 한 상자, 사례마다 쪽 표시. 이미지 OCR로 깨진 글은 안내 문구로 */
 .evidence-case { display: grid; gap: 6px; }
 .evidence-case + .evidence-case { margin-top: 6px; padding-top: 10px; border-top: 1px solid #e6ecf4; }
 .evidence-case__page { justify-self: start; font-size: 0.75rem; font-weight: 700; color: #1e3a6e; background: #eef3fa; border-radius: 6px; padding: 1px 8px; }
 .evidence-case__broken { margin: 0; color: #5b6b84; }
+.evidence-case__empty { margin: 0; color: #94a3b8; font-size: 13px; }
 .evidence-case__raw { margin: 0; font-size: 0.8rem; color: #94a3b8; }

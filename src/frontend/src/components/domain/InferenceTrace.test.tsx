@@ -134,20 +134,65 @@ describe("InferenceTrace", () => {
     expect(await screen.findByText("법령 후보 3건 검토")).toBeInTheDocument();
     expect(screen.getByText("법령 3건 제외 (최종 근거 목록에 남지 않음)")).toBeInTheDocument();
     // 별표 1 행은 "원본 줄" 대신 호·목과 뜻으로
-    expect(screen.getByText("「식품 등의 표시ㆍ광고에 관한 법률 시행령」 별표 1 제5호 사목 ‘조제유류 모유 동등·우수 오인’을 근거로 선택")).toBeInTheDocument();
+    // 매 줄 나오는 법령 이름은 줄여 쓰고, 원래 이름은 목록 아래에 한 번 적는다
+    // 문서 이름만 연하게 그려서 글자가 나뉜다 → 줄 전체 글자로 찾는다
+    const line = (text: string, selector = ".trace-lines > li") => screen.getByText((_, element) => element?.matches(selector) === true && element.textContent === text);
+    const selected = line("식품표시광고법 시행령 별표 1 제5호 사목 ‘조제유류 모유 동등·우수 오인’을 근거로 선택");
+    expect(selected.querySelector(".trace-doc")).toHaveTextContent(/^식품표시광고법 시행령$/);
+    expect(screen.getByText("식품표시광고법: 「식품 등의 표시ㆍ광고에 관한 법률」")).toBeInTheDocument();
     expect(screen.queryByText(/원본 줄|84~85행/)).not.toBeInTheDocument();
     expect(screen.queryByText(/page 203/)).not.toBeInTheDocument();
     // 후보 목록에 없던 조항이 뽑히면 어디서 왔는지 먼저 알리고, 후보 목록에도 함께 보여 준다
-    expect(screen.getByText("상위 후보 목록(3건) 밖에서 조건을 통과한 법령 1건 찾음")).toBeInTheDocument();
+    expect(screen.getByText("상위 3건 밖에서 꼭 확인할 법령 1건 추가")).toBeInTheDocument();
+    expect(screen.getByText("점수만으로는 핵심 조항이 빠질 수 있어 규칙으로 넣음")).toHaveClass("trace-lines__why");
+    // 검토한 3건이 모두 제외되면 '남음'은 붙이지 않는다
+    expect(screen.queryByText(/건 남음/)).not.toBeInTheDocument();
     expect(screen.getByText("법령 3건 + 최종 근거 1건")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "자세히 보기" }));
-    expect(screen.getByText("법령 3건", { selector: ".trace-panel b" }).parentElement).toHaveTextContent(`「${doc}」 3건`);
+    // 후보 패널: 문서 이름 태그 + 건수 (태그 건수를 더하면 제목 건수)
+    const lawGroup = screen.getByText("법령 3건", { selector: ".trace-panel b" }).parentElement!;
+    expect(within(lawGroup).getByRole("listitem")).toHaveTextContent(`${doc}3건`);
     expect(screen.getByText("상위 목록 밖 최종 근거 1건", { selector: ".trace-panel b" }).parentElement).toHaveTextContent("조제유류 모유 동등·우수 오인");
     // 묶음은 처음에 접혀 있다
-    expect(screen.queryByText(`「${doc}」 203쪽`)).not.toBeInTheDocument();
+    expect(screen.queryByText(/203쪽/)).not.toBeInTheDocument();
     await userEvent.click(screen.getAllByRole("button", { name: "펼치기" })[1]);
     // 마케팅: 쪽 번호 없이 문서별로 묶는다
-    expect(screen.getByText(`「${doc}」 3건`, { selector: ".trace-sublist li" })).toBeInTheDocument();
+    expect(line(`「${doc}」 3건`, ".trace-sublist li")).toBeInTheDocument();
     expect(screen.queryByText(/203쪽/)).not.toBeInTheDocument();
+  });
+  it("keeps the numbers connected: examined → remaining → rule additions → selected breakdown", async () => {
+    const law = (id: string, label: string) => ({ chunkId: id, label, title: "식품위생법" });
+    const shown = ["a", "b", "c", "d", "e"].map((id, index) => law(id, `제${index + 1}조`));
+    const extra = law("x", "제20조"), linked = law("y", "제21조");
+    const ev = (seq: number, kind: string, data: Record<string, unknown>): RunEvent => ({ seq, step: "LEGAL_TRACE", kind, status: "DONE", occurredAt: at, data });
+    const items: RunEvent[] = [
+      { seq: 1, step: "CANDIDATES_FOUND", status: "DONE", occurredAt: at, data: { target: "LAW", candidates: shown } },
+      ...shown.map((node, index) => ev(2 + index, "EXAMINING", { node })),
+      ...shown.slice(0, 3).map((node, index) => ev(7 + index, "DROPPED", { node, reason: "NOT_RETAINED" })),
+      ev(10, "LOOKING", { node: extra }),
+      ev(11, "HOP", { from: extra, to: linked, relation: "REFERENCES" }),
+      ...[shown[3], shown[4], extra].map((node, index) => ev(12 + index, "SELECTED", { node, reason: "BEST_MATCH" })),
+      ev(15, "SELECTED", { node: linked, reason: "GRAPH_LINKED" }),
+    ];
+    render(<InferenceTrace reviewFlow={api(items)} runId="run_1" mode="marketing" />);
+    const dropped = await screen.findByText("법령 3건 제외 (최종 근거 목록에 남지 않음) · 2건 남음");
+    // 필수 추가 줄은 그래프 탐색(찾는 중) 앞에 온다
+    const texts = [...document.querySelectorAll(".trace-lines > li")].map((li) => li.textContent ?? "");
+    const addAt = texts.findIndex((text) => text.startsWith("상위 5건 밖에서 꼭 확인할 법령 1건 추가"));
+    expect(addAt).toBeGreaterThan(texts.findIndex((text) => text.includes("2건 남음")));
+    expect(addAt).toBeLessThan(texts.findIndex((text) => text.includes("에서 찾는 중")));
+    // 선택 줄: 어디서 온 근거인지 건수로
+    // 선택 묶음을 펼치면 어디서 온 근거인지 소제목으로 나눠 보여 준다
+    const chosen = screen.getByText(/4건 근거로 선택$/).closest("li")!;
+    await userEvent.click(within(chosen).getByRole("button", { name: "펼치기" }));
+    expect([...chosen.querySelectorAll(".trace-sublist li")].map((li) => li.textContent)).toEqual([
+      "상위 5건에서 남은 조항 2건", "「식품위생법」 제4조", "「식품위생법」 제5조",
+      "규칙으로 꼭 확인한 조항 1건", "「식품위생법」 제20조",
+      "그래프로 연결된 조항 1건", "「식품위생법」 제21조",
+    ]);
+    // '남음' 묶음을 펼치면 제외한 3건이 아니라 남은 2건만
+    await userEvent.click(within(dropped.closest("li")!).getByRole("button", { name: "펼치기" }));
+    const sub = dropped.closest("li")!.querySelector(".trace-sublist")! as HTMLElement;
+    expect([...sub.querySelectorAll("li")].map((li) => li.textContent)).toEqual(["「식품위생법」 제4조", "「식품위생법」 제5조"]);
   });
 });

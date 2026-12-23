@@ -1,3 +1,5 @@
+import type { LibraryApi } from "../api/libraryApi";
+import { RulesInUse } from "../components/domain/RulesInUse";
 import { useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { CheckDataProvider } from "../types/api";
@@ -10,7 +12,7 @@ import { Card } from "../components/ui/Card";
 
 const initialInput: CheckInput = { title: "", productType: "", recognitionNo: "", ingredient: "", channel: "", copy: "", attachments: [] };
 
-export function CheckFormPage({ provider }: { provider: CheckDataProvider }) {
+export function CheckFormPage({ provider, library }: { provider: CheckDataProvider; /** 있으면 오른쪽에 사용 중인 사내 규칙 (12/23) */ library?: LibraryApi }) {
   const { showToast } = useReviewToast();
   const navigate = useNavigate();
   const { search } = useLocation();
@@ -54,8 +56,11 @@ export function CheckFormPage({ provider }: { provider: CheckDataProvider }) {
 
   return <div className="page-stack check-create-page">
     <PageHeader title="광고 문구 검토하기" description="검토할 광고 문구와 식품 분류를 입력합니다." />
-    <Card className="check-form-card">
-      <AdCheckForm value={value} errors={errors} pending={Boolean(pending)} onChange={update} onSubmit={start} files={files} onFilesChange={updateFiles} onCancel={() => navigate(`/${search}`)} />
-    </Card>
+    <div className={library ? "check-create-layout" : undefined}>
+      <Card className="check-form-card">
+        <AdCheckForm value={value} errors={errors} pending={Boolean(pending)} onChange={update} onSubmit={start} files={files} onFilesChange={updateFiles} onCancel={() => navigate(`/${search}`)} />
+      </Card>
+      {library ? <aside className="check-create-layout__side"><RulesInUse api={library} /></aside> : null}
+    </div>
   </div>;
 }

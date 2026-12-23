@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import type { UserRole } from "../../types/domain";
 import type { WorkDepartment } from "../../utils/workBadge";
 import { withRouteContext } from "../../utils/routeContext";
+import { Button } from "../ui/Button";
+import { Dialog } from "../ui/Dialog";
 import { Icon, type IconName } from "../ui/Icon";
 
 export interface ShellUser {
@@ -36,6 +38,7 @@ const navItems: NavigationItem[] = [
   { path: "/reviews", label: "검토함", icon: "inbox" },
   { path: "/legal-submissions", label: "검토함", icon: "inbox" },
   { path: "/library", label: "자료실", icon: "book" },
+  { path: "/rules", label: "사내 규칙", icon: "shield" },
 ];
 
 const employeeItems: NavigationItem[] = [
@@ -65,6 +68,7 @@ function SidebarLink({ item, active, currentSearch, onNavigate, onClose, classNa
 
 export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, onClose, onLogout, inboxBadge = false, apiMode = false, workDepartment }: SidebarProps) {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
   const accountMenuItemRefs = useRef<Array<HTMLAnchorElement | HTMLButtonElement | null>>([]);
   const isCurrent = (path: string) => path === "/" ? currentPath === path : currentPath === path || currentPath.startsWith(`${path}/`);
@@ -103,9 +107,9 @@ export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, on
     <aside className={`sidebar ${open ? "sidebar--open" : ""}`} aria-label="사이드바">
       <nav className="sidebar__nav" aria-label="주요 메뉴" data-role={user.role === "admin" ? "admin" : "staff"}>
         {navItems.filter((item) => apiMode
-          ? user.role !== "admin" && (workDepartment === "legal" ? ["/", "/legal-submissions", "/library"].includes(item.path) : workDepartment === "marketing" && ["/", "/checks/new", "/reviews"].includes(item.path))
-          : workDepartment === "legal" ? ["/", "/legal-submissions", "/library"].includes(item.path)
-            : workDepartment === "marketing" ? ["/", "/checks/new", "/reviews"].includes(item.path)
+          ? user.role !== "admin" && (workDepartment === "legal" ? ["/", "/legal-submissions", "/library", "/rules"].includes(item.path) : workDepartment === "marketing" && ["/", "/checks/new", "/reviews", "/rules"].includes(item.path))
+          : workDepartment === "legal" ? ["/", "/legal-submissions", "/library", "/rules"].includes(item.path)
+            : workDepartment === "marketing" ? ["/", "/checks/new", "/reviews", "/rules"].includes(item.path)
               : !["/legal-submissions", "/library"].includes(item.path) || user.role === "admin" || user.department === "법무팀").map((item) => <SidebarLink key={item.path} item={item} currentSearch={currentSearch} active={isCurrent(item.path)} onNavigate={onNavigate} onClose={onClose} badge={inboxBadge && (user.department === "법무팀" ? item.path === "/legal-submissions" : item.path === "/reviews")} />)}
         {user.role === "admin" ? <>
           <div className="sidebar__group" role="group" aria-label="직원 관리">
@@ -144,10 +148,14 @@ export function Sidebar({ currentPath, currentSearch, user, open, onNavigate, on
             <div className="sidebar__account-menu-head"><b>{user.name}</b><span>{user.email ?? user.department}</span></div>
             <a ref={(element) => { accountMenuItemRefs.current[0] = element; }} className="sidebar__account-menu-item" href={withRouteContext("/account", currentSearch)} role="menuitem" onClick={(event) => { event.preventDefault(); navigateFromAccountMenu("/account"); }}><Icon name="users" size={16} />마이페이지</a>
             <a ref={(element) => { accountMenuItemRefs.current[1] = element; }} className="sidebar__account-menu-item" href={withRouteContext("/privacy-policy", currentSearch)} role="menuitem" onClick={(event) => { event.preventDefault(); navigateFromAccountMenu("/privacy-policy"); }}><Icon name="shield" size={16} />개인정보보호방침</a>
-            {onLogout ? <button ref={(element) => { accountMenuItemRefs.current[2] = element; }} type="button" className="sidebar__account-menu-item sidebar__account-menu-item--danger" role="menuitem" onClick={() => { closeAccountMenu(); onLogout(); }}><Icon name="logout" size={16} />로그아웃</button> : null}
+            {onLogout ? <button ref={(element) => { accountMenuItemRefs.current[2] = element; }} type="button" className="sidebar__account-menu-item sidebar__account-menu-item--danger" role="menuitem" onClick={() => { closeAccountMenu(); setLogoutOpen(true); }}><Icon name="logout" size={16} />로그아웃</button> : null}
           </div>
         ) : null}
       </div>
+      {/* 잘못 눌러 쓰던 의견이 날아가지 않게 한 번 묻는다 (12/23) */}
+      {onLogout ? <Dialog open={logoutOpen} size="confirm" title="로그아웃 하시겠습니까?" description="작성 중인 내용은 저장되지 않습니다." onClose={() => setLogoutOpen(false)}>
+        <div className="confirm-actions"><Button variant="secondary" onClick={() => setLogoutOpen(false)}>취소</Button><Button onClick={() => { setLogoutOpen(false); onLogout(); }}>로그아웃</Button></div>
+      </Dialog> : null}
     </aside>
   );
 }

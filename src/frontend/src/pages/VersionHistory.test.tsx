@@ -102,6 +102,11 @@ describe("버전 이력", () => {
     await user.type(await screen.findByRole("textbox", { name: "검토 의견" }), "쓰던 의견");
     await user.click(screen.getByRole("button", { name: "이전 버전과 나란히 보기" }));
     const old = await screen.findByRole("article", { name: "이전 버전 보고서" });
+    // 의견란은 바깥에 떠 있지 않고 보고 있는(최신) 버전 보고서 맨 아래에 들어간다
+    const current = screen.getByRole("article", { name: "보고 있는 보고서" });
+    expect(within(current).getByRole("textbox", { name: "검토 의견" })).toHaveValue("쓰던 의견");
+    expect(within(old).queryByRole("textbox", { name: "검토 의견" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("complementary", { name: "검토 의견" })).not.toBeInTheDocument();
     expect(old).toHaveTextContent("가볍게 즐기는 현미 누룽지");
     expect(old).toHaveTextContent("맛을 설명하는 표현을 권합니다.");
     await user.click(screen.getByRole("button", { name: "v1" }));

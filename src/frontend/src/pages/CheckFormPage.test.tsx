@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { FixtureCheckProvider } from "../api/checkProvider";
+import { FixtureLibraryApi } from "../api/libraryFixture";
 import { CheckFormPage } from "./CheckFormPage";
 import { CheckResultPage } from "./CheckResultPage";
 
@@ -17,6 +18,12 @@ describe("CheckFormPage", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("광고 문구를 입력해 주세요.");
     expect(screen.getByRole("alert")).toHaveTextContent("식품 분류를 선택해 주세요.");
     expect(screen.getByRole("alert")).toHaveTextContent("게시 채널을 선택해 주세요.");
+  });
+
+  it("shows the company rules in use beside the form", async () => {
+    render(<MemoryRouter><CheckFormPage provider={new FixtureCheckProvider()} library={new FixtureLibraryApi()} /></MemoryRouter>);
+    expect(screen.getByRole("region", { name: "사내 규칙" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /R-1 일반식품에 면역 기능 표현 금지/ })).toBeInTheDocument();
   });
 
   it("shows recognition number only for functional food and clears it when category changes", async () => {

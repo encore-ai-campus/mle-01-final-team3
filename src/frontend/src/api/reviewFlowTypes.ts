@@ -305,6 +305,8 @@ export interface LegalSubmissionDetail {
   previousReport: PreviousReport | null;
   /** null이면 대조한 적이 없는 건, undefined면 예전 백엔드 응답 */
   ruleCheck?: RuleCheck | null;
+  /** 이 건으로 만든 사내 규칙 초안·규칙. 없으면 null, undefined면 예전 백엔드 응답 */
+  ruleDraft?: { ruleId: string; code: string | null; status: string } | null;
   legalStatus: Exclude<LegalStatus, "NOT_SENT">;
   reviewer: ReviewAuthor | null;
   startedAt: string | null;
@@ -538,6 +540,7 @@ export function parseLegalSubmissionDetail(payload: unknown): LegalSubmissionDet
     report: parseReport(record.report, payload),
     previousReport: record.previousReport === null || record.previousReport === undefined ? null : parsePreviousReport(record.previousReport, payload),
     ruleCheck: record.ruleCheck === null || record.ruleCheck === undefined ? record.ruleCheck : parseRuleCheck(record.ruleCheck, payload),
+    ruleDraft: record.ruleDraft === null || record.ruleDraft === undefined ? record.ruleDraft : parseRuleDraft(record.ruleDraft, payload),
     legalStatus: readEnum(record.legalStatus, ["PENDING", "IN_REVIEW", "OPINION_SENT"], "legalStatus", payload),
     reviewer: record.reviewer === null ? null : parseAuthor(record.reviewer, payload),
     startedAt: readNullableString(record.startedAt, "startedAt", payload),
@@ -547,6 +550,10 @@ export function parseLegalSubmissionDetail(payload: unknown): LegalSubmissionDet
   };
 }
 
+function parseRuleDraft(value: unknown, payload: unknown): NonNullable<LegalSubmissionDetail["ruleDraft"]> {
+  const record = requireRecord(value, "ruleDraft");
+  return { ruleId: readString(record.ruleId, "ruleDraft.ruleId", payload), code: readNullableString(record.code, "ruleDraft.code", payload), status: readString(record.status, "ruleDraft.status", payload) };
+}
 export function parseRuleCheck(value: unknown, payload: unknown): RuleCheck {
   const record = requireRecord(value, "사내 규칙 확인");
   return {

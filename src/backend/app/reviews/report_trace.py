@@ -90,7 +90,15 @@ GROUP_MIN = 3
 
 
 # 원문 추출 때 생긴 것으로 확인된 띄어쓰기 오류만 고친다 (화면 evidenceFormat.ts cleanLawText와 같은 목록)
-_SPACING_FIXES = [(re.compile(r'표 시(\s*[ㆍ·]\s*광고)'), r'표시\1')]
+# 화면 evidenceFormat.ts의 SPACING_FIXES와 같은 목록 (12/23 새 청킹 자료에서 확인해 넓힘). 확인된 끊김만 붙인다
+_SPACING_FIXES = [
+    (re.compile(r'표 시 (된|량)'), r'표시\1'),
+    (re.compile(r'표 시(?=\s*(?:[ㆍ·:]|대상))'), '표시'),
+    (re.compile(r'광 고(?=\s*[ㆍ·:]|물)'), '광고'),
+    (re.compile(r'([ㆍ·]\s*)광 고 가'), r'\1광고가'),
+    (re.compile(r'공 정(?=거래위원회|하고)'), '공정'),
+    (re.compile(r'공정거래위원회 는'), '공정거래위원회는'),
+]
 
 
 def clean_law_text(text: str) -> str:

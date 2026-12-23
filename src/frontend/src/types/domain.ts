@@ -148,6 +148,8 @@ export interface DashboardRecentReport {
 
 export interface Notification {
   id: string;
+  /** 백엔드 알림 종류 (SUBMISSION_RECEIVED 등). 알림 패널 탭을 나눌 때 쓴다. 가짜 데이터에는 없을 수 있다 */
+  type?: string;
   title: string;
   message: string;
   createdAt: string;

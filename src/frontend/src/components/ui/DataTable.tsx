@@ -1,8 +1,11 @@
 import { Fragment, type ReactNode } from "react";
+import { InfoTip } from "./InfoTip";
 
 export interface DataTableColumn<T> {
   key: string;
   header: string;
+  /** 제목 옆 ⓘ에 마우스를 올리면 뜨는 설명 */
+  headerTip?: string;
   render: (row: T) => ReactNode;
 }
 
@@ -23,7 +26,7 @@ export function DataTable<T>({ rows, columns, getRowKey, emptyState = "데이터
   return (
     <div className="table-scroll" tabIndex={0} role="region" aria-label="데이터 표">
       <table className="data-table">
-        <thead><tr>{columns.map((column) => <th key={column.key} scope="col">{column.header}</th>)}</tr></thead>
+        <thead><tr>{columns.map((column) => <th key={column.key} scope="col">{column.header}{column.headerTip ? <InfoTip text={column.headerTip} /> : null}</th>)}</tr></thead>
         <tbody>{rows.map((row) => {
           const expanded = renderExpanded?.(row);
           return <Fragment key={getRowKey(row)}>

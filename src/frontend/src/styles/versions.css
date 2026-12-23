@@ -40,13 +40,12 @@
 .opinion-panel__sent { display: flex; align-items: center; gap: 8px; color: var(--color-success); font-weight: 700; }
 .opinion-panel textarea { width: 100%; min-height: 260px; padding: 14px 16px; border: 1px solid #C9D0DC; border-radius: 10px; background: #FFFFFF; color: var(--color-text); font: inherit; font-size: 14px; line-height: 1.6; resize: vertical; }
 .opinion-panel textarea::placeholder { color: var(--color-muted); opacity: 1; }
-/* 비교 중에는 의견란이 두 보고서 아래 가로로 붙는다 */
-.report-layout--legal.is-open > .report-layout__columns, .report-layout--legal.is-open > .report-layout__side { grid-column: 1 / -1; }
-.report-layout.is-open > .report-layout__side { top: auto; bottom: 16px; z-index: 6; }
-.is-open .opinion-panel { box-shadow: 0 -4px 20px rgba(26, 34, 51, .14); }
-.is-open .opinion-panel__body--form { flex-direction: row; align-items: flex-end; }
-.is-open .opinion-panel__body--form .opinion-panel__hint { display: none; }
-.is-open .opinion-panel textarea { flex: 1; min-height: 84px; height: 84px; }
+/* 비교 중에는 두 보고서가 가로 전체를 쓰고, 의견란은 보고 있는 버전 보고서 맨 아래(법무 의견 자리)에 들어간다 */
+.report-layout--legal.is-open > .report-layout__columns { grid-column: 1 / -1; }
+.version-report__opinion--slot { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--color-border); }
+.version-report__opinion--slot .opinion-panel { padding: 0; border: 0; box-shadow: none; background: transparent; }
+.version-report__opinion--slot .opinion-panel h2 { font-size: 16px; }
+.version-report__opinion--slot .opinion-panel textarea { min-height: 160px; }
 
 /* ── 나란히 보기: 양쪽 구역의 높이를 줄마다 맞춘다 (맨 위 줄·머리글·문구·요약·근거·의견) ── */
 .report-layout__columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(6, auto); column-gap: 20px; }
