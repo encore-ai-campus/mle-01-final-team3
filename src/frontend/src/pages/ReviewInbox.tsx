@@ -60,6 +60,13 @@ function stageOf(row: InboxRow): { key: string; label: string; tone: string } {
   return { key: "RUNNING", label: "심의 중", tone: "muted" };
 }
 
+/** 마케팅 검토함 제품명 앞 색 점: 적합 초록, 부적합 빨강. 판정 전이면 그리지 않는다. 마우스를 올리면 판정 글자가 뜬다 */
+function DecisionDot({ decision }: { decision?: InboxRow["decision"] }) {
+  if (!decision) return null;
+  const label = `AI 판정: ${decisionText[decision]}`;
+  return <span className={`inbox-mark inbox-decision-dot inbox-decision-dot--${decision === "SUITABLE" ? "ok" : "bad"}`} role="img" aria-label={label} data-tip={label} />;
+}
+
 function PlaneIcon({ filled = false }: { filled?: boolean }) {
   return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2 15 22l-4-9-9-4 20-7z" fill={filled ? "currentColor" : "none"} /><path d="M22 2 11 13" stroke={filled ? "#fff" : "currentColor"} /></svg>;
 }
@@ -303,7 +310,7 @@ export function ReviewInbox({ provider, mode }: { provider: DataProvider; mode: 
         <select aria-label="작성자" value={authorFilter} onChange={(event) => update("author", event.target.value)}><option value="">작성자: 전체</option>{authorOptions.map((name) => <option key={name} value={name}>{name}</option>)}</select>
       </div>
       {state.status === "ready" ? <DataTable rows={rows} getRowKey={(item) => item.submissionId} renderExpanded={versionRows} emptyState={<div className="report-empty"><strong>검토할 보고서가 없습니다.</strong><p>광고 문구 검토를 시작하면 이곳에 표시됩니다.</p></div>} columns={[
-        { key: "title", header: "제품명", render: (item) => <span className="inbox-title">{item.title}{versionToggle(item)}</span> },
+        { key: "title", header: "제품명", render: (item) => <span className="inbox-title"><DecisionDot decision={item.decision} />{item.title}{versionToggle(item)}</span> },
         { key: "author", header: "작성자", render: (item) => item.authorName ?? "—" },
         { key: "category", header: "분류", render: (item) => <span className="inbox-muted">{categoryText[item.category ?? ""] ?? "일반식품"}</span> },
         { key: "stage", header: "검토 단계", render: (item) => { const current = stageOf(item); return <span className={`inbox-pill inbox-pill--${current.tone}`}>{current.label}</span>; } },

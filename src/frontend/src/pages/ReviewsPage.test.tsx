@@ -127,6 +127,21 @@ describe("ReviewsPage", () => {
     expect(screen.getByText("2026.11.19")).toBeInTheDocument();
   });
 
+  it("marks each product name with a colored dot for the AI judgment", async () => {
+    const items = [
+      backendItem(0),
+      { ...backendItem(1), decision: "UNSUITABLE", result: "UNSUITABLE" },
+      { ...backendItem(2), decision: null, result: null, runStatus: "RUNNING" },
+    ];
+    renderReviews(new ApiProvider({ reviewFlow: { listReviews: vi.fn().mockResolvedValue({ items, nextCursor: null }) } as unknown as ReviewFlowApi }));
+    const table = await screen.findByRole("table");
+    const okDot = within(table).getByRole("img", { name: "AI 판정: 적합" });
+    expect(okDot).toHaveAttribute("data-tip", "AI 판정: 적합"); // 마우스를 올리면 판정이 뜬다
+    expect(okDot).toHaveClass("inbox-decision-dot--ok");
+    expect(within(table).getByRole("img", { name: "AI 판정: 부적합" })).toHaveClass("inbox-decision-dot--bad");
+    expect(within(table).getAllByRole("img", { name: /AI 판정/ })).toHaveLength(2); // 판정 전인 건은 점이 없다
+  });
+
   it("filters the marketing inbox by review stage and author", async () => {
     const user = userEvent.setup();
     const items = [
