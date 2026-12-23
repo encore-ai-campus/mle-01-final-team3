@@ -30,9 +30,17 @@ export function splitCaseDate(text: string): { body: string; date: string } {
   if (!match) return { body: text, date: "" };
   return { body: (text.slice(0, match.index) + text.slice(match.index + match[0].length)).trim(), date: match[1].replace(/\.$/, "").replace(/\s/g, "") };
 }
-/** 원문 추출 때 생긴 것으로 확인된 띄어쓰기 오류만 고친다 (예: 시행령 별표 1의 "표 시ㆍ광고", 원문 자료에 53곳).
- *  일반 규칙으로 붙이면 "제7조 및"처럼 맞는 띄어쓰기까지 붙여 버려서, 확인된 것만 목록으로 둔다 */
-const SPACING_FIXES: [RegExp, string][] = [[/표 시(\s*[ㆍ·]\s*광고)/g, "표시$1"]];
+/** 원문 추출 때 생긴 것으로 확인된 띄어쓰기 오류만 고친다 (예: 시행령 별표 1의 "표 시ㆍ광고").
+ *  일반 규칙으로 붙이면 "제7조 및"처럼 맞는 띄어쓰기까지 붙여 버려서, 확인된 것만 목록으로 둔다.
+ *  12/23 새 청킹 자료에서 확인해 넓힘: "표 시 된", "표 시 대상", "표 시 량", "• 표 시 :", "광 고물", "표 시ㆍ광 고 가", "공 정거래위원회 는" */
+const SPACING_FIXES: [RegExp, string][] = [
+  [/표 시 (된|량)/g, "표시$1"],
+  [/표 시(?=\s*(?:[ㆍ·:]|대상))/g, "표시"],
+  [/광 고(?=\s*[ㆍ·:]|물)/g, "광고"],
+  [/([ㆍ·]\s*)광 고 가/g, "$1광고가"],
+  [/공 정(?=거래위원회|하고)/g, "공정"],
+  [/공정거래위원회 는/g, "공정거래위원회는"],
+];
 export const cleanLawText = (text: string): string => SPACING_FIXES.reduce((out, [pattern, fix]) => out.replace(pattern, fix), text);
 /** AI 판단 문장에 섞인 검색 이름표("별표 1 / 원본 줄 18-19")를 근거 칸과 같은 이름("「시행령」 별표 1 18~19행")으로 바꾼다 */
 export function readableReason(reason: string, evidence: { label: string; source?: string | null; chunkId?: string | null }[]): string {

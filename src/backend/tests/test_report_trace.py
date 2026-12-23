@@ -126,6 +126,11 @@ def test_clean_law_text_fixes_only_known_spacing_errors():
     from app.reviews.report_trace import clean_law_text
     assert clean_law_text('예방ㆍ치료 효과가 있다는 내용의 표 시ㆍ광고') == '예방ㆍ치료 효과가 있다는 내용의 표시ㆍ광고'
     assert clean_law_text('제7조 및 제9조에 따라 할 수 있다') == '제7조 및 제9조에 따라 할 수 있다'
+    # 12/23 새 청킹 자료에서 찾은 것 (화면 evidenceFormat.test.ts와 같음)
+    assert clean_law_text('품 목 표 시 된 양') == '품 목 표시된 양'
+    assert clean_law_text('⑤ 공 정거래위원회 는 표 시ㆍ광 고 가') == '⑤ 공정거래위원회는 표시ㆍ광고가'
+    assert clean_law_text('1. 광 고물ㆍ광고시설물') == '1. 광고물ㆍ광고시설물'
+    assert clean_law_text('좋은 광 고 문구') == '좋은 광 고 문구'
 
 
 def test_readable_reason_uses_evidence_names():
