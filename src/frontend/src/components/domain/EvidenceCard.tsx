@@ -18,6 +18,17 @@ function caseItems(text: string): string[] {
   return parts.length ? parts : [cleaned];
 }
 const CASE_SHOWN = 3;
+/** 광고 문구의 낱말(조사를 뗀 2글자 이상). 사례 목록을 펼칠 때 이 낱말이 많이 들어간 사례를 위로 올린다 */
+function queryStems(query: string): string[] {
+  const words = query.match(/[가-힣A-Za-z0-9]{2,}/g) ?? [];
+  return [...new Set(words.map((word) => word.replace(/(에서|으로|습니다|니다|은|는|이|가|을|를|에|로|와|과|의|도|만|요|다)$/, "")).filter((word) => word.length >= 2))];
+}
+function byOverlap(items: string[], query: string): string[] {
+  const stems = queryStems(query);
+  if (!stems.length) return items;
+  return items.map((item, index) => ({ item, index, score: stems.filter((stem) => item.includes(stem)).length }))
+    .sort((a, b) => b.score - a.score || a.index - b.index).map((row) => row.item);
+}
 type EvidenceItem = CheckFinding["evidence"][number];
 /** 근거 위치 한 줄: 소속 계층이 있으면 "별표 1 › 18~19행"(문서 이름은 제목에 있어 뺀다), 없으면 원문 위치·쪽 */
 function location(item: EvidenceItem): string {
@@ -38,18 +49,25 @@ function CaseLine({ text }: { text: string }) {
   return <>{body.split(/(‘[^’]+’|'[^']+')/).map((part, index) => index % 2 ? <b key={index}>{part}</b> : part)}{date ? <small className="evidence-case__date"> ({date})</small> : null}</>;
 }
 
-/** 사례 요약: 항목 목록으로 보여 주고, 많으면 앞 3개만 보이고 [더보기]로 펼친다 */
-function CaseSummary({ text }: { text: string }) {
+/** 사례 요약. 사례집 한 쪽은 사례가 10~20건이라 처음엔 한 줄(소제목 · 사례 N건)로 접어 두고,
+ *  펼치면 광고 문구와 낱말이 겹치는 사례부터 보여 준다 (12/23) */
+function CaseSummary({ text, query = "" }: { text: string; query?: string }) {
   const [open, setOpen] = useState(false);
   const fields = recordCaseFields(text) ?? caseFields(text);
   if (fields) return <CaseFields fields={fields} />;
   const items = caseItems(text);
   if (items.length === 1 && items[0].length <= CLAMP_AT) return <p className="evidence-case__text">{items[0]}</p>;
   if (items.length === 1) return <p className="evidence-case__text">{open ? items[0] : `${items[0].slice(0, CLAMP_AT).trimEnd()}…`} <MoreButton open={open} onClick={() => setOpen(!open)} label="더보기" /></p>;
-  const shown = open ? items : items.slice(0, CASE_SHOWN);
+  // 첫 항목이 "5. 소비자를 기만하는 표시 또는 광고 [점검 현황]" 같은 소제목이면 따로 뗀다
+  const heading = /^\d+\.\s/.test(items[0]) ? items[0].replace(/\s*\[[^\]]*\]\s*$/, "") : null;
+  const cases = heading && items.length > 1 ? items.slice(1) : items;
   return <div className="evidence-case__text">
-    <ul className="evidence-case__items">{shown.map((item, index) => <li key={index}><CaseLine text={item} /></li>)}</ul>
-    {items.length > CASE_SHOWN ? <MoreButton open={open} onClick={() => setOpen(!open)} label={`더보기 (${items.length - CASE_SHOWN}건)`} /> : null}
+    <button type="button" className="evidence-case__toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+      {heading && cases !== items ? <span className="evidence-case__heading">{heading}</span> : null}
+      <span className="evidence-case__count">사례 {cases.length}건</span>
+      <Icon name={open ? "chevronUp" : "chevronDown"} size={14} strokeWidth={2} />
+    </button>
+    {open ? <ul className="evidence-case__items">{byOverlap(cases, query).map((item, index) => <li key={index}><CaseLine text={item} /></li>)}</ul> : null}
   </div>;
 }
 /** 판단 안내서 사례: "부당 광고 유형 / 광고 매체 / 부당한 광고 문구 / 행정처분"에 이름표를 붙여 보여 준다 */
@@ -117,7 +135,7 @@ export function EvidenceCard({ finding, showPaths = false }: { finding: CheckFin
       {finding.referenceCases && finding.referenceCases.length > 0 ? (
         <div>
           {/* 판정 모델은 사례를 고르지 않게 학습돼 있어, Agent가 검색 상위 사례를 붙인다 (12/23). 판정 근거로 오해하지 않게 적는다 */}
-          <h3>비슷한 사례<InfoTip text="검색으로 찾은 비슷한 사례입니다. AI 판정의 근거는 아닙니다." /></h3>
+          <h3>비슷한 사례<InfoTip text="검색으로 찾은 비슷한 사례 · 판정 근거에 해당하지 않음" /></h3>
           <ul className="evidence-card__items">
             {groupCases(finding.referenceCases).map((group) => (
               <li className="evidence-card__item" key={group.title}>
@@ -126,7 +144,7 @@ export function EvidenceCard({ finding, showPaths = false }: { finding: CheckFin
                   const page = item.sourcePage != null ? `${item.sourcePage}쪽` : casePage(item.caseRef);
                   return <div className="evidence-case" key={`${item.caseRef ?? ""}-${item.summary}`}>
                     {group.items.length > 1 && page ? <span className="evidence-case__page">{page}</span> : null}
-                    {isBrokenOcr(item.summary) ? <BrokenCase url={item.url} page={page} /> : <CaseSummary text={item.summary} />}
+                    {isBrokenOcr(item.summary) ? <BrokenCase url={item.url} page={page} /> : <CaseSummary text={item.summary} query={finding.phrase} />}
                     {item.caseRef && !INTERNAL_ID.test(item.caseRef) ? <span>사례 번호: {item.caseRef}</span> : null}
                     {item.caseDate ? <span>사례 일자: {item.caseDate}</span> : null}
                     {item.url ? <a href={item.url} target="_blank" rel="noopener noreferrer">원문 보기{page ? ` (${page})` : ""}</a> : null}

@@ -60,7 +60,7 @@ describe("ReviewEvidencePanel", () => {
     expect(screen.getByText("위반 유형: 3")).toBeInTheDocument();
     // 사례는 Agent가 검색으로 붙인 것이라 판정 근거가 아님을 적는다
     expect(screen.getByRole("heading", { name: "비슷한 사례" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "비슷한 사례" }).querySelector(".info-tip")).toHaveAttribute("data-tip", "검색으로 찾은 비슷한 사례입니다. AI 판정의 근거는 아닙니다."); // 제목 옆 ⓘ
+    expect(screen.getByRole("heading", { name: "비슷한 사례" }).querySelector(".info-tip")).toHaveAttribute("data-tip", "검색으로 찾은 비슷한 사례 · 판정 근거에 해당하지 않음"); // 제목 옆 ⓘ
     expect(screen.getByText("법령 원문")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "고시" })).toHaveAttribute("href", "https://example.invalid/law");
     expect(screen.getByText("별표 1, 3~5행, 12쪽")).toBeInTheDocument();
@@ -90,12 +90,17 @@ describe("ReviewEvidencePanel", () => {
     const summary = "○ 치매예방 광고 (2024.11.04. 보도) ○ 탈모 예방 광고 ○ 다낭성 예방 광고 ○ 변비개선 광고 ○ 암예방 광고 - 14 -";
     const finding = { id: "s3", severity: "violation-suspected", phrase: "광고", reason: "근거", allowedCopy: null, alternatives: [], evidence: [],
       referenceCases: [{ title: "사례집", summary, caseRef: null, caseDate: null, url: null }] } satisfies CheckFinding;
-    render(<ReviewEvidencePanel detail={{ findings: [finding] } as unknown as ReviewDetail} />);
-    expect(screen.getByText("치매예방 광고")).toBeInTheDocument();
+    render(<ReviewEvidencePanel detail={{ findings: [{ ...finding, phrase: "변비개선에 좋은 차" }] } as unknown as ReviewDetail} />);
+    // 처음엔 한 줄로 접혀 있다
+    const toggle = screen.getByRole("button", { name: /사례 5건/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("치매예방 광고")).not.toBeInTheDocument();
+    await userEvent.click(toggle);
+    // 펼치면 광고 문구와 낱말이 겹치는 사례(변비개선)가 맨 위
+    const items = [...document.querySelectorAll(".evidence-case__items li")].map((li) => li.textContent);
+    expect(items[0]).toBe("변비개선 광고");
+    expect(items).toHaveLength(5);
     expect(screen.getByText("(2024.11.04)", { exact: false })).toBeInTheDocument();
-    expect(screen.queryByText("암예방 광고")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "더보기 (2건)" }));
-    expect(screen.getByText("암예방 광고")).toBeInTheDocument();
     expect(screen.queryByText(/- 14 -/)).not.toBeInTheDocument();
   });
   it("writes the evidence as a short list with the location from its hierarchy", () => {
