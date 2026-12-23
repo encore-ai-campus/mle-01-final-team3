@@ -1,0 +1,16 @@
+{
+  "status": "completed",
+  "fatal": null,
+  "allowed_ids": [],
+  "allowed_attempt_limit": 1,
+  "actual_attempt_count": 0,
+  "returned_count": 0,
+  "failed_count": 0,
+  "blocked_count": 0,
+  "attempts": [],
+  "cache_path": "C:\\Users\\Playdata\\Desktop\\mle-01-final-team3\\tmp\\rule_misread_fix\\llm_fallback_cache_20261223.jsonl",
+  "cache_sha256": "bdc9e19709c5b09bb55c011193979bb3c88413af094526c2ee7aec80d4f15a95",
+  "functional_first": "off",
+  "rule_misread_fix": "off",
+  "created_at": "2026-12-23T15:13:13+00:00"
+}
