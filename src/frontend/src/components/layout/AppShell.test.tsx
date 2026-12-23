@@ -60,6 +60,7 @@ describe("AppShell", () => {
   it("puts 사내 규칙 in the sidebar for both legal and marketing (outside the library)", () => {
     const view = render(<AppShell currentPath="/rules" user={{ name: "법무 담당", department: "법무팀", role: "reviewer" }} onNavigate={vi.fn()} workDepartment="legal"><p>본문</p></AppShell>);
     expect(screen.getByRole("link", { name: "사내 규칙" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByText("사내 규칙", { selector: "header *" })).toBeInTheDocument(); // 위쪽 경로 "법무팀 / 사내 규칙"
     expect(screen.getByRole("link", { name: "자료실" })).toBeInTheDocument();
     view.unmount();
     render(<AppShell currentPath="/reviews" user={{ name: "마케팅 담당", department: "마케팅팀", role: "reviewer" }} onNavigate={vi.fn()} workDepartment="marketing"><p>본문</p></AppShell>);

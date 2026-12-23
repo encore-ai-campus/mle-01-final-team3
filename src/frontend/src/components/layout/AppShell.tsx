@@ -47,7 +47,7 @@ export function AppShell({ children, currentPath, currentSearch = "", user, onNa
     else setNotificationState({ status: "not-configured", message: "알림을 불러올 수 없습니다." });
   };
   const markNotificationsRead = () => markAllReadOptimistically(provider, notificationState, setNotificationState, true);
-  const locationLabel = currentPath === "/" ? "대시보드" : currentPath.startsWith("/legal-submissions/") ? "검토 보고서" : currentPath.startsWith("/reviews/") ? "보고서 확인" : currentPath.startsWith("/legal-submissions") || currentPath.startsWith("/reviews") ? "검토함" : currentPath.startsWith("/checks") ? "검토하기" : currentPath.startsWith("/employees") ? "사용자·권한 관리" : currentPath.startsWith("/account") ? "마이페이지" : "업무";
+  const locationLabel = currentPath === "/" ? "대시보드" : currentPath.startsWith("/legal-submissions/") ? "검토 보고서" : currentPath.startsWith("/reviews/") ? "보고서 확인" : currentPath.startsWith("/legal-submissions") || currentPath.startsWith("/reviews") ? "검토함" : currentPath.startsWith("/checks") ? "검토하기" : currentPath.startsWith("/employees") ? "사용자·권한 관리" : currentPath.startsWith("/account") ? "마이페이지" : currentPath.startsWith("/rules") ? "사내 규칙" : currentPath.startsWith("/library") ? "자료실" : currentPath.startsWith("/notifications") ? "알림" : currentPath.startsWith("/privacy-policy") ? "개인정보보호방침" : "업무";
 
   useEffect(() => {
     const flow = provider?.reviewFlow;
