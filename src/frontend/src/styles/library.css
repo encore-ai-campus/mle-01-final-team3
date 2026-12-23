@@ -117,6 +117,8 @@
 
 .rule-codes { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 a.rule-code { text-decoration: none; }
+/* 검토함 제목 옆 사내 규칙 뱃지: 칸에 있을 때보다 작고 연하게 */
+.rule-code.rule-code--inline { height: 20px; margin-left: 6px; padding: 0 6px; border: 1px solid #C9D5EA; background: #EEF3FC; color: #1E2B4A; font-size: 11px; vertical-align: 1px; cursor: default; }
 .rule-code { display: inline-flex; flex: none; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; background: #1E2B4A; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .data-table td a.rule-code:not(.button), .data-table td a.rule-code:not(.button):hover { color: #fff; text-decoration: none; }
 .rule-code--off, .data-table td a.rule-code--off:not(.button), .data-table td a.rule-code--off:not(.button):hover { background: #EDF0F5; color: #5A6478; }

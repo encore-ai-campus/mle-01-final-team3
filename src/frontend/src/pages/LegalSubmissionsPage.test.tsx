@@ -43,6 +43,21 @@ describe("LegalSubmissionsPage", () => {
     expect(screen.getByText(/확인이 필요한 건입니다/)).toBeInTheDocument();
   });
 
+  it("shows company rule hits as badges next to the title instead of a column", async () => {
+    const items = [["R-2"], []].map((ruleCodes, index) => ({
+      submissionId: `sub-${index}`, reviewId: `review-${index}`, title: `보고서 ${index}`, ruleCodes,
+      reportRunId: `run-${index}`, stage: "AI_SCREENING", decision: "SUITABLE",
+      legalStatus: "PENDING", reviewer: null, sentAt: "2026-12-17T10:00:00+09:00", decidedAt: null, allowedActions: [],
+    }));
+    const reviewFlow = { listLegalSubmissions: vi.fn().mockResolvedValue({ items, nextCursor: null }) } as unknown as ReviewFlowApi;
+    render(<MemoryRouter><LegalSubmissionsPage provider={new ApiProvider({ reviewFlow })} /></MemoryRouter>);
+    const badge = await screen.findByRole("img", { name: "사내 규칙 R-2" });
+    expect(badge.closest(".inbox-title")).toHaveTextContent("보고서 0");
+    expect(badge).toHaveAttribute("data-tip", expect.stringContaining("사내 규칙 R-2에 걸린 건"));
+    expect(screen.queryByRole("columnheader", { name: "사내 규칙" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("img", { name: /사내 규칙/ })).toHaveLength(1); // 안 걸린 건은 뱃지가 없다
+  });
+
   it("uses the legal API status labels without a separate legal verdict", async () => {
     const items = (["PENDING", "IN_REVIEW", "OPINION_SENT"] as const).map((legalStatus, index) => ({
       submissionId: `sub-${index}`, reviewId: `review-${index}`, title: `보고서 ${index}`,
