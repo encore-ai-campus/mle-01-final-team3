@@ -30,8 +30,9 @@ function RuleRow({ rule }: { rule: RuleInUse }) {
   const [open, setOpen] = useState(false);
   return <li className={open ? "is-open" : undefined}>
     <button type="button" className="rules-in-use__row" aria-expanded={open} onClick={() => setOpen(!open)}>
-      <span className="rule-code">{rule.code}</span>
-      <span className="rules-in-use__rule">{rule.rule}</span>
+      {/* 조각 사이 공백: jsdom 31처럼 글자를 붙여 읽는 곳에서도 버튼 이름이 "R-1 규칙 대상"이 되게 (flex라 화면엔 영향 없음) */}
+      <span className="rule-code">{rule.code}</span>{" "}
+      <span className="rules-in-use__rule">{rule.rule}</span>{" "}
       <span className="rules-in-use__target">{rule.productCategory ? ruleCategoryLabel[rule.productCategory] : "전체 제품"}</span>
       <Icon name={open ? "chevronUp" : "chevronDown"} size={16} />
     </button>
