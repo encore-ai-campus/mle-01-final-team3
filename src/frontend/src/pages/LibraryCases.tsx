@@ -76,7 +76,7 @@ export function LibraryCases({ api }: { api: LibraryApi }) {
 }
 
 const Decision = ({ item }: { item: CaseListItem }) => <span className={`dashboard-pill dashboard-pill--dot dashboard-pill--${item.decision === "SUITABLE" ? "success" : "danger"}`}>{item.decision === "SUITABLE" ? "적합" : "부적합"}</span>;
-const ruleHref = (ruleId: string) => `/library?tab=rules&rule=${encodeURIComponent(ruleId)}`;
+const ruleHref = (ruleId: string) => `/rules?rule=${encodeURIComponent(ruleId)}`;
 
 function RuleLinks({ rules }: { rules: CaseListItem["rules"] }) {
   if (!rules.length) return <span className="inbox-muted">–</span>;

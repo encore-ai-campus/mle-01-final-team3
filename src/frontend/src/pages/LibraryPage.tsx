@@ -1,32 +1,32 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { toApiError } from "../api/errors";
 import { lawKindLabel, spacedRef, type LawKind, type LawProvision, type LawRow, type LawSearchResult, type LibraryApi } from "../api/libraryApi";
 import { LawOriginalDialog } from "../components/domain/LawOriginalDialog";
 import { PageHeader } from "../components/layout/PageHeader";
 import { LibraryCases } from "./LibraryCases";
-import { LibraryRules } from "./LibraryRules";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { Icon } from "../components/ui/Icon";
 
-/** 자료실 (법무만): 법령 원문 검색(LR-1~6) · 사례 모아보기(RC-1~5) · 사내 규칙(RR-1~10). 탭은 주소의 ?tab=으로 정한다 */
+/** 자료실 (법무만): 법령 원문 검색(LR-1~6) · 사례 모아보기(RC-1~5). 탭은 주소의 ?tab=으로 정한다.
+ *  사내 규칙(RR-1~10)은 12/23 사이드바 메뉴(/rules)로 옮겼다. 예전 주소(?tab=rules)는 그리로 보낸다 */
 const errorText = (cause: unknown) => toApiError(cause).message;
 
 export function LibraryPage({ api }: { api: LibraryApi }) {
   const [params] = useSearchParams();
+  if (params.get("tab") === "rules") return <Navigate to={params.get("rule") ? `/rules?rule=${encodeURIComponent(params.get("rule") ?? "")}` : "/rules"} replace />;
   const tab = tabs.find((item) => item.id === params.get("tab")) ?? tabs[0];
   return <div className="page-stack library-page">
     <PageHeader title="자료실" description={tab.description} />
     <nav className="library-tabs" aria-label="자료실 메뉴">{tabs.map((item) => <Link key={item.id} to={item.id === "laws" ? "/library" : `/library?tab=${item.id}`} aria-current={item === tab ? "page" : undefined}>{item.label}</Link>)}</nav>
-    {tab.id === "cases" ? <LibraryCases api={api} /> : tab.id === "rules" ? <LibraryRules api={api} /> : <LawSearch api={api} />}
+    {tab.id === "cases" ? <LibraryCases api={api} /> : <LawSearch api={api} />}
   </div>;
 }
 
 const tabs = [
   { id: "laws", label: "법령 원문 검색", description: "현행 법률·시행령·시행규칙·고시 원문을 찾아봅니다." },
   { id: "cases", label: "사례 모아보기", description: "법무팀이 검토 의견을 보낸 보고서가 자동으로 모입니다." },
-  { id: "rules", label: "사내 규칙", description: "사례에서 AI가 만든 규칙 초안을 승인하고, 사용 중인 규칙을 관리합니다." },
 ];
 
 const kinds: { id: LawKind | ""; label: string }[] = [{ id: "", label: "전체" }, ...(Object.keys(lawKindLabel) as LawKind[]).map((id) => ({ id, label: lawKindLabel[id] }))];
