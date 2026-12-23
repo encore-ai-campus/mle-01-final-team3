@@ -278,6 +278,29 @@ def judge_with_http(
         raise InvalidModelOutput from exc
 
 
+AD_CASE_WORDS = ("광고", "표시")  # 식품안전나라 처분 기록 중 광고·표시 위반만 참고 사례로 쓴다
+ENFORCEMENT_FIELDS = ("LAWORD_CD_NM", "VILTCN", "DSPSCN")  # 위반 법령, 위반 내용, 처분 내용
+
+
+def ad_related_case(item: FixedEvidence) -> bool:
+    """Agent가 대신 붙일 참고 사례가 광고 위반 사례인지.
+
+    식품안전나라 위반사례는 영업 신고·위생·시설 같은 모든 행정처분 기록이라 광고와 무관한 것이 대부분이다
+    (5,060건 중 광고·표시 관련 63건). 이 기록은 위반 법령·위반 내용·처분 내용에 '광고'나 '표시'가 있을 때만 쓴다.
+    부당광고 사례집 같은 그 밖의 참고 자료는 광고 사례이므로 그대로 쓴다."""
+    record = None
+    try:
+        parsed = json.loads(item.quote)
+        if isinstance(parsed, dict) and any(key in parsed for key in ENFORCEMENT_FIELDS):
+            record = parsed
+    except ValueError:
+        pass
+    if record is None and "administMeasureDetail" not in (item.source.url or ""):
+        return True
+    text = " ".join(str(record.get(key, "")) for key in ENFORCEMENT_FIELDS) if record else item.quote
+    return any(word in text for word in AD_CASE_WORDS)
+
+
 def _report(job: ReviewJob, prediction: Prediction, evidence: list[FixedEvidence]) -> dict:
     laws = {item.result_id: item for item in evidence if item.evidence_type == "LEGAL_PROVISION" and item.citation}
     cases = {item.result_id: item for item in evidence if item.evidence_type == "REFERENCE_CASE"}
@@ -291,8 +314,8 @@ def _report(job: ReviewJob, prediction: Prediction, evidence: list[FixedEvidence
             raise InvalidModelOutput
         if not cited_cases:
             # 판정 모델은 사례를 고르지 않도록 학습됐다(정답 라벨의 사례가 0개). 부적합 보고서의 사례칸이
-            # 비지 않게, 검색이 찾은 참고 사례를 검색 순위대로 최대 FALLBACK_CASES건 붙인다
-            cited_cases = list(cases.values())[:FALLBACK_CASES]
+            # 비지 않게, 검색이 찾은 참고 사례 중 광고 관련 사례만 검색 순위대로 최대 FALLBACK_CASES건 붙인다
+            cited_cases = [item for item in cases.values() if ad_related_case(item)][:FALLBACK_CASES]
     elif prediction.violation_code is not None:
         raise InvalidModelOutput
 
