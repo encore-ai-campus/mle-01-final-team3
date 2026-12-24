@@ -120,7 +120,7 @@ describe("InferenceTrace", () => {
     expect(within(table).queryByText("배제")).not.toBeInTheDocument();
     expect(within(table).getByText("직접 검색")).toBeInTheDocument();
   });
-  it("groups repeated trace lines and shows document names instead of page positions", async () => {
+  it("groups repeated trace lines and lists each item like the legal report", async () => {
     const doc = "건강기능식품의 기준 및 규격";
     const pages = [203, 117, 130].map((page) => ({ chunkId: `kfs:${page}`, label: `page ${page}, lines 1-9`, title: doc }));
     const annex = { chunkId: "426e03491e10c123:B001:R030", label: "별표 1 / 원본 줄 84-85", title: "식품 등의 표시ㆍ광고에 관한 법률 시행령" };
@@ -137,9 +137,8 @@ describe("InferenceTrace", () => {
     // 매 줄 나오는 법령 이름은 줄여 쓰고, 원래 이름은 목록 아래에 한 번 적는다
     // 문서 이름만 연하게 그려서 글자가 나뉜다 → 줄 전체 글자로 찾는다
     const line = (text: string, selector = ".trace-lines > li") => screen.getByText((_, element) => element?.matches(selector) === true && element.textContent === text);
-    const selected = line("식품표시광고법 시행령 별표 1 제5호 사목 ‘조제유류 모유 동등·우수 오인’을 근거로 선택");
-    expect(selected.querySelector(".trace-doc")).toHaveTextContent(/^식품표시광고법 시행령$/);
-    expect(screen.getByText("식품표시광고법: 「식품 등의 표시ㆍ광고에 관한 법률」")).toBeInTheDocument();
+    // 12/24: 마케팅도 법무와 같은 형식 (조문 단위 이름, 문서 이름은 펼친 목록에서)
+    expect(line("별표 1 제5호 사목 ‘조제유류 모유 동등·우수 오인’을 근거로 선택")).toBeInTheDocument();
     expect(screen.queryByText(/원본 줄|84~85행/)).not.toBeInTheDocument();
     expect(screen.queryByText(/page 203/)).not.toBeInTheDocument();
     // 후보 목록에 없던 조항이 뽑히면 어디서 왔는지 먼저 알리고, 후보 목록에도 함께 보여 준다
@@ -154,11 +153,14 @@ describe("InferenceTrace", () => {
     expect(within(lawGroup).getByRole("listitem")).toHaveTextContent(`${doc}3건`);
     expect(screen.getByText("상위 목록 밖 최종 근거 1건", { selector: ".trace-panel b" }).parentElement).toHaveTextContent("조제유류 모유 동등·우수 오인");
     // 묶음은 처음에 접혀 있다
-    expect(screen.queryByText(/203쪽/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("listitem", { name: /203쪽/ })).not.toBeInTheDocument();
+    expect(document.querySelector(".trace-sublist")).toBeNull();
     await userEvent.click(screen.getAllByRole("button", { name: "펼치기" })[1]);
-    // 마케팅: 쪽 번호 없이 문서별로 묶는다
-    expect(line(`「${doc}」 3건`, ".trace-sublist li")).toBeInTheDocument();
-    expect(screen.queryByText(/203쪽/)).not.toBeInTheDocument();
+    // 12/24: 마케팅도 법무처럼 항목마다 하나씩, 번호 붙인 목록으로
+    const sub = document.querySelector(".trace-sublist")!;
+    expect(sub).toHaveClass("trace-sublist--numbered");
+    expect(sub.querySelectorAll("li")).toHaveLength(3);
+    expect(sub).toHaveTextContent(`「${doc}」 203쪽`);
   });
   it("keeps the numbers connected: examined → remaining → rule additions → selected breakdown", async () => {
     const law = (id: string, label: string) => ({ chunkId: id, label, title: "식품위생법" });

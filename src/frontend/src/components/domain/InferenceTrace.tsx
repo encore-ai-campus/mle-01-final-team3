@@ -4,7 +4,7 @@ import "@xyflow/react/dist/style.css";
 import { Icon } from "../ui/Icon";
 import { buildTraceGraph, COLUMN_GAP, isGraphStep, REPLAY_STEP_MS, ROW_GAP, violationName, type TraceNodeData } from "./traceGraph";
 import type { ReviewFlowApi } from "../../api/reviewFlowApi";
-import { asObject, countNames, legalReasonLabel, marketingName, nodeName, prettyText, reasonLabel, rows, titleIndex, type RunEvent } from "../../api/runEvents";
+import { asObject, legalReasonLabel, nodeName, prettyText, reasonLabel, rows, titleIndex, type RunEvent } from "../../api/runEvents";
 import type { EvidenceHierarchy } from "../../api/reviewFlowTypes";
 import { isGuardrailCode } from "../../api/errors";
 
@@ -47,8 +47,9 @@ const traceLine = (event: RunEvent, legal: boolean, titles: Titles): string => {
     if (event.kind === "FOUND") return `후보 ${rows(data.nodes).length}건 발견`;
     return "";
   }
-  const mName = (value: unknown) => marketingName(value, titles);
-  if (event.kind === "LOOKING") return `${mName(data.node)}에서 찾는 중`;
+  // 마케팅도 법무와 같은 이름 형식 (12/24): 문서 이름이 아니라 조문 단위로
+  const mName = (value: unknown) => nodeName(value, titles);
+  if (event.kind === "LOOKING") return `${nodeName(data.node, titles, true)}에서 찾는 중`;
   if (event.kind === "HOP") return `${mName(data.from)}에서 ${relationText[String(data.relation)] ?? "연결된 조항"} ${euroRo(mName(data.to))} 이동`;
   if (event.kind === "EXAMINING") return `${mName(data.node)} 검토 중`;
   if (event.kind === "DROPPED") return `${eunNeun(mName(data.node))} 제외${why(reasonLabel[String(data.reason)] ?? "기타 사유", data)}`;
@@ -96,7 +97,7 @@ const traceItems = (events: RunEvent[], legal: boolean, titles: Titles): TraceIt
   // 상위 후보 목록 밖에서 규칙으로 넣은 조항: 그래프 탐색(찾는 중·이동)이 시작되기 전, 없으면 선택 줄 바로 앞에 한 줄 알린다
   const outside = outsideAll.filter((row) => !row.linked);
   let noted = outside.length === 0;
-  const listNames = (nodes: unknown[]) => legal ? nodes.map((node) => nodeName(node, titles, true)) : countNames(nodes.map((node) => marketingName(node, titles)));
+  const listNames = (nodes: unknown[]) => nodes.map((node) => nodeName(node, titles, true));
   let examined: RunEvent[] = [];
   for (let start = 0; start < list.length;) {
     if (!noted && ["SELECTED", "LOOKING", "HOP"].includes(String(list[start].kind))) {
@@ -116,13 +117,13 @@ const traceItems = (events: RunEvent[], legal: boolean, titles: Titles): TraceIt
         : first.kind === "DROPPED" ? (legal ? `${what}${n}건 배제${why(legalReasonLabel[reason] ?? "기타 사유")}` : `${what}${n}건 제외${why(reasonLabel[reason] ?? "기타 사유")}`)
         : legal ? `${what}${n}건 채택` : `${what}${n}건 근거로 선택`;
       let sections: TraceItem["sections"];
-      // 마케팅: 쪽 번호 없이 문서별로 묶는다 ("「건강기능식품의 기준 및 규격」 12건"). 법무: 쪽까지 하나씩
-      let names = !legal ? countNames(run.map((event) => marketingName(asObject(event.data).node, titles))) : run.map((event) => {
+      // 마케팅·법무 모두 쪽까지 하나씩 (12/24 형식 통일)
+      let names = run.map((event) => {
         const data = asObject(event.data);
         // 펼친 목록은 어느 문서인지 알 수 있게 문서 이름을 늘 붙인다 (별표·조문 번호는 문서마다 겹친다)
         const name = nodeName(data.node, titles, true);
         if (event.kind === "DROPPED") return detailOf(data) ? `${name} (${detailOf(data).slice(2)})` : name;
-        if (event.kind === "SELECTED" && legal) return `${name}${why(legalReasonLabel[String(data.reason)] ?? "최종 근거")}`;
+        if (event.kind === "SELECTED") return `${name}${why(legal ? legalReasonLabel[String(data.reason)] ?? "최종 근거" : reasonLabel[String(data.reason)] ?? "최종 근거")}`;
         return name;
       });
       if (first.kind === "EXAMINING") examined = run;
@@ -201,7 +202,7 @@ const outsideNote = (list: Outside[], top: number, legal: boolean) => legal
 const topCandidates = (items: Record<string, unknown>[], titles: Titles, legal: boolean, n = 3) => {
   const names: string[] = [];
   for (const item of [...items].sort((a, b) => Number(b.score ?? 0) - Number(a.score ?? 0))) {
-    const name = legal ? nodeName(item, titles, true) : marketingName(item, titles);
+    const name = nodeName(item, titles, true);
     if (!names.includes(name)) names.push(name);
     if (names.length >= n) break;
   }
@@ -365,7 +366,7 @@ function MarketingTrace({ events, adCopy, done, failed, blockedCode = null, lega
   const outside = outsideSelections(events);
   const outsideFound = outside.filter((row) => !row.linked), outsideLinked = outside.filter((row) => row.linked);
   const plus = (kind: "LAW" | "CASE") => { const n = outside.filter((row) => row.kind === kind).length; return n ? ` + 최종 근거 ${n}건` : ""; };
-  const outsideNames = (list: Outside[]) => list.map((row) => legal ? nodeName(row.item, titles, true) : marketingName(row.item, titles));
+  const outsideNames = (list: Outside[]) => list.map((row) => nodeName(row.item, titles, true));
   const traceLines = traceItems(events, legal, titles);
   const summary: Record<StepCode, string> = {
     ACCEPTED: byStep("ACCEPTED").length ? "접수 완료" : "",
@@ -384,8 +385,7 @@ function MarketingTrace({ events, adCopy, done, failed, blockedCode = null, lega
       {outsideLinked.length ? <PanelGroup title={`연결 조항 ${outsideLinked.length}건`} note={legal ? "채택 조문과 연결되어 함께 채택" : "뽑힌 조항과 이어진 조항이라 함께 넣음"} names={outsideNames(outsideLinked)} /> : null}
       {lawCandidates.length ? <p className="trace-panel__muted trace-panel__foot">법령 점수 상위: {topCandidates(lawCandidates, titles, legal).map((name) => LAW_SHORT.reduce((out, [pattern, word]) => out.replace(pattern, word), name)).join(", ")}</p> : null}
     </div> : null,
-    EVIDENCE_SELECTED: selected.length ? <ul className="trace-panel">{(legal ? selected.map((item) => ({ kind: String(item.kind ?? ""), name: nodeName(item, titles, true) }))
-      : ["LAW", "CASE"].flatMap((kind) => countNames(selected.filter((item) => (item.kind === "CASE" ? "CASE" : "LAW") === kind).map((item) => marketingName(item, titles))).map((name) => ({ kind, name }))))
+    EVIDENCE_SELECTED: selected.length ? <ul className="trace-panel">{selected.map((item) => ({ kind: String(item.kind ?? ""), name: nodeName(item, titles, true) }))
       .map((item, index) => <li key={index}><b>{item.kind === "CASE" ? "사례" : "법령"}</b>{item.name}</li>)}</ul> : null,
   };
   const table = legal ? reviewTable(events, titles) : [];
@@ -421,7 +421,11 @@ function MarketingTrace({ events, adCopy, done, failed, blockedCode = null, lega
       {table.length ? <table><thead><tr><th scope="col">채택한 근거</th><th scope="col">구분</th></tr></thead><tbody>{table.map((row, index) => <tr key={index}><td>{onOpenLaw && !row.isCase ? <button type="button" className="trace-table__law" title="법령 원문 보기" onClick={() => onOpenLaw(row.id)}>{row.label}<Icon name="book" size={14} /></button> : row.label}</td><td><span className="trace-badges">{row.cited ? <span className="trace-verdict trace-verdict--adopted">판정 인용</span> : null}{row.linked
         ? <span className="trace-verdict trace-verdict--linked"><Icon name="link" size={12} strokeWidth={2} />연결 조문</span>
         : <span className="trace-verdict trace-verdict--direct"><Icon name="search" size={12} strokeWidth={2} />직접 검색</span>}</span></td></tr>)}</tbody></table> : <p className="trace-empty">채택한 근거가 없습니다.</p>}
-      {table.length ? <p className="trace-table__note">판정 인용: AI가 판정에 인용한 근거 · 직접 검색: 광고 문구로 찾은 근거 · 연결 조문: 채택 조문에서 이어 확인한 조문{onOpenLaw ? " · 법령을 누르면 원문을 볼 수 있습니다." : ""}</p> : null}
+      {table.length ? <dl className="trace-glossary" aria-label="용어 풀이">{/* 용어 풀이 (12/24): 표의 배지 모양 그대로 + 뜻 */}
+        <div><dt><span className="trace-verdict trace-verdict--adopted">판정 인용</span></dt><dd>AI가 판정에 인용한 근거</dd></div>
+        <div><dt><span className="trace-verdict trace-verdict--direct"><Icon name="search" size={12} strokeWidth={2} />직접 검색</span></dt><dd>광고 문구로 찾은 근거</dd></div>
+        <div><dt><span className="trace-verdict trace-verdict--linked"><Icon name="link" size={12} strokeWidth={2} />연결 조문</span></dt><dd>채택 조문에서 이어 확인한 조문</dd></div>
+      </dl> : null}
     </section> : null}
     <section className="trace-process" aria-labelledby="trace-process-title">
       <h3 id="trace-process-title">{legal ? "검토 과정" : "추론 과정"}</h3>
@@ -455,7 +459,7 @@ function MarketingTrace({ events, adCopy, done, failed, blockedCode = null, lega
                 {withDocNames(line.text)}
                 {line.note ? <span className="trace-lines__why">{line.note}</span> : null}
                 {line.names ? <button type="button" className="trace-toggle trace-toggle--inline" aria-expanded={lineOpen} onClick={() => setOpen((current) => ({ ...current, [line.key]: !lineOpen }))}>{lineOpen ? "접기" : "펼치기"}</button> : null}
-                {line.names && lineOpen ? <ol className={`trace-sublist${legal ? " trace-sublist--numbered" : ""}`}>{line.sections ? line.sections.flatMap((section) => [<li key={section.title} className="trace-sublist__head">{section.title}</li>, ...section.names.map((name, nameIndex) => <li key={`${section.title}:${nameIndex}`}>{withDocNames(name)}</li>)])
+                {line.names && lineOpen ? <ol className="trace-sublist trace-sublist--numbered">{line.sections ? line.sections.flatMap((section) => [<li key={section.title} className="trace-sublist__head">{section.title}</li>, ...section.names.map((name, nameIndex) => <li key={`${section.title}:${nameIndex}`}>{withDocNames(name)}</li>)])
                   : line.names.map((name, nameIndex) => <li key={nameIndex}>{withDocNames(name)}</li>)}</ol> : null}
               </li>;
             })}</ul> : null}
@@ -516,5 +520,5 @@ function TraceFlowCanvas({ nodes, edges, height, running }: { nodes: FlowNodes; 
     void flow.setViewport(view, { duration: placedWidth.current === width ? 400 : 0 });
     placedWidth.current = width;
   }, [flow, left, right, bottom, height, width]);
-  return <div ref={box} style={{ height: "100%" }}><ReactFlow onInit={setFlow} nodes={sized} edges={edges} onNodesChange={onNodesChange} nodeTypes={nodeTypes} fitViewOptions={FIT_VIEW} minZoom={FIT_VIEW.minZoom} maxZoom={1.5} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} zoomOnScroll={false} preventScrolling={false} aria-label="지식 그래프 탐색 경로"><Background color="#dce3ee" gap={20} /><Controls showInteractive={false} fitViewOptions={FIT_VIEW} /></ReactFlow></div>;
+  return <div ref={box} style={{ height: "100%" }}><ReactFlow proOptions={{ hideAttribution: true }} onInit={setFlow} nodes={sized} edges={edges} onNodesChange={onNodesChange} nodeTypes={nodeTypes} fitViewOptions={FIT_VIEW} minZoom={FIT_VIEW.minZoom} maxZoom={1.5} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} zoomOnScroll={false} preventScrolling={false} aria-label="지식 그래프 탐색 경로"><Background color="#dce3ee" gap={20} /><Controls showInteractive={false} fitViewOptions={FIT_VIEW} /></ReactFlow></div>;
 }

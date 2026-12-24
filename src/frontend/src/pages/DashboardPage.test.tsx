@@ -9,7 +9,7 @@ describe("DashboardPage", () => {
   it("renders provider summary data without quick actions or the review shortcut", async () => {
     render(<MemoryRouter><DashboardPage provider={new FixtureProvider("LG-1")} /></MemoryRouter>);
 
-    expect(await screen.findByRole("heading", { name: "대시보드" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "업무 현황" })).toBeInTheDocument();
     expect((await screen.findAllByText("저당 에너지바 광고")).length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", { name: /검토함에서 보기/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "+ 새 광고 문구 검사" })).not.toBeInTheDocument();

@@ -9,6 +9,14 @@ import { TaskList } from "../components/domain/TaskList";
 import { RecentReportTable } from "../components/domain/RecentReportTable";
 import { Card } from "../components/ui/Card";
 import { CountUp } from "../components/ui/CountUp";
+import { Icon, type IconName } from "../components/ui/Icon";
+
+
+/** 위쪽 숫자 카드 아이콘 (12/24) */
+const METRIC_ICON: Record<string, IconName> = {
+  "completed-reviews": "file", "ra-reviews": "pencil", "legal-sent-reviews": "send",
+  "received-this-month": "inbox", "opinion-sent-this-month": "send",
+};
 
 export function DashboardPage({ provider }: { provider: DataProvider }) {
   const [state, setState] = useState<DataState<DashboardSummary>>({ status: "loading" });
@@ -16,12 +24,15 @@ export function DashboardPage({ provider }: { provider: DataProvider }) {
   useEffect(() => { load(); }, [load]);
 
   return (
-    <div className="page-stack">
-      <PageHeader title="대시보드" description={state.status === "ready" && state.data.role === "LEGAL" ? "오늘 접수된 보고서와 처리할 일을 확인합니다." : "광고 문구 검토 현황과 최근 결과를 확인합니다."} actions={state.status === "ready" && state.data.role === "MARKETING" ? <Link className="button" to="/checks/new">+ 새 검토</Link> : null} />
+    <div className="page-stack dashboard-page">
+      <PageHeader title="업무 현황" description={state.status === "ready" && state.data.role === "LEGAL" ? "오늘 접수된 보고서와 처리할 일을 확인합니다." : "광고 문구 검토 현황과 최근 결과를 확인합니다."} actions={state.status === "ready" && state.data.role === "MARKETING" ? <Link className="button" to="/checks/new">+ 새 검토</Link> : null} />
       {state.status !== "ready" ? <StateView state={state} onRetry={load} /> : null}
       <div className="summary-grid">
         {state.status === "ready"
-          ? state.data.metrics.map((metric, index) => <Card key={metric.id} className={`dashboard-stat dashboard-stat--${["dark", "purple", "green"][index % 3]}`}><span className="dashboard-stat__label">{metric.label}</span><p className="dashboard-stat__value"><strong>{typeof metric.value === "number" ? <CountUp value={metric.value} /> : metric.value}</strong>{typeof metric.value === "number" ? <span>건</span> : null}</p></Card>)
+          ? state.data.metrics.map((metric, index) => <Card key={metric.id} className={`dashboard-stat dashboard-stat--${["dark", "purple", "green"][index % 3]}`}>
+            <span className="dashboard-stat__icon"><Icon name={METRIC_ICON[metric.id] ?? "file"} size={22} /></span>
+            <div className="dashboard-stat__body"><span className="dashboard-stat__label">{metric.label}</span><p className="dashboard-stat__value"><strong>{typeof metric.value === "number" ? <CountUp value={metric.value} /> : metric.value}</strong>{typeof metric.value === "number" ? <span>건</span> : null}</p></div>
+          </Card>)
           : ["이번 달 접수", "이번 달 의견 전송"].map((label) => <SummaryCard key={label} label={label} value="—" />)}
       </div>
       <div className="dashboard-grid">

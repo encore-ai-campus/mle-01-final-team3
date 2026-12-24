@@ -62,11 +62,15 @@ export function RulesInUse({ api, variant = "panel" }: { api: LibraryApi; varian
   return <section className={`rules-in-use rules-in-use--${variant}`} aria-label="사내 규칙">
     {variant === "panel" ? <header className="rules-in-use__head">
       <Heading>사내 규칙</Heading>
-      <p>법무팀이 승인한 규칙입니다. 광고 문구를 쓸 때 함께 확인해 주세요.</p>
+      <p>법무팀이 승인한 규칙입니다. 광고 문구 작성 시 함께 확인합니다.</p>
     </header> : null}
     {error ? <div role="alert" className="rules-in-use__state"><p>사내 규칙을 불러오지 못했습니다. {error}</p><button type="button" className="link-button" onClick={() => setRevision((value) => value + 1)}>다시 시도</button></div>
-      : !rules ? <p role="status" className="rules-in-use__state">불러오는 중</p>
-        : !rules.length ? <p className="rules-in-use__state">아직 승인된 사내 규칙이 없습니다.</p>
+      // 12/24: 불러오는 중에도 빈 상자와 같은 자리에, 검토함처럼 반짝이는 막대로 (글은 화면 낭독기용)
+      : !rules ? <div role="status" className={`rules-in-use__loading ${variant === "page" ? "card" : "rules-in-use__empty-box"}`}><span className="skeleton" aria-hidden="true" /><span className="skeleton" aria-hidden="true" /><span className="skeleton skeleton--short" aria-hidden="true" /><span className="sr-only">불러오는 중</span></div>
+        : !rules.length ? variant === "page"
+          // 사이드바 화면에서는 검토함 빈 화면처럼 상자 안에 보인다 (12/24)
+          ? <div className="card report-empty rules-in-use__empty"><strong>아직 승인된 사내 규칙이 없습니다.</strong><p>법무팀이 규칙을 승인하면 이곳에 표시됩니다.</p></div>
+          : <p className="rules-in-use__empty-box">아직 승인된 사내 규칙이 없습니다.</p>
           : <ul className="rules-in-use__list">{rules.map((rule) => <RuleRow key={rule.ruleId} rule={rule} />)}</ul>}
   </section>;
 }

@@ -98,3 +98,20 @@
   .version-toggle svg, .version-tab { transition: none; }
   .report-layout__columns > .version-report:last-child { animation: none; }
 }
+
+/* 보고서 아래 안내·버튼 줄 (12/24): 따로 뜬 상자 대신 보고서 아래에 붙인다. 이전 버전을 펼쳤을 때는 따로 둔다 */
+.report-layout__sheet:has(+ .report-layout__footer) > .ai-report-sheet { border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; } /* 가운데 선 없이 한 상자로 */
+.report-layout__sheet:not([hidden]) + .report-layout__footer { margin-top: 0; border-top: 0; border-radius: 0 0 14px 14px; }
+.report-layout__sheet:not([hidden]) + .report-layout__footer > .marketing-report-footer { padding: 0 32px 28px; }
+/* 12/24: 이전 버전과 나란히 볼 때는 버튼 줄을 상자 없이 카드들 바로 아래에 */
+.report-layout__sheet[hidden] + .report-layout__columns + .report-layout__footer { margin-top: 16px; border: 0; border-radius: 0; background: transparent; }
+.report-layout__sheet[hidden] + .report-layout__columns + .report-layout__footer > .marketing-report-footer { padding: 0; }
+/* [이전]: 업무 현황 [결과 보기]와 같은 남색 글자 버튼 */
+.button.dashboard-open.report-back { height: 40px; min-height: 40px; gap: 4px; padding: 0 16px 0 12px; font-size: 14px; }
+
+/* 이전 버전 줄 (12/24): 표의 행으로, 날짜·버튼이 윗줄 칸에 맞는다 */
+.data-table tr.version-row > td { background: #F9FAFC; border-bottom-color: #E1E6EE; vertical-align: middle; }
+.version-row__main { display: flex; align-items: center; gap: 12px; color: var(--color-muted); white-space: normal; text-align: left; }
+.version-row__main > svg { flex: none; }
+.version-row__main .version-rows__text { flex: 1; min-width: 0; }
+.data-table tr.version-row--state > td { padding: 0; background: #F9FAFC; }

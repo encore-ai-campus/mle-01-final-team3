@@ -24,7 +24,7 @@ export interface LawRow { provisionId: string; ref: string; heading: string; tex
 export interface LawDetail { provision: LawProvision; rows: LawRow[] }
 
 export type RuleCategory = "HEALTH_FUNCTIONAL_FOOD" | "GENERAL_FOOD" | "CHILDREN_PREFERRED_FOOD";
-/** MAKING 만드는 중 · FAILED 만들지 못함 · DRAFT 승인 대기 · ACTIVE 사용 중 · OFF 꺼짐 */
+/** MAKING 만드는 중 · FAILED 만들지 못함 · DRAFT 승인 대기 · ACTIVE 사용 중 · OFF 미사용 */
 export type RuleStatus = "MAKING" | "FAILED" | "DRAFT" | "ACTIVE" | "OFF";
 /** 법무가 의견을 보낸 보고서 1건 */
 export interface LegalCase {

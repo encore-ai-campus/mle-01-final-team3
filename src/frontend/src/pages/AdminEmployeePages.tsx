@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import type { AdminActivity, AdminRole, AdminStatus, AdminUser, AdminUsersApi } from "../api/adminUsersApi";
 import { toApiError } from "../api/errors";
+import { matchesSearch } from "../utils/hangulSearch";
+import { SelectMenu } from "../components/ui/SelectMenu";
+import { Pagination } from "../components/ui/Pagination";
 import { PageHeader } from "../components/layout/PageHeader";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
@@ -15,6 +18,20 @@ const roles: AdminRole[] = ["MARKETING", "LEGAL", "ADMIN"];
 const statuses: AdminStatus[] = ["ACTIVE", "INACTIVE"];
 const roleLabel: Record<AdminRole, string> = { MARKETING: "마케팅 담당자", LEGAL: "법무 담당자", ADMIN: "관리자" };
 const statusLabel: Record<AdminStatus, string> = { ACTIVE: "활성", INACTIVE: "비활성" };
+/** 활동 로그 구분 열 (12/24): 작업을 묶어 색 태그로 보여 준다 */
+type ActivityGroup = "account" | "review" | "report" | "legal" | "admin";
+const activityGroupLabel: Record<ActivityGroup, string> = { account: "계정", review: "심의", report: "보고서", legal: "법무", admin: "관리" };
+const activityGroupOps: Record<ActivityGroup, string[]> = {
+  account: ["LOGIN", "LOGOUT"],
+  review: ["REVIEW_REQUESTED", "RA_RECHECK_REQUESTED", "SUGGESTION_RECHECKED", "SUGGESTION_DISMISSED", "RUN_RETRIED", "REVIEW_CLOSED"],
+  report: ["REPORT_VIEWED"],
+  legal: ["LEGAL_SENT", "LEGAL_OPINION_SENT"],
+  admin: ["USER_CREATED", "USER_UPDATED", "WORK_HANDED_OVER", "USER_DELETED"],
+};
+const activityGroupOf = (operation: string): ActivityGroup | null =>
+  (Object.keys(activityGroupOps) as ActivityGroup[]).find((group) => activityGroupOps[group].includes(operation)) ?? null;
+/** 구분 필터 (12/24): 고른 구분의 작업들을 콤마로 묶어 백엔드에 보낸다 */
+const activityFilterOptions = [{ value: "", label: "구분: 전체" }, ...(Object.keys(activityGroupOps) as ActivityGroup[]).map((group) => ({ value: activityGroupOps[group].join(","), label: activityGroupLabel[group] }))];
 const operationLabel: Record<string, string> = { LOGIN: "로그인", LOGOUT: "로그아웃", REVIEW_REQUESTED: "AI 심의 요청", RA_RECHECK_REQUESTED: "AI 추천 요청", SUGGESTION_RECHECKED: "재심의 요청", SUGGESTION_DISMISSED: "추천 문구 거절", RUN_RETRIED: "심의 재시도", LEGAL_SENT: "검토 요청", REPORT_VIEWED: "보고서 확인", LEGAL_OPINION_SENT: "검토 의견 전송", REVIEW_CLOSED: "심의 종료", USER_CREATED: "사용자 등록", USER_UPDATED: "사용자 수정", WORK_HANDED_OVER: "업무 인계", USER_DELETED: "사용자 삭제" };
 const errorText = (error: unknown) => toApiError(error).message;
 /** 2026-12-11T14:23:00+09:00 → 2026.12.11 14:23 (시안 날짜 형식) */
@@ -38,10 +55,11 @@ function handoverCounts(cause: unknown): { openReviews: number; inReviewSubmissi
 }
 const actionVerb = (action: PendingAction, user: AdminUser) => action.kind === "delete" ? "삭제" : action.status === "INACTIVE" && user.status === "ACTIVE" ? "비활성화" : "역할 변경";
 
+const USERS_PER_PAGE = 10;
+
 export function AdminEmployeesPage({ api }: { api: AdminUsersApi }) {
   const { search: routeSearch } = useLocation();
-  const [query, setQuery] = useState("");
-  const [applied, setApplied] = useState("");
+  const [query, setQuery] = useState(""); // 글자 칠 때마다 화면에서 거른다 (12/24)
   const [roleFilter, setRoleFilter] = useState<AdminRole | "">("");
   const [statusFilter, setStatusFilter] = useState<AdminStatus | "">("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -57,18 +75,33 @@ export function AdminEmployeesPage({ api }: { api: AdminUsersApi }) {
   const [handoverTargets, setHandoverTargets] = useState<AdminUser[]>([]);
   const [toUserId, setToUserId] = useState("");
   const [users, setUsers] = useState<AdminUser[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const load = useCallback(async (nextCursor?: string) => {
+  /** 사용자 수가 많지 않아 끝까지 다 받아 두고, 검색은 화면에서 한 글자씩 거른다 (12/24) */
+  const load = useCallback(async () => {
     setLoading(true); setError(null);
     try {
-      const result = await api.list({ q: applied || undefined, role: roleFilter || undefined, status: statusFilter || undefined, cursor: nextCursor });
-      setUsers((previous) => nextCursor ? [...previous, ...result.items] : result.items);
-      setCursor(result.nextCursor);
+      const items: AdminUser[] = [];
+      const seen = new Set<string>();
+      let nextCursor: string | undefined;
+      do {
+        const result = await api.list({ role: roleFilter || undefined, status: statusFilter || undefined, cursor: nextCursor });
+        items.push(...result.items);
+        if (!result.nextCursor || seen.has(result.nextCursor)) break;
+        seen.add(result.nextCursor);
+        nextCursor = result.nextCursor;
+      } while (nextCursor);
+      setUsers(items);
     } catch (cause) { setError(errorText(cause)); }
     finally { setLoading(false); }
-  }, [api, applied, roleFilter, statusFilter]);
+  }, [api, roleFilter, statusFilter]);
+  const shownUsers = useMemo(() => users.filter((row) => matchesSearch(row.name, query) || matchesSearch(row.email, query)), [users, query]);
+  /** 검토함처럼 10명씩, 아래 페이지 번호로 넘긴다 (12/24). 검색·필터가 바뀌면 1쪽으로 */
+  const [page, setPage] = useState(1);
+  useEffect(() => { setPage(1); }, [query, roleFilter, statusFilter]);
+  const pageCount = Math.max(1, Math.ceil(shownUsers.length / USERS_PER_PAGE));
+  const currentPage = Math.min(page, pageCount);
+  const pageUsers = shownUsers.slice((currentPage - 1) * USERS_PER_PAGE, currentPage * USERS_PER_PAGE);
   useEffect(() => { void load(); }, [load]);
   const saveCreate = async (event: FormEvent) => {
     event.preventDefault(); setSaving(true); setError(null);
@@ -125,23 +158,23 @@ export function AdminEmployeesPage({ api }: { api: AdminUsersApi }) {
     <PageHeader title="사용자·권한 관리" description="사용자를 등록하고 역할별 권한을 관리합니다." actions={<Button onClick={() => { setError(null); setCreateOpen(true); }}>+ 사용자 등록</Button>} />
     {error && !createOpen && !editUser && !handover ? <div role="alert" className="banner--bad">{error}</div> : null}
     <Card className="inbox-card">
-      <form className="inbox-toolbar" onSubmit={(event) => { event.preventDefault(); setApplied(query.trim()); if (query.trim() === applied) void load(); }}>
-        <label className="inbox-search"><Icon name="search" size={15} /><input id="admin-user-search" aria-label="이름·이메일 검색" value={query} onChange={(event) => setQuery(event.target.value)} onBlur={() => setApplied(query.trim())} placeholder="이름·이메일 검색" /></label>
-        <select aria-label="역할 필터" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value as AdminRole | "")}><option value="">역할: 전체</option>{roles.map((item) => <option key={item} value={item}>{roleLabel[item]}</option>)}</select>
-        <select aria-label="상태 필터" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as AdminStatus | "")}><option value="">상태: 전체</option>{statuses.map((item) => <option key={item} value={item}>{statusLabel[item]}</option>)}</select>
+      <form className="inbox-toolbar" onSubmit={(event) => event.preventDefault()}>
+        <label className="inbox-search"><Icon name="search" size={15} /><input id="admin-user-search" aria-label="이름·이메일 검색" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="이름·이메일 검색" /></label>
+        <SelectMenu label="역할 필터" value={roleFilter} onChange={(value) => setRoleFilter(value as AdminRole | "")} options={[{ value: "", label: "역할: 전체" }, ...roles.map((item) => ({ value: item, label: roleLabel[item] }))]} />
+        <SelectMenu label="상태 필터" value={statusFilter} onChange={(value) => setStatusFilter(value as AdminStatus | "")} options={[{ value: "", label: "상태: 전체" }, ...statuses.map((item) => ({ value: item, label: statusLabel[item] }))]} />
         <button type="submit" className="sr-only">검색</button>
       </form>
-      <DataTable rows={users} getRowKey={(row) => row.userId} emptyState={loading ? "불러오는 중" : <div className="report-empty"><strong>조건에 맞는 사용자가 없습니다.</strong><p>검색어나 필터를 바꿔 보세요.</p></div>} columns={[
+      <DataTable rows={pageUsers} getRowKey={(row) => row.userId} emptyState={loading ? "불러오는 중" : <div className="report-empty"><strong>조건에 맞는 사용자가 없습니다.</strong><p>검색어나 필터를 바꿔 보세요.</p></div>} columns={[
         { key: "name", header: "이름", render: (row) => <Link className="admin-name-link" to={withRouteContext(`/employees/${encodeURIComponent(row.userId)}`, routeSearch)}>{row.name}</Link> },
         { key: "email", header: "이메일", render: (row) => <span className="inbox-muted">{row.email}</span> },
         { key: "role", header: "역할", render: (row) => <RoleTag role={row.role} /> },
         { key: "status", header: "상태", render: (row) => <StatusDot status={row.status} /> },
         { key: "lastLoginAt", header: "최근 로그인", render: (row) => <span className="inbox-date">{dotDateTime(row.lastLoginAt)}</span> },
-        { key: "edit", header: "", render: (row) => <Button variant="secondary" onClick={() => { setEditUser(row); setRole(row.role); setStatus(row.status); setError(null); }}>수정</Button> },
+        { key: "edit", header: "", render: (row) => <Button variant="secondary" className="dashboard-open" onClick={() => { setEditUser(row); setRole(row.role); setStatus(row.status); setError(null); }}>수정</Button> },
       ]} />
-      {cursor ? <div className="list-pagination"><Button variant="secondary" onClick={() => { void load(cursor); }}>더 보기</Button></div> : null}
+      {shownUsers.length > USERS_PER_PAGE ? <Pagination current={currentPage} count={pageCount} onChange={setPage} /> : null}
     </Card>
-    <Dialog open={createOpen} title="사용자 등록" description="등록한 사용자는 역할에 맞는 화면으로 로그인됩니다." onClose={() => { if (!saving) { setCreateOpen(false); setError(null); } }}>
+    <Dialog open={createOpen} title="사용자 등록" onClose={() => { if (!saving) { setCreateOpen(false); setError(null); } }}>
       <form className="admin-dialog-form" onSubmit={(event) => { void saveCreate(event); }}>
         <div className="field"><label htmlFor="admin-new-name">이름</label><input id="admin-new-name" required value={name} onChange={(event) => setName(event.target.value)} placeholder="이름" /></div>
         <div className="field"><label htmlFor="admin-new-email">이메일 (아이디)</label><input id="admin-new-email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@company.com" /></div>
@@ -166,10 +199,10 @@ export function AdminEmployeesPage({ api }: { api: AdminUsersApi }) {
       const verb = actionVerb(handover.action, handover.user);
       const legal = handover.openReviews === 0;
       const danger = handover.action.kind === "delete";
-      return <Dialog open title={legal ? "검토 중인 보고서가 있어요" : "업무 인계가 필요해요"} description={legal ? `계정을 ${verb}하기 전에 아래 내용을 확인해 주세요.` : `${verb}하기 전에 진행 중인 일을 다른 담당자에게 넘겨 주세요.`} onClose={() => { if (!saving) { setHandover(null); setError(null); } }}>
+      return <Dialog open title={legal ? "검토 중인 보고서가 있어요" : "업무 인계"} description={legal ? `계정을 ${verb}하기 전에 아래 내용을 확인해 주세요.` : `${verb}하기 전에 진행 중인 일을 다른 담당자에게 넘겨 주세요.`} onClose={() => { if (!saving) { setHandover(null); setError(null); } }}>
         <div className="admin-dialog-form">
           <div className="marketing-dialog-summary admin-handover-summary"><span><b>{handover.user.name}</b> <span className="inbox-muted">{handover.user.email}</span></span><strong>{legal ? `검토 중 ${handover.inReviewSubmissions}건` : `진행 중 ${handover.openReviews}건`}</strong></div>
-          {legal ? null : <div className="field"><label htmlFor="admin-handover-to">받을 담당자</label><select id="admin-handover-to" value={toUserId} onChange={(event) => setToUserId(event.target.value)}>{handoverTargets.length === 0 ? <option value="">받을 수 있는 담당자가 없습니다</option> : handoverTargets.map((item) => <option key={item.userId} value={item.userId}>{item.name} ({item.email})</option>)}</select><span className="field__hint">활성 상태인 마케팅 담당자만 고를 수 있습니다.</span></div>}
+          {legal ? null : <div className="field"><label htmlFor="admin-handover-to">받을 담당자</label><SelectMenu variant="field" id="admin-handover-to" label="받을 담당자" value={toUserId} onChange={setToUserId} placeholder={handoverTargets.length === 0 ? "받을 수 있는 담당자가 없습니다" : "받을 담당자를 선택해 주세요"} options={handoverTargets.map((item) => ({ value: item.userId, label: `${item.name} (${item.email})` }))} /><span className="field__hint">활성 상태인 마케팅 담당자만 고를 수 있습니다.</span></div>}
           {handover.inReviewSubmissions > 0 ? <div className="note admin-handover-note"><Icon name="info" size={16} /><span>검토 중인 {handover.inReviewSubmissions}건은 <b>‘검토 대기’로 돌아갑니다.</b> 다른 법무 담당자들에게 알림이 가고, 먼저 연 사람이 이어서 검토합니다.</span></div> : null}
           {error ? <p role="alert" className="field__error">{error}</p> : null}
           <div className="actions"><Button variant="secondary" type="button" disabled={saving} onClick={() => { setHandover(null); setError(null); }}>취소</Button><Button variant={danger ? "danger" : "primary"} type="button" disabled={saving || (!legal && !toUserId)} onClick={() => { void confirmHandover(); }}>{saving ? "처리 중…" : `${legal ? "되돌리고" : "인계 후"} ${verb}`}</Button></div>
@@ -196,11 +229,11 @@ export function AdminEmployeeFormPage({ api }: { api: AdminUsersApi }) {
     } catch (cause) { setError(errorText(cause)); }
     finally { setPending(false); }
   };
-  return <div className="page-stack"><PageHeader title="사용자 등록" description="등록한 사용자는 역할에 맞는 화면으로 로그인됩니다." actions={<Link className="button button--secondary" to={withRouteContext("/employees", search)}>직원 목록</Link>} />
+  return <div className="page-stack"><PageHeader title="사용자 등록" actions={<Link className="button button--secondary" to={withRouteContext("/employees", search)}>직원 목록</Link>} />
     <Card><form onSubmit={(event) => { void submit(event); }} className="employee-form">
       <label className="field">이름 <input aria-label="이름" required value={name} onChange={(event) => setName(event.target.value)} /></label>
       <label className="field">이메일 <input aria-label="이메일" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-      <label className="field">역할 <select aria-label="역할" value={role} onChange={(event) => setRole(event.target.value as AdminRole)}>{roles.map((item) => <option key={item} value={item}>{roleLabel[item]}</option>)}</select></label>
+      <div className="field"><span>역할</span><SelectMenu variant="field" label="역할" value={role} onChange={(next) => setRole(next as AdminRole)} options={roles.map((item) => ({ value: item, label: roleLabel[item] }))} /></div>
       <label className="field">임시 비밀번호 <input aria-label="임시 비밀번호" type="password" required minLength={8} value={temporaryPassword} onChange={(event) => setTemporaryPassword(event.target.value)} /></label>
       {error ? <div role="alert" className="inline-error">{error}</div> : null}<Button type="submit" disabled={pending}>{pending ? "등록 중" : "직원 등록"}</Button>
     </form></Card></div>;
@@ -218,6 +251,31 @@ export function AdminEmployeeDetailPage({ api }: { api: AdminUsersApi }) {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** 사용자 관리 기록의 대상(usr_…)을 지금 이름으로 보여 준다 (12/24). 삭제된 사용자는 목록에 없어 "삭제된 사용자"로 */
+  const [userNames, setUserNames] = useState<Map<string, string> | null>(null);
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const names = new Map<string, string>();
+      const seen = new Set<string>();
+      let cursor: string | undefined;
+      do {
+        const page = await api.list({ cursor });
+        page.items.forEach((user) => names.set(user.userId, user.name));
+        if (!page.nextCursor || seen.has(page.nextCursor)) break;
+        seen.add(page.nextCursor);
+        cursor = page.nextCursor;
+      } while (cursor);
+      if (active) setUserNames(names);
+    })().catch(() => undefined); // 이름을 못 받아 오면 번호만 보여 준다
+    return () => { active = false; };
+  }, [api]);
+  const targetCell = (item: AdminActivity) => {
+    const target = item.targetLabel;
+    if (!target) return <span className="inbox-muted">–</span>;
+    if (activityGroupOf(item.operation) !== "admin" || !/^usr_/.test(target) || !userNames) return <span className="inbox-muted">{target}</span>;
+    return <span className="activity-target"><span>{userNames.get(target) ?? "삭제된 사용자"}</span><small>{target}</small></span>;
+  };
   const load = useCallback(async (cursor?: string) => {
     try {
       const result = await api.activity(employeeId, { operation: operationFilter || undefined, from: fromDate, cursor, limit: 20 });
@@ -229,7 +287,7 @@ export function AdminEmployeeDetailPage({ api }: { api: AdminUsersApi }) {
   useEffect(() => { void load(); }, [load]);
   return <div className="page-stack admin-activity-page"><PageHeader back={{ label: "사용자·권한 관리로", href: withRouteContext("/employees", search), onClick: () => navigate(withRouteContext("/employees", search)) }} title={current ? `${current.name} 활동 로그` : "사용자 활동 로그"} description="이 사용자의 작업 기록을 확인합니다." />
     {error ? <div role="alert" className="banner--bad">{error}</div> : null}
-    {current ? <><Card className="ucard"><div className="uwho"><span className="uav" aria-hidden="true">{current.name.slice(0, 1)}</span><div><h2 className="uname">{current.name}</h2><div className="umail">{current.email}</div></div></div><dl className="ustats"><div><dt>역할</dt><dd>{roleLabel[current.role]}</dd></div><div><dt>상태</dt><dd><StatusDot status={current.status} /></dd></div><div><dt>최근 로그인</dt><dd>{dotDateTime(current.lastLoginAt)}</dd></div></dl></Card>
-    <Card className="inbox-card"><div className="inbox-toolbar"><select aria-label="작업 필터" value={operationFilter} onChange={(event) => setOperationFilter(event.target.value)}><option value="">작업: 전체</option><option value="LOGIN,LOGOUT">로그인·로그아웃</option><option value="REVIEW_REQUESTED">AI 심의 요청</option><option value="RA_RECHECK_REQUESTED">AI 추천 요청</option><option value="LEGAL_SENT">검토 요청</option><option value="REVIEW_CLOSED">심의 종료</option><option value="LEGAL_OPINION_SENT">검토 의견 전송</option></select><select aria-label="기간 필터" value={period} onChange={(event) => setPeriod(event.target.value)}><option value="30">기간: 최근 30일</option><option value="7">기간: 최근 7일</option><option value="">기간: 전체</option></select></div><DataTable rows={activity} getRowKey={(item) => item.activityId} emptyState="조건에 맞는 활동 기록이 없습니다." columns={[{ key: "date", header: "일시", render: (item) => <span className="inbox-date">{dotDateTime(item.occurredAt)}</span> }, { key: "operation", header: "작업", render: (item) => <strong>{operationLabel[item.operation] ?? item.operation}</strong> }, { key: "target", header: "대상", render: (item) => <span className="inbox-muted">{item.targetLabel ?? "–"}</span> }]} />{nextCursor ? <Button variant="secondary" disabled={loadingMore} onClick={() => { setLoadingMore(true); void load(nextCursor).finally(() => setLoadingMore(false)); }}>더 보기</Button> : null}</Card></> : !error ? <p role="status">불러오는 중</p> : null}
+    {current ? <><Card className="ucard"><div className="uwho"><div><div className="uname-row"><h2 className="uname">{current.name}</h2><RoleTag role={current.role} /><span className="ustatus-tag"><StatusDot status={current.status} /></span></div><div className="umail">{current.email}</div></div></div><dl className="ulogin"><dt>최근 로그인</dt><dd>{dotDateTime(current.lastLoginAt)}</dd></dl></Card>
+    <Card className="inbox-card"><div className="inbox-toolbar"><SelectMenu label="구분 필터" value={operationFilter} onChange={setOperationFilter} options={activityFilterOptions} /><SelectMenu label="기간 필터" value={period} onChange={setPeriod} options={[{ value: "30", label: "기간: 최근 30일" }, { value: "7", label: "기간: 최근 7일" }, { value: "", label: "기간: 전체" }]} /></div><DataTable rows={activity} getRowKey={(item) => item.activityId} emptyState={<div className="report-empty"><strong>조건에 맞는 활동 기록이 없습니다.</strong><p>구분 필터나 기간을 바꿔 보세요.</p></div>} columns={[{ key: "date", header: "일시", render: (item) => <span className="inbox-date">{dotDateTime(item.occurredAt)}</span> }, { key: "group", header: "구분", render: (item) => { const group = activityGroupOf(item.operation); return group ? <span className={`activity-group activity-group--${group}`}>{activityGroupLabel[group]}</span> : <span className="inbox-muted">–</span>; } }, { key: "operation", header: "작업", render: (item) => <strong>{operationLabel[item.operation] ?? item.operation}</strong> }, { key: "target", header: "대상", render: targetCell }]} />{nextCursor ? <div className="admin-more"><button type="button" className="admin-more__button" disabled={loadingMore} onClick={() => { setLoadingMore(true); void load(nextCursor).finally(() => setLoadingMore(false)); }}>{loadingMore ? "불러오는 중…" : <>더 보기<Icon name="chevronDown" size={16} /></>}</button></div> : null}</Card></> : !error ? <p role="status">불러오는 중</p> : null}
   </div>;
 }

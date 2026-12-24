@@ -9,6 +9,7 @@ import { Card } from "../components/ui/Card";
 import { DataTable } from "../components/ui/DataTable";
 import { Dialog } from "../components/ui/Dialog";
 import { Icon } from "../components/ui/Icon";
+import { SelectMenu } from "../components/ui/SelectMenu";
 import { useReviewToast } from "../components/ui/reviewToastContext";
 
 /** 사례 모아보기 (시안 RC-1~5): 법무가 의견을 보낸 보고서. 규칙 초안은 비슷한 사례가 모이면 백엔드가 자동으로 만든다 */
@@ -50,9 +51,9 @@ export function LibraryCases({ api }: { api: LibraryApi }) {
   return <>
     <form className="inbox-toolbar case-filters" onSubmit={submit} role="search">
       <label className="inbox-search"><Icon name="search" size={16} /><input aria-label="사례 검색" value={text} onChange={(event) => setText(event.target.value)} placeholder="제품명, 문구, 의견으로 찾기" /></label>
-      <select aria-label="분류" value={query.category ?? ""} onChange={(event) => change({ category: (event.target.value || undefined) as RuleCategory | undefined })}><option value="">분류: 전체</option>{Object.entries(ruleCategoryLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
-      <select aria-label="사내 규칙" value={query.linked ?? ""} onChange={(event) => change({ linked: (event.target.value || undefined) as CaseQuery["linked"] })}><option value="">사내 규칙: 전체</option><option value="NONE">사내 규칙: 규칙 없음</option><option value="LINKED">사내 규칙: 규칙 있음</option></select>
-      <select aria-label="의견 전송일" value={query.days ?? ""} onChange={(event) => change({ days: Number(event.target.value) || undefined })}><option value="">의견 전송일: 전체</option><option value="7">의견 전송일: 최근 7일</option><option value="30">의견 전송일: 최근 30일</option><option value="90">의견 전송일: 최근 90일</option></select>
+      <SelectMenu label="분류" value={query.category ?? ""} onChange={(next) => change({ category: (next || undefined) as RuleCategory | undefined })} options={[{ value: "", label: "분류: 전체" }, ...Object.entries(ruleCategoryLabel).map(([value, label]) => ({ value, label }))]} />
+      <SelectMenu label="사내 규칙" value={query.linked ?? ""} onChange={(next) => change({ linked: (next || undefined) as CaseQuery["linked"] })} options={[{ value: "", label: "사내 규칙: 전체" }, { value: "NONE", label: "사내 규칙: 규칙 없음" }, { value: "LINKED", label: "사내 규칙: 규칙 있음" }]} />
+      <SelectMenu label="의견 전송일" value={String(query.days ?? "")} onChange={(next) => change({ days: Number(next) || undefined })} options={[{ value: "", label: "의견 전송일: 전체" }, { value: "7", label: "의견 전송일: 최근 7일" }, { value: "30", label: "의견 전송일: 최근 30일" }, { value: "90", label: "의견 전송일: 최근 90일" }]} />
     </form>
     {error ? <Card className="library-card"><div role="alert" className="library-state"><strong>사례를 불러오지 못했습니다</strong><p>잠시 후 다시 시도해 주세요.</p><Button variant="secondary" onClick={() => setRevision((value) => value + 1)}>다시 시도</Button></div></Card>
       : !result ? <p role="status" className="inbox-muted">불러오는 중</p>

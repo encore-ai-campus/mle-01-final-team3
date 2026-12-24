@@ -2,6 +2,7 @@ import { useState, type ChangeEvent, type FormEvent } from "react";
 import type { CheckInput } from "../../types/domain";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import { SelectMenu } from "../ui/SelectMenu";
 
 type CheckField = Exclude<keyof CheckInput, "attachments">;
 type CheckErrors = Partial<Record<CheckField, string>>;
@@ -53,8 +54,7 @@ export function AdCheckForm({ value, errors, pending, onChange, onSubmit, files,
     <div className="field">
       <label htmlFor="check-copy">광고 문구<b className="required-mark" aria-hidden="true">*</b></label>
       <textarea id="check-copy" value={value.copy} onChange={update("copy")} rows={7} maxLength={2000} placeholder="검토할 광고 문구를 입력해 주세요." aria-required="true" {...invalid("copy")} />
-      {fieldError("copy")}
-      <small className="field__hint">광고 문구만 입력해 주세요.</small>
+      {errors.copy ? <small id="check-copy-error" className="field__error field__error--inline">{errors.copy}</small> : <small className="field__hint">광고 문구만 입력해 주세요.</small>}
       <small className="field__hint check-form__counter">{value.copy.length}자</small>
     </div>
     <div className="field">
@@ -70,8 +70,8 @@ export function AdCheckForm({ value, errors, pending, onChange, onSubmit, files,
       </> : null}
     </div>
     <div className="check-form__selects">
-      <div className="field"><label htmlFor="check-productType">식품 분류<b className="required-mark" aria-hidden="true">*</b></label><select id="check-productType" className={value.productType ? "" : "is-placeholder"} value={value.productType} onChange={update("productType")} aria-required="true" {...invalid("productType")}><option value="">식품 분류를 선택해 주세요</option><option value="health-functional-food">건강기능식품</option><option value="general-food">일반식품</option><option value="children-preferred-food">어린이기호식품</option></select>{fieldError("productType")}</div>
-      <div className="field"><label htmlFor="check-channel">게시 채널<b className="required-mark" aria-hidden="true">*</b></label><select id="check-channel" className={value.channel ? "" : "is-placeholder"} value={value.channel} onChange={update("channel")} aria-required="true" {...invalid("channel")}><option value="">게시 채널을 선택해 주세요</option><option value="상세페이지">상세페이지</option><option value="SNS">SNS</option><option value="배너">배너</option></select>{fieldError("channel")}</div>
+      <div className="field"><label htmlFor="check-productType">식품 분류<b className="required-mark" aria-hidden="true">*</b></label><SelectMenu variant="field" id="check-productType" label="식품 분류" placeholder="식품 분류를 선택해 주세요" value={value.productType} onChange={(next) => onChange("productType", next)} required invalid={Boolean(errors.productType)} describedBy={errors.productType ? "check-productType-error" : undefined} options={[{ value: "health-functional-food", label: "건강기능식품" }, { value: "general-food", label: "일반식품" }, { value: "children-preferred-food", label: "어린이기호식품" }]} />{fieldError("productType")}</div>
+      <div className="field"><label htmlFor="check-channel">게시 채널<b className="required-mark" aria-hidden="true">*</b></label><SelectMenu variant="field" id="check-channel" label="게시 채널" placeholder="게시 채널을 선택해 주세요" value={value.channel} onChange={(next) => onChange("channel", next)} required invalid={Boolean(errors.channel)} describedBy={errors.channel ? "check-channel-error" : undefined} options={[{ value: "상세페이지", label: "상세페이지" }, { value: "SNS", label: "SNS" }, { value: "배너", label: "배너" }]} />{fieldError("channel")}</div>
     </div>
     <details className="check-form__details"><summary>추가 정보 (선택)</summary><div className="field"><label htmlFor="check-ingredient">주요 원료</label><input id="check-ingredient" value={value.ingredient} onChange={update("ingredient")} placeholder="원료명을 쉼표로 구분해 입력하세요" {...invalid("ingredient")} />{fieldError("ingredient")}</div>{value.productType === "health-functional-food" ? <div className="field"><label htmlFor="check-recognitionNo">기능성원료 인정번호</label><input id="check-recognitionNo" value={value.recognitionNo ?? ""} onChange={update("recognitionNo")} placeholder="예: 제2023-40호" /></div> : null}</details>
     <div className="note"><Icon name="info" size={16} /><span>[심의 요청]을 누르면 AI가 1차 검토 보고서를 작성하고 결과를 검토함에 자동 저장합니다.</span></div>

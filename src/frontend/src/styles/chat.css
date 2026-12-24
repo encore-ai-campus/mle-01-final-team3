@@ -9,7 +9,9 @@
 .chat__header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px 18px 28px; border-bottom: 1px solid var(--color-border); }
 .chat__header h2 { font-size: 19px; }
 .chat__header p { margin-top: 2px; color: var(--color-muted); font-size: 13px; }
-.chat__close { display: flex; width: 44px; height: 44px; flex: none; align-items: center; justify-content: center; border: 1px solid var(--color-border); border-radius: 50%; background: #FFFFFF; color: var(--color-text); cursor: pointer; }
+.chat__close { display: flex; width: 44px; height: 44px; flex: none; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: transparent; color: var(--color-text); cursor: pointer; } /* 12/24: 테두리 없이 */
+.chat__close:hover { background: #F2F6FD; }
+.chat__close:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
 .chat__body { display: grid; min-height: 0; flex: 1; grid-template-columns: minmax(0, 1fr) 360px; }
 .chat__talk { display: flex; min-width: 0; min-height: 0; flex-direction: column; }
 .chat__log { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 22px; overflow-y: auto; padding: 24px 28px; }
@@ -38,11 +40,13 @@
 .chat-picker fieldset { display: flex; min-width: 0; flex-direction: column; gap: 8px; margin: 0; padding: 18px 20px; border: 0; }
 .chat-picker fieldset + fieldset { padding-top: 0; }
 .chat-picker legend { float: left; padding: 0; font-size: 15px; font-weight: 700; }
-.chat-picker__foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 20px; border-top: 1px solid #E1E6EE; background: #F9FAFC; }
+/* 12/24: 버튼 줄은 상자 밖 아래에 (상자 안 띠는 왼쪽이 비어 보였다) */
+.chat-picker__foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
 .chat-picker__foot > div, .chat-info__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.chat-picker__actions { margin-left: auto; } /* 안내 문장이 없어도 버튼은 오른쪽 (12/24) */
+.chat-picker__note { margin-left: 4px; color: var(--color-muted); font-size: 13px; font-weight: 400; }
 .chat-run__head { display: flex; align-items: center; gap: 10px; }
 .chat-run__head > span:last-child { margin-left: auto; color: var(--color-muted); font-size: 13px; }
-.chat-run__spinner { width: 20px; height: 20px; flex: none; border: 2px solid #C9D5EA; border-top-color: var(--color-primary); border-radius: 50%; animation: chat-spin .9s linear infinite; }
 @keyframes chat-spin { to { transform: rotate(360deg); } }
 /* 진행 단계: 접수 → 위반 표현 확인 → 문구 작성 → 문구 검증 */
 .chat-run__steps { display: flex; flex-direction: column; gap: 10px; margin: 14px 0 4px; padding: 0; list-style: none; }
@@ -54,7 +58,7 @@
 .chat-run__steps li[data-state="now"] > span { border-color: #C9D5EA; border-top-color: var(--color-primary); animation: chat-spin .9s linear infinite; }
 /* "창을 닫아도 계속 진행됩니다." 안내: 단계 목록보다 작고 연하게 */
 .chat-run > p { margin: 12px 0 0; color: #94a3b8; font-size: 13px; }
-@media (prefers-reduced-motion: reduce) { .chat-run__spinner, .chat-run__steps li[data-state="now"] > span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .chat-run__steps li[data-state="now"] > span { animation: none; } }
 .chat__options { display: flex; flex-direction: column; gap: 10px; }
 .chat-option { display: flex; width: 100%; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 1px solid var(--color-border); border-radius: 12px; background: #FFFFFF; color: var(--color-text); font: inherit; text-align: left; cursor: pointer; }
 .chat-option:hover:not(:disabled) { border-color: #8C96A8; }
@@ -86,7 +90,10 @@
 .chat__edit-foot { min-height: 20px; color: var(--color-muted); font-size: 13px; }
 .chat__edit textarea { width: 100%; min-height: 108px; padding: 14px 16px; border: 1px solid #C9D0DC; border-radius: 10px; background: #FFFFFF; color: var(--color-text); font: inherit; font-size: 15px; line-height: 1.6; resize: vertical; }
 .chat__edit textarea:disabled { background: #F5F7FA; }
-.chat__link { padding: 4px 0; border: 0; background: none; color: #1F4E8C; font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* 되돌리기: 테두리 없는 아이콘 버튼 (12/24) */
+.chat__undo { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; color: #27428a; cursor: pointer; }
+.chat__undo:hover { background: #F2F6FD; }
+.chat__undo:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
 .chat__facts { display: flex; flex-direction: column; gap: 22px; padding: 22px; }
 .chat__facts h3 { margin-bottom: 8px; color: var(--color-muted); font-size: 13px; }
 .chat__facts p { color: var(--color-text); font-size: 13px; line-height: 1.6; }
@@ -113,3 +120,8 @@
   .chat__compose { padding: 14px 16px 18px; }
   .chat__side { border-top: 1px solid var(--color-border); border-left: 0; }
 }
+
+/* 추천 창 첫 안내의 광고 문구: 이름표 줄 + 굵은 문구 줄 (12/24) */
+.chat-intro__copy { display: flex; flex-direction: column; gap: 2px; margin: 0 0 12px; }
+.chat-intro__copy small { color: var(--color-muted); font-size: 12px; }
+.chat-intro__copy b { color: var(--color-text); font-weight: 700; }

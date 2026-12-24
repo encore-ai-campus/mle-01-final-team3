@@ -1,9 +1,7 @@
 import type { ReactNode } from "react";
-import { Link, useLocation } from "react-router-dom";
 import { privacyPolicyMarkdown } from "../content/privacyPolicy";
 import { Card } from "../components/ui/Card";
 import { PageHeader } from "../components/layout/PageHeader";
-import { withRouteContext } from "../utils/routeContext";
 
 function renderInline(text: string): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, index) => part.startsWith("**") && part.endsWith("**")
@@ -65,7 +63,6 @@ function renderMarkdown(markdown: string): ReactNode[] {
 }
 
 export function PrivacyPolicyPage() {
-  const { search } = useLocation();
   const body = privacyPolicyMarkdown.replace(/^# .+\r?\n\r?\n/, "");
 
   return (
@@ -74,7 +71,6 @@ export function PrivacyPolicyPage() {
         eyebrow="PRIVACY"
         title="CoSafy 개인정보보호방침"
         description="서비스 이용자의 개인정보 보호를 위한 운영 방침입니다."
-        actions={<Link className="button button--secondary" to={withRouteContext("/account", search)}>내 정보</Link>}
       />
       <Card>
         <article className="privacy-policy__content">{renderMarkdown(body)}</article>

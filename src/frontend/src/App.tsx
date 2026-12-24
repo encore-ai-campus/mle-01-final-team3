@@ -88,10 +88,15 @@ function AppRoutes() {
 }
 
 function AccessDeniedPage({ apiMode = false }: { apiMode?: boolean }) {
-  if (apiMode) return <section className="state-panel"><span className="eyebrow">403</span><h1>이 화면을 사용할 권한이 없습니다</h1><p>계정의 업무 권한을 확인해 주세요.</p></section>;
-  return <section className="state-panel"><span className="eyebrow">ADMIN</span><h1>관리자 권한이 필요합니다</h1><p>직원 관리는 관리자 계정으로 확인할 수 있습니다.</p></section>;
+  if (apiMode) return <StatePanel icon="shield" code="403" title="이 화면을 사용할 권한이 없습니다" text="계정의 업무 권한을 확인해 주세요." />;
+  return <StatePanel icon="shield" code="ADMIN" title="관리자 권한이 필요합니다" text="직원 관리는 관리자 계정으로 확인할 수 있습니다." />;
 }
-function NotFoundPage() { return <section className="state-panel"><span className="eyebrow">404</span><h1>페이지를 찾을 수 없습니다</h1><p>요청한 화면이 존재하지 않습니다.</p></section>; }
+function NotFoundPage() { return <StatePanel icon="search" code="404" title="페이지를 찾을 수 없습니다" text="요청한 화면이 존재하지 않습니다." />; }
+
+/** 권한 없음·페이지 없음 안내 (12/24): 화면 가운데, 위에 아이콘 */
+function StatePanel({ icon, code, title, text }: { icon: "shield" | "search"; code: string; title: string; text: string }) {
+  return <div className="state-panel-wrap"><section className="state-panel"><span className="state-panel__icon" aria-hidden="true"><Icon name={icon} size={28} /></span><span className="eyebrow">{code}</span><h1>{title}</h1><p>{text}</p></section></div>;
+}
 function AppEntry() {
   const { pathname } = useLocation();
   if (import.meta.env.DEV && pathname === "/chat-preview") return <ChatPreviewPage />;

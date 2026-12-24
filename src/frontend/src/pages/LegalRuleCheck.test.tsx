@@ -33,7 +33,8 @@ describe("법무 보고서: 사내 규칙 확인", () => {
   it("걸린 규칙은 자세히, 안 걸린 규칙은 '해당 없음'으로 보이고 문구에 밑줄이 그어진다", async () => {
     const { user } = await open({ status: "DONE", results: [hit, miss] });
     const box = screen.getByRole("region", { name: "사내 규칙 확인" });
-    expect(box).toHaveTextContent("켜진 규칙 2개와 대조 · 1개 걸림");
+    // 12/24: 제목 옆 요약 설명은 없다
+    expect(box).not.toHaveTextContent(/켜진 규칙|걸린 규칙 없음/);
     expect(within(box).getByRole("article", { name: "R-1 걸림" })).toHaveTextContent(LAW);
     expect(within(box).getByText("해당 없음").closest("li")).toHaveTextContent("R-2");
     expect(screen.getByText("면역력을 높여", { selector: "mark" })).toBeInTheDocument();

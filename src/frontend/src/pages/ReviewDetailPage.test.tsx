@@ -25,8 +25,8 @@ describe("ReviewDetailPage", () => {
     const sheet = screen.getByRole("article", { name: "AI 심의 보고서" });
     const prior = screen.getByRole("region", { name: "이전 문구와 법무 의견" });
     expect(sheet).toHaveTextContent("v3");
-    expect(sheet).toHaveTextContent("3차 심의 · 추천 문구");
-    expect(screen.getByRole("heading", { name: "이전 문구 (v2 · 2차 부적합)" })).toBeInTheDocument();
+    expect(sheet).toHaveTextContent("3차 심의(추천 문구)");
+    expect(screen.getByRole("heading", { name: "이전 문구 v2 (2차 부적합)" })).toBeInTheDocument();
     expect(prior).toHaveTextContent("2차 문구");
     expect(prior).not.toHaveTextContent("3차 문구");
     expect(screen.getByText("3차 문구").compareDocumentPosition(prior) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -38,7 +38,7 @@ describe("ReviewDetailPage", () => {
     renderMarketing({ getReview: vi.fn().mockResolvedValue({ ...unsuitableDetail, report: current, previousReport: previous }) } as unknown as ReviewFlowApi);
     const prior = await screen.findByRole("region", { name: "이전 문구와 법무 의견" });
     expect(screen.getByRole("article", { name: "AI 심의 보고서" })).toHaveTextContent("2차 문구");
-    expect(screen.getByRole("heading", { name: "이전 문구 (v1 · 1차 부적합)" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "이전 문구 v1 (1차 부적합)" })).toBeInTheDocument();
     expect(prior).toHaveTextContent("1차 문구");
     expect(prior).not.toHaveTextContent("2차 문구");
   });
@@ -99,7 +99,9 @@ describe("ReviewDetailPage", () => {
   it("shows a canceled report with its footer note and no action buttons", async () => {
     renderMarketing({ getReview: vi.fn().mockResolvedValue({ ...unsuitableDetail, closeType: "CANCELED", closedAt: "2026-12-08T10:01:00+09:00", allowedActions: [] }) } as unknown as ReviewFlowApi);
     expect(await screen.findByText(/취소한 심의입니다/)).toBeInTheDocument();
-    expect(screen.getByText(/취소됨 · 2026.12.08/)).toBeInTheDocument();
+    // 12/24: 구분점 없이 배지는 "취소됨"만, 시각은 정보 줄 "취소일"에
+    expect(screen.getByText("취소됨")).toBeInTheDocument();
+    expect(screen.getByText("취소일").nextElementSibling).toHaveTextContent("2026.12.08");
     expect(screen.queryByRole("button", { name: "심의 취소" })).not.toBeInTheDocument();
   });
 
@@ -113,7 +115,7 @@ describe("ReviewDetailPage", () => {
     const requestSuggestion = vi.fn().mockRejectedValue(new Error("Agent 연결 실패"));
     renderMarketing({ getReview: vi.fn().mockResolvedValue(unsuitableDetail), requestSuggestion } as unknown as ReviewFlowApi);
     await user.click(await screen.findByRole("button", { name: "AI 추천 요청" }));
-    await user.click(within(screen.getByRole("dialog", { name: "AI 추천 문구" })).getByRole("button", { name: "문구 추천받기" }));
+    await user.click(within(screen.getByRole("dialog", { name: "AI 추천 문구" })).getByRole("button", { name: /^(문구|선택 없이) 추천받기$/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Agent 연결 실패");
     await user.click(screen.getByRole("button", { name: "창 닫기" }));
     expect(screen.getByRole("button", { name: "AI 추천 요청" })).toBeEnabled();
@@ -128,7 +130,7 @@ describe("ReviewDetailPage", () => {
     renderMarketing({ getReview, requestSuggestion, recheckSuggestion, getRun } as unknown as ReviewFlowApi);
     await user.click(await screen.findByRole("button", { name: "AI 추천 요청" }));
     await user.click(screen.getByRole("button", { name: "원재료" }));
-    await user.click(screen.getByRole("button", { name: "문구 추천받기" }));
+    await user.click(screen.getByRole("button", { name: /^(문구|선택 없이) 추천받기$/ }));
     expect(requestSuggestion).toHaveBeenCalledWith("revw_marketing", { emphasisPoints: ["원재료"], baseCopy: null, additionalProductInfo: {}, skippedInfo: [] });
     await user.click(await screen.findByRole("button", { name: /^수정된 광고 문구/ }));
     await user.click(screen.getByRole("button", { name: "이 문구로 재심의" }));
@@ -142,7 +144,7 @@ describe("ReviewDetailPage", () => {
     renderMarketing({ getReview: vi.fn().mockResolvedValue({ ...unsuitableDetail, suggestionHistory: [suggestedEntry], allowedActions: ["RUN_RA", "RECHECK_SUGGESTION", "DISMISS_SUGGESTION"] }) } as unknown as ReviewFlowApi);
     await user.click(await screen.findByRole("button", { name: "AI 추천 문구 보기" }));
     const dialog = screen.getByRole("dialog", { name: "AI 추천 문구" });
-    expect(dialog).toHaveTextContent("강조할 내용: 원재료");
+    expect(dialog).toHaveTextContent("원재료를 강조해줘");
     expect(within(dialog).getByRole("button", { name: /^수정된 광고 문구/ })).toBeEnabled();
   });
   afterEach(() => vi.unstubAllEnvs());

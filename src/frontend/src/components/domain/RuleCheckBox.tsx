@@ -17,9 +17,10 @@ export function RuleCheckBox({ check, api, submissionId, onWrite, onRecheck }: {
   const hits = check?.results.filter((result) => result.hit) ?? [];
   const misses = check?.results.filter((result) => !result.hit) ?? [];
   const done = check?.status === "DONE";
-  const summary = !done ? "" : !check.results.length ? "사용 중인 사내 규칙이 없습니다" : `켜진 규칙 ${check.results.length}개와 대조 · ${hits.length ? `${hits.length}개 걸림` : "걸린 규칙 없음"}`;
+  // 걸렸든 안 걸렸든 제목 옆 설명은 없다 (12/24). 아래 목록이 결과를 보여 준다
+  const summary = done && !check.results.length ? "사용 중인 사내 규칙이 없습니다" : "";
   return <section className="rule-box" aria-label="사내 규칙 확인">
-    <header className="rule-box__head"><h3>사내 규칙 확인</h3><span>{summary}</span>{done && !check.results.length ? <Link to="/rules">사내 규칙 보기</Link> : null}</header>
+    <header className="rule-box__head"><h3>사내 규칙 확인</h3>{summary ? <span>{summary}</span> : null}{done && !check.results.length ? <Link to="/rules">사내 규칙 보기</Link> : null}</header>
     {!done ? <div className="rule-box__body rule-box__state"><p>{check ? "사내 규칙과 대조하지 못했습니다. AI 판정에는 영향이 없습니다." : "아직 사내 규칙과 대조하지 않은 보고서입니다."}</p><Button variant="secondary" disabled={pending} onClick={() => void recheck()}>{pending ? "확인 중…" : check ? "다시 확인" : "지금 확인"}</Button></div> : null}
     {done && check.results.length ? <div className="rule-box__body">
       {hits.map((result) => <article key={result.ruleId} className="rule-hit" aria-label={`${result.code} 걸림`}>

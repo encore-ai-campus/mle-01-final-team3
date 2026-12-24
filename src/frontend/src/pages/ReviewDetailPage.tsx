@@ -200,7 +200,7 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
           : unsuitable ? "[AI 추천 요청]을 누르면 추천 문구를 보여 드립니다. 확인 후 재심의할 수 있습니다."
           : "적합 보고서가 법무팀 검토함에 자동 접수되었습니다."}</span></div>
         <div className="actions actions--spread">
-          <Button variant="secondary" onClick={() => navigate(`/reviews${search}`)} disabled={backendPending}><Icon name="chevronLeft" size={14} />이전</Button>
+          <Button variant="secondary" className="dashboard-open report-back" onClick={() => navigate(`/reviews${search}`)} disabled={backendPending}><Icon name="chevronLeft" size={14} />이전</Button>
           <div className="actions__group">
             {showCancel ? <Button variant="secondary" className="button--cancel" onClick={() => setCancelOpen(true)} disabled={!canCancel || backendPending}>심의 취소</Button> : null}
             {canPublish ? <Button variant="secondary" className="button--publish" onClick={() => void performBackendAction("PUBLISH")} disabled={backendPending}>{pendingAction === "PUBLISH" ? "게시 처리 중..." : "게시 완료"}</Button> : null}

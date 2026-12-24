@@ -76,7 +76,31 @@ textarea {
 .login-role-option { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
 .login-role-option input { accent-color: var(--color-primary); }
 
+/* 12/24: 화면 가운데에, 아이콘은 위 가운데 */
+.state-panel-wrap {
+  display: flex;
+  width: 100%;
+  min-height: calc(100vh - 220px);
+  align-items: center;
+  justify-content: center;
+}
+.state-panel-wrap > .state-panel { margin: 0 auto; }
+.state-panel > .eyebrow { display: block; margin-bottom: 8px; }
+.state-panel > h1 { margin: 0 0 12px; }
+.state-panel > p { margin: 0; }
+.state-panel__icon {
+  display: flex;
+  width: 56px;
+  height: 56px;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: #EEF3FC;
+  color: #27428a;
+}
 .state-panel {
+  text-align: center;
   width: min(100%, 32rem);
   padding: var(--space-8);
   background: var(--color-surface);
@@ -438,6 +462,19 @@ p {
 .dashboard-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-4); }
 .dashboard-task-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); padding: 0; margin: 0; list-style: none; }
 /* 대시보드: 윗칸 숫자 카드 · 색 할 일 카드 · 최근 결과 표의 알약 표시 */
+/* 위쪽 숫자 카드: 왼쪽 연한 색 네모 안 아이콘 + 오른쪽 글자·숫자 (12/24) */
+.card.dashboard-stat { display: flex; align-items: center; gap: 16px; padding: 18px 20px; }
+.dashboard-stat__icon { display: grid; flex: none; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--stat-soft); color: var(--stat-ink); }
+.dashboard-stat__body { display: grid; gap: 6px; min-width: 0; }
+.dashboard-stat__body .dashboard-stat__label::before { display: none; }
+.dashboard-stat__body .dashboard-stat__value strong { font-size: 1.75rem; }
+.dashboard-stat--dark { --stat-soft: #eef1f7; --stat-ink: #1e2b4a; }
+.dashboard-stat--purple { --stat-soft: #f1edfd; --stat-ink: #5b3fd0; }
+.dashboard-stat--green { --stat-soft: #e9f6ee; --stat-ink: #15803d; }
+/* 최근 결과 표: [결과 보기]는 연한 파랑, 마지막 칸은 버튼 폭만큼만 써서 좌우 여백을 맞춘다 */
+.dashboard-recent .data-table th:last-child, .dashboard-recent .data-table td:last-child { width: 1%; text-align: right; }
+.button.dashboard-open { height: 34px; min-height: 34px; padding: 0 14px; border-color: #d6e1f6; border-radius: 8px; background: #fff; color: #27428a; font-size: 13px; font-weight: 600; }
+.button.dashboard-open:hover { border-color: #b9cdef; background: #f5f8fe; color: #1e3a7b; }
 .dashboard-stat { display: grid; gap: var(--space-3); padding: var(--space-5, 1.25rem) var(--space-5, 1.25rem); border-radius: var(--radius-md); }
 .dashboard-stat__label { display: inline-flex; align-items: center; gap: var(--space-2); color: #475569; font-size: 0.85rem; font-weight: 600; }
 .dashboard-stat__label::before { content: ""; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: currentColor; }
@@ -445,7 +482,7 @@ p {
 .dashboard-stat--purple .dashboard-stat__label::before { background: #5b3fd0; }
 .dashboard-stat--green .dashboard-stat__label::before { background: #15803d; }
 .dashboard-stat__value { display: flex; align-items: baseline; gap: 0.3rem; margin: 0; }
-.dashboard-stat__value strong { color: #0f172a; font-size: 2rem; line-height: 1; }
+.dashboard-stat__value strong { color: #0f172a; font-size: 2rem; font-weight: 500; line-height: 1; }
 .dashboard-stat__value > span { color: #475569; font-size: 0.85rem; }
 .dashboard-task-card { display: grid; gap: var(--space-2); min-height: 7rem; padding: var(--space-4) var(--space-4); border: 1px solid; border-radius: var(--radius-md); color: var(--color-text); text-decoration: none; transition: box-shadow .15s ease; }
 .dashboard-task-card:hover { box-shadow: 0 2px 8px rgb(15 23 42 / 8%); }
@@ -772,3 +809,4 @@ p {
 .evidence-case__broken { margin: 0; color: #5b6b84; }
 .evidence-case__empty { margin: 0; color: #94a3b8; font-size: 13px; }
 .evidence-case__raw { margin: 0; font-size: 0.8rem; color: #94a3b8; }
+.rejected-candidates__scope { margin-left: 6px; color: var(--color-muted); font-size: 0.75rem; }

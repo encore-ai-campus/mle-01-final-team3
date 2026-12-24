@@ -14,14 +14,14 @@ export function mapBackendDashboardToDomain(dashboard: BackendDashboard): Dashbo
     ];
   const tasks: DashboardTask[] = "unsuitableToAct" in dashboard.tasks
     ? [
-      ...(dashboard.tasks.legalWaiting === undefined ? [] : [{ id: "legal-waiting", label: "검토 요청 대기", description: "적합하여 검토 대기중인 건들", tone: "info" as const, count: dashboard.tasks.legalWaiting, path: "/reviews?assignee=ME&legalStage=PENDING" }]),
-      { id: "unsuitable-to-act", label: "부적합 처리 필요", description: "부적합하여 후속 처리가 필요한 건들", tone: "danger" as const, count: dashboard.tasks.unsuitableToAct, path: "/reviews?aiJudgment=rejected&assignee=ME&action=RUN_RA" },
-      { id: "opinion-to-check", label: "검토 의견 확인", description: "법무팀의 피드백이 도착한 건들", tone: "warning" as const, count: dashboard.tasks.opinionToCheck, path: "/reviews?assignee=ME&action=PUBLISH" },
+      ...(dashboard.tasks.legalWaiting === undefined ? [] : [{ id: "legal-waiting", label: "법무 검토 대기", description: "적합 판정을 받아 법무 검토를 기다리는 보고서", tone: "info" as const, count: dashboard.tasks.legalWaiting, path: "/reviews?assignee=ME&legalStage=PENDING" }]),
+      { id: "unsuitable-to-act", label: "부적합 수정 필요", description: "부적합 판정을 받아 문구 수정이 필요한 보고서", tone: "danger" as const, count: dashboard.tasks.unsuitableToAct, path: "/reviews?aiJudgment=rejected&assignee=ME&action=RUN_RA" },
+      { id: "opinion-to-check", label: "법무 의견 도착", description: "법무팀 의견이 도착해 확인이 필요한 보고서", tone: "warning" as const, count: dashboard.tasks.opinionToCheck, path: "/reviews?assignee=ME&action=PUBLISH" },
     ]
     : [
-      { id: "pending", label: "검토 대기", description: "새로 접수되어 검토를 기다리는 건들", tone: "info", count: dashboard.tasks.pending, path: "/legal-submissions?status=PENDING" },
-      { id: "in-review", label: "검토 중", description: "내가 검토 중인 건들", tone: "warning", count: dashboard.tasks.inReview, path: "/legal-submissions?status=IN_REVIEW&reviewer=ME" },
-      { id: "completed-today", label: "오늘 의견 전송", description: "오늘 의견을 보낸 건들", tone: "success", count: dashboard.tasks.completedToday, path: "/legal-submissions?decidedPeriod=TODAY" },
+      { id: "pending", label: "검토 대기", description: "담당자가 정해지지 않은 보고서", tone: "info", count: dashboard.tasks.pending, path: "/legal-submissions?status=PENDING" },
+      { id: "in-review", label: "검토 중", description: "내가 맡아 검토 중인 보고서", tone: "warning", count: dashboard.tasks.inReview, path: "/legal-submissions?status=IN_REVIEW&reviewer=ME" },
+      { id: "completed-today", label: "오늘 의견 전송", description: "오늘 법무팀이 의견을 보낸 보고서", tone: "success", count: dashboard.tasks.completedToday, path: "/legal-submissions?decidedPeriod=TODAY" },
     ];
   return { role: dashboard.role, asOf: dashboard.asOf, metrics, tasks, recentReports: dashboard.recentReports.map(mapDashboardRecentReport) };
 }
@@ -130,6 +130,7 @@ export function mapLegalSubmissionDetailToDomain(detail: LegalSubmissionDetail):
       legalStatus: detail.legalStatus,
       reviewer: detail.reviewer,
       sentAt: detail.sentAt,
+      startedAt: detail.startedAt,
       decidedAt: detail.decidedAt,
       reason: detail.reason,
     },
