@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 import json
 from pydantic import BaseModel, Field, PlainSerializer, PlainValidator, model_validator
-from src.retrieval.audit_safety import optional_audit
+from src.retrieval.audit_safety import audit_failure, optional_audit
 
 AuditStage = Literal["LEGAL_GUARD", "NARROWING", "FINAL_SELECTION", "GRAPH_EXPANSION", "SOURCE_VERIFICATION"]
 RejectionReason = Literal["R012_CONDITION_NOT_MET", "PRODUCT_CONFLICT", "JUDGMENT_NARROWING",
@@ -26,6 +26,8 @@ class RejectedCandidate(BaseModel):
     scoreType: Literal["RETRIEVAL", "RRF", "INHERITED", "NOT_SCORED"]
     originChunkId: str | None = None
     returned: bool = False
+    title: str | None = None  # 문서 이름
+    label: str | None = None  # 조문·쪽 위치 (진행 기록 node.label과 같은 값)
 
 
 class CandidateAudit(BaseModel):
@@ -71,11 +73,26 @@ OptionalCandidateAudit = Annotated[CandidateAudit | None, PlainValidator(validat
 
 
 class CandidateAuditCollector:
-    def __init__(self, request_id=None, limit=500, listener=None):
+    def __init__(self, request_id=None, limit=500, listener=None, describe=None):
         self.request_id, self.limit = request_id, limit
         self._events = {}
         # listener(RejectedCandidate): 새 탈락 기록이 생길 때마다 불린다 (실시간 진행 기록). 오류는 기록만 건너뛴다.
         self.listener = listener
+        # describe(chunk_id) → {title, label}: 보고서에 보일 문서 이름과 위치. 못 찾으면 이름만 비운다.
+        self.describe = describe
+
+    def _names(self, chunk_id):
+        if self.describe is None:
+            return {}
+        try:
+            described = self.describe(chunk_id)
+        except Exception as exc:  # 이름을 못 찾아도 탈락 기록은 남긴다
+            audit_failure("candidate_names", exc)
+            return {}
+        if not isinstance(described, dict):
+            return {}
+        return {key: described[key].strip() for key in ("title", "label")
+                if isinstance(described.get(key), str) and described[key].strip()}
 
     @optional_audit
     def record(self, *args, **kwargs):
@@ -124,7 +141,9 @@ class CandidateAuditCollector:
         return self._finish(returned)
 
     def _finish(self, returned):
-        events = [event.model_copy(update={"returned":(event.target,event.chunkId) in returned})
-                  for event in self._events.values()]
-        return CandidateAudit(rejectedCandidates=events[:self.limit],totalRejected=len(events),
+        events = list(self._events.values())
+        kept = [event.model_copy(update={"returned":(event.target,event.chunkId) in returned,
+                                         **self._names(event.chunkId)})
+                for event in events[:self.limit]]
+        return CandidateAudit(rejectedCandidates=kept,totalRejected=len(events),
             truncated=len(events)>self.limit,reasonCounts=dict(Counter(e.reasonCode for e in events)))
