@@ -85,6 +85,7 @@ def test_functional_first_option_is_called_from_final_search_path(monkeypatch):
 def test_strategy_version_only_changes_when_option_is_enabled(monkeypatch):
     from src.retrieval import search_evidence as module
 
+    monkeypatch.setattr(module, "RULE_MISREAD_FIX", False)  # 기본 켜짐인 다른 옵션의 표시가 섞이지 않게 끈다
     monkeypatch.setattr(module, "FUNCTIONAL_FIRST", False)
     baseline = strategy_version("guarded_v17_llm")
     baseline_v17 = strategy_version("guarded_v17")

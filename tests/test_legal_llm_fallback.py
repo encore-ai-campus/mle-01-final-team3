@@ -528,7 +528,7 @@ def test_symptom_drug_substitute_puts_disease_treatment_first():
     assert [q.rule for q in out] == ["disease_treatment", "drug_substitute"]
 
 
-def test_rule_misread_fix_is_opt_in_and_routes_worry_away_from_relief():
+def test_rule_misread_fix_routes_worry_away_from_relief_only_when_enabled():
     from src.retrieval.legal_llm_fallback import rule_queries
     base = [LegalQuery("disease_symptom_relief", "q")]
     text = "아침마다 이 유자차 한 잔이면 감기 걱정이 사라집니다"
@@ -596,6 +596,15 @@ def test_ingredient_efficacy_rule_requires_non_hff_body_change_and_copy_ingredie
                              ("호박차 한 잔으로 붓기를 빼요", "호박")):
         assert not any(q.rule == INGREDIENT_EFFICACY_RULE[0] for q in rule_queries(
             copy, base, "GENERAL_FOOD", main_ingredients=[ingredient], misread_fix=True)), copy
+
+
+def test_rule_misread_fix_is_on_by_default_and_can_be_turned_off():
+    from src.retrieval.search_evidence import rule_misread_enabled
+    assert rule_misread_enabled({})
+    assert rule_misread_enabled({"SEARCH_RULE_MISREAD_FIX": ""})
+    assert rule_misread_enabled({"SEARCH_RULE_MISREAD_FIX": "on"})
+    for value in ("off", " OFF ", "0", "false", "no"):
+        assert not rule_misread_enabled({"SEARCH_RULE_MISREAD_FIX": value}), value
 
 
 def test_rule_misread_version_and_llm_call_eligibility(monkeypatch):

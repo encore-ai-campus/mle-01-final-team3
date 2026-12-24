@@ -160,7 +160,15 @@ _V12_NUTRIENTS = ("guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "g
 _V17 = ("guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # v17 규칙을 쓰는 전략 (_llm은 규칙이 못 잡을 때 LLM 의심 목 질의를 더하는 실험)
 _MEANING_RULES = ("guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # v17 뒤에 더한 규칙(legal_llm_fallback.rule_queries 등)을 쓰는 전략
 FUNCTIONAL_FIRST = os.getenv("SEARCH_FUNCTIONAL_FIRST", "off").strip().lower() in {"on", "1", "true", "yes"}
-RULE_MISREAD_FIX = os.getenv("SEARCH_RULE_MISREAD_FIX", "off").strip().lower() in {"on", "1", "true", "yes"}
+
+
+def rule_misread_enabled(env=None) -> bool:
+    """SEARCH_RULE_MISREAD_FIX. 질병 걱정·원재료 효능 문구 규칙 보완. 설정하지 않으면 켠다(2026-12-24 운영 결정). off면 끈다."""
+    env = os.environ if env is None else env
+    return (env.get("SEARCH_RULE_MISREAD_FIX") or "on").strip().lower() not in {"off", "0", "false", "no"}
+
+
+RULE_MISREAD_FIX = rule_misread_enabled()
 ANNEX1_R021 = "426e03491e10c123:B001:R021"
 _LLM_SUSPECTS = ("guarded_v17_llm", "guarded_v18_vllm")  # 의심 조항을 LLM에게 묻는 전략. guarded_v18은 같은 규칙에서 이 질문만 뺐다
 _TEAM_LLM = ("guarded_v18_vllm",)  # 그 질문을 OpenAI가 아니라 팀 모델 서버(vLLM)에 하는 전략
