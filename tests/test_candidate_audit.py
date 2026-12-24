@@ -97,3 +97,32 @@ def test_retry_merge_preserves_audit_and_marks_recovered_candidate():
     assert [r["chunkId"] for r in merged["results"]] == ["law:a","law:b"]
     assert merged["candidateAudit"]["rejectedCandidates"][0]["returned"]
     assert not initial["candidateAudit"]["rejectedCandidates"][0]["returned"]
+
+def test_rejected_candidate_keeps_document_title_and_label():
+    names = {"doc:PG033:S0033": {"title": "품질인증 현황", "label": "page 33, lines 1-15"}}
+    audit = CandidateAuditCollector("r", describe=lambda chunk_id: names.get(chunk_id))
+    audit.record("doc:PG033:S0033", "LEGAL_PROVISION", "LEGAL_GUARD", "PRODUCT_CONFLICT")
+    audit.record("unknown:1", "LEGAL_PROVISION", "GRAPH_EXPANSION", "CHUNK_NOT_FOUND", source="graph")
+    named, unknown = audit.finish(set()).rejectedCandidates
+    assert (named.title, named.label) == ("품질인증 현황", "page 33, lines 1-15")
+    assert (unknown.title, unknown.label) == (None, None)
+
+
+def test_name_lookup_failure_keeps_rejection_record():
+    def broken(chunk_id):
+        raise RuntimeError("x")
+    audit = CandidateAuditCollector("r", describe=broken)
+    audit.record("a", "LEGAL_PROVISION", "LEGAL_GUARD", "PRODUCT_CONFLICT")
+    result = audit.finish(set())
+    assert result.totalRejected == 1
+    assert result.rejectedCandidates[0].title is None
+
+
+def test_search_response_names_rejected_candidates(adapter):
+    from test_graph_expansion import FakeGraph
+    service, out, _, _ = adapter
+    service.graph = FakeGraph()
+    response = service.search_evidence(request(out.name, ["LEGAL_PROVISION"]))
+    expected = service._describer(service._bundle(out.name))("z:1")
+    item = next(r for r in response.candidateAudit.rejectedCandidates if r.chunkId == "z:1")
+    assert (item.title, item.label) == (expected["title"], expected["label"])
