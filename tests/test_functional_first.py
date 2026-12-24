@@ -87,7 +87,7 @@ def test_strategy_version_only_changes_when_option_is_enabled(monkeypatch):
 
     monkeypatch.setattr(module, "RULE_MISREAD_FIX", False)  # 기본 켜짐인 다른 옵션의 표시가 섞이지 않게 끈다
     monkeypatch.setattr(module, "FUNCTIONAL_FIRST", False)
-    baseline = strategy_version("guarded_v18") # 옵션은 같게 적용되고 LLM은 부르지 않는 전략
+    baseline = strategy_version("guarded_v17_llm") # 옵션은 같게 적용되고 LLM은 부르지 않는 전략
     baseline_v17 = strategy_version("guarded_v17")
     monkeypatch.setattr(module, "FUNCTIONAL_FIRST", True)
     assert strategy_version("guarded_v17_llm") == baseline + "+functional-first-v1"
@@ -148,7 +148,7 @@ def test_ingredient_functional_option_uses_search_target_and_appends_once(monkey
     monkeypatch.setattr(module, "queries_v17", lambda *_args, **_kwargs: [])
 
     service = EvidenceSearchService.__new__(EvidenceSearchService)
-    service.legal_strategy = "guarded_v17_llm"
+    service.legal_strategy = "guarded_v18"
     service.noise_filter = frozenset()
     service._recognized_functions = lambda _parsed: []
     service._notice_functions = lambda _bundle, _parsed: None
