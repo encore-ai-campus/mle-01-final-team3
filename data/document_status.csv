@@ -409,7 +409,7 @@ ef4b83ea4a5a8f68,not_applicable,reference,,,2026-12-01,,data/data_parsing/01_건
 b0936351581da6bb,scheduled,path:시행예정,,,2026-12-01,,data/data_parsing/02_일반식품/법령_고시/시행예정/2028/광고규정/기능성 표시·광고 규정_제2026-70호.json,,,False
 5840bab5b8cfa0a8,scheduled,manual:law.go.kr 2026-12-18,2028-01-01,,2026-12-01,2028-01-01 시행판 전체 스냅샷; 일부 개정 조항은 별도 시행일 확인 필요,data/data_parsing/02_일반식품/법령_고시/시행예정/2028/표시기준/식품등의 표시기준(식품의약품안전처고시)(제2026-37호)(20280101).json,2028-01-01,,False
 caa14f8565f4921f,past,manual:law.go.kr 2026-12-18,,7d220f707bc9e05e,2026-12-01,고시 제2023-20호,data/data_parsing/02_일반식품/법령_고시/현재/광고규정/기능성 표시·광고 규정_제2023-20호_시행20230308.json,2023-03-08,2025-01-01,True
-459be586daf265c7,scheduled,manual:law.go.kr 2026-12-18,2028-01-01,,2026-12-01,"내용은 고시 제2026-37호(2028-01-01 시행판), 5840bab5와 같은 판. 지금 시행 중인 제2025-27호는 코퍼스에 없음",data/data_parsing/02_일반식품/법령_고시/현재/표시기준/식품등의 표시기준_20260517기준.json,2028-01-01,,False
+459be586daf265c7,scheduled,manual:law.go.kr 2026-12-18,2028-01-01,,2026-12-01,"내용은 고시 제2026-37호(2028-01-01 시행판), 5840bab5와 같은 판. 현행판은 48310e25(제2025-60호)",data/data_parsing/02_일반식품/법령_고시/현재/표시기준/식품등의 표시기준_20260517기준.json,2028-01-01,,False
 DOC-D1DABDE9E3,not_applicable,reference,,,2026-12-01,,data/data_parsing/02_일반식품/원본 데이터/C002/C002_261123.json,,,False
 DOC-8E5CFCD60A,not_applicable,reference,,,2026-12-01,,data/data_parsing/02_일반식품/원본 데이터/I1250/I1250_261123.json,,,False
 3e85ebc3edc60881,not_applicable,reference,,,2026-12-01,,data/data_parsing/02_일반식품/원본 데이터/식품원료/food_raw_material.jsonl,,,False
