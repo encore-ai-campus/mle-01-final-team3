@@ -71,7 +71,7 @@ def stable(events):
 
 def test_concurrent_reviews_keep_their_own_state(agent_db):  # noqa: F811
     def run(run_id):
-        with open_checkpointer(agent_db) as saver:  # 워커마다 따로 연결한다
+        with open_checkpointer(agent_db) as saver:  # 운영처럼 표를 먼저 만들어 둔다 (처음 동시에 여는 경우는 test_agent_checkpoints.py에서 확인)
             return evaluate_with_graph(job_for(run_id), search_echoing_claim, law_judge, AS_OF,
                                        on_progress=Sink(), checkpointer=saver)
 

@@ -25,6 +25,7 @@ RETENTION_DAYS = 7
 CLEANUP_EVERY = 24 * 60 * 60   # 하루 한 번
 CLEANUP_RETRY = 60 * 60        # 실패하면 한 시간 뒤에 다시
 _SETUP_LOCK = "agent.checkpoint.setup"
+SETUP_LOCK_POLL = 0.1
 
 
 def checkpoint_dsn(url: str) -> str:
@@ -46,7 +47,7 @@ def open_checkpointer(url: str, *, schema: str = SCHEMA) -> Iterator["PostgresSa
     conn = Connection.connect(checkpoint_dsn(url), autocommit=True, prepare_threshold=0, row_factory=dict_row,
                               options=f"-c search_path={schema}")
     try:
-        conn.execute("SELECT pg_advisory_lock(hashtext(%s))", (_SETUP_LOCK,))
+        conn.execute("SELECT pg_try_advisory_lock(hashtext(%s))", (_SETUP_LOCK,))
         try:
             conn.execute(sql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(sql.Identifier(schema)))
             saver = PostgresSaver(conn)
