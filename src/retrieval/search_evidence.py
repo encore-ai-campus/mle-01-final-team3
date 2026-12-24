@@ -1341,7 +1341,8 @@ class EvidenceSearchService:
                 return _failed(raw, exc.error)
             progress.describe = self._describer(bundle)
         statuses, results, failures = {}, [], []
-        audit = CandidateAuditCollector(parsed.requestId, listener=progress.dropped if progress.enabled else None)
+        audit = CandidateAuditCollector(parsed.requestId, listener=progress.dropped if progress.enabled else None,
+                                        describe=self._describer(bundle) if bundle is not None else None)
         query = parsed.claim.text + ("\n" + parsed.claim.context if parsed.claim.context else "")
         for target in parsed.searchTargets:
             try:
