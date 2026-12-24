@@ -70,9 +70,6 @@ export interface RestoredTurn {
 export const BASE_COPY_MAX = 2000;
 export const PRODUCT_INFO_MAX = 500;
 
-/** 채팅 입력칸에 보낸 메시지에 화면이 대신 답하는 안내 */
-export const CHAT_NOT_SUPPORTED = "채팅으로 묻고 답하는 기능은 아직 준비 중입니다. 강조할 내용을 골라 추천받거나, 고른 문구를 ‘재심의할 문구’에서 직접 수정해 주세요.";
-
 export const guardrailTitle: Record<RejectReason, string> = {
   PRIVACY: "개인정보가 포함되어 있습니다", HARMFUL: "부적절한 내용이 포함되어 있습니다",
 };
