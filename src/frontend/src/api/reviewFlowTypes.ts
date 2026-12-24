@@ -94,6 +94,9 @@ export interface CandidateAudit {
     scoreType: "RETRIEVAL" | "RRF" | "INHERITED" | "NOT_SCORED";
     originChunkId: string | null;
     returned: boolean;
+    /** 문서 이름·조문(쪽) 위치. 검색 쪽이 12/24부터 기록 (예전 기록엔 없음) */
+    title?: string | null;
+    label?: string | null;
   }[];
   totalRejected: number;
   truncated: boolean;
@@ -147,6 +150,8 @@ export interface LegalInfo {
   legalStatus: Exclude<LegalStatus, "NOT_SENT">;
   reviewer: ReviewAuthor | null;
   sentAt: string;
+  /** 담당자가 처음 열어 검토가 시작된 시각 (법무 보고서에서만 채운다) */
+  startedAt?: string | null;
   decidedAt: string | null;
   reason: string | null;
 }
@@ -506,7 +511,7 @@ function parseDashboardTasks(value: unknown, parent: unknown, role: BackendDashb
   const record = requireRecord(value, "tasks");
   if (role === "MARKETING") {
     return {
-      // 예전 서버에는 없을 수 있다. 없으면 '검토 요청 대기' 카드를 숨긴다
+      // 예전 서버에는 없을 수 있다. 없으면 '법무 검토 대기' 카드를 숨긴다
       ...(record.legalWaiting === undefined ? {} : { legalWaiting: readNumber(record.legalWaiting, "tasks.legalWaiting", parent) }),
       unsuitableToAct: readNumber(record.unsuitableToAct, "tasks.unsuitableToAct", parent),
       opinionToCheck: readNumber(record.opinionToCheck, "tasks.opinionToCheck", parent),
@@ -858,6 +863,8 @@ function parseCandidateAudit(value: unknown, parent: unknown): CandidateAudit {
         scoreType: readEnum(c.scoreType,["RETRIEVAL","RRF","INHERITED","NOT_SCORED"],"scoreType",parent),
         originChunkId: readNullableString(c.originChunkId ?? null,"originChunkId",parent),
         returned: boolean(c.returned,"returned"),
+        title: readNullableString(c.title ?? null,"title",parent),
+        label: readNullableString(c.label ?? null,"label",parent),
       };
     }),
   };

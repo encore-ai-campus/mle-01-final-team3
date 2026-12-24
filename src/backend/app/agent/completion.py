@@ -152,8 +152,8 @@ def complete_run(runId: str, body: RunCompletion, db: DbSession = Depends(get_db
         has_copy = run.suggestion["status"] == C.SUGGESTION_PENDING
         notify(
             db, review.author_id, "RA_SUGGESTED",
-            f"{review.title} · 추천 문구 {len(suggestion['items'])}개가 준비되었습니다. 문구를 선택하면 수정하거나 재심의할 수 있습니다." if has_copy
-            else f"{review.title} · AI 추천 요청에 확인할 내용이 있습니다.",
+            f"[{review.title}] 추천 문구 {len(suggestion['items'])}개가 준비되었습니다. 문구를 선택하면 수정하거나 재심의할 수 있습니다." if has_copy
+            else f"[{review.title}] AI 추천 요청에 확인할 내용이 있습니다.",
             review_id=review.id, menu="INBOX",
         )  # fmt: skip
     else:
@@ -179,7 +179,7 @@ def complete_run(runId: str, body: RunCompletion, db: DbSession = Depends(get_db
         if run.stage == C.RA_RECHECK:
             notify(
                 db, review.author_id, "RA_COMPLETED",
-                f"{review.title} · 재심의 결과 {C.DECISION_LABEL[report.decision]}입니다.",
+                f"[{review.title}] 재심의 결과 {C.DECISION_LABEL[report.decision]}입니다.",
                 review_id=review.id, menu="INBOX",
             )  # fmt: skip
         if report.decision == C.SUITABLE:

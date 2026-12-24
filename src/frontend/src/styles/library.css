@@ -4,7 +4,7 @@
 .library-search { display: flex; flex-wrap: wrap; gap: 8px; }
 .library-search__box { flex: 1 1 22rem; min-height: 44px; }
 .library-chips, .library-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.library-chips button, .library-quick button { min-height: 36px; padding: 0 14px; border: 1px solid #DCE1EA; border-radius: 999px; background: #fff; color: #3A4458; font: inherit; font-size: 13px; cursor: pointer; }
+.library-chips button, .library-quick button { min-height: 32px; padding: 0 12px; border: 1px solid #DCE1EA; border-radius: 6px; background: #fff; color: #3A4458; font: inherit; font-size: 13px; cursor: pointer; }
 .library-chips button.is-on, .library-quick button.is-on { border-color: #8FA9D3; background: #E3ECF9; color: #1E2B4A; font-weight: 700; }
 .library-quick span { margin-right: 4px; font-size: 13px; }
 .library-quick button { background: #F5F7FA; }
@@ -12,13 +12,19 @@
 .library-search__clear:hover { background: #EDF0F5; color: #1E2B4A; }
 
 .library-count { margin: 0; color: #3A4458; font-size: 14px; }
-.library-state { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 28px 4px; color: #3A4458; }
+/* 빈 상태·오류 상자 (12/24): 검토함 빈 상자처럼 가운데, 위아래 같은 여백, 버튼은 글 아래로 띄움 */
+.library-state { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 16px; color: #3A4458; text-align: center; }
 .library-state p { margin: 0; color: #5A6478; }
+.library-state > .button { margin-top: 14px; }
+.library-state > .button--secondary { height: 34px; min-height: 34px; padding: 0 14px; border-color: #d6e1f6; border-radius: 8px; background: #fff; color: #27428a; font-size: 13px; font-weight: 600; } /* 업무 현황 [결과 보기]와 같은 모양 */
+.library-state > .button--secondary:hover { border-color: #b9cdef; background: #f5f8fe; color: #1e3a7b; }
 
 /* 조문 한 줄씩 (처음 화면·검색 결과 같음) */
 .law-results { display: flex; flex-direction: column; gap: 14px; }
 .law-doc { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #C9D3E3; border-radius: 10px; background: #fff; }
 .law-doc__head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; padding: 10px 16px; background: #E8EEF8; color: #1E2B4A; font-size: 15px; font-weight: 700; }
+/* 12/24: .library-card h3의 아래 여백(10px)이 머리줄 밑에 흰 띠로 보이던 것을 없앤다 */
+.law-doc > .law-doc__head { margin: 0; }
 .law-doc__count { margin-left: auto; color: #5A6478; font-size: 12px; font-weight: 400; }
 .law-kind { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .law-kind--law { background: #1E2B4A; color: #fff; }
@@ -31,14 +37,18 @@
 .law-line:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .law-line__ref { color: #1F4E8C; }
 .law-line__tail { color: #6B7588; font-weight: 400; }
-.law-line--article { background: #F1F5FB; }
-.law-line--article:hover { background: #E8EFF9; }
+.law-line--article { background: transparent; }
+.law-line--article:hover { background: #F3F7FD; }
 .law-line__heading, .law-line__snippet { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .law-line__heading { color: #3A4458; }
 .law-line__snippet { color: #5A6478; }
 .law-line__snippet mark { padding: 0 2px; border-radius: 3px; background: #E3ECF9; color: #1E2B4A; font-weight: 700; }
 .law-hit__arrow { display: flex; color: #9AA6BC; }
-.law-article__row { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: stretch; border-top: 1px solid #EEF1F5; background: #F1F5FB; }
+.law-article__row { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: stretch; border-top: 1px solid #EEF1F5; background: #fff; }
+/* 12/24: 접힌 조는 흰색, 펼친 조 줄만 연한 배경 + 굵은 글씨. 안쪽 항·호·목은 흰색 그대로 */
+.law-article.is-open .law-article__row { background: #F3F7FC; }
+.law-article.is-open .law-line--article:hover { background: #E8EFF9; }
+.law-article.is-open .law-line--article .law-line__heading, .law-article.is-open .law-line--article .law-line__snippet { color: #1E2B4A; font-weight: 700; }
 .law-article__row .law-line { border-top: 0; padding-left: 4px; }
 .law-toggle { display: flex; align-items: center; justify-content: center; border: 0; background: transparent; color: #1F4E8C; cursor: pointer; }
 .law-toggle:hover { background: #E3ECF9; }
@@ -50,7 +60,7 @@
 .law-children { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.25s ease; }
 .law-article.is-open .law-children { grid-template-rows: 1fr; }
 .law-children__inner { overflow: hidden; min-height: 0; }
-.law-children .law-line { padding-left: 52px; }
+.law-children .law-line { padding-left: calc(52px + var(--law-depth, 0) * 16px); }
 .law-children__state { margin: 0; padding: 10px 52px; border-top: 1px solid #EEF1F5; color: #5A6478; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .law-children, .law-toggle svg { transition: none; } }
 .law-line:hover .law-hit__arrow { color: #1E2B4A; }
@@ -76,7 +86,7 @@
 .law-original__toc button.is-on span { color: #1E2B4A; }
 .law-original__toc button:not(.is-on):hover { background: #F3F7FD; }
 .law-original__body { display: flex; min-width: 0; flex-direction: column; gap: 8px; padding-right: 8px; }
-.law-original__row { margin: 0; padding: 6px 10px; border-radius: 4px; color: #2A3346; line-height: 1.7; white-space: pre-line; }
+.law-original__row { margin: 0; padding: 6px 10px; border-radius: 4px; color: #2A3346; font-size: 14px; line-height: 1.7; white-space: pre-line; } /* 12/24: 글자 크기를 정하지 않아 창 기본(16px)으로 커 보였다. 목차 13px·목록 13px에 맞춰 14px */
 .law-original__row--d0 { color: #1E2B4A; font-weight: 700; }
 .law-original__row--d1 { padding-left: 26px; }
 .law-original__row--d2 { padding-left: 42px; }
@@ -89,7 +99,7 @@
 .library-tabs a[aria-current="page"] { border-bottom-color: #1E2B4A; color: #1E2B4A; font-weight: 700; }
 .library-tabs a:focus-visible, .case-title:focus-visible, .rule-toggle:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .library-card h2 { margin: 0; font-size: 17px; }
-.library-card h2 .inbox-muted { font-weight: 400; }
+.library-card h2 .inbox-muted { margin-left: 6px; font-weight: 400; }
 .library-card h3 { margin: 0 0 10px; font-size: 14px; }
 
 .library-page > .case-filters { padding: 0; border: 0; }
@@ -126,8 +136,10 @@ a.rule-code { text-decoration: none; }
 .rule-ai { flex: none; padding: 3px 8px; border-radius: 6px; background: #E7EFFA; color: #1F4E8C; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .rule-name { display: inline-block; max-width: 30rem; white-space: normal; }
 .rule-name small { display: block; color: #5A6478; font-size: 12px; font-weight: 400; }
-.rule-off { display: flex; align-items: center; gap: 8px; }
-.rule-drafts { display: flex; flex-direction: column; gap: 12px; }
+/* 배지를 글 첫 줄에 맞춘다 (글 줄 높이 27px, 배지 24px) */
+.rule-off { display: flex; align-items: flex-start; gap: 10px; }
+.rule-off .rule-code { margin-top: 2px; }
+.rule-off__hits { margin: 8px 0 0 4px; color: #D46A6A; font-size: 13px; }
 .rule-drafts__head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; }
 .rule-drafts h2 { margin: 0; font-size: 17px; }
 .rule-drafts__empty { margin: 0; padding: 16px 18px; border: 1px dashed #C9D0DC; border-radius: 12px; color: #5A6478; }
@@ -179,6 +191,10 @@ a.rule-code { text-decoration: none; }
 .rule-taglist p { margin: 0; font-size: 13px; }
 .rule-form .rule-form__law { flex: none; width: 100%; max-width: none; min-height: 48px; }
 .rule-form__phrase { width: 180px; height: 32px; padding: 0 10px; border: 1px solid #DCE1EA; border-radius: 6px; font: inherit; font-size: 13px; }
+/* 칸 하나에 태그 + 입력창 (12/24): 칸이 입력칸처럼 보이고, 안쪽 입력창은 테두리 없이 남은 폭을 채운다 */
+.rule-tags--field { min-height: 48px; align-items: center; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: 10px; background: #fff; cursor: text; }
+.rule-tags--field:focus-within { border-color: #27428a; box-shadow: 0 0 0 3px rgba(39, 66, 138, 0.12); }
+.rule-tags--field .rule-form__phrase { flex: 1 1 140px; min-width: 140px; height: 28px; padding: 0 4px; border: 0; outline: none; background: transparent; font-size: 14px; }
 .rule-laws { margin: 0; padding: 0; border: 1px solid #DCE1EA; border-radius: 10px; max-height: 360px; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
 .rule-laws li + li { border-top: 1px solid #EEF1F5; }
 .rule-laws button { display: flex; width: 100%; flex-direction: column; gap: 2px; padding: 10px 12px; border: 0; background: #fff; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
@@ -241,7 +257,6 @@ a.rule-code { text-decoration: none; }
 /* 보고서의 사내 규칙 한 줄: 자동 초안 상태 (12/23) */
 .rule-register { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--color-border); font-size: 13px; color: #475569; }
 .rule-register a { color: #1F4E8C; font-weight: 600; text-underline-offset: 3px; }
-.rule-register--hint { color: #94a3b8; }
 
 /* 검토하기 화면: 왼쪽 입력, 오른쪽 사용 중인 사내 규칙 (12/23) */
 .check-create-page:has(.check-create-layout) { max-width: 1320px; }
@@ -252,3 +267,7 @@ a.rule-code { text-decoration: none; }
   .check-create-layout { display: block; }
   .check-create-layout__side { position: static; margin-top: 20px; }
 }
+
+.rule-list__head { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; } /* 제목·설명 왼쪽, 사용 여부 탭 오른쪽 (12/24) */
+.rule-list__head h2 { margin: 0; }
+.rule-list__head p { margin: 6px 0 0; }

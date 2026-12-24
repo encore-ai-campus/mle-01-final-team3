@@ -40,7 +40,7 @@ describe("App routes", () => {
   });
 
   it.each([
-    ["ADMIN", "/", "사용자·권한 관리", ["대시보드", "검토함", "광고 문구 검사", "법무 검토 제출"]],
+    ["ADMIN", "/", "사용자·권한 관리", ["업무 현황", "검토함", "광고 문구 검사", "법무 검토 제출"]],
     ["MARKETING", "/legal-submissions", "이 화면을 사용할 권한이 없습니다", ["법무 검토 제출", "직원 관리"]],
     ["LEGAL", "/reviews", "이 화면을 사용할 권한이 없습니다", ["광고 문구 검사", "직원 관리"]],
   ] as const)("matches API navigation and routes for %s", async (role, path, heading, hiddenLinks) => {

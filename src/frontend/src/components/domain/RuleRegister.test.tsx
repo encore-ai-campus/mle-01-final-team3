@@ -10,9 +10,9 @@ describe("보고서의 사내 규칙 한 줄 (자동 초안 상태)", () => {
     expect(screen.getByRole("link", { name: "보기" })).toHaveAttribute("href", "/rules?rule=rule_1");
     expect(screen.queryByRole("button")).not.toBeInTheDocument(); // 수동 등록 없음
   });
-  it("없으면 언제 생기는지 안내, 예전 백엔드면 아무것도 안 보인다", () => {
+  it("없거나 예전 백엔드면 아무것도 안 보인다", () => {
     const view = render(<MemoryRouter><RuleRegister linked={null} /></MemoryRouter>);
-    expect(screen.getByText("비슷한 의견이 더 모이면 사내 규칙 초안이 자동으로 만들어집니다.")).toBeInTheDocument();
+    expect(screen.queryByText(/사내 규칙/)).not.toBeInTheDocument();
     view.rerender(<MemoryRouter><RuleRegister linked={undefined} /></MemoryRouter>);
     expect(screen.queryByText(/사내 규칙/)).not.toBeInTheDocument();
   });

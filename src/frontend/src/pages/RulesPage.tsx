@@ -7,7 +7,7 @@ import { LibraryRules } from "./LibraryRules";
  *  법무는 초안 승인·규칙 관리, 마케팅(readOnly)은 승인된 규칙만 읽는다 (12/23 팀 결정) */
 export function RulesPage({ api, readOnly = false }: { api: LibraryApi; readOnly?: boolean }) {
   if (readOnly) return <div className="page-stack library-page">
-    <PageHeader title="사내 규칙" description="법무팀이 승인한 규칙입니다. 광고 문구를 쓸 때 함께 확인해 주세요." />
+    <PageHeader title="사내 규칙" description="법무팀이 승인한 규칙입니다. 광고 문구 작성 시 함께 확인합니다." />
     <RulesInUse api={api} variant="page" />
   </div>;
   return <div className="page-stack library-page">

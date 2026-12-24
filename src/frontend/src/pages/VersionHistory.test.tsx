@@ -61,14 +61,14 @@ describe("버전 이력", () => {
     const toggles = screen.getAllByRole("button", { name: /이전 버전/ });
     expect(toggles).toHaveLength(1); // 한 번만 심의한 건에는 화살표가 없다
     await user.click(toggles[0]);
-    const list = await screen.findByRole("list", { name: "이전 버전" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
-    expect(within(list).getByText("법무팀 의견: 맛을 설명하는 표현을 권합니다.")).toBeInTheDocument();
-    expect(within(list).getByRole("link", { name: "v1 보고서 보기" })).toHaveAttribute("href", "/legal-submissions/sub_3?version=1");
+    const rows = await screen.findAllByRole("row", { name: /^이전 버전 v/ });
+    expect(rows).toHaveLength(2);
+    expect(screen.getByText("법무팀 의견: 맛을 설명하는 표현을 권합니다.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "v1 보고서 보기" })).toHaveAttribute("href", "/legal-submissions/sub_3?version=1");
     await user.click(toggles[0]);
-    expect(screen.queryByRole("list", { name: "이전 버전" })).not.toBeInTheDocument();
+    expect(screen.queryAllByRole("row", { name: /^이전 버전 v/ })).toHaveLength(0);
     await user.click(toggles[0]);
-    expect(await screen.findByRole("list", { name: "이전 버전" })).toBeInTheDocument();
+    expect((await screen.findAllByRole("row", { name: /^이전 버전 v/ })).length).toBeGreaterThan(0);
     expect(getSubmissionVersions).toHaveBeenCalledTimes(1); // 다시 펼치면 받아 둔 것을 쓴다
   });
 
@@ -79,7 +79,7 @@ describe("버전 이력", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("이전 버전을 불러오지 못했습니다.");
     getSubmissionVersions.mockResolvedValue(versions());
     await user.click(screen.getByRole("button", { name: "다시 시도" }));
-    expect(await screen.findByRole("list", { name: "이전 버전" })).toBeInTheDocument();
+    expect((await screen.findAllByRole("row", { name: /^이전 버전 v/ })).length).toBeGreaterThan(0);
   });
 
   it("loads older versions ahead, two at a time, so unfolding needs no new request", async () => {
@@ -93,7 +93,7 @@ describe("버전 이력", () => {
     await waitFor(() => expect(getSubmissionVersions).toHaveBeenCalledTimes(3));
     done[1](); done[2]();
     await user.click(screen.getByRole("button", { name: /가 광고 이전 버전/ }));
-    expect(await screen.findByRole("list", { name: "이전 버전" })).toBeInTheDocument();
+    expect((await screen.findAllByRole("row", { name: /^이전 버전 v/ })).length).toBeGreaterThan(0);
     expect(getSubmissionVersions.mock.calls.map(([id]) => id)).toEqual(["sub_a", "sub_b", "sub_c"]); // 이전 버전이 없는 건은 받지 않는다
   });
 

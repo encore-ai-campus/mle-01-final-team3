@@ -40,8 +40,9 @@ describe("CheckResultPage", () => {
     render(<ReviewToastProvider><MemoryRouter initialEntries={[{ pathname: "/checks/fixture-check-1", state: { reviewNoticePending: true } }]}><Routes><Route path="/checks/:checkId" element={<CheckResultPage provider={provider} />} /></Routes></MemoryRouter></ReviewToastProvider>);
     expect(await screen.findByText("QUEUED")).toBeInTheDocument();
     expect(screen.queryByText("3차 심의 결과가 검토함에 저장되었습니다.")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "상태 새로고침" }));
-    expect((await screen.findByText("3차 심의 결과가 검토함에 저장되었습니다.")).closest(".toast")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "상태 새로고침" })).not.toBeInTheDocument();
+    // 버튼 없이 4초마다 저절로 다시 불러온다
+    expect((await screen.findByText("3차 심의 결과가 검토함에 저장되었습니다.", undefined, { timeout: 6000 })).closest(".toast")).toBeInTheDocument();
   });
   it("reloads the same result address after a recheck instead of freezing the dialog", async () => {
     const user = userEvent.setup();

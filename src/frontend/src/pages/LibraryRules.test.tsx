@@ -74,6 +74,10 @@ describe("자료실: 사내 규칙", () => {
     await user.click(screen.getByRole("button", { name: "고치기" }));
     await user.click(screen.getByRole("button", { name: "속 편한 빼기" }));
     await user.type(screen.getByRole("textbox", { name: "표현 추가" }), "가벼워지는{Enter}");
+    // 12/24: 빈 입력창에서 Backspace를 누르면 마지막 태그가 빠진다 (velog 태그 입력처럼)
+    await user.type(screen.getByRole("textbox", { name: "표현 추가" }), "{Backspace}");
+    expect(screen.queryByRole("button", { name: "가벼워지는 빼기" })).not.toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: "표현 추가" }), "가벼워지는{Enter}");
     await user.type(screen.getByRole("textbox", { name: "근거 조문 검색" }), "체험기{Enter}");
     await user.click(await screen.findByRole("button", { name: /별표 1 제5호 다목/ }));
     await user.click(screen.getByRole("button", { name: "고친 내용으로 승인" }));
@@ -99,9 +103,14 @@ describe("자료실: 사내 규칙", () => {
     await user.click(toggle);
     expect(toggle).toBeChecked();
     expect(screen.getByText(/걸린 횟수 1회/)).toBeInTheDocument();
-    await user.click(within(screen.getByRole("dialog", { name: "R-1 규칙을 끌까요?" })).getByRole("button", { name: "끄기" }));
+    await user.click(within(screen.getByRole("dialog", { name: "R-1 규칙을 미사용으로 바꿀까요?" })).getByRole("button", { name: "미사용으로 바꾸기" }));
     await waitFor(() => expect(screen.getByRole("switch", { name: "R-1 사용" })).not.toBeChecked());
-    expect(screen.getByText(/1개 꺼짐/)).toBeInTheDocument();
+    const tabs = within(screen.getByRole("group", { name: "사용 여부" }));
+    expect(tabs.getByRole("button", { name: "미사용1" })).toBeInTheDocument();
+    await user.click(tabs.getByRole("button", { name: /^사용/ }));
+    expect(screen.queryByRole("switch", { name: "R-1 사용" })).not.toBeInTheDocument();
+    await user.click(tabs.getByRole("button", { name: "미사용1" }));
+    expect(screen.getByRole("switch", { name: "R-1 사용" })).toBeInTheDocument();
   });
 
   it("만드는 중이면 끝날 때까지 다시 조회하고, 실패하면 다시 만들 수 있다", async () => {

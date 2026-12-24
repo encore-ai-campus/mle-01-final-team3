@@ -228,7 +228,7 @@ def send_opinion(
         # 담당 건 이관 때 sender_id도 받는 사람으로 바뀌므로, 지금 담당하는 마케팅 담당자에게 간다
         if sub.sender_id:
             notify(
-                db, sub.sender_id, "LEGAL_OPINION_SENT", f"{review.title} · 법무팀 검토 의견이 도착했습니다.",
+                db, sub.sender_id, "LEGAL_OPINION_SENT", f"[{review.title}] 법무팀 검토 의견이 도착했습니다.",
                 review_id=review.id, submission_id=sub.id, menu="SENT_LIST",
             )  # fmt: skip
         log_activity(db, user.id, "LEGAL_OPINION_SENT", review.title)

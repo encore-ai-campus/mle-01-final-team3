@@ -20,7 +20,7 @@ describe("ReviewEvidencePanel", () => {
     render(<ReviewEvidencePanel detail={{ findings: [finding] } as unknown as ReviewDetail} />);
     expect(screen.getByText("유효 상태").parentElement).toHaveTextContent("유효 여부 미확인");
   });
-  it("renders observed paths with chunk identities and hides them on old reports", () => {
+  it("renders observed paths without chunk ids and hides them on old reports", () => {
     const finding = { id: "s1", severity: "safe", phrase: "광고", reason: "근거", allowedCopy: null,
       alternatives: [], evidence: [], evidencePaths: [{ originChunkId: "a", targetChunkId: "b", steps: [
         { kind: "SEARCH", id: "bm25", label: "BM25" },
@@ -32,7 +32,9 @@ describe("ReviewEvidencePanel", () => {
       ] }] } satisfies CheckFinding;
     const view = render(<ReviewEvidencePanel showPaths detail={{ findings: [finding] } as unknown as ReviewDetail} />);
     expect(screen.getByRole("list", { name: "근거 탐색 경로" })).toHaveTextContent("위반 유형 3");
-    expect(screen.getByTitle("a")).toHaveTextContent("별표 1");
+    expect(screen.getByRole("list", { name: "근거 탐색 경로" })).toHaveTextContent("별표 1");
+    // 12/24: 근거 조각 내부 번호는 글자로도, 마우스를 올려도 안 보인다
+    expect(screen.queryByTitle("a")).not.toBeInTheDocument();
     view.rerender(<ReviewEvidencePanel showPaths detail={{ findings: [{ ...finding, evidencePaths: [] }] } as unknown as ReviewDetail} />);
     expect(screen.queryByRole("list", { name: "근거 탐색 경로" })).not.toBeInTheDocument();
     // 마케팅 화면(기본값)에서는 경로가 있어도 숨긴다

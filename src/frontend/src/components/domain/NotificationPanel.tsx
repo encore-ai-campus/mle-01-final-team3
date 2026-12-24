@@ -10,6 +10,8 @@ interface NotificationPanelProps {
   onClose: () => void;
   recentOnly?: boolean;
   onNavigate?: (path: string) => void;
+  /** 팀마다 빈 화면 설명이 다르다 (12/24) */
+  department?: "marketing" | "legal";
 }
 
 // 시안: 법무 의견 계열은 갈색, 심의 결과 계열은 파랑
@@ -36,7 +38,7 @@ function tabOf(item: Notification): TabKey {
   return "review";
 }
 
-export function NotificationPanel({ state, onMarkAllRead, onClose, recentOnly = false, onNavigate }: NotificationPanelProps) {
+export function NotificationPanel({ state, onMarkAllRead, onClose, recentOnly = false, onNavigate, department }: NotificationPanelProps) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
@@ -71,11 +73,14 @@ export function NotificationPanel({ state, onMarkAllRead, onClose, recentOnly = 
     </div> : null}
     {state.status === "ready"
       ? notifications.length === 0
-        ? <div className="npanel__empty"><strong>알림이 없습니다.</strong><p>검토 결과나 처리 결과가 나오면 알려드립니다.</p></div>
+        ? <div className="npanel__empty"><strong>알림이 없습니다.</strong><p>{department === "legal" ? "새 검토 요청이 접수되면 알려드립니다." : "심의 결과나 법무팀 의견이 도착하면 알려드립니다."}</p></div>
         : <>
           {unread.length > 0 ? <><div className="npanel__group">새 알림</div><ul className="npanel__list">{unread.map(renderItem)}</ul></> : null}
           {read.length > 0 ? <><div className="npanel__group">지난 알림</div><ul className="npanel__list">{read.map(renderItem)}</ul></> : null}
         </>
-      : state.status === "empty" ? <div className="npanel__empty"><NotificationEmptyState message={state.message} /></div> : <div className="npanel__empty"><StateView state={state} /></div>}
+      : state.status === "empty" ? <div className="npanel__empty"><NotificationEmptyState message={state.message} /></div>
+        // 12/24: 불러오는 중은 알림 한 줄(종류, 문장, 시각) 모양 그대로 반짝인다 (가운데 정렬 칸 안에서 상자가 세로 막대로 줄어들던 것)
+        : state.status === "loading" ? <div className="npanel__loading" role="status">{[0, 1, 2, 3].map((row) => <div key={row} className="nitem npanel__skel" aria-hidden="true"><span className="skeleton npanel__skel-type" /><span className="skeleton npanel__skel-msg" /><span className="skeleton npanel__skel-time" /></div>)}<span className="sr-only">불러오는 중</span></div>
+        : <div className="npanel__empty"><StateView state={state} /></div>}
   </aside>;
 }

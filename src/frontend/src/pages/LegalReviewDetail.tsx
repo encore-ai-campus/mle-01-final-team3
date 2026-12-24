@@ -15,7 +15,7 @@ import { BackendReportSheet } from "../components/domain/BackendReportSheet";
 import { Icon } from "../components/ui/Icon";
 import { LawOriginalDialog } from "../components/domain/LawOriginalDialog";
 import { ReportWithVersions } from "../components/domain/ReportWithVersions";
-import { dotDate, reportFilename } from "../components/domain/reportFormat";
+import { dotDateTime, reportFilename } from "../components/domain/reportFormat";
 import { InferenceTrace } from "../components/domain/InferenceTrace";
 import { RuleCheckBox } from "../components/domain/RuleCheckBox";
 import { RuleRegister } from "../components/domain/RuleRegister";
@@ -119,7 +119,7 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
     {sent ? <div className="opinion-panel__body">
       <p className="opinion-panel__sent"><Icon name="check" size={18} strokeWidth={2.2} />의견을 전송했습니다.</p>
       {detail.reason ? <p className="ai-report-copybox ai-report-copybox--opinion report-copy">{detail.reason}</p> : null}
-      <p className="opinion-panel__hint">{[detail.reviewer?.name, dotDate(detail.decidedAt)].filter(Boolean).join(" · ")}</p>
+      <p className="opinion-panel__hint">{[detail.reviewer?.name, dotDateTime(detail.decidedAt)].filter(Boolean).join(" · ")}</p>
       {provider.library ? <RuleRegister linked={detail.ruleDraft} /> : null}
     </div> : canSend ? <div className="opinion-panel__body opinion-panel__body--form">
       <textarea ref={opinionRef} aria-label="검토 의견" value={opinion} onChange={(event) => setOpinion(event.target.value)} placeholder="마케팅 담당자에게 전달할 의견을 작성해 주세요." maxLength={OPINION_MAX} />

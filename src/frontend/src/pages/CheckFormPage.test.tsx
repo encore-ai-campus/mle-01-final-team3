@@ -30,13 +30,13 @@ describe("CheckFormPage", () => {
     const user = userEvent.setup();
     render(<MemoryRouter><CheckFormPage provider={new FixtureCheckProvider()} /></MemoryRouter>);
 
-    await user.selectOptions(screen.getByLabelText(/식품 분류/), "health-functional-food");
+    await user.selectOptions(screen.getByRole("combobox", { name: /식품 분류/ }), "health-functional-food");
     await user.click(screen.getByText("추가 정보 (선택)"));
     const recognitionNo = screen.getByRole("textbox", { name: /기능성원료 인정번호/ });
     await user.type(recognitionNo, "제2023-40호");
-    await user.selectOptions(screen.getByLabelText(/식품 분류/), "general-food");
+    await user.selectOptions(screen.getByRole("combobox", { name: /식품 분류/ }), "general-food");
     expect(screen.queryByRole("textbox", { name: /기능성원료 인정번호/ })).not.toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText(/식품 분류/), "health-functional-food");
+    await user.selectOptions(screen.getByRole("combobox", { name: /식품 분류/ }), "health-functional-food");
     expect(screen.getByRole("textbox", { name: /기능성원료 인정번호/ })).toHaveValue("");
   });
 
@@ -70,8 +70,8 @@ describe("CheckFormPage", () => {
 
     await user.type(screen.getByLabelText(/제품명/), "예시 광고");
     await user.type(screen.getByRole("textbox", { name: /광고 문구/ }), "예시 광고 문구");
-    await user.selectOptions(screen.getByLabelText(/식품 분류/), "general-food");
-    await user.selectOptions(screen.getByLabelText(/게시 채널/), "SNS");
+    await user.selectOptions(screen.getByRole("combobox", { name: /식품 분류/ }), "general-food");
+    await user.selectOptions(screen.getByRole("combobox", { name: /게시 채널/ }), "SNS");
     await user.click(screen.getByRole("button", { name: "심의 요청" }));
 
     expect(await screen.findByRole("heading", { name: "검사 결과" })).toBeInTheDocument();
@@ -85,8 +85,8 @@ describe("CheckFormPage", () => {
 
     await user.type(screen.getByLabelText(/제품명/), "안전 광고");
     await user.type(screen.getByRole("textbox", { name: /광고 문구/ }), "건강한 생활에 도움을 줄 수 있어요");
-    await user.selectOptions(screen.getByLabelText(/식품 분류/), "general-food");
-    await user.selectOptions(screen.getByLabelText(/게시 채널/), "SNS");
+    await user.selectOptions(screen.getByRole("combobox", { name: /식품 분류/ }), "general-food");
+    await user.selectOptions(screen.getByRole("combobox", { name: /게시 채널/ }), "SNS");
     await user.click(screen.getByRole("button", { name: "심의 요청" }));
 
     expect(await screen.findByRole("heading", { name: "[마케팅]광고 문구 검토 보고서", level: 2 })).toBeInTheDocument();

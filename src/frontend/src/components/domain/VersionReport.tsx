@@ -5,7 +5,7 @@ import type { ReportVersion } from "../../api/reviewFlowTypes";
 import { ChunkNamesContext, useRunChunkNames } from "./chunkNamesContext";
 import { readableReason } from "./evidenceFormat";
 import { LegalCheckMark } from "./LegalCheckMark";
-import { categoryLabel, decisionLabel, dotDate } from "./reportFormat";
+import { categoryLabel, decisionLabel, dotDateTime } from "./reportFormat";
 import { ReportFindings } from "./ReportFindings";
 
 export interface VersionReportMeta { title: string; category: string; author: string }
@@ -25,7 +25,7 @@ export function VersionReport({ version, meta, reviewFlow, legalView = false, ba
         <dl className="ai-report-facts">
           <div><dt className="sr-only">분류</dt><dd>{categoryLabel[meta.category] ?? meta.category}</dd></div>
           <div><dt>작성자</dt><dd>{meta.author}</dd></div>
-          {version.createdAt ? <div><dt>심의일</dt><dd>{dotDate(version.createdAt)}</dd></div> : null}
+          {version.createdAt ? <div><dt>심의일</dt><dd>{dotDateTime(version.createdAt)}</dd></div> : null}
           {bar ? null : <div><dt>버전</dt><dd>v{version.version}</dd></div>}
         </dl>
       </div>
@@ -41,6 +41,6 @@ export function VersionReport({ version, meta, reviewFlow, legalView = false, ba
       {/* 의견란은 근거 바로 아래에 붙인다. 옆 칸 근거가 길어도 빈칸 없이 이어지게 (위쪽 구역 줄 맞춤은 그대로) */}
       {opinionSlot ? <div className="version-report__opinion--slot" role="region" aria-label="이 버전에 대한 검토 의견">{opinionSlot}</div> : null}
     </section>
-    {opinion && !opinionSlot ? <section className="ai-report-sheet__section version-report__opinion"><h3>법무팀 검토 의견</h3><p className="ai-report-copybox ai-report-copybox--opinion report-copy">{opinion.reason}</p><p className="version-report__by">{[opinion.reviewer?.name, dotDate(opinion.decidedAt)].filter(Boolean).join(" · ")}</p></section> : null}
+    {opinion && !opinionSlot ? <section className="ai-report-sheet__section version-report__opinion"><h3>법무팀 검토 의견</h3><p className="ai-report-copybox ai-report-copybox--opinion report-copy">{opinion.reason}</p><p className="version-report__by">{[opinion.reviewer?.name, dotDateTime(opinion.decidedAt)].filter(Boolean).join(" · ")}</p></section> : null}
   </article>;
 }

@@ -7,7 +7,7 @@ import { LegalCheckMark } from "./LegalCheckMark";
 import { MarkedText } from "./MarkedText";
 import { ChunkNamesContext, useRunChunkNames } from "./chunkNamesContext";
 import { ReviewAttachments } from "./ReviewAttachments";
-import { categoryLabel, decisionLabel, dotDate, legalStatusLabel } from "./reportFormat";
+import { categoryLabel, decisionLabel, dotDateTime, legalStatusLabel } from "./reportFormat";
 
 /** 실제 API 보고서를 카드 한 장(머리글 → 문구 → 요약 → 근거 → 이전 문구·법무 의견 → 하단 버튼)으로 보여준다. */
 export function BackendReportSheet({ detail, reviewFlow, workflowRole, footer, legalView = false, trace, ruleCheck, marks = [] }: { detail: ReviewDetail; reviewFlow?: DataProvider["reviewFlow"]; workflowRole: ReviewWorkflowRole; footer: ReactNode; trace?: ReactNode; /** 법무 보고서의 '사내 규칙 확인' 칸 */ ruleCheck?: ReactNode; /** 광고 문구에서 밑줄 칠 표현 (걸린 사내 규칙) */ marks?: string[]; /** 법무 검토 보고서(LG02) 모양 */ legalView?: boolean }) {
@@ -34,13 +34,14 @@ export function BackendReportSheet({ detail, reviewFlow, workflowRole, footer, l
   if (legalView) return <article className="card ai-report-sheet" aria-label="검토 보고서">
     <header className="ai-report-sheet__header">
       <div>
-        <div className="ai-report-chips"><span className="ai-report-chip">검토 요청 · {report.version}차 {decisionLabel(report.decision)}{report.stage === "RA_RECHECK" ? " · 추천 문구" : ""}</span>{legalStatus && !opinionSent ? <span className="ai-report-chip ai-report-chip--status">{legalStatusLabel[legalStatus]}</span> : null}{opinionSent ? <span className="ai-report-chip ai-report-chip--published">검토 의견 전송 · {dotDate(detail.legal?.decidedAt)}</span> : null}</div>
+        <div className="ai-report-chips"><span className="ai-report-chip">검토 요청 · {report.version}차 {decisionLabel(report.decision)}{report.stage === "RA_RECHECK" ? " · 추천 문구" : ""}</span>{legalStatus && !opinionSent ? <span className="ai-report-chip ai-report-chip--status">{legalStatusLabel[legalStatus]}</span> : null}{opinionSent ? <span className="ai-report-chip ai-report-chip--published">검토 의견 전송 · {dotDateTime(detail.legal?.decidedAt)}</span> : null}</div>
         <h2>{detail.title}</h2>
         <dl className="ai-report-facts">
           <div><dt className="sr-only">분류</dt><dd>{categoryLabel[detail.category] ?? detail.category}</dd></div>
           <div><dt>작성자</dt><dd>{detail.author}</dd></div>
-          <div><dt>작성일</dt><dd>{dotDate(detail.submittedAt)}</dd></div>
-          <div><dt>접수일</dt><dd>{dotDate(detail.legal?.sentAt)}</dd></div>
+          <div><dt>작성일</dt><dd>{dotDateTime(detail.submittedAt)}</dd></div>
+          {/* 12/24: 받은 시각 대신 담당자가 처음 열어 검토를 시작한 시각. 아직이면 – */}
+          <div><dt>검토 시작일</dt><dd>{dotDateTime(detail.legal?.startedAt) || "–"}</dd></div>
           <div><dt>담당자</dt><dd>{detail.legal?.reviewer?.name ?? "–"}</dd></div>
           {detail.recognitionNo ? <div><dt>인정번호</dt><dd>{detail.recognitionNo}</dd></div> : null}
         </dl>
@@ -54,7 +55,7 @@ export function BackendReportSheet({ detail, reviewFlow, workflowRole, footer, l
     {tab === "trace" && trace ? <div role="tabpanel" id="report-panel-trace" aria-labelledby="report-tab-trace" className="ai-report-sheet__section">{trace}</div> : <div role={trace ? "tabpanel" : undefined} id={trace ? "report-panel-report" : undefined} aria-labelledby={trace ? "report-tab-report" : undefined}>
     <section className="ai-report-sheet__section"><h3>검토한 광고 문구</h3><p className="ai-report-copybox report-copy"><MarkedText text={report.reviewedText} marks={marks} /></p></section>
     {ruleCheck ? <section className="ai-report-sheet__section">{ruleCheck}</section> : null}
-    {previous ? <section className="ai-report-sheet__section"><h3>이전 문구 (v{previous.version} · {previous.version}차 {decisionLabel(previous.decision)})</h3><p className="ai-report-copybox ai-report-copybox--previous report-copy">{previous.reviewedText}</p></section> : null}
+    {previous ? <section className="ai-report-sheet__section"><h3>이전 문구 v{previous.version} ({previous.version}차 {decisionLabel(previous.decision)})</h3><p className="ai-report-copybox ai-report-copybox--previous report-copy">{previous.reviewedText}</p></section> : null}
     {body}
     </div>}
     {footer ? <div className="ai-report-sheet__footer">{footer}</div> : null}
@@ -62,24 +63,26 @@ export function BackendReportSheet({ detail, reviewFlow, workflowRole, footer, l
   return <article className="card ai-report-sheet" aria-label="AI 심의 보고서">
     <header className="ai-report-sheet__header">
       <div>
-        <div className="ai-report-chips"><span className="ai-report-chip">{report.version}차 심의{report.stage === "RA_RECHECK" ? " · 추천 문구" : ""}</span>{report.legalCheckFlags?.length ? <LegalCheckMark /> : null}{detail.closeType === "CANCELED" ? <span className="ai-report-chip ai-report-chip--muted">취소됨 · {dotDate(detail.processedAt)}</span> : detail.closeType === "PUBLISHED" ? <span className="ai-report-chip ai-report-chip--published">게시 완료 · {dotDate(detail.processedAt)}</span> : null}</div>
+        <div className="ai-report-chips"><span className="ai-report-chip">{report.version}차 심의{report.stage === "RA_RECHECK" ? "(추천 문구)" : ""}</span>{report.legalCheckFlags?.length ? <LegalCheckMark /> : null}{detail.closeType === "CANCELED" ? <span className="ai-report-chip ai-report-chip--muted">취소됨</span> : null}</div>
+        {/* 12/24: 의견 도착 표시는 위쪽에 두지 않는다. 보낸 사람과 시각은 아래 의견 칸에 */}
         <h2>{detail.title}</h2>
         <dl className="ai-report-facts">
           <div><dt className="sr-only">분류</dt><dd>{categoryLabel[detail.category] ?? detail.category}</dd></div>
           <div><dt>작성자</dt><dd>{detail.author}</dd></div>
-          <div><dt>작성일</dt><dd>{dotDate(detail.submittedAt)}</dd></div>
+          <div><dt>작성일</dt><dd>{dotDateTime(detail.submittedAt)}</dd></div>
           {detail.recognitionNo ? <div><dt>인정번호</dt><dd>{detail.recognitionNo}</dd></div> : null}
           {report.version > 1 ? <div><dt>버전</dt><dd>v{report.version}</dd></div> : null}
+          {/* 12/24: 게시·취소 시각은 배지 대신 정보 줄에 */}
+          {detail.closeType === "PUBLISHED" ? <div><dt>게시일</dt><dd>{dotDateTime(detail.processedAt)}</dd></div> : detail.closeType === "CANCELED" ? <div><dt>취소일</dt><dd>{dotDateTime(detail.processedAt)}</dd></div> : null}
         </dl>
-        {detail.legal?.legalStatus === "OPINION_SENT" ? <div className="ai-report-chips ai-report-chips--after"><span className="ai-report-chip ai-report-chip--arrived">검토 의견 도착 · {dotDate(detail.legal.decidedAt)}</span></div> : null}
       </div>
       <div className={suitable ? "ai-report-verdict ai-report-verdict--suitable" : "ai-report-verdict ai-report-verdict--unsuitable"}><span>판정 결과</span><strong>{suitable ? "적합" : "부적합"}</strong></div>
     </header>
     <section className="ai-report-sheet__section"><h3>검토한 광고 문구</h3><p className="ai-report-copybox report-copy">{report.reviewedText}</p></section>
     {body}
     {previous || opinionSent ? <section className="ai-report-sheet__section" aria-label="이전 문구와 법무 의견">
-      {previous ? <><h3>이전 문구 (v{previous.version} · {previous.version}차 {decisionLabel(previous.decision)})</h3><p className="ai-report-copybox ai-report-copybox--previous report-copy">{previous.reviewedText}</p></> : null}
-      {opinionSent ? <div className="ai-report-legal"><h3 className="ai-report-legal__label"><span>법무팀 검토 의견</span><span className="ai-report-status ai-report-status--arrived">{legalStatusLabel.OPINION_SENT}</span></h3>{detail.legalOpinion && workflowRole !== "legal" ? <p className="ai-report-copybox ai-report-copybox--opinion report-copy">{detail.legalOpinion}</p> : null}</div> : null}
+      {previous ? <><h3>이전 문구 v{previous.version} ({previous.version}차 {decisionLabel(previous.decision)})</h3><p className="ai-report-copybox ai-report-copybox--previous report-copy">{previous.reviewedText}</p></> : null}
+      {opinionSent ? <div className="ai-report-legal"><h3 className="ai-report-legal__label"><span>법무팀 검토 의견</span><span className="ai-report-status ai-report-status--arrived">{legalStatusLabel.OPINION_SENT}</span></h3>{workflowRole !== "legal" && (detail.legal?.reviewer?.name || detail.legal?.decidedAt) ? <p className="ai-report-legal__by">{detail.legal?.reviewer?.name ? <span>{detail.legal.reviewer.name}</span> : null}{detail.legal?.decidedAt ? <span>{dotDateTime(detail.legal.decidedAt)}</span> : null}</p> : null}{detail.legalOpinion && workflowRole !== "legal" ? <p className="ai-report-copybox ai-report-copybox--opinion report-copy">{detail.legalOpinion}</p> : null}</div> : null}
     </section> : null}
     {footer ? <div className="ai-report-sheet__footer">{footer}</div> : null}
   </article>;

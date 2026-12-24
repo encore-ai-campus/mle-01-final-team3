@@ -38,7 +38,7 @@ export function RecentReportTable({ reports }: { reports: DashboardRecentReport[
   const { search } = useLocation();
   const legal = reports[0]?.detailPath.startsWith("/legal-submissions") ?? false;
   const marketing = reports.some((row) => row.category);
-  const action = { key: "action", header: "", render: (row: DashboardRecentReport) => <Link className="button button--secondary" to={withRouteContext(row.detailPath, search)}>결과 보기</Link> };
+  const action = { key: "action", header: "", render: (row: DashboardRecentReport) => <Link className="button button--secondary dashboard-open" to={withRouteContext(row.detailPath, search)}>결과 보기</Link> };
   const columns = marketing
     ? [
       { key: "title", header: "제품명", render: (row: DashboardRecentReport) => <Link className="dashboard-title-link" to={withRouteContext(row.detailPath, search)}>{row.title}</Link> },
@@ -56,5 +56,7 @@ export function RecentReportTable({ reports }: { reports: DashboardRecentReport[
       { key: "submitted", header: "접수일", render: (row: DashboardRecentReport) => <span className="inbox-date">{row.submittedAt ? row.submittedAt.slice(0, 10).replaceAll("-", ".") : "—"}</span> },
       action,
     ];
-  return <Card className="dashboard-recent"><div className="section-heading"><h2>{legal ? "최근 접수 보고서" : "최근 검토 결과"}</h2><Link className="dashboard-more" to={withRouteContext(legal ? "/legal-submissions" : "/reviews", search)}>전체 보기</Link></div>{reports.length === 0 ? <div className="report-empty"><strong>접수된 보고서가 없습니다.</strong><p>마케팅팀이 보고서를 전송하면 이곳에 표시됩니다.</p></div> : <DataTable rows={reports.slice(0, 10)} getRowKey={(row) => row.id} emptyState="" columns={columns} />}</Card>;
+  return <Card className="dashboard-recent"><div className="section-heading"><h2>{legal ? "최근 접수 보고서" : "최근 검토 결과"}</h2><Link className="dashboard-more" to={withRouteContext(legal ? "/legal-submissions" : "/reviews", search)}>전체 보기</Link></div>{reports.length === 0 ? <div className="report-empty">{legal
+    ? <><strong>접수된 보고서가 없습니다.</strong><p>마케팅팀이 보고서를 전송하면 이곳에 표시됩니다.</p></>
+    : <><strong>아직 보고서가 없습니다.</strong><p>심의 요청한 보고서가 이곳에 표시됩니다.</p></>}</div> : <DataTable rows={reports.slice(0, 10)} getRowKey={(row) => row.id} emptyState="" columns={columns} />}</Card>;
 }

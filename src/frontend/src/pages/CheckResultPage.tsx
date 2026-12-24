@@ -47,13 +47,13 @@ function CheckResultView({ provider }: { provider: CheckDataProvider }) {
   const waiting = state.status === "ready" && state.data.reportReady === false;
   // 실제 API 모드: 진행 중·완료 모두 같은 화면에서 실시간 추론 경로를 보여 주고, 끝나면 [보고서 보기] (시안 Main)
   if (state.status === "ready" && provider.opensReviewReport && provider.reviewFlow && state.data.runId && state.data.reviewId) {
-    return <LiveTracePage result={state.data} reviewFlow={provider.reviewFlow} search={search} onRetry={retry} />;
+    return <LiveTracePage result={state.data} reviewFlow={provider.reviewFlow} search={search} />;
   }
-  if (waiting) return <div className="page-stack run-wait-page"><PageHeader title="AI 심의 보고서" description="광고 문구의 판단 결과와 근거를 확인합니다." back={{ label: "검토함으로", href: `/reviews${search}`, onClick: () => navigate(`/reviews${search}`) }} /><RunState result={state.data} onRetry={retry} search={search} reviewFlow={provider.reviewFlow} /></div>;
-  return <div className="page-stack"><PageHeader title="검사 결과" description="법적 판단이 아닌 위반 의심 사전 점검 결과입니다." actions={<><Link className="button button--secondary" to={`/checks/new${search}`}>다시 검사하기</Link>{state.status === "ready" ? <Link className="button" to={`/progress/${state.data.id}${search}`}>진행 상황 보기</Link> : null}</>} />{state.status !== "ready" ? <StateView state={state} onRetry={retry} /> : state.data.reportReady === false ? <RunState result={state.data} onRetry={retry} search={search} reviewFlow={provider.reviewFlow} /> : <ResultContent result={state.data} search={search} provider={provider} />}</div>;
+  if (waiting) return <div className="page-stack run-wait-page"><PageHeader title="AI 심의 보고서" description="광고 문구의 판단 결과와 근거를 확인합니다." back={{ label: "검토함으로", href: `/reviews${search}`, onClick: () => navigate(`/reviews${search}`) }} /><RunState result={state.data} search={search} reviewFlow={provider.reviewFlow} /></div>;
+  return <div className="page-stack"><PageHeader title="검사 결과" description="법적 판단이 아닌 위반 의심 사전 점검 결과입니다." actions={<><Link className="button button--secondary" to={`/checks/new${search}`}>다시 검사하기</Link>{state.status === "ready" ? <Link className="button" to={`/progress/${state.data.id}${search}`}>진행 상황 보기</Link> : null}</>} />{state.status !== "ready" ? <StateView state={state} /> : state.data.reportReady === false ? <RunState result={state.data} search={search} reviewFlow={provider.reviewFlow} /> : <ResultContent result={state.data} search={search} provider={provider} />}</div>;
 }
 
-function LiveTracePage({ result, reviewFlow, search, onRetry }: { result: CheckResult; reviewFlow: ReviewFlowApi; search: string; onRetry: () => void }) {
+function LiveTracePage({ result, reviewFlow, search }: { result: CheckResult; reviewFlow: ReviewFlowApi; search: string }) {
   const failed = result.runStatus === "FAILED";
   const done = result.reportReady !== false || failed;
   const reportHref = `/reviews/${encodeURIComponent(result.reviewId ?? result.id)}${search}`;
@@ -65,14 +65,14 @@ function LiveTracePage({ result, reviewFlow, search, onRetry }: { result: CheckR
       <InferenceTrace reviewFlow={reviewFlow} runId={result.runId!} mode="marketing" adCopy={result.copy} hierarchies={hierarchies} finished={done} errorCode={result.runError?.code} />
       {failed ? <div className="trace-banner trace-banner--bad" role="alert"><span><strong>AI 심의에 실패했습니다.</strong> {result.runError?.message ?? ""}</span><Link className="button" to={reportHref}>보고서에서 다시 검토</Link></div>
         : result.reportReady !== false ? <div className="trace-banner" role="status"><span>심의가 끝났습니다. 보고서를 불러옵니다.</span><Link className="button" to={reportHref}>보고서 보기</Link></div>
-        : <div className="trace-foot"><button className="button button--secondary" type="button" onClick={onRetry}>상태 새로고침</button></div>}
+        : null /* 상태는 4초마다 자동으로 다시 불러온다 (12/24 새로고침 버튼 제거) */}
     </section>
   </div>;
 }
 
 const runStatusLabel: Record<string, string> = { QUEUED: "심의 대기 중", RUNNING: "AI 심의 중", SUCCEEDED: "보고서 정리 중", FAILED: "AI 심의 실패" };
 
-function RunState({ result, onRetry, search, reviewFlow }: { result: CheckResult; onRetry: () => void; search: string; reviewFlow?: ReviewFlowApi | null }) {
+function RunState({ result, search, reviewFlow }: { result: CheckResult; search: string; reviewFlow?: ReviewFlowApi | null }) {
   const failed = result.runStatus === "FAILED";
   const status = result.runStatus ?? "확인 중";
   return <section className="card run-wait" aria-live="polite">
@@ -86,7 +86,7 @@ function RunState({ result, onRetry, search, reviewFlow }: { result: CheckResult
     {failed ? <div className="banner banner--bad" role="alert"><Icon name="info" size={16} /><span>{isGuardrailCode(result.runError?.code) ? null : <><strong>{result.runError?.code ?? "RUN_FAILED"}</strong> </>}{result.runError?.message ?? "AI 심의에 실패했습니다."}</span></div>
       : <div className="note"><Icon name="info" size={16} /><span role="status">심의 단계별 중간 결과가 아래에 실시간으로 쌓입니다.</span></div>}
     {reviewFlow && result.runId ? <InferenceTrace reviewFlow={reviewFlow} runId={result.runId} mode="marketing" adCopy={result.copy} errorCode={result.runError?.code} /> : null}
-    <div className="actions"><button className="button button--secondary" type="button" onClick={onRetry}>상태 새로고침</button><Link className="button" to={failed ? `/reviews/${encodeURIComponent(result.reviewId ?? result.id)}${search}` : `/progress/${encodeURIComponent(result.id)}${search}`}>{failed ? "보고서에서 다시 검토" : "진행 상황 보기"}</Link></div>
+    <div className="actions"><Link className="button" to={failed ? `/reviews/${encodeURIComponent(result.reviewId ?? result.id)}${search}` : `/progress/${encodeURIComponent(result.id)}${search}`}>{failed ? "보고서에서 다시 검토" : "진행 상황 보기"}</Link></div>
   </section>;
 }
 

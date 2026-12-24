@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { toApiError } from "../api/errors";
 import { lawKindLabel, spacedRef, type LawKind, type LawProvision, type LawRow, type LawSearchResult, type LibraryApi } from "../api/libraryApi";
@@ -27,7 +27,7 @@ export function LibraryPage({ api }: { api: LibraryApi }) {
 
 const tabs = [
   { id: "laws", label: "법령 원문 검색", description: "현행 법률·시행령·시행규칙·고시 원문을 찾아봅니다." },
-  { id: "cases", label: "사례 모아보기", description: "법무팀이 검토 의견을 보낸 보고서가 자동으로 모입니다." },
+  { id: "cases", label: "사례 모아보기", description: "검토 의견을 보낸 보고서가 자동으로 모입니다." },
 ];
 
 const kinds: { id: LawKind | ""; label: string }[] = [{ id: "", label: "전체" }, ...(Object.keys(lawKindLabel) as LawKind[]).map((id) => ({ id, label: lawKindLabel[id] }))];
@@ -137,7 +137,7 @@ function ArticleItem({ api, head, onOpen }: { api: LibraryApi; head: LawProvisio
       <div className="law-children__inner">
         {error ? <div role="alert" className="law-children__state">{error} <button type="button" className="library-more__button" onClick={() => { void fetchRows(); }}>다시 시도</button></div>
           : !rows ? (open ? <p role="status" className="law-children__state">불러오는 중</p> : null)
-            : <ul className="law-lines">{rows.map((row) => <li key={row.provisionId} style={{ paddingLeft: `${Math.max(0, row.depth - 1) * 16}px` }}><LawLine line={row} words={[]} onOpen={onOpen} child /></li>)}</ul>}
+            : <ul className="law-lines">{rows.map((row) => <li key={row.provisionId} style={{ "--law-depth": Math.max(0, row.depth - 1) } as CSSProperties}>{/* 들여쓰기는 줄 안쪽 여백으로 (12/24: 바깥 여백은 흰 칸으로 비어 보였다) */}<LawLine line={row} words={[]} onOpen={onOpen} child /></li>)}</ul>}
       </div>
     </div> : null}
   </li>;

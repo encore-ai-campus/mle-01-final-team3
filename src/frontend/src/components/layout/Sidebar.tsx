@@ -33,7 +33,7 @@ interface NavigationItem {
 }
 
 const navItems: NavigationItem[] = [
-  { path: "/", label: "대시보드", icon: "dashboard" },
+  { path: "/", label: "업무 현황", icon: "dashboard" },
   { path: "/checks/new", label: "검토하기", icon: "pencil" },
   { path: "/reviews", label: "검토함", icon: "inbox" },
   { path: "/legal-submissions", label: "검토함", icon: "inbox" },
