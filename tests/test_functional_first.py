@@ -86,8 +86,9 @@ def test_strategy_version_only_changes_when_option_is_enabled(monkeypatch):
     from src.retrieval import search_evidence as module
 
     monkeypatch.setattr(module, "RULE_MISREAD_FIX", False)  # 기본 켜짐인 다른 옵션의 표시가 섞이지 않게 끈다
+    monkeypatch.setattr(module, "INGREDIENT_FUNCTIONAL", False)
     monkeypatch.setattr(module, "FUNCTIONAL_FIRST", False)
-    baseline = strategy_version("guarded_v17_llm") # 옵션은 같게 적용되고 LLM은 부르지 않는 전략
+    baseline = strategy_version("guarded_v17_llm")
     baseline_v17 = strategy_version("guarded_v17")
     monkeypatch.setattr(module, "FUNCTIONAL_FIRST", True)
     assert strategy_version("guarded_v17_llm") == baseline + "+functional-first-v1"
@@ -193,3 +194,12 @@ def test_ingredient_functional_option_uses_search_target_and_appends_once(monkey
     after = service._search_target(bundle, parsed, "LEGAL_PROVISION", parsed.claim.text)
     assert [hit.chunk_id for hit in before].count(ANNEX1_R012) == 1
     assert [hit.chunk_id for hit in after] == [hit.chunk_id for hit in before]
+
+def test_ingredient_functional_is_on_by_default_and_can_be_turned_off():
+    from src.retrieval.search_evidence import ingredient_functional_enabled
+
+    assert ingredient_functional_enabled({})
+    assert ingredient_functional_enabled({"SEARCH_INGREDIENT_FUNCTIONAL": ""})
+    assert ingredient_functional_enabled({"SEARCH_INGREDIENT_FUNCTIONAL": "on"})
+    for value in ("off", " OFF ", "0", "false", "no"):
+        assert not ingredient_functional_enabled({"SEARCH_INGREDIENT_FUNCTIONAL": value}), value
