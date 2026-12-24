@@ -258,7 +258,7 @@ def test_notifications_newest_first_with_cursor(mkt, agent_http):
     assert len(first["items"]) == 2 and first["nextCursor"]
     second = mkt.get(f"{API}/notifications", params={"limit": 2, "cursor": first["nextCursor"]}).json()
     msgs = [n["message"] for n in first["items"] + second["items"]]
-    assert [m.split(" · ")[0] for m in msgs] == ["광고2", "광고1", "광고0"]
+    assert [m[1:].split("]")[0] for m in msgs] == ["광고2", "광고1", "광고0"]
     assert second["nextCursor"] is None
 
 
