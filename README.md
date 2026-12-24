@@ -183,7 +183,7 @@ flowchart LR
 | 정답 근거가 검색 상위 5건에 포함(Hit@5) | 신규 위반 문구 51건, 규칙 보완 옵션 끔, 3회 평균 | **40.0/51 (78.4%)** |
 | 정답 근거가 검색 상위 5건에 포함(Hit@5) | 기존 위반 문구 78건, 검색 규칙 개선에 사용 | 74/78 (94.9%) |
 
-<sub>2026-12-23 측정 · 검색 전략 `guarded_v17_llm` · 검색기 `neo4j_fused` · 판정 모델 `adguard-judge-v2` · 기준일 2026-12-22. 2026-12-24 검색 규칙 보완 전 코드로 측정했습니다. 상세 조건과 오류 분석은 [GraphRAG 추론 엔진 산출물 정리](docs/agent/GraphRAG_추론엔진_산출물_정리_2026-12-21.md)에 있습니다.</sub>
+<sub>2026-12-23 측정 · 검색 전략 `guarded_v17_llm` · 검색기 `neo4j_fused` · 판정 모델 `adguard-judge-v2` · 기준일 2026-12-22. 2026-12-24 검색 규칙 보완 전 코드로 측정했습니다. 상세 조건과 오류 분석은 [GraphRAG 추론 엔진 산출물 정리](docs/agent/GraphRAG_추론엔진_산출물_정리.md)에 있습니다.</sub>
 
 <details>
 <summary><b>Knowledge Graph Quality</b></summary>
