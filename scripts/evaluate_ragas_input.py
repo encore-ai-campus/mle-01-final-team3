@@ -7,7 +7,8 @@ from datetime import date
 from pathlib import Path
 from openai import AsyncOpenAI
 from ragas.llms import llm_factory
-from ragas.metrics.collections import ContextPrecision, ContextRecall, Faithfulness
+from ragas.embeddings import OpenAIEmbeddings
+from ragas.metrics.collections import AnswerCorrectness, AnswerRelevancy, ContextPrecision, ContextPrecisionWithoutReference, ContextRecall, Faithfulness
 from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -15,7 +16,18 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 load_dotenv(PROJECT_ROOT / ".env", override=False)
 
-TARGETS = {"faithfulness": .85, "context_recall": .80, "context_precision": .80}
+# Recommended quality targets. The first four are aligned with the team's
+# proposed evaluation standard; the additional metrics keep their existing
+# targets until the team defines separate recommendations for them.
+TARGETS = {
+    "faithfulness": .90,
+    "answer_relevancy": .90,
+    "context_precision": .85,
+    "context_recall": .90,
+    "context_relevancy": .80,
+    "answer_correctness": .80,
+}
+LOWER_IS_BETTER = set()
 
 def build_reference(metadata, fallback=""):
     if fallback and str(fallback).strip():
@@ -40,7 +52,9 @@ def run_runtime(path, output, index_version, agent_url, agent_model, api_key="")
     from src.supervisor.fixed_review import judge_with_http
     from src.supervisor.review_jobs import ReviewJob
     rows = read(path)
-    service = initialize_search(index_version, retriever="neo4j_fused", graph_expansion=True, legal_strategy="guarded_v17")
+    service = initialize_search(index_version, retriever="neo4j_fused", graph_expansion=True, legal_strategy="guarded_v17_llm")
+    penalty_text = os.getenv("AGENT_MODEL_FREQUENCY_PENALTY", "").strip()
+    frequency_penalty = float(penalty_text) if penalty_text else None
     def process(row):
         # Each worker owns its HTTP client. This avoids sharing a synchronous
         # client across threads while allowing search and review to overlap.
@@ -55,12 +69,17 @@ def run_runtime(path, output, index_version, agent_url, agent_model, api_key="")
             supplement = R3bSupplement(service.annex_items)
             merged = review_search_payload(supplement(job, request, initial), request)
             fixed = search_from_retrieval(merged, job)
-            contexts, raw_count = select_contexts(fixed.results, query=row["user_input"])
+            # The searcher owns ranking, mandatory-evidence retention, graph
+            # expansion, and R3b supplementation. Do not re-rank, truncate, or
+            # deduplicate here. The judge and RAGAS receive the exact same set.
+            fixed_for_review = fixed
+            contexts = [str(item.quote).strip() for item in fixed.results if str(item.quote or "").strip()]
+            raw_count = len(fixed.results)
             row["retrieved_contexts"] = contexts
             trace = supplement.traces[-1] if supplement.traces else {}
-            meta.update({"retrieval_context_count_raw": raw_count, "retrieval_context_count_final": len(contexts), "retrieval_context_selection": "deduplicated_lexical_relevance", "retrieval_context_top_k": int(os.getenv("RAGAS_CONTEXT_TOP_K", "10")), "supplement_status": trace.get("outcome", "NOT_TRIGGERED"), "supplement_new_unique_legal_results": trace.get("newUniqueLegalResultCount", 0)})
+            meta.update({"retrieval_strategy": "guarded_v17_llm", "frequency_penalty": frequency_penalty, "retrieval_context_count_raw": raw_count, "retrieval_context_count_final": len(contexts), "retrieval_context_selection": "searcher_final_results_shared_with_judge", "retrieval_context_limit": "searcher_owned", "supplement_status": trace.get("outcome", "NOT_TRIGGERED"), "supplement_new_unique_legal_results": trace.get("newUniqueLegalResultCount", 0), "judge_context_count": len(fixed_for_review.results)})
             with httpx.Client(timeout=120) as client:
-                prediction = judge_with_http(client, agent_url, agent_model, job, fixed, api_key)
+                prediction = judge_with_http(client, agent_url, agent_model, job, fixed_for_review, api_key, frequency_penalty=frequency_penalty)
             row["response"] = f"{prediction.decision}: {prediction.rationale}"
             meta.update({"retrieval_status":"succeeded", "answer_status":"generated"})
         except Exception as exc:
@@ -79,30 +98,6 @@ def write(path, rows):
     clean_path(path).parent.mkdir(parents=True, exist_ok=True)
     clean_path(path).write_text("".join(json.dumps(x, ensure_ascii=False)+"\n" for x in rows), encoding="utf-8")
 
-def select_contexts(results, query=""):
-    """Deduplicate and re-rank evidence before it reaches the judge/RAGAS.
-
-    R3b appends annex results after the initial results.  A plain top-K slice
-    therefore either hides useful annex evidence or keeps too many unrelated
-    passages.  Keep the original retrieval order as a tie breaker, while
-    promoting passages sharing terms with the claim.
-    """
-    limit = max(1, int(os.getenv("RAGAS_CONTEXT_TOP_K", "10")))
-    candidates = []
-    seen = set()
-    raw_count = 0
-    for item in results:
-        raw_count += 1
-        quote = str(getattr(item, "quote", "") or "").strip()
-        key = " ".join(quote.split())
-        if not key or key in seen:
-            continue
-        seen.add(key)
-        words = set(str(query).split())
-        overlap = sum(1 for word in words if len(word) > 1 and word in quote)
-        candidates.append((overlap, raw_count, quote))
-    candidates.sort(key=lambda item: (-item[0], item[1]))
-    return [item[2] for item in candidates[:limit]], raw_count
 def find_file(directory, record_type):
     candidates = []
     for path in Path(directory).glob("*.jsonl"):
@@ -158,9 +153,8 @@ def merge_runtime_results(source, output, retrieval_path=None, agent_path=None, 
             if isinstance(item, dict) and item.get("chunkId"):
                 retrieved_ids.append(mapping.get(item["chunkId"], item["chunkId"]))
         if contexts:
-            selected, raw_count = select_contexts(type("Result", (), {"quote": value})() for value in contexts)
-            row["retrieved_contexts"] = selected
-            row.setdefault("metadata", {}).update({"retrieval_context_count_raw": raw_count, "retrieval_context_count_final": len(selected), "retrieval_context_selection": "deduplicated_relevance_order", "retrieval_context_top_k": int(os.getenv("RAGAS_CONTEXT_TOP_K", "15"))})
+            row["retrieved_contexts"] = contexts
+            row.setdefault("metadata", {}).update({"retrieval_context_count_raw": len(contexts), "retrieval_context_count_final": len(contexts), "retrieval_context_selection": "upstream_results_shared_with_judge", "retrieval_context_limit": "upstream_owned"})
         if retrieved_ids: row.setdefault("metadata", {})["retrieved_chunk_ids"] = retrieved_ids
         agent = agents.get(case_id, {})
         answer = agent.get("response") or agent.get("answer") or agent.get("text") if isinstance(agent, dict) else agent
@@ -212,6 +206,19 @@ def evaluation_diagnostics(path):
         "retrieval_failed": sum(r.get("metadata", {}).get("retrieval_status") == "failed" for r in retrieval),
         "answer_failed": sum(r.get("metadata", {}).get("answer_status") == "failed" for r in retrieval),
         "encoding_issue_rows": sum(bool(find_encoding_issues(r)) for r in retrieval),
+        # The runtime must expose exactly the context set used by the judge.
+        # A mismatch indicates that an upstream merge or external result file
+        # changed the evaluation input after review.
+        "shared_context_contract_rows": sum(
+            r.get("metadata", {}).get("retrieval_context_selection")
+            in {"searcher_final_results_shared_with_judge", "upstream_results_shared_with_judge"}
+            for r in retrieval
+        ),
+        "context_count_mismatch_rows": sum(
+            isinstance(r.get("metadata", {}).get("judge_context_count"), int)
+            and r.get("metadata", {}).get("judge_context_count") != len(r.get("retrieved_contexts") or [])
+            for r in retrieval
+        ),
     }
 
 def retrieval_reference(row):
@@ -267,25 +274,64 @@ def repair_runtime_fields(path):
     return repaired
 
 async def score(rows, model):
-    llm=llm_factory(model, client=AsyncOpenAI()); metrics={"faithfulness":Faithfulness(llm=llm),"context_recall":ContextRecall(llm=llm),"context_precision":ContextPrecision(llm=llm)}
+    # RAGAS metrics make structured-output and embedding requests. Allow the
+    # timeout/retry policy to be tuned independently from the runtime judge.
+    # This prevents a transient slow request from aborting the whole evaluation.
+    api_timeout = float(os.getenv("RAGAS_API_TIMEOUT_SECONDS", "120"))
+    api_retries = max(0, int(os.getenv("RAGAS_API_MAX_RETRIES", "2")))
+    async_client = AsyncOpenAI(timeout=api_timeout, max_retries=api_retries)
+    # Keep all metrics on the same compact output budget. AnswerCorrectness
+    # uses the question, response, and gold reference to assess final-answer
+    # factual and semantic agreement.
+    normal_llm=llm_factory(model, client=async_client, max_tokens=2048)
+    embeddings=OpenAIEmbeddings(client=async_client)
+    metrics={
+        "faithfulness":Faithfulness(llm=normal_llm),
+        "answer_relevancy":AnswerRelevancy(llm=normal_llm, embeddings=embeddings),
+        "context_precision":ContextPrecision(llm=normal_llm),
+        "context_recall":ContextRecall(llm=normal_llm),
+        # RAGAS 0.4.3 does not expose a ContextRelevancy class. Its
+        # reference-free context precision evaluates whether each retrieved
+        # passage is useful for the question/answer, so use it as the
+        # context-relevancy measure and publish it under the requested name.
+        "context_relevancy":ContextPrecisionWithoutReference(llm=normal_llm, name="context_relevancy"),
+        "answer_correctness":AnswerCorrectness(llm=normal_llm, embeddings=embeddings),
+    }
     limit = max(1, int(os.getenv("RAGAS_SCORE_CONCURRENCY", "8")))
     semaphore = asyncio.Semaphore(limit)
 
     async def evaluate_metric(name, metric, row):
-        args={"user_input":row["user_input"],"retrieved_contexts":row["retrieved_contexts"]}
+        if name == "answer_relevancy":
+            args={"user_input":row["user_input"],"response":row["response"]}
+        elif name == "context_relevancy":
+            args={"user_input":row["user_input"],"response":row["response"],"retrieved_contexts":row["retrieved_contexts"]}
+        elif name == "answer_correctness":
+            args={"user_input":row["user_input"],"response":row["response"],"reference":retrieval_reference(row)}
+        else:
+            args={"user_input":row["user_input"],"retrieved_contexts":row["retrieved_contexts"]}
         if name=="faithfulness":
             args["response"]=row["response"]
-        else:
+        elif name not in {"answer_relevancy", "context_relevancy", "answer_correctness"}:
             args["reference"]=retrieval_reference(row)
         async with semaphore:
-            return name, (await metric.ascore(**args)).value
+            try:
+                return name, (await metric.ascore(**args)).value, None
+            except Exception as exc:
+                # A failure in one metric must not discard other completed
+                # metric results.
+                return name, None, f"{type(exc).__name__}: {exc}"
 
     async def evaluate_row(row):
         results = await asyncio.gather(*(evaluate_metric(name, metric, row) for name, metric in metrics.items()))
         response = str(row.get("response", ""))
         predicted = response.split(":", 1)[0].strip() if ":" in response else response.strip().split(" ", 1)[0]
         meta = row.get("metadata", {})
-        return {"case_id":meta.get("source_case_id"), "expected_decision":meta.get("expected_decision"), "predicted_decision":predicted, "retrieval_status":meta.get("retrieval_status"), "answer_status":meta.get("answer_status"), **dict(results)}
+        values = {name: value for name, value, _ in results}
+        errors = {name: error for name, _, error in results if error}
+        output = {"case_id":meta.get("source_case_id"), "expected_decision":meta.get("expected_decision"), "predicted_decision":predicted, "retrieval_status":meta.get("retrieval_status"), "answer_status":meta.get("answer_status"), **values}
+        if errors:
+            output["metric_errors"] = errors
+        return output
 
     return await asyncio.gather(*(evaluate_row(row) for row in rows))
 
@@ -324,8 +370,14 @@ def main():
     if skipped:
         print("Skip reasons:", json.dumps(Counter(item.get("reasons", []) [0] if item.get("reasons") else "unknown" for item in skipped), ensure_ascii=False))
     if not ready: print(f"No evaluable rows; skipped {len(skipped)}."); return 2
-    scores=asyncio.run(score(ready,a.model)); write(a.output,scores); summary={"evaluated_rows":len(scores),"decision_only_rows":len(excluded),"skipped_rows":len(skipped),"diagnostics":diagnostics,"context_top_k":int(os.getenv("RAGAS_CONTEXT_TOP_K","10")),"targets":TARGETS,"metrics":{}}
+    scores=asyncio.run(score(ready,a.model)); write(a.output,scores); summary={"evaluated_rows":len(scores),"decision_only_rows":len(excluded),"skipped_rows":len(skipped),"diagnostics":diagnostics,"context_selection":"final_search_results_shared_with_judge_and_ragas","reference_for_retrieval_metrics":"reference_contexts","answer_correctness_reference":"reference_contexts_or_reference","targets":TARGETS,"metrics":{}}
     for name,target in TARGETS.items():
-        mean=sum(x[name] for x in scores)/len(scores); summary["metrics"][name]={"mean":mean,"target":target,"met":mean>=target}
+        valid=[x[name] for x in scores if x.get(name) is not None]
+        if not valid:
+            summary["metrics"][name]={"mean":None,"target":target,"met":False,"valid_rows":0}
+            continue
+        mean=sum(valid)/len(valid)
+        met = mean <= target if name in LOWER_IS_BETTER else mean >= target
+        summary["metrics"][name]={"mean":mean,"target":target,"met":met,"valid_rows":len(valid),"error_rows":len(scores)-len(valid)}
     Path(a.summary_output).write_text(json.dumps(summary,ensure_ascii=False,indent=2)+"\n",encoding="utf-8"); return 0
 if __name__=="__main__": raise SystemExit(main())

@@ -1,39 +1,73 @@
 {
-  "evaluated_rows": 76,
+  "evaluated_rows": 78,
   "decision_only_rows": 74,
-  "skipped_rows": 2,
+  "skipped_rows": 0,
   "diagnostics": {
     "input_rows": 152,
     "retrieval_rows": 78,
     "decision_only_rows": 74,
     "reference_context_rows": 78,
-    "response_missing": 2,
+    "response_missing": 0,
     "retrieved_contexts_missing": 0,
-    "retrieval_failed": 2,
+    "retrieval_failed": 0,
     "answer_failed": 0,
-    "encoding_issue_rows": 0
+    "encoding_issue_rows": 0,
+    "shared_context_contract_rows": 78,
+    "context_count_mismatch_rows": 0
   },
-  "context_top_k": 10,
+  "context_selection": "final_search_results_shared_with_judge_and_ragas",
+  "reference_for_retrieval_metrics": "reference_contexts",
+  "answer_correctness_reference": "reference_contexts_or_reference",
   "targets": {
-    "faithfulness": 0.85,
-    "context_recall": 0.8,
-    "context_precision": 0.8
+    "faithfulness": 0.9,
+    "answer_relevancy": 0.9,
+    "context_precision": 0.85,
+    "context_recall": 0.9,
+    "context_relevancy": 0.8,
+    "answer_correctness": 0.8
   },
   "metrics": {
     "faithfulness": {
-      "mean": 0.2649122807017544,
-      "target": 0.85,
-      "met": false
+      "mean": 0.2844017094017094,
+      "target": 0.9,
+      "met": false,
+      "valid_rows": 78,
+      "error_rows": 0
     },
-    "context_recall": {
-      "mean": 0.7706140350877193,
-      "target": 0.8,
-      "met": false
+    "answer_relevancy": {
+      "mean": 0.10529653427758678,
+      "target": 0.9,
+      "met": false,
+      "valid_rows": 78,
+      "error_rows": 0
     },
     "context_precision": {
-      "mean": 0.06816520467250609,
+      "mean": 0.06232625398774137,
+      "target": 0.85,
+      "met": false,
+      "valid_rows": 78,
+      "error_rows": 0
+    },
+    "context_recall": {
+      "mean": 0.9743589743589743,
+      "target": 0.9,
+      "met": true,
+      "valid_rows": 78,
+      "error_rows": 0
+    },
+    "context_relevancy": {
+      "mean": 0.14510502554491883,
       "target": 0.8,
-      "met": false
+      "met": false,
+      "valid_rows": 78,
+      "error_rows": 0
+    },
+    "answer_correctness": {
+      "mean": 0.2952938706464149,
+      "target": 0.8,
+      "met": false,
+      "valid_rows": 78,
+      "error_rows": 0
     }
   }
 }
