@@ -160,6 +160,7 @@ _V12_NUTRIENTS = ("guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "g
 _V17 = ("guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # v17 규칙을 쓰는 전략 (_llm은 규칙이 못 잡을 때 LLM 의심 목 질의를 더하는 실험)
 _MEANING_RULES = ("guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # v17 뒤에 더한 규칙(legal_llm_fallback.rule_queries 등)을 쓰는 전략
 FUNCTIONAL_FIRST = os.getenv("SEARCH_FUNCTIONAL_FIRST", "off").strip().lower() in {"on", "1", "true", "yes"}
+INGREDIENT_FUNCTIONAL = os.getenv("SEARCH_INGREDIENT_FUNCTIONAL", "off").strip().lower() in {"on", "1", "true", "yes"}
 
 
 def rule_misread_enabled(env=None) -> bool:
@@ -737,6 +738,14 @@ class EvidenceSearchService:
                     if hit.chunk_id in must and hit.chunk_id not in present:
                         selected = [*selected, hit]
                         present.add(hit.chunk_id)
+            if (INGREDIENT_FUNCTIONAL and parsed.product.productCategory in NON_HFF
+                    and "ingredient_efficacy_confusion" in subset_rankings
+                    and ANNEX1_R012 not in present):
+                r012 = next((hit for hit in subset_rankings.get("original", [])
+                             if hit.chunk_id == ANNEX1_R012), None)
+                if r012 is not None:
+                    selected = [*selected, r012]
+                    present.add(ANNEX1_R012)
             # LLM이 고른 예외 행(위반 코드 없음)은 예약되지 않으므로 질의 1위 예외 행을 덧붙인다.
             for name, ranking in subset_rankings.items():
                 if is_llm_exception(name):
@@ -1448,6 +1457,8 @@ def strategy_version(legal_strategy: str) -> str:
             version += "+functional-first-v1"
         if RULE_MISREAD_FIX:
             version += "+rule-misread-v1"
+        if INGREDIENT_FUNCTIONAL:
+            version += "+ingredient-functional-v1"
     return version
 
 
