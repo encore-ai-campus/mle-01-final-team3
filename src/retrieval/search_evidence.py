@@ -169,6 +169,15 @@ def rule_misread_enabled(env=None) -> bool:
 
 
 RULE_MISREAD_FIX = rule_misread_enabled()
+
+
+def ingredient_functional_enabled(env=None) -> bool:
+    """SEARCH_INGREDIENT_FUNCTIONAL. 원재료 효능 문구에 제3호(R012) 추가. 설정하지 않으면 켠다(2026-12-24 운영 결정). off면 끈다."""
+    env = os.environ if env is None else env
+    return (env.get("SEARCH_INGREDIENT_FUNCTIONAL") or "on").strip().lower() not in {"off", "0", "false", "no"}
+
+
+INGREDIENT_FUNCTIONAL = ingredient_functional_enabled()
 ANNEX1_R021 = "426e03491e10c123:B001:R021"
 _LLM_SUSPECTS = ("guarded_v17_llm", "guarded_v18_vllm")  # 의심 조항을 LLM에게 묻는 전략. guarded_v18은 같은 규칙에서 이 질문만 뺐다
 _TEAM_LLM = ("guarded_v18_vllm",)  # 그 질문을 OpenAI가 아니라 팀 모델 서버(vLLM)에 하는 전략
@@ -737,6 +746,14 @@ class EvidenceSearchService:
                     if hit.chunk_id in must and hit.chunk_id not in present:
                         selected = [*selected, hit]
                         present.add(hit.chunk_id)
+            if (INGREDIENT_FUNCTIONAL and parsed.product.productCategory in NON_HFF
+                    and "ingredient_efficacy_confusion" in subset_rankings
+                    and ANNEX1_R012 not in present):
+                r012 = next((hit for hit in subset_rankings.get("original", [])
+                             if hit.chunk_id == ANNEX1_R012), None)
+                if r012 is not None:
+                    selected = [*selected, r012]
+                    present.add(ANNEX1_R012)
             # LLM이 고른 예외 행(위반 코드 없음)은 예약되지 않으므로 질의 1위 예외 행을 덧붙인다.
             for name, ranking in subset_rankings.items():
                 if is_llm_exception(name):
@@ -1448,6 +1465,8 @@ def strategy_version(legal_strategy: str) -> str:
             version += "+functional-first-v1"
         if RULE_MISREAD_FIX:
             version += "+rule-misread-v1"
+        if INGREDIENT_FUNCTIONAL:
+            version += "+ingredient-functional-v1"
     return version
 
 

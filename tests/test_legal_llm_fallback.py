@@ -611,6 +611,7 @@ def test_rule_misread_version_and_llm_call_eligibility(monkeypatch):
     from src.retrieval import search_evidence
     from src.retrieval.legal_llm_fallback import llm_fallback_queries
     monkeypatch.setattr(search_evidence, "FUNCTIONAL_FIRST", False)
+    monkeypatch.setattr(search_evidence, "INGREDIENT_FUNCTIONAL", False)
     monkeypatch.setattr(search_evidence, "RULE_MISREAD_FIX", False)
     base_version = search_evidence.strategy_version("guarded_v17_llm")
     base_v17 = search_evidence.strategy_version("guarded_v17")
