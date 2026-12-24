@@ -235,7 +235,7 @@ def test_legal_handover_returns_to_pending(db, admin):
     s = db.get(LegalSubmission, sub.id)
     assert (s.status, s.reviewer_id, s.started_at) == ("PENDING", None, None)
     notes = db.scalars(select(Notification).where(Notification.type == "LEGAL_REASSIGN_NEEDED")).all()
-    assert [(n.user_id, n.message) for n in notes] == [(other_lawyer.id, "면역 음료 · 담당자 재지정이 필요합니다.")]
+    assert [(n.user_id, n.message) for n in notes] == [(other_lawyer.id, "[면역 음료] 담당자 재지정이 필요합니다.")]
 
 
 # ---------- 삭제 (J4·J5) ----------
