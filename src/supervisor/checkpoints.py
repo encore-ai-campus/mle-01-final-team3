@@ -17,6 +17,10 @@ import time
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from langgraph.checkpoint.postgres import PostgresSaver
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +51,10 @@ def open_checkpointer(url: str, *, schema: str = SCHEMA) -> Iterator["PostgresSa
     conn = Connection.connect(checkpoint_dsn(url), autocommit=True, prepare_threshold=0, row_factory=dict_row,
                               options=f"-c search_path={schema}")
     try:
-        conn.execute("SELECT pg_try_advisory_lock(hashtext(%s))", (_SETUP_LOCK,))
+        while not conn.execute(
+            "SELECT pg_try_advisory_lock(hashtext(%s)) AS locked", (_SETUP_LOCK,)
+        ).fetchone()["locked"]:
+            time.sleep(SETUP_LOCK_POLL)
         try:
             conn.execute(sql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(sql.Identifier(schema)))
             saver = PostgresSaver(conn)
