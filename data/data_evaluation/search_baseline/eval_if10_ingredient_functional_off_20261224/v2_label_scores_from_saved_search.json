@@ -1,0 +1,26 @@
+{
+  "evaluationSource": "data/data_evaluation/search_eval_ingredient_functional_10_v2.jsonl",
+  "evaluationSha256": "2f5a399fb40f23ef7c707aff347db94b70d8ee69a4f0e29485bb702c912380bd",
+  "searchRerun": false,
+  "strategy": "guarded_v17_llm",
+  "strict": {
+    "off": {
+      "n": 10,
+      "Hit@1": 10,
+      "Hit@3": 10,
+      "Hit@5": 10,
+      "Hit@10": 10,
+      "allRequiredFound": 7,
+      "MRR": 1.0
+    },
+    "on": {
+      "n": 10,
+      "Hit@1": 10,
+      "Hit@3": 10,
+      "Hit@5": 10,
+      "Hit@10": 10,
+      "allRequiredFound": 7,
+      "MRR": 1.0
+    }
+  }
+}
