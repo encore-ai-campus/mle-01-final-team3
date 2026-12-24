@@ -26,7 +26,7 @@ uv run uvicorn app.main:app --reload
 
 API 문서: `http://localhost:8000/docs` (업무 API 기본 경로: `/api/v1`). 백엔드만 실행해도 로그인과 DB 기반 조회는 사용할 수 있습니다. AI 심의 요청을 처리하려면 별도 Agent 접수 서버, 큐 워커, 검색 데이터·색인, 판정 모델을 준비해야 합니다.
 
-루트 `.env`에서 백엔드의 `AGENT_TOKEN`, `AGENT_URL`을 설정하고, Agent에는 같은 `AGENT_TOKEN`과 백엔드 DB와 분리된 `AGENT_DATABASE_URL`을 설정합니다. 실제 판정에는 `AGENT_MODEL_BASE_URL`, `AGENT_MODEL_NAME`도 필요합니다. Agent 접수 서버와 워커는 **저장소 루트의 별도 터미널**에서 실행합니다. 전체 준비 순서와 명령은 [루트 README](../../README.md#로컬-실행-순서), 요청·완료 통지와 재시도 규칙은 [Agent 연동 문서](../../docs/백엔드/백엔드_검토흐름_Agent연동.md#agent-접수-서비스-실행)를 따르세요. Agent를 실행하지 않으면 검토 작업이 완료되지 않습니다.
+루트 `.env`에서 백엔드의 `AGENT_TOKEN`, `AGENT_URL`을 설정하고, Agent에는 같은 `AGENT_TOKEN`과 백엔드 DB와 분리된 `AGENT_DATABASE_URL`을 설정합니다. 실제 판정에는 `AGENT_MODEL_BASE_URL`, `AGENT_MODEL_NAME`도 필요합니다. Agent 접수 서버와 워커는 **저장소 루트의 별도 터미널**에서 실행합니다. 전체 준비 순서와 명령은 [루트 README](../../README.md#local-setup), 요청·완료 통지와 재시도 규칙은 [Agent 연동 문서](../../docs/백엔드/백엔드_검토흐름_Agent연동.md#agent-접수-서비스-실행)를 따르세요. Agent를 실행하지 않으면 검토 작업이 완료되지 않습니다.
 
 ## 테스트
 

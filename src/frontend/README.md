@@ -33,7 +33,7 @@ VITE_USE_FIXTURES=false
 VITE_API_BASE_URL=http://localhost:8000/api/v1
 ```
 
-API 모드에서는 로그인·계정 조회, 광고 검토 생성과 진행·보고서 조회, 추천 문구 요청·재검토, 검토함·법무 검토함, 관리자 사용자 관리 등을 백엔드 API에 연결합니다. `VITE_API_BASE_URL`이 비어 있으면 API Provider는 요청을 보내지 않고 `not-configured` 상태를 반환합니다. 실제 AI 판정에는 백엔드 외에 Agent 접수 서버·워커·검색 데이터·판정 모델도 필요합니다. 준비 순서는 [루트 README](../../README.md#로컬-실행-순서)를 참고하세요.
+API 모드에서는 로그인·계정 조회, 광고 검토 생성과 진행·보고서 조회, 추천 문구 요청·재검토, 검토함·법무 검토함, 관리자 사용자 관리 등을 백엔드 API에 연결합니다. `VITE_API_BASE_URL`이 비어 있으면 API Provider는 요청을 보내지 않고 `not-configured` 상태를 반환합니다. 실제 AI 판정에는 백엔드 외에 Agent 접수 서버·워커·검색 데이터·판정 모델도 필요합니다. 준비 순서는 [루트 README](../../README.md#local-setup)를 참고하세요.
 
 `createRestApiContract`는 경로를 주입받는 별도 읽기 전용 목록 어댑터입니다. 현재 화면의 API 모드는 `RestReviewFlowApi`를 사용하며, 이 어댑터의 경로 설정을 요구하지 않습니다. `saveDraft`는 API 모드에서 아직 `not-configured`를 반환합니다. fixture 화면의 결과를 실제 판정 결과로 취급하지 마세요.
 
