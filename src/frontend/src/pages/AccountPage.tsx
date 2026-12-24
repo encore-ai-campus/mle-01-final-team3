@@ -66,7 +66,7 @@ export function AccountPage({ provider }: { provider: DataProvider }) {
         <form className="account-form" onSubmit={save}>
           <h2 className="account-form__title"><Icon name="lock" size={18} />비밀번호 변경</h2>
           <TextField label="현재 비밀번호" type="password" autoComplete="current-password" value={form.currentPassword} error={errorOf("currentPassword")} onChange={(event) => update("currentPassword", event.target.value)} />
-          <TextField label="새 비밀번호" hint="8자 이상, 영문·숫자 포함" type="password" autoComplete="new-password" value={form.newPassword} error={errorOf("newPassword")} onChange={(event) => update("newPassword", event.target.value)} />
+          <TextField label="새 비밀번호" hint="8자 이상, 영문과 숫자 포함" type="password" autoComplete="new-password" value={form.newPassword} error={errorOf("newPassword")} onChange={(event) => update("newPassword", event.target.value)} />
           <TextField label="새 비밀번호 확인" type="password" autoComplete="new-password" value={form.confirmation} error={errorOf("confirmation")} onChange={(event) => update("confirmation", event.target.value)} />
           {failed && !errorField ? <div className="banner--bad" role="alert">{failed.message}</div> : null}
           <div className="note"><Icon name="info" size={16} />첫 비밀번호는 관리자가 발급합니다. 바꾼 비밀번호는 바로 저장되고, 다음 로그인부터 적용됩니다.</div>

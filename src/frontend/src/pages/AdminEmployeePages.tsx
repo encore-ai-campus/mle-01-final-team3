@@ -12,6 +12,7 @@ import { DataTable } from "../components/ui/DataTable";
 import { Dialog } from "../components/ui/Dialog";
 import { withRouteContext } from "../utils/routeContext";
 import { Icon } from "../components/ui/Icon";
+import { PasswordInput } from "../components/ui/PasswordInput";
 import { useReviewToast } from "../components/ui/reviewToastContext";
 
 const roles: AdminRole[] = ["MARKETING", "LEGAL", "ADMIN"];
@@ -178,7 +179,7 @@ export function AdminEmployeesPage({ api }: { api: AdminUsersApi }) {
       <form className="admin-dialog-form" onSubmit={(event) => { void saveCreate(event); }}>
         <div className="field"><label htmlFor="admin-new-name">이름</label><input id="admin-new-name" required value={name} onChange={(event) => setName(event.target.value)} placeholder="이름" /></div>
         <div className="field"><label htmlFor="admin-new-email">이메일 (아이디)</label><input id="admin-new-email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@company.com" /></div>
-        <div className="field"><label htmlFor="admin-new-password">임시 비밀번호</label><input id="admin-new-password" type="password" required minLength={8} value={temporaryPassword} onChange={(event) => setTemporaryPassword(event.target.value)} placeholder="8자 이상, 영문·숫자 포함" /></div>
+        <div className="field"><label htmlFor="admin-new-password">임시 비밀번호</label><PasswordInput id="admin-new-password" required minLength={8} value={temporaryPassword} onChange={(event) => setTemporaryPassword(event.target.value)} placeholder="8자 이상, 영문과 숫자 포함" /></div>
         <div className="note">임시 비밀번호입니다. 담당자에게 전달할 때 <b>첫 로그인 후 반드시 비밀번호를 바꾸도록</b> 안내해 주세요. 첫 로그인 때 비밀번호 변경 알림도 자동으로 보내집니다.</div>
         <ChoiceChips legend="역할" name="new-role" options={roles} value={role} onChange={setRole} label={(item) => roleLabel[item]} />
         {error ? <p role="alert" className="field__error">{error}</p> : null}
@@ -234,7 +235,7 @@ export function AdminEmployeeFormPage({ api }: { api: AdminUsersApi }) {
       <label className="field">이름 <input aria-label="이름" required value={name} onChange={(event) => setName(event.target.value)} /></label>
       <label className="field">이메일 <input aria-label="이메일" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
       <div className="field"><span>역할</span><SelectMenu variant="field" label="역할" value={role} onChange={(next) => setRole(next as AdminRole)} options={roles.map((item) => ({ value: item, label: roleLabel[item] }))} /></div>
-      <label className="field">임시 비밀번호 <input aria-label="임시 비밀번호" type="password" required minLength={8} value={temporaryPassword} onChange={(event) => setTemporaryPassword(event.target.value)} /></label>
+      <label className="field">임시 비밀번호 <PasswordInput aria-label="임시 비밀번호" required minLength={8} value={temporaryPassword} onChange={(event) => setTemporaryPassword(event.target.value)} /></label>
       {error ? <div role="alert" className="inline-error">{error}</div> : null}<Button type="submit" disabled={pending}>{pending ? "등록 중" : "직원 등록"}</Button>
     </form></Card></div>;
 }

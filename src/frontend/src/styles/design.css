@@ -103,6 +103,14 @@ p { color: var(--color-muted); }
 .field input:disabled,
 .field select:disabled,
 .field textarea:disabled { background: var(--color-fill); color: var(--color-muted); }
+/* 비밀번호 칸: 오른쪽 안에 눈 아이콘. 누르고 있는 동안만 보인다 (12/24) */
+.password-input { position: relative; display: block; width: 100%; }
+.field .password-input input { width: 100%; padding-right: 46px; }
+.password-input__toggle { position: absolute; top: 50%; right: 6px; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #8A93A6; cursor: pointer; transform: translateY(-50%); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.password-input__toggle:hover,
+.password-input__toggle[aria-pressed="true"] { color: var(--color-text); background: var(--color-fill); }
+.password-input__toggle:focus-visible { outline: 2px solid var(--color-primary, #2f5fd0); outline-offset: 1px; }
+.password-input__toggle:disabled { cursor: default; opacity: 0.5; }
 .field__error { color: var(--color-error-text); font-size: 13px; font-weight: 400; }
 .field__hint { color: var(--color-muted); font-size: 12px; font-weight: 400; }
 
