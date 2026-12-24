@@ -1,4 +1,5 @@
 """Lazy, offline KURE-v1 encoder. Importing this module never loads torch."""
+from functools import lru_cache
 from typing import Protocol
 
 import numpy as np
@@ -36,6 +37,7 @@ class SentenceTransformerEmbedder:
         self.dim = self.model.get_sentence_embedding_dimension()
         if self.dim != 1024:
             raise ValueError(f"expected 1024 embedding dimensions, got {self.dim}")
+        self._saved_query = lru_cache(maxsize=64)(lambda text: self.encode_documents([text])[0])  # 같은 문장은 한 번만 계산
 
     def encode_documents(self, texts, batch_size=32):
         if not texts:
@@ -44,7 +46,7 @@ class SentenceTransformerEmbedder:
                                            normalize_embeddings=True, show_progress_bar=False), dtype=np.float32)
 
     def encode_query(self, text):
-        return self.encode_documents([text])[0]
+        return self._saved_query(text).copy()  # 받는 쪽이 값을 고쳐도 저장한 값은 그대로 둔다
 
     def count_tokens(self, text):
         return len(self.model.tokenizer(text, add_special_tokens=True, truncation=False)["input_ids"])

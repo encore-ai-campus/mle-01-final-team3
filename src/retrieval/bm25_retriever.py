@@ -28,6 +28,7 @@ CACHE_DIR = ROOT / "tmp" / "retrieval"
 KEEP_TAG_PREFIXES = ("NN", "VV", "VA", "XR", "SL", "SH", "SN")
 TOKENIZER_VERSION = "kiwi-0.23.2:" + ",".join(KEEP_TAG_PREFIXES) + ":ctx-v2-annex-heading:noparent"
 SNIPPET_CHARS = 200
+MAX_SAVED_CANDIDATES = 8
 
 _ARTICLE_ID = re.compile(r"^(?P<doc>[^:]+):(?P<art>A\d+)")
 _ANNEX_ROW_ID = re.compile(r":R(\d+)$")
@@ -104,6 +105,21 @@ def candidate_indices(chunks, statuses, scope, current_only=False, *, temporal_m
                 continue
         out.append(i)
     return out
+
+
+def cached_candidate_indices(saved: dict, chunks, statuses, scope, current_only=False, *, temporal_metadata=None,
+                             **kw) -> list[int]:
+    """같은 조건의 candidate_indices 결과를 saved에 두고 다시 쓴다. 자료가 바뀌지 않는 검색기 하나가 saved 하나를 쓴다."""
+    from src.retrieval.index_exclusions import excluded_ids
+
+    key = (scope, current_only, repr(sorted(kw.items())), excluded_ids())
+    found = saved.get(key)
+    if found is None:
+        found = candidate_indices(chunks, statuses, scope, current_only, temporal_metadata=temporal_metadata, **kw)
+        if len(saved) >= MAX_SAVED_CANDIDATES:  # 기준일이 날마다 바뀌어도 쌓이지 않게 비운다
+            saved.clear()
+        saved[key] = found
+    return list(found)  # 받는 쪽이 목록을 고쳐도 저장한 값은 그대로 둔다
 
 
 def validate_k(k: int) -> None:
@@ -281,6 +297,7 @@ class BM25Retriever:
         self.statuses = statuses or {}
         self.temporal_metadata = temporal_metadata
         self._current_idx: dict[str, list[int]] = {}
+        self._saved_candidates: dict = {}
         self.bm25 = BM25Okapi(tokens)
 
     # ---- 생성
@@ -355,8 +372,8 @@ class BM25Retriever:
 
     # ---- 검색
     def _candidates(self, scope: str, current_only: bool, **kw) -> list[int]:
-        return candidate_indices(self.chunks, self.statuses, scope, current_only,
-                                 temporal_metadata=self.temporal_metadata, **kw)
+        return cached_candidate_indices(self._saved_candidates, self.chunks, self.statuses, scope, current_only,
+                                        temporal_metadata=self.temporal_metadata, **kw)
 
     def _ranked(self, scores, scope: str, current_only: bool = False, **kw) -> list[int]:
         return sorted(self._candidates(scope, current_only, **kw),
