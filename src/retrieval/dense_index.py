@@ -13,7 +13,8 @@ import numpy as np
 
 from src.data_chunking import chunk_store as CS
 from src.retrieval.bm25_retriever import (
-    ROOT, SearchHit, annex_row_headings, candidate_indices, file_sha256, index_text, load_titles, make_hit, validate_k,
+    ROOT, SearchHit, annex_row_headings, cached_candidate_indices, file_sha256, index_text, load_titles, make_hit,
+    validate_k,
 )
 from src.retrieval.corpus import corpus_body_sha256, load_index_chunks
 from src.retrieval.document_status import REGISTRY_PATH, STATUS_PATH, load_status, load_temporal_metadata
@@ -280,6 +281,7 @@ class DenseRetriever:
         self.chunks, self.embeddings, self.embedder = chunks, embeddings, embedder
         self.titles, self.statuses = titles, statuses or {}
         self.temporal_metadata = temporal_metadata
+        self._saved_candidates: dict = {}
         # 점수 계산 방식. 지정하지 않으면 DENSE_VECTOR_BACKEND(기본 numpy)를 따른다.
         self.vector_backend = vector_backend or make_backend(
             embeddings, index_version=(meta or {}).get("index_version"), chunk_ids=[c["chunk_id"] for c in chunks])
@@ -425,8 +427,8 @@ class DenseRetriever:
         return cls.by_version(max(candidates)[1], root, **kw)
 
     def _candidates(self, scope, current_only, **kw):
-        return candidate_indices(self.chunks, self.statuses, scope, current_only,
-                                 temporal_metadata=self.temporal_metadata, **kw)
+        return cached_candidate_indices(self._saved_candidates, self.chunks, self.statuses, scope, current_only,
+                                        temporal_metadata=self.temporal_metadata, **kw)
 
     def _query_vector(self, query):
         vector = np.asarray(self.embedder.encode_query(query))
