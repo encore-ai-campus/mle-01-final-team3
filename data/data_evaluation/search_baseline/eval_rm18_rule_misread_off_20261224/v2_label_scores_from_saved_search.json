@@ -1,0 +1,26 @@
+{
+  "evaluationSource": "data/data_evaluation/search_eval_rule_misread_18_v2.jsonl",
+  "evaluationSha256": "cf9b89665e712c3e201e5c8f2d6d98487780ebf9a4df9b2186fbefe9618c7608",
+  "searchRerun": false,
+  "strategy": "guarded_v17_llm",
+  "strict": {
+    "off": {
+      "n": 18,
+      "Hit@1": 11,
+      "Hit@3": 12,
+      "Hit@5": 14,
+      "Hit@10": 16,
+      "allRequiredFound": 10,
+      "MRR": 0.6759
+    },
+    "on": {
+      "n": 18,
+      "Hit@1": 10,
+      "Hit@3": 12,
+      "Hit@5": 14,
+      "Hit@10": 16,
+      "allRequiredFound": 10,
+      "MRR": 0.6482
+    }
+  }
+}
