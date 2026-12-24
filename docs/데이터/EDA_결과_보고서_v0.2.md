@@ -79,7 +79,7 @@ EDA 실행 코드(재현성) : `notebooks/parsed_data_quality_eda.ipynb`
 
 `root_array`, `jsonl`, 법령 객체에는 자체 `record_count`가 없으므로 `declared_count=NaN`인 것은 오류가 아님
 
-법령 JSON의 `actual_record_or_page_count=1`, `column_count=1`은 법령이 한 건이라는 뜻이 아니라 최상위 객체가 하나라는 의미(조/항/호 단위 분석은 별도의 중첩 구조 프로파일링이 필요)
+법령 JSON의 `actual_record_or_page_count=1`, `column_count=1`은 최상위 객체가 하나라는 의미이며 법령 건수가 아님(조/항/호 단위 분석은 별도의 중첩 구조 프로파일링이 필요)
 
 ### 대용량 제품 데이터
 
@@ -185,7 +185,7 @@ EDA 실행 코드(재현성) : `notebooks/parsed_data_quality_eda.ipynb`
 
 > 2022년 온라인 부당광고 사례집(OCR본)은 파일명 오류로 분석 대상에서 제외된 상태 — 상단 "신규 확인 사항" 참고. 파일명 정정 후 재확인 필요.
 
-> PDF의 경우 페이지 수 일치 여부와 텍스트 추출 성공 여부를 별도 품질 지표로 관리해야 함
+> PDF의 경우 페이지 수가 일치하는지와 텍스트가 추출됐는지를 별도 품질 지표로 관리해야 함
 
 ## 타입 및 날짜 형식
 
@@ -257,12 +257,12 @@ LCNS_NO, DSPSDTLS_SEQ, 각종 분류 코드, 인정번호, 제품 신고번호�
 
 ## 해석 시 주의사항
 
-- `source_name_matches_file=True`는 원본 파일명 연결만 정상이라는 뜻이며 내부 제목·고시 번호까지 정상이라는 의미는 아님
+- `source_name_matches_file=True`는 원본 파일명 연결만 정상이라는 뜻이므로 내부 제목·고시 번호는 따로 확인해야 함
 - 제목 유사도만으로 법률·시행령·시행규칙 차이를 판별하기 어려움
 - `match_or_review` 상태에도 실제 메타데이터 오류가 포함될 수 있어 고시 번호, 문서 유형, 날짜를 우선 확인해야 함
 - JSONL, 최상위 배열 등 파일 단위 메타데이터가 없는 구조는 `metadata_missing_or_not_applicable`로 구분됨
 
-> 본문 추출이 정상인 문서는 전체 재파싱보다 메타데이터만 다시 생성하는 방식이 효율적
+> 본문 추출이 정상인 문서는 전체를 재파싱하기보다 메타데이터만 다시 생성하는 편이 효율적
 
 # 구조화 전 후속 조치
 
