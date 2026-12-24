@@ -416,7 +416,7 @@ mle-01-final-team3/
 | 팀원 | GitHub | 주요 담당 분야 |
 |:---:|:---:|---|
 | **김수민** | [@als00als](https://github.com/als00als) | 지식 추출·그래프 적재·검증, 근거 검색·GraphRAG, LangGraph 심의 그래프 |
-| **김유건** | youkun119 | 온톨로지·그래프 스키마 설계, 데이터 파싱·청킹, 평가셋 검수 |
+| **김유건** | [@youkun119](https://github.com/youkun119-netizen) | 온톨로지·그래프 스키마 설계, 데이터 파싱·청킹, 평가셋 검수 |
 | **홍기표** | [@gipyohong](https://github.com/gipyohong) | Supervisor 기본 구조, 판정 모델 학습·서빙, 백엔드·Agent 연동 |
 | **엄가현** | [@Gahyun0121](https://github.com/Gahyun0121) | 백엔드 API, 로그인·권한 |
 | **김동석** | [@seventy4-git](https://github.com/seventy4-git) | 프런트엔드 화면 |

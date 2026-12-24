@@ -1,0 +1,41 @@
+{
+  "manifest": {
+    "createdAt": "2026-12-23T14:37:00",
+    "setName": "광고문구 검색골든셋 v2 60건 (사람 검수)",
+    "input": "tmp\\experiments\\judge_v2_60\\input.jsonl",
+    "answers": "tmp\\experiments\\judge_v2_60\\answer.jsonl",
+    "caseCount": 60,
+    "conditions": [
+      "loop_off"
+    ],
+    "strategy": "guarded_v17_llm",
+    "retriever": "neo4j_fused",
+    "indexVersion": "dense-kure-v1-8b418a58-e967a98b9b17-ctx-v2-annex-heading-noparent-body-72a31c9ddb27-cfg-903c9969b549",
+    "retryLimit": 2,
+    "retryRules": "retry-v2",
+    "hopFilter": false,
+    "model": {
+      "name": "adguard-judge-v2",
+      "frequencyPenalty": 0.5,
+      "configured": true
+    },
+    "graphAvailable": true,
+    "openaiKey": true
+  },
+  "conditions": {
+    "loop_off": {
+      "n": 60,
+      "succeeded": 60,
+      "failures": {},
+      "correct": 33,
+      "decisionCorrect": 52,
+      "goldLawInEvidence": "48/51",
+      "avgLegalCount": 7.98,
+      "flagged": 5,
+      "openaiCallsTotal": 60,
+      "judgeSecondsAvg": 6.23,
+      "judgeSecondsP95": 7.75
+    }
+  },
+  "changed": []
+}
