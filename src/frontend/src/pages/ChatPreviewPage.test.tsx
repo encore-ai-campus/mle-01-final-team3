@@ -10,7 +10,6 @@ const opened = async (scenario?: string) => {
   await user.click(screen.getByRole("button", { name: "AI 추천 요청" }));
   return user;
 };
-const ask = async (user: ReturnType<typeof userEvent.setup>, text: string) => { await user.type(screen.getByLabelText("메시지 입력"), `${text}{Enter}`); };
 const copyBox = () => screen.getByLabelText("재심의할 문구");
 
 describe("AI 추천 문구 창", () => {
@@ -72,33 +71,14 @@ describe("AI 추천 문구 창", () => {
     expect(screen.getByRole("button", { name: "이 문구로 재심의" })).toBeDisabled();
   });
 
-  it("부족한 정보를 한 번에 묻고, 입력하면 이어서 추천한다", async () => {
-    const user = await opened();
-    await user.click(screen.getByRole("button", { name: "제조 방식" }));
-    await user.click(screen.getByRole("button", { name: "제품 특징" }));
-    await user.click(screen.getByRole("button", { name: /^(문구|선택 없이) 추천받기$/ }));
-    await user.click(await screen.findByRole("button", { name: "입력하고 추천받기" }));
-    expect(screen.getByText("제품 특징을 입력해 주세요.")).toBeInTheDocument();
-    await user.type(screen.getByLabelText("원산지·제조"), "국내 제조");
-    await user.type(screen.getByLabelText("제품 특징"), "물을 넣지 않음");
-    await user.click(screen.getByRole("button", { name: "입력하고 추천받기" }));
-    expect(await screen.findByText(/추천 문구 3개입니다/)).toBeInTheDocument();
-  });
-
-  it("부족한 정보를 빼고도 추천받을 수 있다", async () => {
+  it("정보가 부족하면 입력칸 없이 안내 문구만 보여주고, 다른 내용으로 다시 추천받을 수 있다", async () => {
     const user = await opened("needs-info");
     await user.click(screen.getByRole("button", { name: /^(문구|선택 없이) 추천받기$/ }));
-    const skip = await screen.findByRole("button", { name: "이 내용 빼고 추천받기" });
-    await user.selectOptions(screen.getByLabelText(/다음 응답/), "auto");
-    await user.click(skip);
-    expect(await screen.findByText(/추천 문구 3개입니다/)).toBeInTheDocument();
-  });
-
-  it("강조할 내용에 없는 정보를 빼도 같은 질문이 반복되지 않는다", async () => {
-    const user = await opened("needs-info"); // 강조할 내용 없이도 제품 특징을 묻는 경우 (광고 원문의 주장)
-    await user.click(screen.getByRole("button", { name: /^(문구|선택 없이) 추천받기$/ }));
-    await user.click(await screen.findByRole("button", { name: "이 내용 빼고 추천받기" }));
-    expect(await screen.findByText(/추천 문구 3개입니다/)).toBeInTheDocument();
+    expect(await screen.findByText("제품 정보가 부족해 추천 문구를 만들 수 없습니다.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "입력하고 추천받기" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "이 내용 빼고 추천받기" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "다른 내용으로 추천받기" }));
+    expect(screen.getByRole("button", { name: /^(문구|선택 없이) 추천받기$/ })).toBeInTheDocument();
   });
 
   it("이어서 추천이 실패해도 이전 추천 문구를 쓸 수 있다", async () => {
@@ -128,13 +108,10 @@ describe("AI 추천 문구 창", () => {
     expect(screen.getByText("검증에서 제외한 문구 1개")).toBeInTheDocument();
   });
 
-  it("채팅 메시지는 서버로 보내지 않고 준비 중이라고 안내한다", async () => {
-    const user = await opened();
-    await ask(user, "위반 사유를 쉽게 설명해 줘");
-    expect(screen.getByText("위반 사유를 쉽게 설명해 줘")).toBeInTheDocument();
-    expect(screen.getByText(/아직 준비 중입니다/)).toBeInTheDocument();
-    expect(screen.queryByText("문구를 생성하고 있습니다")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("메시지 입력")).toBeEnabled();
+  it("채팅 입력칸은 없다", async () => {
+    await opened();
+    expect(screen.queryByLabelText("메시지 입력")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "보내기" })).not.toBeInTheDocument();
   });
 
   it("생성 중에는 안내·경과 시간과 함께 진행 단계를 차례로 보여준다", async () => {
@@ -156,37 +133,14 @@ describe("AI 추천 문구 창", () => {
     const user = await opened("harmful");
     await user.click(screen.getByRole("button", { name: /^(문구|선택 없이) 추천받기$/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent("부적절한 내용이 포함되어 있습니다");
-    expect(screen.getByLabelText("메시지 입력")).toBeEnabled();
     expect(screen.getByRole("button", { name: "강조할 내용 고르기" })).toBeInTheDocument();
   });
 
-  it("채팅은 추천 문구와 재심의할 문구를 바꾸지 않는다", async () => {
-    const user = await opened("suggested");
+  it("개인정보로 막히면 안내 카드를 보여주고 입력 내용은 감춘다", async () => {
+    const user = await opened("privacy");
     await user.click(screen.getByRole("button", { name: /^(문구|선택 없이) 추천받기$/ }));
-    await user.click(await screen.findByRole("button", { name: /^여주를 원료로/ }));
-    await ask(user, "더 친근하게 다시 작성해 줘");
-    expect(await screen.findByText(/아직 준비 중입니다/)).toBeInTheDocument();
-    expect(screen.getAllByText(/추천 문구 3개입니다/)).toHaveLength(1);
-    expect(copyBox()).toHaveValue("여주를 원료로 만든 여주즙");
-  });
-
-  it("제품 정보에 적은 개인정보도 막고 화면에 남기지 않는다", async () => {
-    const user = await opened();
-    await user.click(screen.getByRole("button", { name: "제품 특징" }));
-    await user.click(screen.getByRole("button", { name: /^(문구|선택 없이) 추천받기$/ }));
-    await user.type(await screen.findByLabelText("제품 특징"), "문의 010-1234-5678");
-    await user.click(screen.getByRole("button", { name: "입력하고 추천받기" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("개인정보가 포함되어 있습니다");
     expect(screen.getByText("개인정보가 포함된 입력이라 표시하지 않습니다.")).toBeInTheDocument();
-    expect(screen.queryByText(/1234/)).not.toBeInTheDocument();
-  });
-
-  it("300자를 넘으면 보낼 수 없다", async () => {
-    const user = await opened();
-    await user.click(screen.getByLabelText("메시지 입력"));
-    await user.paste("가".repeat(301));
-    expect(screen.getByText("300자까지 입력할 수 있습니다. (현재 301자)")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "보내기" })).toBeDisabled();
   });
 
   it("창을 닫았다 열어도 대화와 수정 중인 문구가 남는다", async () => {
