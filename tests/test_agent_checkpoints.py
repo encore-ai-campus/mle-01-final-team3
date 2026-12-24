@@ -1,7 +1,10 @@
 """심의 그래프 체크포인터: Agent DB 전용 스키마에 저장하고, 재시도가 이어 쓰고, 보관 기간이 지나면 지운다 (PostgreSQL 필요)."""
 
+
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
+from threading import Barrier
 
 import psycopg2
 import pytest
@@ -12,6 +15,7 @@ from src.supervisor.review_graph import evaluate_with_graph, thread_config
 from src.supervisor.review_jobs import ReviewJobStore
 from test_agent_retrieval_evidence import ADAPTER_RECORD, law_judge, make_job, unused_judge
 from test_agent_review_jobs import agent_test_url  # noqa: F401 - pytest 픽스처
+
 
 AS_OF = date(2026, 12, 1)
 
@@ -59,6 +63,27 @@ def test_checkpointer_creates_its_own_schema_and_saves_under_run_id(agent_db):
     with open_checkpointer(agent_db) as saver:  # 두 번째 연결: 이미 있는 표를 그대로 쓴다
         assert saver.get_tuple(thread_config(job)) is not None
 
+def test_first_open_is_safe_when_many_connections_start_together(agent_db):
+    """표가 없는 DB를 여러 워커가 동시에 처음 열어도 교착 없이 모두 열린다 (2026-12-22 발견)."""
+    workers = 4
+    barrier = Barrier(workers)
+
+    def open_once(_):
+        barrier.wait(timeout=30)
+        with open_checkpointer(agent_db) as saver:
+            return saver.conn.execute("SELECT max(v) AS v FROM checkpoint_migrations").fetchone()["v"]
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        versions = list(pool.map(open_once, range(workers)))
+    assert len(set(versions)) == 1 and versions[0] is not None
+
+    conn = psycopg2.connect(ReviewJobStore(agent_db).dsn)
+    with conn, conn.cursor() as cur:
+        cur.execute("SELECT count(*) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid "
+                    "JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = %s AND NOT i.indisvalid", (SCHEMA,))
+        invalid = cur.fetchone()[0]
+    conn.close()
+    assert invalid == 0  # 교착으로 만들다 만 색인이 남지 않는다
 
 def test_retry_reuses_saved_search_across_connections(agent_db):
     first, retry = make_job(), make_job(runId="run_ret_002")

@@ -17,6 +17,10 @@ import time
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from langgraph.checkpoint.postgres import PostgresSaver
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +29,7 @@ RETENTION_DAYS = 7
 CLEANUP_EVERY = 24 * 60 * 60   # 하루 한 번
 CLEANUP_RETRY = 60 * 60        # 실패하면 한 시간 뒤에 다시
 _SETUP_LOCK = "agent.checkpoint.setup"
+SETUP_LOCK_POLL = 0.1
 
 
 def checkpoint_dsn(url: str) -> str:
@@ -46,7 +51,12 @@ def open_checkpointer(url: str, *, schema: str = SCHEMA) -> Iterator["PostgresSa
     conn = Connection.connect(checkpoint_dsn(url), autocommit=True, prepare_threshold=0, row_factory=dict_row,
                               options=f"-c search_path={schema}")
     try:
-        conn.execute("SELECT pg_advisory_lock(hashtext(%s))", (_SETUP_LOCK,))
+        # pg_advisory_lock으로 기다리면 교착이 난다. 표를 만드는 쪽의 CREATE INDEX CONCURRENTLY가
+        # 기다리는 연결의 문장이 끝나기를 기다리기 때문이다. 짧은 문장으로 나눠 다시 물어본다
+        while not conn.execute(
+            "SELECT pg_try_advisory_lock(hashtext(%s)) AS locked", (_SETUP_LOCK,)
+        ).fetchone()["locked"]:
+            time.sleep(SETUP_LOCK_POLL)
         try:
             conn.execute(sql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(sql.Identifier(schema)))
             saver = PostgresSaver(conn)
