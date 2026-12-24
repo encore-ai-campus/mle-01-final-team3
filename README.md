@@ -415,11 +415,11 @@ mle-01-final-team3/
 
 | 팀원 | GitHub | 주요 담당 분야 |
 |:---:|:---:|---|
-| **김수민** | [@als00als](https://github.com/als00als) | 지식 추출·그래프 적재·검증, 근거 검색·GraphRAG, LangGraph 심의 그래프 |
-| **김유건** | [@youkun119](https://github.com/youkun119-netizen) | 온톨로지·그래프 스키마 설계, 데이터 파싱·청킹, 평가셋 검수 |
-| **홍기표** | [@gipyohong](https://github.com/gipyohong) | Supervisor 기본 구조, 판정 모델 학습·서빙, 백엔드·Agent 연동 |
-| **엄가현** | [@Gahyun0121](https://github.com/Gahyun0121) | 백엔드 API, 로그인·권한 |
-| **김동석** | [@seventy4-git](https://github.com/seventy4-git) | 프런트엔드 화면 |
+| **김수민** | [@als00als](https://github.com/als00als) |	온톨로지·그래프 구조 공동 설계, 데이터 정제·청킹 보완, 지식 추출·그래프 적재·검증, 근거 검색·GraphRAG, LangGraph 심의 흐름·메모리 관리, 추천·보안 연동, 검색·판정 평가, CI·문서 정리 |
+| **김유건** | [@youkun119](https://github.com/youkun119-netizen) | 온톨로지·그래프 구조 공동 설계, 데이터 수집·파싱·청킹, 골든셋·레드팀 평가셋 구축·검수, 정답·근거 관리, RAGAS 평가, 추천 챗봇 Agent 설계·워커 연동, PoC 시나리오·검수 문서 |
+| **홍기표** | [@gipyohong](https://github.com/gipyohong) | Supervisor 기본 구조, 판정 모델 선정·학습·평가·서빙, 학습 데이터 변환, 입력 가드레일·개인정보 보호·추천 최종 검사, 백엔드·검색기·Agent 연결, 비동기 실행·오류 처리, 운영 준비 상태·배포 가이드 |
+| **엄가현** | [@Gahyun0121](https://github.com/Gahyun0121) | 요구사항·업무 명세, 백엔드 API·DB·인증·권한, 심의·법무·사내 규칙·알림·보고서·PDF·추천 기능, 화면·추론 경로·UI 개선, DB·상주 워커 성능 개선, Langfuse, AWS·도커·자동 배포, 통합·장애 복구 평가 |
+| **김동석** | [@seventy4-git](https://github.com/seventy4-git) | 화면 구조·사용자 흐름 설계, 프론트엔드 기본 화면·레이아웃·공통 UI, 마케팅·법무·관리자 화면, 로그인·심의·추천·알림·보고서·첨부·PDF API 연동, 화면·상태 검증 |
 
 ## License
 
