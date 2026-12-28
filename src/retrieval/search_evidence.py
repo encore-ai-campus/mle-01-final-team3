@@ -40,6 +40,7 @@ from src.retrieval.graph_expansion import (
 )
 from src.retrieval.evidence_paths import EvidencePath, PathStep, seed_path, pair_path, reference_path
 from src.retrieval.evidence_hierarchy import build_hierarchy
+from src.retrieval.evidence_notes import evidence_notes, evidence_notes_enabled
 from src.retrieval.candidate_audit import CandidateAuditCollector
 from src.retrieval.legal_miss_rules import medicine_inclusion_enabled, missed_rows, single_ingredient_enabled
 from src.retrieval.audit_safety import audit_failure, optional_audit
@@ -181,6 +182,8 @@ def ingredient_functional_enabled(env=None) -> bool:
 
 
 INGREDIENT_FUNCTIONAL = ingredient_functional_enabled()
+# 기본 꺼짐: 조각만 봐서는 금지인지 예외인지 모르는 법령 근거에 설명을 붙인다 (src/retrieval/evidence_notes.py)
+EVIDENCE_NOTES = evidence_notes_enabled()
 # 기본 꺼짐: 원재료 개수 불일치 → 4-다(R020), 의약품에 든다는 표현 → 2-나(R009) (src/retrieval/legal_miss_rules.py)
 SINGLE_INGREDIENT = single_ingredient_enabled()
 MEDICINE_INCLUSION = medicine_inclusion_enabled()
@@ -577,7 +580,9 @@ class EvidenceSearchService:
                 effectiveFrom=hit.effective_from, effectiveTo=hit.effective_to,
                 temporalStatus=hit.temporal_status, applicability="UNVERIFIED",
                 conditions=scope_conditions(path) + (["유효 여부 미확인"]
-                    if target == "LEGAL_PROVISION" and hit.temporal_status == "UNKNOWN" else []),
+                    if target == "LEGAL_PROVISION" and hit.temporal_status == "UNKNOWN" else [])
+                    + (evidence_notes(hit.chunk_id)
+                       if target == "LEGAL_PROVISION" and EVIDENCE_NOTES else []),
                 score={"retrieval": float(hit.score), "rerank": None},
                 evidencePaths=([EvidencePath.model_validate(p) for p in hit.observed_paths] or
                                [seed_path(hit, registry.get("title") or hit.document_title, citation,
@@ -1489,6 +1494,8 @@ def strategy_version(legal_strategy: str) -> str:
             version += "+single-ingredient-v1"
         if MEDICINE_INCLUSION:
             version += "+medicine-inclusion-v1"
+    if EVIDENCE_NOTES:
+        version += "+evidence-notes-v1"
     return version
 
 
