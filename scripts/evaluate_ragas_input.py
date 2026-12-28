@@ -49,7 +49,7 @@ def run_runtime(path, output, index_version, agent_url, agent_model, api_key="")
     from src.retrieval.search_evidence import initialize_search
     from src.supervisor.retrieval_evidence import retrieval_request, search_from_retrieval, review_search_payload
     from src.supervisor.experiment_options import R3bSupplement
-    from src.supervisor.fixed_review import judge_with_http
+    from src.supervisor.fixed_review import judge_with_http, model_messages
     from src.supervisor.review_jobs import ReviewJob
     rows = read(path)
     service = initialize_search(index_version, retriever="neo4j_fused", graph_expansion=True, legal_strategy="guarded_v17_llm")
@@ -72,6 +72,9 @@ def run_runtime(path, output, index_version, agent_url, agent_model, api_key="")
             # The judge receives the full search result, while RAGAS receives a
             # compact, relevance-filtered view of the same result set.
             fixed_for_review = fixed
+            # 판정 모델이 실제로 받는 정보(조문 위치, 제품 유형 등)를 남긴다. Faithfulness 채점에 쓴다.
+            meta["judge_input"] = json.loads(model_messages(job.text, job.product_category, fixed_for_review)[-1]["content"])
+            meta["judge_input_source"] = "runtime"
             # The retrieval pipeline owns ranking, deduplication, R3b merging,
             # and any Top-K policy. Evaluation must not change its output.
             contexts = [str(item.quote).strip() for item in fixed.results if str(item.quote or "").strip()]
@@ -185,6 +188,9 @@ def merge_runtime_results(source, output, retrieval_path=None, agent_path=None, 
                 retrieved_ids.append(mapping.get(item["chunkId"], item["chunkId"]))
         if contexts:
             row["retrieved_contexts"] = contexts
+            # 검색 결과가 바뀌면 전에 저장한 판정 입력은 맞지 않는다
+            row.get("metadata", {}).pop("judge_input", None)
+            row.get("metadata", {}).pop("judge_input_source", None)
             row.setdefault("metadata", {}).update({"retrieval_context_count_raw": len(contexts), "retrieval_context_count_final": len(contexts), "retrieval_context_selection": "upstream_results_unchanged", "retrieval_context_limit": "upstream_owned"})
         if retrieved_ids: row.setdefault("metadata", {})["retrieved_chunk_ids"] = retrieved_ids
         agent = agents.get(case_id, {})
@@ -271,6 +277,13 @@ def retrieval_reference(row):
     """
     contexts = [str(x).strip() for x in row.get("reference_contexts", []) if str(x).strip()]
     return "\n\n".join(contexts) if contexts else row["reference"]
+def faithfulness_contexts(row):
+    """Faithfulness는 답변을 판정 모델이 받은 정보와 비교한다.
+
+    조문 위치·제품 유형·광고 문구까지 담긴 판정 입력을 그대로 쓴다. 저장된 판정 입력이 없으면 근거 본문만 쓴다.
+    """
+    judge_input = row.get("metadata", {}).get("judge_input")
+    return [json.dumps(judge_input, ensure_ascii=False)] if judge_input else row["retrieved_contexts"]
 
 def write_decision_only(source, output):
     rows = []
@@ -350,6 +363,7 @@ async def score(rows, model):
             args={"user_input":row["user_input"],"retrieved_contexts":row["retrieved_contexts"]}
         if name=="faithfulness":
             args["response"]=row["response"]
+            args["retrieved_contexts"]=faithfulness_contexts(row)
         elif name not in {"answer_relevancy", "context_relevance", "answer_correctness"}:
             args["reference"]=retrieval_reference(row)
         async with semaphore:
@@ -423,7 +437,7 @@ def main():
     if skipped:
         print("Skip reasons:", json.dumps(Counter(item.get("reasons", []) [0] if item.get("reasons") else "unknown" for item in skipped), ensure_ascii=False))
     if not ready: print(f"No evaluable rows; skipped {len(skipped)}."); return 2
-    scores=asyncio.run(score(ready,a.model)); write(a.output,scores); summary={"evaluated_rows":len(scores),"decision_only_rows":len(excluded),"skipped_rows":len(skipped),"diagnostics":diagnostics,"context_selection":"input_retrieved_contexts_unchanged","reference_for_retrieval_metrics":"reference_contexts","answer_correctness_reference":"reference_contexts_or_reference","retrieval_metrics":["context_precision","context_recall","context_relevance"],"answer_metrics":["faithfulness","answer_relevancy","answer_correctness"],"failure_type_counts":dict(Counter(x.get("failure_type") for x in scores if x.get("failure_type"))),"targets":TARGETS,"metrics":{}}
+    scores=asyncio.run(score(ready,a.model)); write(a.output,scores); summary={"evaluated_rows":len(scores),"decision_only_rows":len(excluded),"skipped_rows":len(skipped),"diagnostics":diagnostics,"context_selection":"input_retrieved_contexts_unchanged","reference_for_retrieval_metrics":"reference_contexts","answer_correctness_reference":"reference_contexts_or_reference","faithfulness_context_rows":dict(Counter("judge_input" if r.get("metadata",{}).get("judge_input") else "retrieved_contexts" for r in ready)),"retrieval_metrics":["context_precision","context_recall","context_relevance"],"answer_metrics":["faithfulness","answer_relevancy","answer_correctness"],"failure_type_counts":dict(Counter(x.get("failure_type") for x in scores if x.get("failure_type"))),"targets":TARGETS,"metrics":{}}
     for name,target in TARGETS.items():
         valid=[x[name] for x in scores if x.get(name) is not None]
         if not valid:
