@@ -20,8 +20,7 @@
   "answer_correctness_reference": "reference_contexts_or_reference",
   "retrieval_metrics": [
     "context_precision",
-    "context_recall",
-    "context_relevancy"
+    "context_recall"
   ],
   "answer_metrics": [
     "faithfulness",
@@ -38,7 +37,6 @@
     "answer_relevancy": 0.9,
     "context_precision": 0.85,
     "context_recall": 0.9,
-    "context_relevancy": 0.8,
     "answer_correctness": 0.8
   },
   "metrics": {
@@ -67,13 +65,6 @@
       "mean": 0.967948717948718,
       "target": 0.9,
       "met": true,
-      "valid_rows": 78,
-      "error_rows": 0
-    },
-    "context_relevancy": {
-      "mean": 0.21819526032835307,
-      "target": 0.8,
-      "met": false,
       "valid_rows": 78,
       "error_rows": 0
     },

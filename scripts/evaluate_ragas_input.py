@@ -1,6 +1,6 @@
 """Prepare and evaluate the RAGAS 0.4.3 single-turn schema."""
 from __future__ import annotations
-import argparse, asyncio, json, os, sys
+import argparse, asyncio, json, math, os, sys
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
@@ -8,7 +8,7 @@ from pathlib import Path
 from openai import AsyncOpenAI
 from ragas.llms import llm_factory
 from ragas.embeddings import OpenAIEmbeddings
-from ragas.metrics.collections import AnswerCorrectness, AnswerRelevancy, ContextPrecision, ContextPrecisionWithoutReference, ContextRecall, Faithfulness
+from ragas.metrics.collections import AnswerCorrectness, AnswerRelevancy, ContextPrecision, ContextRecall, ContextRelevance, Faithfulness
 from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -24,7 +24,7 @@ TARGETS = {
     "answer_relevancy": .90,
     "context_precision": .85,
     "context_recall": .90,
-    "context_relevancy": .80,
+    "context_relevance": .80,
     "answer_correctness": .80,
 }
 LOWER_IS_BETTER = set()
@@ -331,11 +331,9 @@ async def score(rows, model):
         "answer_relevancy":AnswerRelevancy(llm=normal_llm, embeddings=embeddings),
         "context_precision":ContextPrecision(llm=normal_llm),
         "context_recall":ContextRecall(llm=normal_llm),
-        # RAGAS 0.4.3 does not expose a ContextRelevancy class. Its
-        # reference-free context precision evaluates whether each retrieved
-        # passage is useful for the question/answer, so use it as the
-        # context-relevancy measure and publish it under the requested name.
-        "context_relevancy":ContextPrecisionWithoutReference(llm=normal_llm, name="context_relevancy"),
+        # 검색된 문맥 전체가 질문에 답할 정보를 담고 있는지 두 번 채점(0~2점)해 0~1로 평균한다.
+        # 답변(response)과 문맥 순서는 채점 기준이 아니다.
+        "context_relevance":ContextRelevance(llm=normal_llm),
         "answer_correctness":AnswerCorrectness(llm=normal_llm, embeddings=embeddings),
     }
     limit = max(1, int(os.getenv("RAGAS_SCORE_CONCURRENCY", "8")))
@@ -344,19 +342,23 @@ async def score(rows, model):
     async def evaluate_metric(name, metric, row):
         if name == "answer_relevancy":
             args={"user_input":row["user_input"],"response":row["response"]}
-        elif name == "context_relevancy":
-            args={"user_input":row["user_input"],"response":row["response"],"retrieved_contexts":row["retrieved_contexts"]}
+        elif name == "context_relevance":
+            args={"user_input":row["user_input"],"retrieved_contexts":row["retrieved_contexts"]}
         elif name == "answer_correctness":
             args={"user_input":row["user_input"],"response":row["response"],"reference":retrieval_reference(row)}
         else:
             args={"user_input":row["user_input"],"retrieved_contexts":row["retrieved_contexts"]}
         if name=="faithfulness":
             args["response"]=row["response"]
-        elif name not in {"answer_relevancy", "context_relevancy", "answer_correctness"}:
+        elif name not in {"answer_relevancy", "context_relevance", "answer_correctness"}:
             args["reference"]=retrieval_reference(row)
         async with semaphore:
             try:
-                return name, (await metric.ascore(**args)).value, None
+                value = (await metric.ascore(**args)).value
+                if isinstance(value, float) and math.isnan(value):
+                    # ContextRelevance는 채점에 실패하면 예외 대신 NaN을 돌려준다. 평균이 깨지지 않게 오류로 기록한다.
+                    return name, None, "NaN: 채점 모델이 점수를 돌려주지 않음"
+                return name, value, None
             except Exception as exc:
                 # A failure in one metric must not discard other completed
                 # metric results.
@@ -421,7 +423,7 @@ def main():
     if skipped:
         print("Skip reasons:", json.dumps(Counter(item.get("reasons", []) [0] if item.get("reasons") else "unknown" for item in skipped), ensure_ascii=False))
     if not ready: print(f"No evaluable rows; skipped {len(skipped)}."); return 2
-    scores=asyncio.run(score(ready,a.model)); write(a.output,scores); summary={"evaluated_rows":len(scores),"decision_only_rows":len(excluded),"skipped_rows":len(skipped),"diagnostics":diagnostics,"context_selection":"input_retrieved_contexts_unchanged","reference_for_retrieval_metrics":"reference_contexts","answer_correctness_reference":"reference_contexts_or_reference","retrieval_metrics":["context_precision","context_recall","context_relevancy"],"answer_metrics":["faithfulness","answer_relevancy","answer_correctness"],"failure_type_counts":dict(Counter(x.get("failure_type") for x in scores if x.get("failure_type"))),"targets":TARGETS,"metrics":{}}
+    scores=asyncio.run(score(ready,a.model)); write(a.output,scores); summary={"evaluated_rows":len(scores),"decision_only_rows":len(excluded),"skipped_rows":len(skipped),"diagnostics":diagnostics,"context_selection":"input_retrieved_contexts_unchanged","reference_for_retrieval_metrics":"reference_contexts","answer_correctness_reference":"reference_contexts_or_reference","retrieval_metrics":["context_precision","context_recall","context_relevance"],"answer_metrics":["faithfulness","answer_relevancy","answer_correctness"],"failure_type_counts":dict(Counter(x.get("failure_type") for x in scores if x.get("failure_type"))),"targets":TARGETS,"metrics":{}}
     for name,target in TARGETS.items():
         valid=[x[name] for x in scores if x.get(name) is not None]
         if not valid:
