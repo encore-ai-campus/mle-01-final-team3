@@ -35,7 +35,9 @@ from src.retrieval.evidence_contract import (
 )
 from src.retrieval.fusion import FusedRetriever, rrf_fuse
 from src.retrieval import continued_chunks, figure_attachments
-from src.retrieval.graph_expansion import GraphExpander, GraphLink, graph_expander_from_env
+from src.retrieval.graph_expansion import (
+    GraphExpander, GraphLink, graph_expander_from_env, pair_next_to_origin_enabled, place_pairs_after_origins,
+)
 from src.retrieval.evidence_paths import EvidencePath, PathStep, seed_path, pair_path, reference_path
 from src.retrieval.evidence_hierarchy import build_hierarchy
 from src.retrieval.candidate_audit import CandidateAuditCollector
@@ -363,6 +365,8 @@ class EvidenceSearchService:
     Index publication does not change a previously resolved default version.
     """
 
+    pair_next_to_origin = False
+
     def __init__(self, *, index_root: Path = INDEX_ROOT, chunk_path: Path = CS.TEXT_PATH,
                  source_root: Path = ROOT, retriever: str = "fused", graph: GraphExpander | None = None,
                  use_examples: bool = True, legal_strategy: str = "v7.1"):
@@ -386,6 +390,8 @@ class EvidenceSearchService:
         self.legal_strategy = legal_strategy
         # SEARCH_NOISE_FILTER(기본 category,organic, off면 끔): 관련성 낮은 법령 근거 거르기 (src/retrieval/noise_filter.py)
         self.noise_filter = noise_options()
+        # SEARCH_PAIR_NEXT_TO_ORIGIN=on(기본 꺼짐): 그래프 짝 조항을 맨 뒤가 아니라 출발 조항 바로 뒤에 놓는다
+        self.pair_next_to_origin = pair_next_to_origin_enabled()
         # SEARCH_ATTACH_FIGURES=1(기본 꺼짐): 본문 근거 뒤에 딸린 그림 표를 붙인다 (src/retrieval/figure_attachments.py)
         self.attach_figures = figure_attachments.enabled()
         # SEARCH_ATTACH_CONTINUATION=1(기본 꺼짐): 쪽 경계에서 이어지는 이웃 청크를 붙인다 (src/retrieval/continued_chunks.py)
@@ -1092,7 +1098,8 @@ class EvidenceSearchService:
     def _graph_pairs(self, bundle, parsed, hits, mapped, audit=None, progress=None) -> list[Evidence]:
         """Append provisions linked to retrieved ones by one violation type in the graph.
 
-        Graph results never replace or reorder vector results. Each pair keeps the
+        Graph results never replace vector results or change their relative order. The caller
+        puts pairs last, or right after their origin with SEARCH_PAIR_NEXT_TO_ORIGIN=on. Each pair keeps the
         same date/scope/filter policy and source verification, inherits its origin's
         retrieval score, and names the origin in supportingSources. Any graph or
         verification problem drops only that pair.
@@ -1393,8 +1400,8 @@ class EvidenceSearchService:
                     hits = list(seen_hits.values())
                     selected_ids = {item.chunkId for item in mapped}
                     selected_hits = [hit for hit in hits if hit.chunk_id in selected_ids]
-                    mapped.extend(self._graph_pairs(bundle, parsed, selected_hits, mapped,
-                                                    audit=audit, progress=progress))
+                    pairs = self._graph_pairs(bundle, parsed, selected_hits, mapped, audit=audit, progress=progress)
+                    mapped = place_pairs_after_origins(mapped, pairs) if self.pair_next_to_origin else [*mapped, *pairs]
                     mapped = _merge_verified_notice_duplicates(mapped)
                 if self.attach_figures:
                     mapped = figure_attachments.attach(mapped, self._figure_index(bundle))

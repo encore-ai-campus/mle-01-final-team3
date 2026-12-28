@@ -129,6 +129,33 @@ class Neo4jGraphExpander:
                 self._driver = None
 
 
+def pair_next_to_origin_enabled(env: Mapping[str, str] | None = None) -> bool:
+    """SEARCH_PAIR_NEXT_TO_ORIGIN. 짝 조항을 출발 조항 바로 뒤에 놓는 선택 옵션. 설정하지 않으면 끈다(맨 뒤에 덧붙임)."""
+    env = os.environ if env is None else env
+    return (env.get("SEARCH_PAIR_NEXT_TO_ORIGIN") or "off").strip().lower() in {"on", "1", "true", "yes"}
+
+
+def place_pairs_after_origins(items: Sequence, pairs: Sequence) -> list:
+    """짝 조항(pairs)을 출발 조항 바로 뒤에 끼워 넣는다. 순서만 바꾸고 근거를 더하거나 빼지 않는다.
+
+    출발 조항은 짝 조항의 첫 supportingSources다. items끼리의 순서와 같은 출발 조항을 둔 짝끼리의 순서는
+    그대로다. 출발 조항이 items에 없는 짝은 기존처럼 맨 뒤에 남긴다.
+    """
+    known = {item.chunkId for item in items}
+    by_origin, rest = {}, []
+    for pair in pairs:
+        origin = pair.supportingSources[0].chunkId if pair.supportingSources else None
+        if origin in known:
+            by_origin.setdefault(origin, []).append(pair)
+        else:
+            rest.append(pair)
+    out = []
+    for item in items:
+        out.append(item)
+        out.extend(by_origin.pop(item.chunkId, []))
+    return out + rest
+
+
 def graph_expander_from_env(env: Mapping[str, str] | None = None) -> GraphExpander | None:
     """환경 변수로 그래프 확장기를 만든다. 꺼져 있거나 접속 정보가 없으면 None."""
     env = os.environ if env is None else env
