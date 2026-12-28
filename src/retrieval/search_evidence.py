@@ -35,11 +35,11 @@ from src.retrieval.evidence_contract import (
 )
 from src.retrieval.fusion import FusedRetriever, rrf_fuse
 from src.retrieval import continued_chunks, figure_attachments
-from src.retrieval.legal_miss_rules import medicine_inclusion_enabled, missed_rows, single_ingredient_enabled
 from src.retrieval.graph_expansion import GraphExpander, GraphLink, graph_expander_from_env
 from src.retrieval.evidence_paths import EvidencePath, PathStep, seed_path, pair_path, reference_path
 from src.retrieval.evidence_hierarchy import build_hierarchy
 from src.retrieval.candidate_audit import CandidateAuditCollector
+from src.retrieval.legal_miss_rules import medicine_inclusion_enabled, missed_rows, single_ingredient_enabled
 from src.retrieval.audit_safety import audit_failure, optional_audit
 from src.retrieval.progress import CANDIDATE_KINDS, ProgressReporter
 from src.retrieval.source_links import source_url
