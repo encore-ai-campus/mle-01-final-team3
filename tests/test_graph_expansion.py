@@ -1,7 +1,11 @@
 """GraphRAG 짝 조항 확장: 벡터 결과 뒤에만 붙고, 같은 날짜·범위 정책을 지키며, 그래프 장애는 검색을 막지 않는다."""
+from types import SimpleNamespace
+
 import pytest
 
-from src.retrieval.graph_expansion import GraphLink, Neo4jGraphExpander, graph_expander_from_env
+from src.retrieval.graph_expansion import (
+    GraphLink, Neo4jGraphExpander, graph_expander_from_env, pair_next_to_origin_enabled, place_pairs_after_origins,
+)
 from test_evidence_contract import adapter, request  # noqa: F401 - pytest fixture 재사용
 
 
@@ -181,3 +185,51 @@ def test_neo4j_referenced_provisions_uses_references_query():
     assert graph.referenced_provisions(["x:B001:R020"]) == [GraphLink("x:B001:R020", "x:A002:I001", "제2조 각 호")]
     query, kw = driver.calls[0]
     assert "REFERENCES" in query.text and "DEFINED_BY" not in query.text and kw["database"] == "core"
+
+
+# ── 짝 조항을 출발 조항 바로 뒤에 놓기 (SEARCH_PAIR_NEXT_TO_ORIGIN, 기본 꺼짐) ─────────
+
+def item(chunk_id, *origins):
+    return SimpleNamespace(chunkId=chunk_id, supportingSources=[SimpleNamespace(chunkId=o) for o in origins])
+
+
+def test_pair_next_to_origin_is_off_by_default():
+    for value in ("", "off", "0", "typo"):
+        assert not pair_next_to_origin_enabled({"SEARCH_PAIR_NEXT_TO_ORIGIN": value}), value
+    assert not pair_next_to_origin_enabled({})
+    for value in ("on", " ON ", "1", "true", "yes"):
+        assert pair_next_to_origin_enabled({"SEARCH_PAIR_NEXT_TO_ORIGIN": value}), value
+
+
+def test_place_pairs_only_changes_pair_positions():
+    items = [item("a"), item("b"), item("c")]
+    pairs = [item("a1", "a"), item("a2", "a"), item("c1", "c"), item("x1", "gone"), item("y1")]
+    placed = [x.chunkId for x in place_pairs_after_origins(items, pairs)]
+    assert placed == ["a", "a1", "a2", "b", "c", "c1", "x1", "y1"]
+    assert place_pairs_after_origins(items, []) == items
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_search_places_pair_by_option_and_keeps_same_evidence(enabled):
+    from src.retrieval.search_evidence import EvidenceSearchService
+    from test_evidence_topk_appended import evidence
+    service = EvidenceSearchService.__new__(EvidenceSearchService)
+    service.attach_figures = service.attach_continuation = False
+    service.pair_next_to_origin = enabled
+    hits = [SimpleNamespace(chunk_id=f"d:{name}") for name in ("a", "b")]
+    first = evidence("d:a", "a")
+    pair = evidence("d:pair", "pair").model_copy(update={"supportingSources": [
+        {"documentId": "d", "chunkId": "d:a", "source": first.source}]})
+    pair = type(pair).model_validate(pair.model_dump())
+    service._search_target = lambda *args, **kwargs: hits
+    service._evidence = lambda hit, target, bundle: evidence(hit.chunk_id, hit.chunk_id[2:])
+    service._graph_pairs = lambda *args, **kwargs: [pair]
+    service._bundle = lambda version: SimpleNamespace(version="v", chunks={}, ownership_chunks=None)
+    service._describer = lambda bundle: None
+    result = service.search_evidence({
+        "schemaVersion": "1.0", "runId": "r", "requestId": "q", "stage": "AI_SCREENING", "asOfDate": "2026-12-23",
+        "datePolicy": "IN_FORCE", "claim": {"sentenceId": "s1", "text": "문구", "context": "", "startOffset": 0, "endOffset": 2},
+        "product": {"title": "제품", "productCategory": "GENERAL_FOOD", "mainIngredients": [], "identifiers": {}},
+        "searchTargets": ["LEGAL_PROVISION"], "topK": {"LEGAL_PROVISION": 2}})
+    assert [r.chunkId for r in law(result)] == (["d:a", "d:pair", "d:b"] if enabled else ["d:a", "d:b", "d:pair"])
+    assert result.targetStatuses["LEGAL_PROVISION"].count == 3
