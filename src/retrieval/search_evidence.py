@@ -41,6 +41,7 @@ from src.retrieval.graph_expansion import (
 from src.retrieval.evidence_paths import EvidencePath, PathStep, seed_path, pair_path, reference_path
 from src.retrieval.evidence_hierarchy import build_hierarchy
 from src.retrieval.candidate_audit import CandidateAuditCollector
+from src.retrieval.legal_miss_rules import medicine_inclusion_enabled, missed_rows, single_ingredient_enabled
 from src.retrieval.audit_safety import audit_failure, optional_audit
 from src.retrieval.progress import CANDIDATE_KINDS, ProgressReporter
 from src.retrieval.source_links import source_url
@@ -180,6 +181,9 @@ def ingredient_functional_enabled(env=None) -> bool:
 
 
 INGREDIENT_FUNCTIONAL = ingredient_functional_enabled()
+# 기본 꺼짐: 원재료 개수 불일치 → 4-다(R020), 의약품에 든다는 표현 → 2-나(R009) (src/retrieval/legal_miss_rules.py)
+SINGLE_INGREDIENT = single_ingredient_enabled()
+MEDICINE_INCLUSION = medicine_inclusion_enabled()
 ANNEX1_R021 = "426e03491e10c123:B001:R021"
 _LLM_SUSPECTS = ("guarded_v17_llm", "guarded_v18_vllm")  # 의심 조항을 LLM에게 묻는 전략. guarded_v18은 같은 규칙에서 이 질문만 뺐다
 _TEAM_LLM = ("guarded_v18_vllm",)  # 그 질문을 OpenAI가 아니라 팀 모델 서버(vLLM)에 하는 전략
@@ -760,6 +764,12 @@ class EvidenceSearchService:
                 if r012 is not None:
                     selected = [*selected, r012]
                     present.add(ANNEX1_R012)
+            for chunk_id in missed_rows(parsed.claim.text, parsed.product.mainIngredients,
+                                        single_ingredient=SINGLE_INGREDIENT, medicine_inclusion=MEDICINE_INCLUSION):
+                row = next((hit for hit in subset_rankings.get("original", []) if hit.chunk_id == chunk_id), None)
+                if row is not None and chunk_id not in present:
+                    selected = [*selected, row]
+                    present.add(chunk_id)
             # LLM이 고른 예외 행(위반 코드 없음)은 예약되지 않으므로 질의 1위 예외 행을 덧붙인다.
             for name, ranking in subset_rankings.items():
                 if is_llm_exception(name):
@@ -1475,6 +1485,10 @@ def strategy_version(legal_strategy: str) -> str:
             version += "+rule-misread-v1"
         if INGREDIENT_FUNCTIONAL:
             version += "+ingredient-functional-v1"
+        if SINGLE_INGREDIENT:
+            version += "+single-ingredient-v1"
+        if MEDICINE_INCLUSION:
+            version += "+medicine-inclusion-v1"
     return version
 
 
