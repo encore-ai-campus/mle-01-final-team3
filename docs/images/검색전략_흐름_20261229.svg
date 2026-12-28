@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1230" viewBox="0 0 2000 1230" font-family="'Noto Sans KR','Malgun Gothic',sans-serif"><title>CoSafy 검색 전략</title><defs><marker id="h" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#1D66E5"/></marker></defs>
+<rect x="0" y="0" width="2000" height="1230" rx="0" fill="#FFFFFF"/>
+<text x="1000.0" y="92" font-size="58" fill="#0B2A7B" font-weight="700" text-anchor="middle">CoSafy 검색 전략 한눈에 보기</text>
+<rect x="40" y="140" width="1920" height="420" rx="26" fill="#FBFDFF" stroke="#9CC2F8" stroke-width="2" stroke-dasharray="8 7"/>
+<text x="1000.0" y="196" font-size="36" fill="#0B2A7B" font-weight="700" text-anchor="middle">미리 준비하는 단계</text>
+<rect x="80" y="225" width="400" height="310" rx="18" fill="#F8FBFF" stroke="#BFD8F7" stroke-width="2"/>
+<circle cx="110" cy="255" r="17" fill="#9CC2F8"/>
+<text x="110" y="262" font-size="20" fill="#fff" font-weight="700" text-anchor="middle">1</text>
+<text x="280.0" y="447" font-size="29" fill="#0B2A7B" font-weight="700" text-anchor="middle">자료 모으기</text>
+<text x="280.0" y="485" font-size="21" fill="#51668F" font-weight="500" text-anchor="middle">식품 광고 관련 법령·고시와</text>
+<text x="280.0" y="513" font-size="21" fill="#51668F" font-weight="500" text-anchor="middle">사례 자료</text>
+<line x1="492" y1="370" x2="544" y2="370" stroke="#1D66E5" stroke-width="4" stroke-linecap="round" marker-end="url(#h)"/>
+<rect x="560" y="225" width="400" height="310" rx="18" fill="#F8FBFF" stroke="#BFD8F7" stroke-width="2"/>
+<circle cx="590" cy="255" r="17" fill="#9CC2F8"/>
+<text x="590" y="262" font-size="20" fill="#fff" font-weight="700" text-anchor="middle">2</text>
+<text x="760.0" y="447" font-size="29" fill="#0B2A7B" font-weight="700" text-anchor="middle">조항 단위로 나누기</text>
+<text x="760.0" y="485" font-size="21" fill="#51668F" font-weight="500" text-anchor="middle">긴 문서를 찾기 쉬운</text>
+<text x="760.0" y="513" font-size="21" fill="#51668F" font-weight="500" text-anchor="middle">작은 조각으로 나눔</text>
+<line x1="972" y1="370" x2="1024" y2="370" stroke="#1D66E5" stroke-width="4" stroke-linecap="round" marker-end="url(#h)"/>
+<rect x="1040" y="225" width="400" height="310" rx="18" fill="#F8FBFF" stroke="#BFD8F7" stroke-width="2"/>
+<circle cx="1070" cy="255" r="17" fill="#9CC2F8"/>
+<text x="1070" y="262" font-size="20" fill="#fff" font-weight="700" text-anchor="middle">3</text>
+<text x="1240.0" y="447" font-size="29" fill="#0B2A7B" font-weight="700" text-anchor="middle">찾을 수 있게 바꾸기</text>
+<text x="1240.0" y="485" font-size="21" fill="#51668F" font-weight="500" text-anchor="middle">뜻은 숫자(벡터)로,</text>
+<text x="1240.0" y="513" font-size="21" fill="#51668F" font-weight="500" text-anchor="middle">단어는 색인으로 정리</text>
+<line x1="1452" y1="370" x2="1504" y2="370" stroke="#1D66E5" stroke-width="4" stroke-linecap="round" marker-end="url(#h)"/>
+<rect x="1520" y="225" width="400" height="310" rx="18" fill="#F8FBFF" stroke="#BFD8F7" stroke-width="2"/>
+<circle cx="1550" cy="255" r="17" fill="#9CC2F8"/>
+<text x="1550" y="262" font-size="20" fill="#fff" font-weight="700" text-anchor="middle">4</text>
+<text x="1720.0" y="447" font-size="29" fill="#0B2A7B" font-weight="700" text-anchor="middle">저장하고 연결하기</text>
+<text x="1720.0" y="485" font-size="21" fill="#51668F" font-weight="500" text-anchor="middle">Neo4j에 벡터와</text>
+<text x="1720.0" y="513" font-size="21" fill="#51668F" font-weight="500" text-anchor="middle">조항 사이의 관계를 저장</text>
+<path d="M158 262H210L234 286V362q0 8 -8 8H158q-8 0 -8 -8V270q0 -8 8 -8Z" fill="#9CC2F8"/>
+<path d="M210 262V286H234Z" fill="#1D66E5"/>
+<line x1="166" y1="300" x2="218" y2="300" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<line x1="166" y1="317" x2="218" y2="317" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<line x1="166" y1="334" x2="218" y2="334" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<line x1="166" y1="351" x2="198" y2="351" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<path d="M246 262H298L322 286V362q0 8 -8 8H246q-8 0 -8 -8V270q0 -8 8 -8Z" fill="#7FB0F5"/>
+<path d="M298 262V286H322Z" fill="#1D66E5"/>
+<line x1="254" y1="300" x2="306" y2="300" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<line x1="254" y1="317" x2="306" y2="317" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<line x1="254" y1="334" x2="306" y2="334" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<line x1="254" y1="351" x2="286" y2="351" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<path d="M334 262H386L410 286V362q0 8 -8 8H334q-8 0 -8 -8V270q0 -8 8 -8Z" fill="#9CC2F8"/>
+<path d="M386 262V286H410Z" fill="#1D66E5"/>
+<line x1="342" y1="300" x2="394" y2="300" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<line x1="342" y1="317" x2="394" y2="317" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<line x1="342" y1="334" x2="394" y2="334" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<line x1="342" y1="351" x2="374" y2="351" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<path d="M648 262H706L730 286V366q0 8 -8 8H648q-8 0 -8 -8V270q0 -8 8 -8Z" fill="#9CC2F8"/>
+<path d="M706 262V286H730Z" fill="#1D66E5"/>
+<line x1="656" y1="300" x2="714" y2="300" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<line x1="656" y1="317" x2="714" y2="317" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<line x1="656" y1="334" x2="714" y2="334" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<line x1="656" y1="351" x2="694" y2="351" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<rect x="800" y="256" width="105" height="34" rx="7" fill="#DCEAFD"/>
+<line x1="814" y1="268" x2="888" y2="268" stroke="#1D66E5" stroke-width="5" stroke-linecap="round"/>
+<line x1="814" y1="280" x2="862" y2="280" stroke="#9CC2F8" stroke-width="5" stroke-linecap="round"/>
+<line x1="742" y1="316" x2="790" y2="273" stroke="#1D66E5" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 6"/>
+<rect x="800" y="300" width="105" height="34" rx="7" fill="#DCEAFD"/>
+<line x1="814" y1="312" x2="888" y2="312" stroke="#1D66E5" stroke-width="5" stroke-linecap="round"/>
+<line x1="814" y1="324" x2="862" y2="324" stroke="#9CC2F8" stroke-width="5" stroke-linecap="round"/>
+<line x1="742" y1="316" x2="790" y2="317" stroke="#1D66E5" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 6"/>
+<rect x="800" y="344" width="105" height="34" rx="7" fill="#DCEAFD"/>
+<line x1="814" y1="356" x2="888" y2="356" stroke="#1D66E5" stroke-width="5" stroke-linecap="round"/>
+<line x1="814" y1="368" x2="862" y2="368" stroke="#9CC2F8" stroke-width="5" stroke-linecap="round"/>
+<line x1="742" y1="316" x2="790" y2="361" stroke="#1D66E5" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 6"/>
+<rect x="1095" y="262" width="150" height="46" rx="8" fill="#DCEAFD"/>
+<text x="1170" y="293" font-size="19" fill="#1D66E5" font-weight="600" text-anchor="middle">[0.12, 0.34, …]</text>
+<rect x="1095" y="322" width="150" height="46" rx="8" fill="#DCEAFD"/>
+<text x="1170" y="353" font-size="19" fill="#1D66E5" font-weight="600" text-anchor="middle">[0.56, 0.78, …]</text>
+<rect x="1275" y="256" width="100" height="34" rx="17" fill="#1D66E5"/>
+<text x="1325" y="281" font-size="20" fill="#fff" font-weight="700" text-anchor="middle">질병</text>
+<rect x="1275" y="298" width="100" height="34" rx="17" fill="#9CC2F8"/>
+<text x="1325" y="323" font-size="20" fill="#fff" font-weight="700" text-anchor="middle">예방</text>
+<rect x="1275" y="340" width="100" height="34" rx="17" fill="#9CC2F8"/>
+<text x="1325" y="365" font-size="20" fill="#fff" font-weight="700" text-anchor="middle">효능</text>
+<path d="M1590 274V358A46.0 16 0 0 0 1682 358V274Z" fill="#1D66E5"/><ellipse cx="1636.0" cy="274" rx="46.0" ry="16" fill="#9CC2F8"/>
+<path d="M1590 304A46.0 16 0 0 0 1682 304" fill="none" stroke="#fff" stroke-width="7"/>
+<path d="M1590 334A46.0 16 0 0 0 1682 334" fill="none" stroke="#fff" stroke-width="7"/>
+<line x1="1735" y1="316" x2="1800" y2="275" stroke="#9CC2F8" stroke-width="4" stroke-linecap="round"/>
+<line x1="1735" y1="316" x2="1810" y2="345" stroke="#9CC2F8" stroke-width="4" stroke-linecap="round"/>
+<line x1="1800" y1="275" x2="1810" y2="345" stroke="#9CC2F8" stroke-width="4" stroke-linecap="round"/>
+<circle cx="1735" cy="316" r="17" fill="#1D66E5"/>
+<circle cx="1800" cy="275" r="14" fill="#1D66E5"/>
+<circle cx="1810" cy="345" r="14" fill="#1D66E5"/>
+<rect x="40" y="600" width="1920" height="530" rx="26" fill="#FBFDFF" stroke="#9CC2F8" stroke-width="2" stroke-dasharray="8 7"/>
+<text x="1000.0" y="658" font-size="36" fill="#0B2A7B" font-weight="700" text-anchor="middle">광고가 들어왔을 때 찾는 단계</text>
+<rect x="67.0" y="735" width="286" height="360" rx="18" fill="#F8FBFF" stroke="#BFD8F7" stroke-width="2"/>
+<circle cx="97.0" cy="765" r="17" fill="#9CC2F8"/>
+<text x="97.0" y="772" font-size="20" fill="#fff" font-weight="700" text-anchor="middle">1</text>
+<text x="210.0" y="1007" font-size="29" fill="#0B2A7B" font-weight="700" text-anchor="middle">광고 입력</text>
+<text x="210.0" y="1045" font-size="21" fill="#51668F" font-weight="500" text-anchor="middle">광고 문구와</text>
+<text x="210.0" y="1073" font-size="21" fill="#51668F" font-weight="500" text-anchor="middle">제품 정보</text>
+<line x1="358.0" y1="880" x2="378.0" y2="880" stroke="#1D66E5" stroke-width="4" stroke-linecap="round" marker-end="url(#h)"/>
+<rect x="383.6" y="735" width="286" height="360" rx="18" fill="#F8FBFF" stroke="#1D66E5" stroke-width="3"/>
+<circle cx="413.6" cy="765" r="17" fill="#1D66E5"/>
+<text x="413.6" y="772" font-size="20" fill="#fff" font-weight="700" text-anchor="middle">2</text>
+<text x="526.6" y="1007" font-size="29" fill="#0B2A7B" font-weight="700" text-anchor="middle">질문 보완</text>
+<text x="526.6" y="1045" font-size="21" fill="#51668F" font-weight="500" text-anchor="middle">규칙으로 법령 표현을 더하고</text>
+<text x="526.6" y="1073" font-size="21" fill="#51668F" font-weight="500" text-anchor="middle">필요하면 LLM에도 물음</text>
+<line x1="674.6" y1="880" x2="694.6" y2="880" stroke="#1D66E5" stroke-width="4" stroke-linecap="round" marker-end="url(#h)"/>
+<rect x="700.2" y="735" width="286" height="360" rx="18" fill="#F8FBFF" stroke="#1D66E5" stroke-width="3"/>
+<circle cx="730.2" cy="765" r="17" fill="#1D66E5"/>
+<text x="730.2" y="772" font-size="20" fill="#fff" font-weight="700" text-anchor="middle">3</text>
+<text x="843.2" y="1007" font-size="29" fill="#0B2A7B" font-weight="700" text-anchor="middle">하이브리드 검색</text>
+<text x="843.2" y="1045" font-size="21" fill="#51668F" font-weight="500" text-anchor="middle">단어(BM25)와 뜻(벡터)을</text>
+<text x="843.2" y="1073" font-size="21" fill="#51668F" font-weight="500" text-anchor="middle">함께 보고 순위를 합침</text>
+<line x1="991.2" y1="880" x2="1011.2" y2="880" stroke="#1D66E5" stroke-width="4" stroke-linecap="round" marker-end="url(#h)"/>
+<rect x="1016.8000000000001" y="735" width="286" height="360" rx="18" fill="#F8FBFF" stroke="#1D66E5" stroke-width="3"/>
+<circle cx="1046.8000000000002" cy="765" r="17" fill="#1D66E5"/>
+<text x="1046.8000000000002" y="772" font-size="20" fill="#fff" font-weight="700" text-anchor="middle">4</text>
+<text x="1159.8000000000002" y="1007" font-size="29" fill="#0B2A7B" font-weight="700" text-anchor="middle">근거 고르기</text>
+<text x="1159.8000000000002" y="1045" font-size="21" fill="#51668F" font-weight="500" text-anchor="middle">판정 조항을 앞에 두고</text>
+<text x="1159.8000000000002" y="1073" font-size="21" fill="#51668F" font-weight="500" text-anchor="middle">맞지 않는 근거는 제외</text>
+<line x1="1307.8000000000002" y1="880" x2="1327.8000000000002" y2="880" stroke="#1D66E5" stroke-width="4" stroke-linecap="round" marker-end="url(#h)"/>
+<rect x="1333.4" y="735" width="286" height="360" rx="18" fill="#F8FBFF" stroke="#1D66E5" stroke-width="3"/>
+<circle cx="1363.4" cy="765" r="17" fill="#1D66E5"/>
+<text x="1363.4" y="772" font-size="20" fill="#fff" font-weight="700" text-anchor="middle">5</text>
+<text x="1476.4" y="1007" font-size="29" fill="#0B2A7B" font-weight="700" text-anchor="middle">짝 조항 연결</text>
+<text x="1476.4" y="1045" font-size="21" fill="#51668F" font-weight="500" text-anchor="middle">그래프로 세부 기준과</text>
+<text x="1476.4" y="1073" font-size="21" fill="#51668F" font-weight="500" text-anchor="middle">법 조항을 함께 찾음</text>
+<line x1="1624.4" y1="880" x2="1644.4" y2="880" stroke="#1D66E5" stroke-width="4" stroke-linecap="round" marker-end="url(#h)"/>
+<rect x="1650.0" y="735" width="286" height="360" rx="18" fill="#F8FBFF" stroke="#BFD8F7" stroke-width="2"/>
+<circle cx="1680.0" cy="765" r="17" fill="#9CC2F8"/>
+<text x="1680.0" y="772" font-size="20" fill="#fff" font-weight="700" text-anchor="middle">6</text>
+<text x="1793.0" y="1007" font-size="29" fill="#0B2A7B" font-weight="700" text-anchor="middle">AI 판정</text>
+<text x="1793.0" y="1045" font-size="21" fill="#51668F" font-weight="500" text-anchor="middle">찾은 근거를 읽고</text>
+<text x="1793.0" y="1073" font-size="21" fill="#51668F" font-weight="500" text-anchor="middle">적합·부적합을 판정</text>
+<line x1="383.6" y1="712" x2="1619.4" y2="712" stroke="#1D66E5" stroke-width="3" stroke-linecap="round"/>
+<line x1="383.6" y1="712" x2="383.6" y2="722" stroke="#1D66E5" stroke-width="3" stroke-linecap="round"/>
+<line x1="1619.4" y1="712" x2="1619.4" y2="722" stroke="#1D66E5" stroke-width="3" stroke-linecap="round"/>
+<rect x="851.5" y="692" width="300" height="40" rx="20" fill="#1D66E5"/>
+<text x="1001.5" y="720" font-size="23" fill="#fff" font-weight="700" text-anchor="middle">CoSafy 검색 전략</text>
+<g transform="translate(0 16)">
+<rect x="122.0" y="800" width="176" height="104" rx="16" fill="#DCEAFD"/>
+<path d="M170.0 902l-12 28 38 -28Z" fill="#DCEAFD"/>
+<text x="210.0" y="845" font-size="20" fill="#0B2A7B" font-weight="600" text-anchor="middle">“눈이 뻑뻑한 날</text>
+<text x="210.0" y="875" font-size="20" fill="#0B2A7B" font-weight="600" text-anchor="middle">하루 한 포”</text>
+<rect x="421.6" y="784" width="210" height="42" rx="8" fill="#DCEAFD"/>
+<text x="526.6" y="812" font-size="20" fill="#51668F" font-weight="600" text-anchor="middle">눈이 뻑뻑한 날</text>
+<line x1="526.6" y1="834" x2="526.6" y2="858" stroke="#1D66E5" stroke-width="4" stroke-linecap="round" marker-end="url(#h)"/>
+<rect x="421.6" y="874" width="210" height="42" rx="8" fill="#1D66E5"/>
+<text x="526.6" y="902" font-size="20" fill="#fff" font-weight="600" text-anchor="middle">질병 증상 개선 광고</text>
+<rect x="715.2" y="784" width="124" height="84" rx="10" fill="#DCEAFD"/>
+<text x="777.2" y="820" font-size="19" fill="#0B2A7B" font-weight="700" text-anchor="middle">법령 전체</text>
+<text x="777.2" y="848" font-size="17" fill="#51668F" font-weight="500" text-anchor="middle">원래 문구</text>
+<rect x="847.2" y="784" width="124" height="84" rx="10" fill="#DCEAFD"/>
+<text x="909.2" y="820" font-size="19" fill="#0B2A7B" font-weight="700" text-anchor="middle">판정 조항만</text>
+<text x="909.2" y="848" font-size="17" fill="#51668F" font-weight="500" text-anchor="middle">+ 보완 질문</text>
+<circle cx="835.2" cy="905" r="19" fill="none" stroke="#1D66E5" stroke-width="7"/>
+<line x1="850.2" y1="920" x2="865.2" y2="935" stroke="#1D66E5" stroke-width="8" stroke-linecap="round"/>
+<rect x="1059.8000000000002" y="784" width="200" height="38" rx="8" fill="#1D66E5"/>
+<text x="1159.8000000000002" y="810" font-size="19" fill="#fff" font-weight="600" text-anchor="middle">판정 조항</text>
+<rect x="1059.8000000000002" y="832" width="200" height="38" rx="8" fill="#DCEAFD"/>
+<text x="1159.8000000000002" y="858" font-size="19" fill="#0B2A7B" font-weight="600" text-anchor="middle">관련 고시</text>
+<rect x="1059.8000000000002" y="880" width="200" height="38" rx="8" fill="#EEF1F6"/>
+<text x="1159.8000000000002" y="906" font-size="19" fill="#8492AC" font-weight="600" text-anchor="middle">관련 없는 자료</text>
+<line x1="1087.8000000000002" y1="899" x2="1231.8000000000002" y2="899" stroke="#8492AC" stroke-width="3" stroke-linecap="round"/>
+<rect x="1366.4" y="784" width="220" height="46" rx="8" fill="#1D66E5"/>
+<text x="1476.4" y="814" font-size="20" fill="#fff" font-weight="600" text-anchor="middle">별표 1 세부 기준</text>
+<line x1="1476.4" y1="838" x2="1476.4" y2="868" stroke="#1D66E5" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 7"/>
+<text x="1518.4" y="860" font-size="17" fill="#51668F" font-weight="600" text-anchor="middle">짝 조항</text>
+<rect x="1366.4" y="876" width="220" height="46" rx="8" fill="#9CC2F8"/>
+<text x="1476.4" y="906" font-size="20" fill="#0B2A7B" font-weight="600" text-anchor="middle">법 제8조제1항</text>
+<rect x="1688.0" y="784" width="98" height="60" rx="10" fill="#DCEAFD"/>
+<text x="1737.0" y="822" font-size="23" fill="#1D66E5" font-weight="700" text-anchor="middle">적합</text>
+<rect x="1800.0" y="784" width="98" height="60" rx="10" fill="#1D66E5"/>
+<text x="1849.0" y="822" font-size="23" fill="#fff" font-weight="700" text-anchor="middle">부적합</text>
+<rect x="1688.0" y="862" width="210" height="50" rx="10" fill="#F0F6FF" stroke="#BFD8F7" stroke-width="2"/>
+<text x="1793.0" y="894" font-size="20" fill="#0B2A7B" font-weight="600" text-anchor="middle">근거 조항과 함께</text>
+</g>
+<text x="1000.0" y="1185" font-size="24" fill="#51668F" font-weight="500" text-anchor="middle">일반 재순위화 모델과 3홉 확장은 시험했지만 기본 검색에는 넣지 않았습니다.</text>
+</svg>
