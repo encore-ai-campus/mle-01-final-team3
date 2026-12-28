@@ -15,9 +15,24 @@
     "shared_context_contract_rows": 78,
     "context_count_mismatch_rows": 0
   },
-  "context_selection": "final_search_results_shared_with_judge_and_ragas",
+  "context_selection": "input_retrieved_contexts_unchanged",
   "reference_for_retrieval_metrics": "reference_contexts",
   "answer_correctness_reference": "reference_contexts_or_reference",
+  "retrieval_metrics": [
+    "context_precision",
+    "context_recall",
+    "context_relevancy"
+  ],
+  "answer_metrics": [
+    "faithfulness",
+    "answer_relevancy",
+    "answer_correctness"
+  ],
+  "failure_type_counts": {
+    "retrieval_overfetch": 71,
+    "answer_ungrounded": 2,
+    "retrieval_miss": 1
+  },
   "targets": {
     "faithfulness": 0.9,
     "answer_relevancy": 0.9,
@@ -28,42 +43,42 @@
   },
   "metrics": {
     "faithfulness": {
-      "mean": 0.2844017094017094,
+      "mean": 0.3318376068376068,
       "target": 0.9,
       "met": false,
       "valid_rows": 78,
       "error_rows": 0
     },
     "answer_relevancy": {
-      "mean": 0.10529653427758678,
+      "mean": 0.14810942035305968,
       "target": 0.9,
       "met": false,
       "valid_rows": 78,
       "error_rows": 0
     },
     "context_precision": {
-      "mean": 0.06232625398774137,
+      "mean": 0.06769656624828707,
       "target": 0.85,
       "met": false,
       "valid_rows": 78,
       "error_rows": 0
     },
     "context_recall": {
-      "mean": 0.9743589743589743,
+      "mean": 0.967948717948718,
       "target": 0.9,
       "met": true,
       "valid_rows": 78,
       "error_rows": 0
     },
     "context_relevancy": {
-      "mean": 0.14510502554491883,
+      "mean": 0.21819526032835307,
       "target": 0.8,
       "met": false,
       "valid_rows": 78,
       "error_rows": 0
     },
     "answer_correctness": {
-      "mean": 0.2952938706464149,
+      "mean": 0.26730353714493854,
       "target": 0.8,
       "met": false,
       "valid_rows": 78,

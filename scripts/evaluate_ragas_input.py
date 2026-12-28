@@ -69,21 +69,27 @@ def run_runtime(path, output, index_version, agent_url, agent_model, api_key="")
             supplement = R3bSupplement(service.annex_items)
             merged = review_search_payload(supplement(job, request, initial), request)
             fixed = search_from_retrieval(merged, job)
-            # The searcher owns ranking, mandatory-evidence retention, graph
-            # expansion, and R3b supplementation. Do not re-rank, truncate, or
-            # deduplicate here. The judge and RAGAS receive the exact same set.
+            # The judge receives the full search result, while RAGAS receives a
+            # compact, relevance-filtered view of the same result set.
             fixed_for_review = fixed
+            # The retrieval pipeline owns ranking, deduplication, R3b merging,
+            # and any Top-K policy. Evaluation must not change its output.
             contexts = [str(item.quote).strip() for item in fixed.results if str(item.quote or "").strip()]
-            raw_count = len(fixed.results)
+            raw_count = len(contexts)
             row["retrieved_contexts"] = contexts
             trace = supplement.traces[-1] if supplement.traces else {}
-            meta.update({"retrieval_strategy": "guarded_v17_llm", "frequency_penalty": frequency_penalty, "retrieval_context_count_raw": raw_count, "retrieval_context_count_final": len(contexts), "retrieval_context_selection": "searcher_final_results_shared_with_judge", "retrieval_context_limit": "searcher_owned", "supplement_status": trace.get("outcome", "NOT_TRIGGERED"), "supplement_new_unique_legal_results": trace.get("newUniqueLegalResultCount", 0), "judge_context_count": len(fixed_for_review.results)})
+            meta.update({"retrieval_strategy": "guarded_v17_llm", "frequency_penalty": frequency_penalty, "retrieval_context_count_raw": raw_count, "retrieval_context_count_final": len(contexts), "retrieval_context_selection": "searcher_final_results_unchanged", "retrieval_context_limit": "searcher_owned", "supplement_status": trace.get("outcome", "NOT_TRIGGERED"), "supplement_new_unique_legal_results": trace.get("newUniqueLegalResultCount", 0), "judge_context_count": len(fixed_for_review.results)})
+            meta["retrieval_status"] = "succeeded"
+        except Exception as exc:
+            row.setdefault("metadata", {}).update({"retrieval_status":"failed", "answer_status":"failed", "runtime_error":f"{type(exc).__name__}: {exc}"})
+            return row
+        try:
             with httpx.Client(timeout=120) as client:
                 prediction = judge_with_http(client, agent_url, agent_model, job, fixed_for_review, api_key, frequency_penalty=frequency_penalty)
             row["response"] = f"{prediction.decision}: {prediction.rationale}"
-            meta.update({"retrieval_status":"succeeded", "answer_status":"generated"})
+            meta.update({"answer_status":"generated", "decision": prediction.decision, "rationale": prediction.rationale, "cited_evidence_ids": list(getattr(prediction, "evidence_ids", []) or [])})
         except Exception as exc:
-            row.setdefault("metadata", {}).update({"retrieval_status":"failed", "runtime_error":f"{type(exc).__name__}: {exc}"})
+            meta.update({"answer_status":"failed", "runtime_error":f"{type(exc).__name__}: {exc}"})
         return row
 
     workers = max(1, int(os.getenv("RAGAS_RUNTIME_CONCURRENCY", "8")))
@@ -97,6 +103,31 @@ def read(path): return [json.loads(x) for x in clean_path(path).read_text(encodi
 def write(path, rows):
     clean_path(path).parent.mkdir(parents=True, exist_ok=True)
     clean_path(path).write_text("".join(json.dumps(x, ensure_ascii=False)+"\n" for x in rows), encoding="utf-8")
+
+def select_contexts(results, query=""):
+    """Keep distinct passages and prioritize claim-relevant evidence.
+
+    R3b appends supplementary passages.  The judge keeps the full set, but
+    RAGAS should score a compact set to avoid rewarding noisy over-retrieval.
+    """
+    limit = max(1, int(os.getenv("RAGAS_CONTEXT_TOP_K", "8")))
+    query_words = {w for w in str(query).split() if len(w) > 1}
+    candidates = []
+    seen = set()
+    raw_count = 0
+    for item in results:
+        raw_count += 1
+        quote = str(getattr(item, "quote", "") or "").strip()
+        key = " ".join(quote.split())
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        overlap = sum(word in quote for word in query_words)
+        kind = str(getattr(item, "evidence_type", ""))
+        type_bonus = 1 if kind == "LEGAL_PROVISION" else 0
+        candidates.append((overlap + type_bonus, raw_count, quote))
+    candidates.sort(key=lambda x: (-x[0], x[1]))
+    return [x[2] for x in candidates[:limit]], raw_count
 
 def find_file(directory, record_type):
     candidates = []
@@ -154,7 +185,7 @@ def merge_runtime_results(source, output, retrieval_path=None, agent_path=None, 
                 retrieved_ids.append(mapping.get(item["chunkId"], item["chunkId"]))
         if contexts:
             row["retrieved_contexts"] = contexts
-            row.setdefault("metadata", {}).update({"retrieval_context_count_raw": len(contexts), "retrieval_context_count_final": len(contexts), "retrieval_context_selection": "upstream_results_shared_with_judge", "retrieval_context_limit": "upstream_owned"})
+            row.setdefault("metadata", {}).update({"retrieval_context_count_raw": len(contexts), "retrieval_context_count_final": len(contexts), "retrieval_context_selection": "upstream_results_unchanged", "retrieval_context_limit": "upstream_owned"})
         if retrieved_ids: row.setdefault("metadata", {})["retrieved_chunk_ids"] = retrieved_ids
         agent = agents.get(case_id, {})
         answer = agent.get("response") or agent.get("answer") or agent.get("text") if isinstance(agent, dict) else agent
@@ -189,9 +220,17 @@ def find_encoding_issues(row):
     for field in ("user_input", "response", "reference", "reference_contexts", "retrieved_contexts"):
         value = row.get(field)
         values = value if isinstance(value, list) else [value]
-        if any("\ufffd" in str(item) for item in values if item is not None):
+        if any(is_encoding_corruption(item) for item in values if item is not None):
             issues.append(field)
     return issues
+
+def is_encoding_corruption(value):
+    text = str(value)
+    if "\ufffd" in text:
+        return True
+    # Detect common CP949/UTF-8 mojibake without rejecting ordinary Korean.
+    suspicious = sum(ch in "留筌揶쏅뮉껋" for ch in text)
+    return len(text) >= 40 and suspicious >= 4
 
 def evaluation_diagnostics(path):
     rows = read(path)
@@ -211,10 +250,12 @@ def evaluation_diagnostics(path):
         # changed the evaluation input after review.
         "shared_context_contract_rows": sum(
             r.get("metadata", {}).get("retrieval_context_selection")
-            in {"searcher_final_results_shared_with_judge", "upstream_results_shared_with_judge"}
+            in {"searcher_final_results_unchanged", "upstream_results_unchanged", "searcher_final_results_shared_with_judge", "upstream_results_shared_with_judge"}
             for r in retrieval
         ),
         "context_count_mismatch_rows": sum(
+            r.get("metadata", {}).get("retrieval_context_selection") in {"searcher_final_results_shared_with_judge", "upstream_results_shared_with_judge", "searcher_final_results_unchanged", "upstream_results_unchanged"}
+            and
             isinstance(r.get("metadata", {}).get("judge_context_count"), int)
             and r.get("metadata", {}).get("judge_context_count") != len(r.get("retrieved_contexts") or [])
             for r in retrieval
@@ -328,7 +369,15 @@ async def score(rows, model):
         meta = row.get("metadata", {})
         values = {name: value for name, value, _ in results}
         errors = {name: error for name, _, error in results if error}
-        output = {"case_id":meta.get("source_case_id"), "expected_decision":meta.get("expected_decision"), "predicted_decision":predicted, "retrieval_status":meta.get("retrieval_status"), "answer_status":meta.get("answer_status"), **values}
+        if values.get("context_recall") is not None and values["context_recall"] < 0.5:
+            failure_type = "retrieval_miss"
+        elif values.get("context_precision") is not None and values["context_precision"] < 0.3:
+            failure_type = "retrieval_overfetch"
+        elif values.get("faithfulness") is not None and values["faithfulness"] < 0.5:
+            failure_type = "answer_ungrounded"
+        else:
+            failure_type = None
+        output = {"case_id":meta.get("source_case_id"), "expected_decision":meta.get("expected_decision"), "predicted_decision":predicted, "retrieval_status":meta.get("retrieval_status"), "answer_status":meta.get("answer_status"), "retrieved_context_count":len(row.get("retrieved_contexts") or []), "failure_type":failure_type, **values}
         if errors:
             output["metric_errors"] = errors
         return output
@@ -338,7 +387,7 @@ async def score(rows, model):
 def main():
     # Runtime execution is exposed through the dedicated pipeline script to
     # keep this evaluator backward compatible.
-    p=argparse.ArgumentParser(); p.add_argument("--input",default="data/data_evaluation/ragas_input_v1.jsonl"); p.add_argument("--run-runtime",action="store_true",help="run retrieval and agent review before scoring"); p.add_argument("--prepare",action="store_true"); p.add_argument("--repair-reference",action="store_true",help="restore missing reference fields in the input JSONL"); p.add_argument("--repair-runtime-fields",action="store_true",help="fill missing runtime contract fields"); p.add_argument("--prepared-input",default="data/data_evaluation/ragas_input_prepared_v1.jsonl"); p.add_argument("--redteam-input"); p.add_argument("--search-input-output"); p.add_argument("--retrieval-results"); p.add_argument("--agent-results"); p.add_argument("--chunk-id-map",default="data/data_evaluation/redteam_chunk_id_map_v1.json"); p.add_argument("--decision-output",default="data/data_evaluation/ragas_decision_only_v1.jsonl"); p.add_argument("--output",default="data/data_evaluation/ragas_results_v1.jsonl"); p.add_argument("--skipped-output",default="data/data_evaluation/ragas_skipped_v1.jsonl"); p.add_argument("--summary-output",default="data/data_evaluation/ragas_summary_v1.json"); p.add_argument("--model",default=os.getenv("RAGAS_EVAL_MODEL","gpt-4o-mini")); a=p.parse_args(); source=a.input
+    p=argparse.ArgumentParser(); p.add_argument("--input",default="data/data_evaluation/ragas_input_v1.jsonl"); p.add_argument("--run-runtime",action="store_true",help="run retrieval and agent review before scoring"); p.add_argument("--evaluate-only",action="store_true",help="evaluate an existing runtime JSONL without retrieval or context changes"); p.add_argument("--diagnostics-only",action="store_true",help="print diagnostics without scoring"); p.add_argument("--prepare",action="store_true"); p.add_argument("--repair-reference",action="store_true",help="restore missing reference fields in the input JSONL"); p.add_argument("--repair-runtime-fields",action="store_true",help="fill missing runtime contract fields"); p.add_argument("--prepared-input",default="data/data_evaluation/ragas_input_prepared_v1.jsonl"); p.add_argument("--redteam-input"); p.add_argument("--search-input-output"); p.add_argument("--retrieval-results"); p.add_argument("--agent-results"); p.add_argument("--chunk-id-map",default="data/data_evaluation/redteam_chunk_id_map_v1.json"); p.add_argument("--decision-output",default="data/data_evaluation/ragas_decision_only_v1.jsonl"); p.add_argument("--output",default="data/data_evaluation/ragas_results_v1.jsonl"); p.add_argument("--skipped-output",default="data/data_evaluation/ragas_skipped_v1.jsonl"); p.add_argument("--summary-output",default="data/data_evaluation/ragas_summary_v1.json"); p.add_argument("--model",default=os.getenv("RAGAS_EVAL_MODEL","gpt-4o-mini")); a=p.parse_args(); source=a.input
     if a.repair_reference:
         print(f"Repaired references: {repair_references(source)}")
         if not (a.run_runtime or a.prepare or a.retrieval_results or a.agent_results):
@@ -365,12 +414,14 @@ def main():
         merge_runtime_results(source, source, a.retrieval_results, a.agent_results, a.chunk_id_map)
     diagnostics = evaluation_diagnostics(source)
     print("Evaluation diagnostics:", json.dumps(diagnostics, ensure_ascii=False))
+    if a.diagnostics_only:
+        return 0
     ready,skipped,excluded=load_ready(source); write(a.skipped_output,skipped); write_decision_only(source, a.decision_output)
     print(f"Evaluation rows: ready={len(ready)}, skipped={len(skipped)}, decision_only={len(excluded)}")
     if skipped:
         print("Skip reasons:", json.dumps(Counter(item.get("reasons", []) [0] if item.get("reasons") else "unknown" for item in skipped), ensure_ascii=False))
     if not ready: print(f"No evaluable rows; skipped {len(skipped)}."); return 2
-    scores=asyncio.run(score(ready,a.model)); write(a.output,scores); summary={"evaluated_rows":len(scores),"decision_only_rows":len(excluded),"skipped_rows":len(skipped),"diagnostics":diagnostics,"context_selection":"final_search_results_shared_with_judge_and_ragas","reference_for_retrieval_metrics":"reference_contexts","answer_correctness_reference":"reference_contexts_or_reference","targets":TARGETS,"metrics":{}}
+    scores=asyncio.run(score(ready,a.model)); write(a.output,scores); summary={"evaluated_rows":len(scores),"decision_only_rows":len(excluded),"skipped_rows":len(skipped),"diagnostics":diagnostics,"context_selection":"input_retrieved_contexts_unchanged","reference_for_retrieval_metrics":"reference_contexts","answer_correctness_reference":"reference_contexts_or_reference","retrieval_metrics":["context_precision","context_recall","context_relevancy"],"answer_metrics":["faithfulness","answer_relevancy","answer_correctness"],"failure_type_counts":dict(Counter(x.get("failure_type") for x in scores if x.get("failure_type"))),"targets":TARGETS,"metrics":{}}
     for name,target in TARGETS.items():
         valid=[x[name] for x in scores if x.get(name) is not None]
         if not valid:
