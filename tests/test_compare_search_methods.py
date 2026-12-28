@@ -2,7 +2,7 @@
 import pytest
 
 from scripts.compare_search_methods import (
-    changed_cases, full_metrics, latency, paired_bootstrap, percentile, random_hit, rerank_order, rrf_ids, summarize_set,
+    EmptyRetriever, changed_cases, full_metrics, latency, paired_bootstrap, percentile, random_hit, rerank_order, rrf_ids, summarize_set,
 )
 
 
@@ -54,3 +54,12 @@ def test_random_hit_is_chance_of_any_relevant_in_top_k():
     assert random_hit(10, 1, 5) == pytest.approx(0.5)
     assert random_hit(4, 2, 2) == pytest.approx(5 / 6)
     assert random_hit(10, 0, 5) == 0
+
+
+def test_empty_retriever_returns_nothing_but_keeps_other_attributes():
+    class Fake:
+        chunks = ["a"]
+
+    empty = EmptyRetriever(Fake())
+    assert empty.search("광고", k=5, scope="law") == []
+    assert empty.chunks == ["a"]

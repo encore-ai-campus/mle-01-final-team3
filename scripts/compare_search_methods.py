@@ -9,6 +9,7 @@
   uv run python -m scripts.compare_search_methods rerank --out-dir <결과 폴더>                       # C2, E2
   uv run python -m scripts.compare_search_methods score --out-dir <결과 폴더>                        # 채점·검증·요약
   uv run python -m scripts.compare_search_methods judgment --out-dir <결과 폴더>                     # 부록: A~C를 판정 조항 안에서만
+  uv run python -m scripts.compare_search_methods ablation --set ad78 --out-dir <결과 폴더>          # 부록: 운영 검색에서 BM25나 벡터를 뺌
 
 지키는 것
 - LLM 답은 repeat_20261224에 저장된 회차별 답의 복사본만 쓴다. OpenAI는 막아 두고, 저장된 답이 없으면 바로 멈춘다.
@@ -729,9 +730,132 @@ def run_judgment(args) -> int:
     return 0
 
 
+# ---------------------------------------------------------------- 부록: 운영 검색(E)에서 BM25나 벡터를 뺀 비교
+ABLATIONS = {"hybrid": None, "vectorOnly": "bm25", "bm25Only": "dense"}  # 이름 → 결과를 비울 검색기
+
+
+class EmptyRetriever:
+    """아무것도 찾지 않는 검색기. RRF에 빈 순위를 주므로 남은 쪽의 순서가 그대로 쓰인다."""
+
+    def __init__(self, original):
+        self._original = original
+
+    def search(self, *_, **__):
+        return []
+
+    def __getattr__(self, name):
+        return getattr(self._original, name)
+
+
+def run_ablation(args) -> int:
+    """운영 검색 E의 나머지는 그대로 두고 BM25나 벡터 검색 결과만 비운다. 1회차 LLM 답을 쓴다.
+
+    예시 문구 비교(example_ranking)는 하이브리드 검색과 별개의 규칙이라 bm25Only에서도 임베딩을 쓴다.
+    """
+    _, cache = prepare_llm_cache(args.set, 1, ROOT / "tmp" / "method_compare_llm" / "ablation")
+    os.environ.update(OPTIONS)
+    os.environ["SEARCH_LLM_CACHE"] = str(cache)
+    os.environ["OPENAI_API_KEY"] = "blocked-in-this-measurement"
+    from dotenv import load_dotenv
+    load_dotenv(ROOT / ".env")
+    from scripts.run_retrieval_poc import load_cases
+    from src.retrieval.bm25_retriever import file_sha256
+    from src.retrieval.search_evidence import initialize_search
+
+    out = args.out_dir / f"ablation_{args.set}.jsonl"
+    cases = load_cases("all", SETS[args.set])[: args.limit]
+    done = {r["caseId"] for r in read_rows(out)}
+    warnings = WarningLog()
+    logging.getLogger().addHandler(warnings)
+    service = initialize_search(INDEX_VERSION, graph_expansion=True, legal_strategy=STRATEGY, retriever="neo4j_fused")
+    if service.graph is None:
+        raise SystemExit("그래프 접속 정보가 없습니다")
+    bundle = service._bundle(service._default_version)
+    fused, vector = bundle.retriever, bundle.retriever.dense
+    originals = {"bm25": fused.bm25, "dense": fused.dense}
+    llm = service._llm_hypothesizer()
+    llm._client = BlockedOpenAI()
+    if Path(llm.cache_path) != cache:
+        raise SystemExit("LLM 답 저장 파일이 복사본이 아닙니다")
+    cache_sha = file_sha256(cache)
+    write_info(args.out_dir / "run_info.jsonl", {
+        "stage": "ablation", "set": args.set, "limit": args.limit, "git": git_state(), "machine": machine_info(),
+        "evalSha256": file_sha256(SETS[args.set]), "asOfDate": AS_OF, "datePolicy": "IN_FORCE", "options": OPTIONS,
+        "useProductFacts": True, "llmAnswersSha256": cache_sha, "conditions": ABLATIONS})
+
+    def measure(case, name):
+        for side, retriever in originals.items():
+            setattr(fused, side, EmptyRetriever(retriever) if side == ABLATIONS[name] else retriever)
+        bundle.dense.embedder._saved_query.cache_clear()
+        request = build_request(case)
+        begin = time.perf_counter()
+        payload = service.search_evidence(request).model_dump(mode="json")
+        ms = round((time.perf_counter() - begin) * 1000, 1)
+        return {"status": payload["status"], "ms": ms,
+                "legal": [r["chunkId"] for r in payload["results"] if r["evidenceType"] == "LEGAL_PROVISION"]}
+
+    for name in ABLATIONS:
+        measure(cases[0], name)  # 준비 운동
+    for index, case in enumerate(cases):
+        if case["case_id"] in done:
+            continue
+        for attempt in range(3):
+            warnings.messages.clear()
+            fallback_before = vector.fallback_count
+            order = list(ABLATIONS)[index % 3:] + list(ABLATIONS)[:index % 3]  # 먼저 재는 조건을 돌아가며 바꾼다
+            row = {name: measure(case, name) for name in order}
+            if BlockedOpenAI.calls:
+                raise SystemExit(f"{case['case_id']}: 저장된 LLM 답이 없어 멈춥니다")
+            problems = [*warnings.messages, *(f"{n}={r['status']}" for n, r in row.items()
+                                              if r["status"] in ("FAILED", "PARTIAL"))]
+            if vector.fallback_count != fallback_before:
+                problems.append("dense-fallback")
+            if not problems:
+                break
+            append_row(args.out_dir / "retried.jsonl", {"set": args.set, "stage": "ablation", "attempt": attempt + 1,
+                                                        "caseId": case["case_id"], "problems": problems})
+            print("다시 잽니다", case["case_id"], problems, flush=True)
+            time.sleep(65)
+        else:
+            raise SystemExit(f"{case['case_id']}: 3번 재도 문제가 남아 멈춥니다 {problems}")
+        append_row(out, {"caseId": case["case_id"], "attempts": attempt + 1, **row})
+        print(case["case_id"], {n: r["ms"] for n, r in row.items()}, flush=True)
+    if file_sha256(cache) != cache_sha or llm.calls or llm.failures:
+        raise SystemExit("LLM 답 저장 파일이 바뀌었거나 새 호출·실패가 있습니다")
+    return score_ablation(args, cases, out)
+
+
+def score_ablation(args, cases: list[dict], out: Path) -> int:
+    from scripts.score_search_eval_100 import score_ranking
+    rows = {r["caseId"]: r for r in read_rows(out)}
+    texts = load_texts({i for r in rows.values() for name in ABLATIONS for i in r[name]["legal"]})
+    per_case = {name: {c["case_id"]: full_metrics(score_ranking(
+        c, [(i, texts[i]) for i in rows[c["case_id"]][name]["legal"]])["strict"]) for c in cases} for name in ABLATIONS}
+    saved = {r["caseId"]: r["E"]["legal"] for r in read_rows(args.out_dir / f"search_{args.set}_r1.jsonl")}
+    different = [cid for cid in per_case["hybrid"] if cid in saved and rows[cid]["hybrid"]["legal"] != saved[cid]]
+    summary = {"artifact": "production_retriever_ablation", "set": args.set, "n": len(cases), "llmRep": 1,
+               "hybridDifferentFromE_r1": different, "strict": {}, "comparisons": {}, "latency": {}}
+    for name, block in per_case.items():
+        summary["strict"][name] = {m: {"rate": round(mean([r[m] for r in block.values()]), 4),
+                                       "sum": round(sum(r[m] for r in block.values()), 4)} for m in METRICS}
+        summary["latency"][name] = latency([[rows[cid][name]["ms"] for cid in block]])
+    for before in ("vectorOnly", "bm25Only"):
+        entry = summary["comparisons"][f"{before}→hybrid"] = {}
+        for metric in ("Hit@1", "Hit@5", "MRR", "allRequiredFound"):
+            x, y = ({cid: r[metric] for cid, r in per_case[c].items()} for c in (before, "hybrid"))
+            entry[metric] = {**changed_cases(x, y), "bootstrap95": paired_bootstrap([y[c] - x[c] for c in x])}
+    (args.out_dir / f"ablation_{args.set}_summary.json").write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("이전 E 1회차와 다른 문항", different)
+    for name in ABLATIONS:
+        print(args.set, name, {m: v["sum"] if m != "MRR" else v["rate"] for m, v in summary["strict"][name].items()},
+              summary["latency"][name]["meanMs"])
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("stage", choices=("search", "rerank", "score", "judgment"))
+    parser.add_argument("stage", choices=("search", "rerank", "score", "judgment", "ablation"))
     parser.add_argument("--set", choices=tuple(SETS))
     parser.add_argument("--rep", type=int, choices=REPS)
     parser.add_argument("--out-dir", type=Path, required=True)
@@ -740,7 +864,10 @@ def main(argv=None) -> int:
     args.out_dir = args.out_dir.resolve()
     if args.stage == "search" and not (args.set and args.rep):
         parser.error("search에는 --set과 --rep이 필요합니다")
-    return {"search": run_search, "rerank": run_rerank, "score": run_score, "judgment": run_judgment}[args.stage](args)
+    if args.stage == "ablation" and not args.set:
+        parser.error("ablation에는 --set이 필요합니다")
+    return {"search": run_search, "rerank": run_rerank, "score": run_score, "judgment": run_judgment,
+            "ablation": run_ablation}[args.stage](args)
 
 
 if __name__ == "__main__":
