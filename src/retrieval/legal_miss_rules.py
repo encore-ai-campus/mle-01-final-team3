@@ -1,7 +1,7 @@
-"""규칙·LLM이 고르지 못한 별표 1 행을 결과 뒤에 덧붙이는 선택 옵션 (둘 다 기본 꺼짐).
+"""규칙·LLM이 고르지 못한 별표 1 행을 결과 뒤에 덧붙이는 옵션 (둘 다 기본 켜짐, 2026-12-29 운영 결정). 끄려면 off.
 
-  - SEARCH_SINGLE_INGREDIENT=on    "원재료는 오직 사과 한 가지"인데 제품 원재료가 더 있다 → 제4호 다목(R020)
-  - SEARCH_MEDICINE_INCLUSION=on   "의약품 등급", "생약 제제"처럼 의약품에 든다고 말한다 → 제2호 나목(R009)
+  - SEARCH_SINGLE_INGREDIENT    "원재료는 오직 사과 한 가지"인데 제품 원재료가 더 있다 → 제4호 다목(R020)
+  - SEARCH_MEDICINE_INCLUSION   "의약품 등급", "생약 제제"처럼 의약품에 든다고 말한다 → 제2호 나목(R009)
 
 검색 후보로 올릴 뿐 위반 판단이 아니다. 예약 자리(3개)를 두고 겨루지 않으므로 기존 근거를 밀어내지 않고,
 LLM 호출 여부도 바꾸지 않는다. 광고 문구와 제품 원재료 목록만 보며 제품 사실을 지어내지 않는다.
@@ -13,21 +13,21 @@ from src.retrieval.legal_recall_v16 import _affirmed
 
 ANNEX1_R009 = "426e03491e10c123:B001:R009"
 ANNEX1_R020 = "426e03491e10c123:B001:R020"
-_ON = {"on", "1", "true", "yes"}
+_OFF = {"off", "0", "false", "no"}
 
 
 def _enabled(name: str, env=None) -> bool:
     env = os.environ if env is None else env
-    return (env.get(name) or "off").strip().lower() in _ON
+    return (env.get(name) or "on").strip().lower() not in _OFF
 
 
 def single_ingredient_enabled(env=None) -> bool:
-    """SEARCH_SINGLE_INGREDIENT. 설정하지 않으면 끈다."""
+    """SEARCH_SINGLE_INGREDIENT. 설정하지 않으면 켠다(2026-12-29 운영 결정). off면 끈다."""
     return _enabled("SEARCH_SINGLE_INGREDIENT", env)
 
 
 def medicine_inclusion_enabled(env=None) -> bool:
-    """SEARCH_MEDICINE_INCLUSION. 설정하지 않으면 끈다."""
+    """SEARCH_MEDICINE_INCLUSION. 설정하지 않으면 켠다(2026-12-29 운영 결정). off면 끈다."""
     return _enabled("SEARCH_MEDICINE_INCLUSION", env)
 
 

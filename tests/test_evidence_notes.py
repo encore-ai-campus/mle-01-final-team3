@@ -1,4 +1,4 @@
-"""SEARCH_EVIDENCE_NOTES(법령 근거에 상위 문장의 뜻을 적는 선택 옵션) 테스트. 검색 색인·서버 없이 돈다."""
+"""SEARCH_EVIDENCE_NOTES(법령 근거에 상위 문장의 뜻을 적는 옵션) 테스트. 검색 색인·서버 없이 돈다."""
 import pytest
 
 import src.retrieval.search_evidence as search_evidence
@@ -10,10 +10,12 @@ ANNEX1 = "426e03491e10c123:B001:"
 NOTICE = "bc579008458506dd:A002:"
 
 
-def test_notes_are_off_by_default():
-    assert not evidence_notes_enabled({})
-    assert not evidence_notes_enabled({"SEARCH_EVIDENCE_NOTES": "off"})
-    assert evidence_notes_enabled({"SEARCH_EVIDENCE_NOTES": " ON "})
+def test_notes_are_on_by_default_and_can_be_turned_off():
+    assert evidence_notes_enabled({})
+    for value in ("", "on", " ON "):
+        assert evidence_notes_enabled({"SEARCH_EVIDENCE_NOTES": value}), value
+    for value in ("off", " OFF ", "0", "false", "no"):
+        assert not evidence_notes_enabled({"SEARCH_EVIDENCE_NOTES": value}), value
 
 
 @pytest.mark.parametrize("row", ["R013", "R014", "R015", "R016"])

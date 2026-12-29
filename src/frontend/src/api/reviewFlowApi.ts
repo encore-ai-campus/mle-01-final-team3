@@ -233,6 +233,7 @@ export class RestReviewFlowApi implements ReviewFlowApi {
       emphasisPoints: input.emphasisPoints,
       baseCopy: input.baseCopy,
       additionalProductInfo: input.additionalProductInfo,
+      skippedInfo: input.skippedInfo, // 12/29: 빠져 있어서 Agent가 늘 정보 부족으로 멈췄다
     });
   }
 
