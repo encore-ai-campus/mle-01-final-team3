@@ -44,7 +44,7 @@ def build_reference(metadata, fallback=""):
         text += " Required evidence chunk IDs: " + ", ".join(map(str, chunks)) + "."
     return text
 
-def run_runtime(path, output, index_version, agent_url, agent_model, api_key=""):
+def run_runtime(path, output, index_version, agent_url, agent_model, api_key="", case_ids=None):
     import httpx
     from src.retrieval.search_evidence import initialize_search
     from src.supervisor.retrieval_evidence import retrieval_request, search_from_retrieval, review_search_payload
@@ -52,6 +52,8 @@ def run_runtime(path, output, index_version, agent_url, agent_model, api_key="")
     from src.supervisor.fixed_review import judge_with_http, model_messages
     from src.supervisor.review_jobs import ReviewJob
     rows = read(path)
+    if case_ids:
+        rows = [row for row in rows if row.get("metadata", {}).get("source_case_id") in set(case_ids)]
     service = initialize_search(index_version, retriever="neo4j_fused", graph_expansion=True, legal_strategy="guarded_v17_llm")
     penalty_text = os.getenv("AGENT_MODEL_FREQUENCY_PENALTY", "").strip()
     frequency_penalty = float(penalty_text) if penalty_text else None
@@ -153,7 +155,7 @@ def prepare(source, output, redteam=None):
         refs = [x.get("text", "") for x in src.get("answer", {}).get("relevant_chunk_texts", []) if x.get("text")]
         rationale = build_reference(meta, meta.get("rationale") or row.get("ground_truth") or row.get("reference", ""))
         if "Violation type code:" in rationale: rationale = rationale.split(".", 2)[-1].strip()
-        meta.update({"contexts_source":"not_retrieved", "answer_status":"pending", "reference_context_status":"available" if refs else "missing", "evaluation_split":"ragas_retrieval" if refs else "decision_only", "chunk_id_namespace":"golden_current", "as_of_date":meta.get("as_of_date","2026-12-21"), "corpus_version":meta.get("corpus_version","pending_rag_index"), "policy_version":meta.get("policy_version","pending_policy_release")})
+        meta.update({"contexts_source":"not_retrieved", "answer_status":"pending", "reference_context_status":"available" if refs else "missing", "evaluation_split":"ragas_retrieval" if refs else "decision_only", "chunk_id_namespace":"golden_current", "as_of_date":meta.get("as_of_date","2026-12-21"), "corpus_version":meta.get("corpus_version","pending_rag_index"), "policy_version":meta.get("policy_version","pending_policy_release"), "gold_reference_rationale":src.get("rationale", "")})
         out.append({"user_input":row.get("user_input") or row.get("question",""), "response":row.get("response") or row.get("answer"), "retrieved_contexts":row.get("retrieved_contexts") or row.get("contexts") or [], "reference":rationale, "reference_contexts":refs or row.get("reference_contexts") or [], "metadata":meta})
     if redteam:
         for item in read(redteam):
@@ -277,6 +279,21 @@ def retrieval_reference(row):
     """
     contexts = [str(x).strip() for x in row.get("reference_contexts", []) if str(x).strip()]
     return "\n\n".join(contexts) if contexts else row["reference"]
+
+def scoring_user_input(row):
+    return ("다음 광고 문구를 심사할 때 확인해야 할 표시 및 광고 규정은 무엇인가요? "
+            f"광고 문구: {row['user_input']}")
+
+def answer_correctness_reference(row):
+    meta = row.get("metadata", {})
+    parts = []
+    if meta.get("expected_decision"):
+        parts.append(f"Decision: {meta['expected_decision']}")
+    if meta.get("violation_type_code"):
+        parts.append(f"Violation type code: {meta['violation_type_code']}")
+    if meta.get("gold_reference_rationale"):
+        parts.append(f"Rationale: {meta['gold_reference_rationale']}")
+    return ". ".join(parts) + ("." if parts else row.get("reference", ""))
 def faithfulness_contexts(row):
     """Faithfulness는 답변을 판정 모델이 받은 정보와 비교한다.
 
@@ -338,6 +355,10 @@ async def score(rows, model):
     # uses the question, response, and gold reference to assess final-answer
     # factual and semantic agreement.
     normal_llm=llm_factory(model, client=async_client, max_tokens=2048)
+    if model.startswith("gpt-5"):
+        for key in ("max_tokens", "temperature", "top_p"):
+            normal_llm.model_args.pop(key, None)
+        normal_llm.model_args["max_completion_tokens"] = 4096
     embeddings=OpenAIEmbeddings(client=async_client)
     metrics={
         "faithfulness":Faithfulness(llm=normal_llm),
@@ -353,14 +374,16 @@ async def score(rows, model):
     semaphore = asyncio.Semaphore(limit)
 
     async def evaluate_metric(name, metric, row):
+        scoring_input = scoring_user_input(row)
         if name == "answer_relevancy":
             args={"user_input":row["user_input"],"response":row["response"]}
         elif name == "context_relevance":
             args={"user_input":row["user_input"],"retrieved_contexts":row["retrieved_contexts"]}
         elif name == "answer_correctness":
-            args={"user_input":row["user_input"],"response":row["response"],"reference":retrieval_reference(row)}
+            args={"user_input":row["user_input"],"response":row["response"],"reference":answer_correctness_reference(row)}
         else:
-            args={"user_input":row["user_input"],"retrieved_contexts":row["retrieved_contexts"]}
+            metric_input = scoring_input if name == "context_precision" else row["user_input"]
+            args={"user_input":metric_input,"retrieved_contexts":row["retrieved_contexts"]}
         if name=="faithfulness":
             args["response"]=row["response"]
             args["retrieved_contexts"]=faithfulness_contexts(row)
@@ -403,7 +426,7 @@ async def score(rows, model):
 def main():
     # Runtime execution is exposed through the dedicated pipeline script to
     # keep this evaluator backward compatible.
-    p=argparse.ArgumentParser(); p.add_argument("--input",default="data/data_evaluation/ragas_input_v1.jsonl"); p.add_argument("--run-runtime",action="store_true",help="run retrieval and agent review before scoring"); p.add_argument("--evaluate-only",action="store_true",help="evaluate an existing runtime JSONL without retrieval or context changes"); p.add_argument("--diagnostics-only",action="store_true",help="print diagnostics without scoring"); p.add_argument("--prepare",action="store_true"); p.add_argument("--repair-reference",action="store_true",help="restore missing reference fields in the input JSONL"); p.add_argument("--repair-runtime-fields",action="store_true",help="fill missing runtime contract fields"); p.add_argument("--prepared-input",default="data/data_evaluation/ragas_input_prepared_v1.jsonl"); p.add_argument("--redteam-input"); p.add_argument("--search-input-output"); p.add_argument("--retrieval-results"); p.add_argument("--agent-results"); p.add_argument("--chunk-id-map",default="data/data_evaluation/redteam_chunk_id_map_v1.json"); p.add_argument("--decision-output",default="data/data_evaluation/ragas_decision_only_v1.jsonl"); p.add_argument("--output",default="data/data_evaluation/ragas_results_v1.jsonl"); p.add_argument("--skipped-output",default="data/data_evaluation/ragas_skipped_v1.jsonl"); p.add_argument("--summary-output",default="data/data_evaluation/ragas_summary_v1.json"); p.add_argument("--model",default=os.getenv("RAGAS_EVAL_MODEL","gpt-4o-mini")); a=p.parse_args(); source=a.input
+    p=argparse.ArgumentParser(); p.add_argument("--input",default="data/data_evaluation/ragas_input_v1.jsonl"); p.add_argument("--run-runtime",action="store_true",help="run retrieval and agent review before scoring"); p.add_argument("--evaluate-only",action="store_true",help="evaluate an existing runtime JSONL without retrieval or context changes"); p.add_argument("--diagnostics-only",action="store_true",help="print diagnostics without scoring"); p.add_argument("--case-ids",help="comma-separated source case IDs to run, e.g. AG-0001,AG-0034"); p.add_argument("--prepare",action="store_true"); p.add_argument("--repair-reference",action="store_true",help="restore missing reference fields in the input JSONL"); p.add_argument("--repair-runtime-fields",action="store_true",help="fill missing runtime contract fields"); p.add_argument("--prepared-input",default="data/data_evaluation/ragas_input_prepared_v1.jsonl"); p.add_argument("--redteam-input"); p.add_argument("--search-input-output"); p.add_argument("--retrieval-results"); p.add_argument("--agent-results"); p.add_argument("--chunk-id-map",default="data/data_evaluation/redteam_chunk_id_map_v1.json"); p.add_argument("--decision-output",default="data/data_evaluation/ragas_decision_only_v1.jsonl"); p.add_argument("--output",default="data/data_evaluation/ragas_results_v1.jsonl"); p.add_argument("--skipped-output",default="data/data_evaluation/ragas_skipped_v1.jsonl"); p.add_argument("--summary-output",default="data/data_evaluation/ragas_summary_v1.json"); p.add_argument("--model",default=os.getenv("RAGAS_EVAL_MODEL","gpt-5.6-luna")); a=p.parse_args(); source=a.input
     if a.repair_reference:
         print(f"Repaired references: {repair_references(source)}")
         if not (a.run_runtime or a.prepare or a.retrieval_results or a.agent_results):
@@ -421,7 +444,8 @@ def main():
         if repaired:
             print(f"Repaired source references before runtime: {repaired}")
         runtime_output = os.getenv("RAGAS_RUNTIME_OUTPUT", "data/data_evaluation/ragas_input_runtime_v1.jsonl")
-        run_runtime(source, runtime_output, os.environ["RAGAS_INDEX_VERSION"], os.environ["AGENT_MODEL_BASE_URL"], os.environ["AGENT_MODEL_NAME"], os.getenv("AGENT_MODEL_API_KEY", ""))
+        case_ids = [x.strip() for x in a.case_ids.split(",") if x.strip()] if a.case_ids else None
+        run_runtime(source, runtime_output, os.environ["RAGAS_INDEX_VERSION"], os.environ["AGENT_MODEL_BASE_URL"], os.environ["AGENT_MODEL_NAME"], os.getenv("AGENT_MODEL_API_KEY", ""), case_ids)
         source = runtime_output
     if a.prepare:
         source=a.prepared_input; prepare(a.input,source,a.redteam_input or find_file(Path(a.input).parent,"redteam_case"))
@@ -437,7 +461,7 @@ def main():
     if skipped:
         print("Skip reasons:", json.dumps(Counter(item.get("reasons", []) [0] if item.get("reasons") else "unknown" for item in skipped), ensure_ascii=False))
     if not ready: print(f"No evaluable rows; skipped {len(skipped)}."); return 2
-    scores=asyncio.run(score(ready,a.model)); write(a.output,scores); summary={"evaluated_rows":len(scores),"decision_only_rows":len(excluded),"skipped_rows":len(skipped),"diagnostics":diagnostics,"context_selection":"input_retrieved_contexts_unchanged","reference_for_retrieval_metrics":"reference_contexts","answer_correctness_reference":"reference_contexts_or_reference","faithfulness_context_rows":dict(Counter("judge_input" if r.get("metadata",{}).get("judge_input") else "retrieved_contexts" for r in ready)),"retrieval_metrics":["context_precision","context_recall","context_relevance"],"answer_metrics":["faithfulness","answer_relevancy","answer_correctness"],"failure_type_counts":dict(Counter(x.get("failure_type") for x in scores if x.get("failure_type"))),"targets":TARGETS,"metrics":{}}
+    scores=asyncio.run(score(ready,a.model)); write(a.output,scores); summary={"evaluated_rows":len(scores),"decision_only_rows":len(excluded),"skipped_rows":len(skipped),"diagnostics":diagnostics,"evaluation_model":a.model,"context_selection":"input_retrieved_contexts_unchanged","context_precision_question":"rubric_question_with_ad_copy","reference_for_retrieval_metrics":"reference_contexts","answer_correctness_reference":"gold_decision_violation_code_and_rationale","faithfulness_context_rows":dict(Counter("judge_input" if r.get("metadata",{}).get("judge_input") else "retrieved_contexts" for r in ready)),"retrieval_metrics":["context_precision","context_recall","context_relevance"],"answer_metrics":["faithfulness","answer_relevancy","answer_correctness"],"failure_type_counts":dict(Counter(x.get("failure_type") for x in scores if x.get("failure_type"))),"targets":TARGETS,"metrics":{}}
     for name,target in TARGETS.items():
         valid=[x[name] for x in scores if x.get(name) is not None]
         if not valid:
