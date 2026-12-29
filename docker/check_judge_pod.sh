@@ -41,10 +41,18 @@ echo
 
 FAILED=0
 
+# 키가 있으면 모든 요청에 붙인다. 파드에 따라 /health도 키를 요구한다 (12/29 새 파드는 키 없이 401)
+AUTH=()
+[ -n "$API_KEY" ] && AUTH=(-H "Authorization: Bearer $API_KEY")
+
 # 1) 모델 서버가 켜졌는지
-HEALTH="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$SERVER_URL/health")"
+HEALTH="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 ${AUTH[@]+"${AUTH[@]}"} "$SERVER_URL/health")"
 if [ "$HEALTH" = "200" ]; then
   echo "✅ 1. 모델 서버 켜짐 (/health 200)"
+elif [ "$HEALTH" = "401" ] || [ "$HEALTH" = "403" ]; then
+  echo "❌ 1. 모델 서버는 켜졌지만 키가 맞지 않음 (/health $HEALTH)"
+  echo "   .env의 AGENT_MODEL_API_KEY가 파드의 키와 같은지 RunPod 담당에게 확인하세요."
+  exit 1
 else
   echo "❌ 1. 모델 서버 응답 없음 (/health $HEALTH)"
   echo "   502면 파드는 켜졌지만 모델 서버가 아직 안 떴거나 꺼진 상태입니다. RunPod 담당에게 알려 주세요."
@@ -52,8 +60,6 @@ else
 fi
 
 # 2) .env의 모델 이름을 서버가 제공하는지
-AUTH=()
-[ -n "$API_KEY" ] && AUTH=(-H "Authorization: Bearer $API_KEY")
 MODELS_JSON="$(curl -s --max-time 15 ${AUTH[@]+"${AUTH[@]}"} "$BASE_URL/models")"
 SERVED="$(printf '%s' "$MODELS_JSON" | python3 -c 'import json,sys
 try:

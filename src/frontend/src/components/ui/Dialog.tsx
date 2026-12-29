@@ -7,8 +7,8 @@ interface DialogProps {
   description?: string;
   children: ReactNode;
   onClose: () => void;
-  /** wide: 법령 원문처럼 넓은 팝업, side: 화면 오른쪽에서 열리는 창, confirm: 가운데 정렬한 작은 확인 창 */
-  size?: "wide" | "side" | "confirm";
+  /** wide: 법령 원문처럼 넓은 팝업, side: 화면 오른쪽에서 열리는 창, confirm: 가운데 정렬한 작은 확인 창, guide: 서비스 안내서 */
+  size?: "wide" | "side" | "confirm" | "guide";
 }
 
 export function Dialog({ open, title, description, children, onClose, size }: DialogProps) {

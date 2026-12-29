@@ -210,6 +210,9 @@ p { color: var(--color-muted); }
 .button--publish:hover { border-color: #185A34; background: #185A34; color: #FFFFFF; }
 
 /* ── 확인창 (시안 .modal) ── */
+/* 12/29: 팝업이 열려 있으면 뒤 화면은 스크롤되지 않는다 (모든 팝업, AI 추천 문구 창 포함).
+   팝업 안 요소 전체에 overscroll-behavior: contain을 걸면 가로로만 넘치는 칸(흐름도, 표) 위에서 세로 휠이 막혀 스크롤이 바로 안 먹었다 */
+html:has(.dialog-backdrop) { overflow: hidden; }
 .dialog-backdrop { padding: 24px; background: rgba(20, 22, 25, 0.45); }
 .dialog { width: 440px; max-width: 100%; padding: 28px; border-radius: 16px; box-shadow: 0 20px 48px rgba(0, 0, 0, 0.25); }
 /* 12/24: 창 안에 스크롤바가 생겨도 네 모서리 모두 둥글게 (오른쪽 모서리가 스크롤바에 가려 뾰족해 보였다) */
