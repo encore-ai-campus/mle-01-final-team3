@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { withRouteContext } from "../utils/routeContext";
+import { AuthContext } from "../auth/context";
 import type { DataProvider } from "../types/api";
 import type { AllowedAction } from "../api/reviewFlowTypes";
 import { pollReviewRun } from "../api/runPolling";
@@ -30,6 +31,7 @@ import { createSuggestionChatApi, toRestoredTurns } from "../api/restSuggestionC
 
 
 export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provider: DataProvider; workflowRole?: ReviewWorkflowRole }) {
+  const me = useContext(AuthContext)?.user?.userId ?? null;
   const { reviewId = "" } = useParams();
   const { search } = useLocation();
   const navigate = useNavigate();
@@ -180,7 +182,11 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
     const canRecommend = detail.allowedActions?.includes("RUN_RA") ?? false;
     const hasHistory = (detail.suggestionHistory?.length ?? 0) > 0;
     const canRecheck = detail.allowedActions?.includes("RECHECK_SUGGESTION") ?? false;
-    const otherAuthor = unsuitable && !canceled && !detail.legal && !detail.suggestion && !hasHistory && !canCancel && !canRecommend && detail.runStatus === "SUCCEEDED";
+    // 12/29: 작성자인지는 로그인한 사람과 작성자 id로 판단한다. 예전에는 추천 기록이 있으면 안내가 사라지고 버튼만 잠겨 이유를 알 수 없었다
+    // id를 모를 때(가짜 데이터 등)만 예전 방식으로 추정한다
+    const otherAuthor = unsuitable && !canceled && !canRecommend && !canCancel && (me && detail.ownerId
+      ? me !== detail.ownerId
+      : !detail.legal && !detail.suggestion && !hasHistory && detail.runStatus === "SUCCEEDED");
     const published = detail.closeType === "PUBLISHED";
     const chatReview = unsuitable && !canceled && !published ? toSuggestionChatReview(detail) : null;
     const canPublish = detail.allowedActions?.includes("PUBLISH") ?? false;
