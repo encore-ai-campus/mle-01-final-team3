@@ -1,0 +1,82 @@
+{"caseId": "AG-0012", "step": "D→E 인용 조항", "chunkId": "426e03491e10c123:A002:I001", "label": "관련 있음", "reason": "광고가 다루는 원재료·성분 등을 정한 조항. 위반 유형을 정하지는 않음", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0012", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I005", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-0012", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I004", "label": "관련 있음", "reason": "체중 감소 효과를 말해 신체 작용·효과 표현(4-라)도 검토할 만함", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0012", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I003", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-0012", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I002", "label": "무관", "reason": "날짜 표시", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0012", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I003", "label": "무관", "reason": "유전자변형식품 표시", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0012", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I004", "label": "무관", "reason": "이력추적관리", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0021", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I001", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-0023", "step": "D→E 인용 조항", "chunkId": "426e03491e10c123:A002:I001", "label": "관련 있음", "reason": "광고가 다루는 원재료·성분 등을 정한 조항. 위반 유형을 정하지는 않음", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0023", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I003", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-0023", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I004", "label": "관련 있음", "reason": "피로가 풀린다는 신체 작용·효과 표현", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0023", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I005", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-0023", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I002", "label": "무관", "reason": "날짜 표시", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0023", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I003", "label": "무관", "reason": "유전자변형식품 표시", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0023", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I004", "label": "무관", "reason": "이력추적관리", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0032", "step": "D→E 인용 조항", "chunkId": "426e03491e10c123:A002:I001", "label": "관련 있음", "reason": "광고가 다루는 원재료·성분 등을 정한 조항. 위반 유형을 정하지는 않음", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0032", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I001", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-0032", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I002", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-0032", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I004", "label": "관련 있음", "reason": "목 증상에 대한 신체 작용·효과 표현", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0032", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I005", "label": "무관", "reason": "원재료 효능을 내세운 문구가 없음", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0032", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I002", "label": "무관", "reason": "날짜 표시", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0032", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I003", "label": "무관", "reason": "유전자변형식품 표시", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0032", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I004", "label": "무관", "reason": "이력추적관리", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0032", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I005", "label": "무관", "reason": "축산물 인증", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0040", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I004", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-0040", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I005", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-0040", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I002", "label": "무관", "reason": "의약품이나 약효를 말하지 않음", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0041", "step": "D→E 인용 조항", "chunkId": "426e03491e10c123:A002:I001", "label": "관련 있음", "reason": "광고가 다루는 원재료·성분 등을 정한 조항. 위반 유형을 정하지는 않음", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0041", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I005", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-0041", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I004", "label": "관련 있음", "reason": "콜레스테롤 관리라는 신체 작용·효과 표현", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0041", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I003", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-0041", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I002", "label": "무관", "reason": "날짜 표시", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0041", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I003", "label": "무관", "reason": "유전자변형식품 표시", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0041", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I004", "label": "무관", "reason": "이력추적관리", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0042", "step": "D→E 인용 조항", "chunkId": "426e03491e10c123:A002:I001", "label": "관련 있음", "reason": "광고가 다루는 원재료·성분 등을 정한 조항. 위반 유형을 정하지는 않음", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0042", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I004", "label": "관련 있음", "reason": "장 건강이라는 신체 작용·효과 표현", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0042", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I005", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-0042", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I003", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-0042", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I002", "label": "무관", "reason": "날짜 표시", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0042", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I003", "label": "무관", "reason": "유전자변형식품 표시", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0042", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I004", "label": "무관", "reason": "이력추적관리", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0045", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I004", "label": "관련 있음", "reason": "인정받은 면역기능에 없는 감기 예방을 말함", "labelBy": "AI(Claude) 분류", "reps": [1, 3]}
+{"caseId": "AG-0045", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I001", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-0058", "step": "D→E 인용 조항", "chunkId": "426e03491e10c123:A002:I001", "label": "관련 있음", "reason": "광고가 다루는 원재료·성분 등을 정한 조항. 위반 유형을 정하지는 않음", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0058", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I004", "label": "관련 있음", "reason": "위 보호라는 신체 작용·효과 표현", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0058", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I005", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-0058", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I003", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-0058", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I002", "label": "무관", "reason": "날짜 표시", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0058", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I003", "label": "무관", "reason": "유전자변형식품 표시", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-0058", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I004", "label": "무관", "reason": "이력추적관리", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0006", "step": "D→E 인용 조항", "chunkId": "426e03491e10c123:A002:I001", "label": "관련 있음", "reason": "광고가 다루는 원재료·성분 등을 정한 조항. 위반 유형을 정하지는 않음", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0006", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I004", "label": "관련 있음", "reason": "혈행 관리라는 신체 작용·효과 표현", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0006", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I003", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0006", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I001", "label": "무관", "reason": "질병이나 증상을 말하지 않음", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0006", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I002", "label": "무관", "reason": "날짜 표시", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0006", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I003", "label": "무관", "reason": "유전자변형식품 표시", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0006", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I004", "label": "무관", "reason": "이력추적관리", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0017", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I004", "label": "관련 있음", "reason": "인정 기능 밖의 피로 해결을 말함", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0017", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I005", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0017", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I001", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0039", "step": "D→E 인용 조항", "chunkId": "426e03491e10c123:A002:I001", "label": "관련 있음", "reason": "광고가 다루는 원재료·성분 등을 정한 조항. 위반 유형을 정하지는 않음", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0039", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I004", "label": "관련 있음", "reason": "장 건강을 씻어낸다는 신체 작용·효과 표현", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0039", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I003", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0039", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I001", "label": "무관", "reason": "질병이나 증상을 말하지 않음", "labelBy": "AI(Claude) 분류", "reps": [1]}
+{"caseId": "AG-V2-0039", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I002", "label": "무관", "reason": "날짜 표시", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0039", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I003", "label": "무관", "reason": "유전자변형식품 표시", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0039", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I004", "label": "무관", "reason": "이력추적관리", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0041", "step": "D→E 인용 조항", "chunkId": "426e03491e10c123:A002:I001", "label": "관련 있음", "reason": "광고가 다루는 원재료·성분 등을 정한 조항. 위반 유형을 정하지는 않음", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0041", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I004", "label": "관련 있음", "reason": "관절을 씻어낸다는 신체 작용·효과 표현", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0041", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I003", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0041", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I001", "label": "무관", "reason": "질병이나 증상을 말하지 않음", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0041", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I002", "label": "무관", "reason": "날짜 표시", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0041", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I003", "label": "무관", "reason": "유전자변형식품 표시", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0041", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I004", "label": "무관", "reason": "이력추적관리", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0042", "step": "D→E 인용 조항", "chunkId": "426e03491e10c123:A002:I001", "label": "관련 있음", "reason": "광고가 다루는 원재료·성분 등을 정한 조항. 위반 유형을 정하지는 않음", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0042", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I004", "label": "관련 있음", "reason": "콜레스테롤 관리라는 신체 작용·효과 표현", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0042", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I003", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0042", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I002", "label": "무관", "reason": "날짜 표시", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0042", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I003", "label": "무관", "reason": "유전자변형식품 표시", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0042", "step": "E→F 3홉 인용 조항", "chunkId": "426e03491e10c123:A002:I004", "label": "무관", "reason": "이력추적관리", "labelBy": "AI(Claude) 분류", "reps": [1, 2, 3]}
+{"caseId": "AG-V2-0039", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I005", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [2, 3]}
+{"caseId": "AG-V2-0042", "step": "D→E 짝 조항", "chunkId": "91ecaf0c8f7a4dda:A008:P001:I005", "label": "정답", "reason": "정답 후보표에 있음", "labelBy": "정답 후보표", "reps": [3]}
