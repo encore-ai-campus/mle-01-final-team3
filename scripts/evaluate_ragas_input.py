@@ -294,6 +294,23 @@ def answer_correctness_reference(row):
     if meta.get("gold_reference_rationale"):
         parts.append(f"Rationale: {meta['gold_reference_rationale']}")
     return ". ".join(parts) + ("." if parts else row.get("reference", ""))
+
+def backfill_gold_rationales(path, golden_path):
+    """Add only the verified golden rationale, without touching runtime output."""
+    golden = {row.get("case_id"): row.get("rationale", "") for row in read(golden_path)}
+    rows = read(path)
+    updated = 0
+    missing = []
+    for row in rows:
+        case_id = row.get("metadata", {}).get("source_case_id")
+        rationale = golden.get(case_id, "")
+        if rationale:
+            row.setdefault("metadata", {})["gold_reference_rationale"] = rationale
+            updated += 1
+        else:
+            missing.append(case_id)
+    write(path, rows)
+    return updated, missing
 def faithfulness_contexts(row):
     """Faithfulness는 답변을 판정 모델이 받은 정보와 비교한다.
 
@@ -344,7 +361,7 @@ def repair_runtime_fields(path):
     write(path, rows)
     return repaired
 
-async def score(rows, model):
+async def score(rows, model, metric_names=None):
     # RAGAS metrics make structured-output and embedding requests. Allow the
     # timeout/retry policy to be tuned independently from the runtime judge.
     # This prevents a transient slow request from aborting the whole evaluation.
@@ -370,6 +387,8 @@ async def score(rows, model):
         "context_relevance":ContextRelevance(llm=normal_llm),
         "answer_correctness":AnswerCorrectness(llm=normal_llm, embeddings=embeddings),
     }
+    if metric_names is not None:
+        metrics = {name: metric for name, metric in metrics.items() if name in metric_names}
     limit = max(1, int(os.getenv("RAGAS_SCORE_CONCURRENCY", "8")))
     semaphore = asyncio.Semaphore(limit)
 
@@ -426,7 +445,32 @@ async def score(rows, model):
 def main():
     # Runtime execution is exposed through the dedicated pipeline script to
     # keep this evaluator backward compatible.
-    p=argparse.ArgumentParser(); p.add_argument("--input",default="data/data_evaluation/ragas_input_v1.jsonl"); p.add_argument("--run-runtime",action="store_true",help="run retrieval and agent review before scoring"); p.add_argument("--evaluate-only",action="store_true",help="evaluate an existing runtime JSONL without retrieval or context changes"); p.add_argument("--diagnostics-only",action="store_true",help="print diagnostics without scoring"); p.add_argument("--case-ids",help="comma-separated source case IDs to run, e.g. AG-0001,AG-0034"); p.add_argument("--prepare",action="store_true"); p.add_argument("--repair-reference",action="store_true",help="restore missing reference fields in the input JSONL"); p.add_argument("--repair-runtime-fields",action="store_true",help="fill missing runtime contract fields"); p.add_argument("--prepared-input",default="data/data_evaluation/ragas_input_prepared_v1.jsonl"); p.add_argument("--redteam-input"); p.add_argument("--search-input-output"); p.add_argument("--retrieval-results"); p.add_argument("--agent-results"); p.add_argument("--chunk-id-map",default="data/data_evaluation/redteam_chunk_id_map_v1.json"); p.add_argument("--decision-output",default="data/data_evaluation/ragas_decision_only_v1.jsonl"); p.add_argument("--output",default="data/data_evaluation/ragas_results_v1.jsonl"); p.add_argument("--skipped-output",default="data/data_evaluation/ragas_skipped_v1.jsonl"); p.add_argument("--summary-output",default="data/data_evaluation/ragas_summary_v1.json"); p.add_argument("--model",default=os.getenv("RAGAS_EVAL_MODEL","gpt-5.6-luna")); a=p.parse_args(); source=a.input
+    p=argparse.ArgumentParser(); p.add_argument("--input",default="data/data_evaluation/ragas_input_v1.jsonl"); p.add_argument("--run-runtime",action="store_true",help="run retrieval and agent review before scoring"); p.add_argument("--evaluate-only",action="store_true",help="evaluate an existing runtime JSONL without retrieval or context changes"); p.add_argument("--diagnostics-only",action="store_true",help="print diagnostics without scoring"); p.add_argument("--refresh-answer-correctness",action="store_true",help="backfill golden rationale and rescore only Answer Correctness"); p.add_argument("--golden-rationale-input",default="data/data_evaluation/search_eval_ad_78_v4.jsonl"); p.add_argument("--case-ids",help="comma-separated source case IDs to run, e.g. AG-0001,AG-0034"); p.add_argument("--prepare",action="store_true"); p.add_argument("--repair-reference",action="store_true",help="restore missing reference fields in the input JSONL"); p.add_argument("--repair-runtime-fields",action="store_true",help="fill missing runtime contract fields"); p.add_argument("--prepared-input",default="data/data_evaluation/ragas_input_prepared_v1.jsonl"); p.add_argument("--redteam-input"); p.add_argument("--search-input-output"); p.add_argument("--retrieval-results"); p.add_argument("--agent-results"); p.add_argument("--chunk-id-map",default="data/data_evaluation/redteam_chunk_id_map_v1.json"); p.add_argument("--decision-output",default="data/data_evaluation/ragas_decision_only_v1.jsonl"); p.add_argument("--output",default="data/data_evaluation/ragas_results_v1.jsonl"); p.add_argument("--skipped-output",default="data/data_evaluation/ragas_skipped_v1.jsonl"); p.add_argument("--summary-output",default="data/data_evaluation/ragas_summary_v1.json"); p.add_argument("--model",default=os.getenv("RAGAS_EVAL_MODEL","gpt-5.6-luna")); a=p.parse_args(); source=a.input
+    if a.refresh_answer_correctness:
+        updated, missing = backfill_gold_rationales(source, a.golden_rationale_input)
+        print(f"Backfilled gold rationales: {updated}; missing: {len(missing)}")
+        rows = read(source)
+        ready, skipped, _ = load_ready(source)
+        if skipped or not ready:
+            print(f"Cannot rescore Answer Correctness: ready={len(ready)}, skipped={len(skipped)}")
+            return 2
+        refreshed = asyncio.run(score(ready, a.model, {"answer_correctness"}))
+        existing = {row.get("case_id"): row for row in read(a.output)} if Path(a.output).exists() else {}
+        for result in refreshed:
+            target = existing.setdefault(result.get("case_id"), {})
+            target["answer_correctness"] = result.get("answer_correctness")
+            if result.get("metric_errors"):
+                target.setdefault("metric_errors", {}).update(result["metric_errors"])
+            else:
+                target.get("metric_errors", {}).pop("answer_correctness", None)
+        write(a.output, list(existing.values()))
+        summary = json.loads(Path(a.summary_output).read_text(encoding="utf-8")) if Path(a.summary_output).exists() else {"metrics": {}}
+        values = [r["answer_correctness"] for r in refreshed if r.get("answer_correctness") is not None]
+        target = TARGETS["answer_correctness"]
+        summary["answer_correctness_reference"] = "gold_decision_violation_code_and_rationale_from_golden_file"
+        summary.setdefault("metrics", {})["answer_correctness"] = {"mean": sum(values) / len(values) if values else None, "target": target, "met": bool(values) and sum(values) / len(values) >= target, "valid_rows": len(values), "error_rows": len(refreshed) - len(values)}
+        Path(a.summary_output).write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return 0
     if a.repair_reference:
         print(f"Repaired references: {repair_references(source)}")
         if not (a.run_runtime or a.prepare or a.retrieval_results or a.agent_results):
