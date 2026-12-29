@@ -109,6 +109,48 @@ def test_flags_are_sent_in_report_without_changing_decision(monkeypatch):
     assert flagged["report"].pop("legalCheckFlags") == [*original_flags, flag]
     assert flagged == plain
 
+def test_extra_checks_are_off_by_default(monkeypatch):
+    monkeypatch.delenv("AGENT_REVIEW_EXTRA_CHECKS", raising=False)
+    evidence = {"results": [law("law:a", ["3"])]}
+    done = completion("SUITABLE", None, (), "별표 1 제3호나목에 해당한다. 실제 내용량이 500g이다.")
+    assert check_report(done, evidence, AD, AS_OF) == []
+
+
+def test_rationale_against_suitable_decision(monkeypatch):
+    monkeypatch.setenv("AGENT_REVIEW_EXTRA_CHECKS", "on")
+    evidence = {"results": [law("law:a", ["3"])]}
+
+    def check(rationale):
+        return rules(check_report(completion("SUITABLE", None, (), rationale), evidence, AD, AS_OF))
+
+    assert check("보존료를 쓰지 않았다는 내용이라 제2조 제3호나목에 해당한다.") == ["RATIONALE_AGAINST_DECISION"]
+    assert check("별표 1 제1호나목에 해당하지 않는다.") == []
+    assert check("별표 1 제3호 단서에 해당한다.") == []  # 단서에 해당하면 금지에서 빠지므로 적합과 맞다
+    assert check("별표 1 제3호라목에 해당한다. 단서에 따라 제외된다.") == []
+
+
+def test_rationale_code_differs_from_violation_code(monkeypatch):
+    monkeypatch.setenv("AGENT_REVIEW_EXTRA_CHECKS", "on")
+    evidence = {"results": [law("law:a", ["4-다"])]}
+
+    def check(rationale):
+        return rules(check_report(completion(code="4-다", rationale=rationale), evidence, AD, AS_OF))
+
+    assert check("객관적 근거가 없다. 제2호다목에 해당한다.") == ["RATIONALE_CODE_MISMATCH"]
+    assert check("별표 1 제4호다목에 해당한다.") == []
+    assert check("고시 제2조 제3호나목에 해당한다.") == []  # 고시의 호는 별표 1의 호가 아니다
+    assert check("별표 1 제2호다목에 해당하지 않는다. 별표 1 제4호다목에 해당한다.") == []
+
+
+def test_fact_claim_without_product_facts(monkeypatch):
+    monkeypatch.setenv("AGENT_REVIEW_EXTRA_CHECKS", "on")
+    evidence = {"results": [law("law:a", ["3"])]}
+    done = completion("SUITABLE", None, (), "실제 내용량이 500g이라 사실과 같다.")
+    assert rules(check_report(done, evidence, AD, AS_OF)) == ["FACT_NOT_PROVIDED"]
+    assert check_report(done, {**evidence, "productFacts": ["내용량 500g"]}, AD, AS_OF) == []
+    # 광고 문구를 옮긴 앞부분의 '실제 원재료'는 모델의 주장이 아니다
+    quoted = completion("SUITABLE", None, (), "「실제 원재료 그대로」: 맛만 말한다.")
+    assert check_report(quoted, evidence, "실제 원재료 그대로", AS_OF) == []
 
 def test_flag_rate_summary():
     ok = {"completion": {"runStatus": "SUCCEEDED"}, "review_flags": []}
