@@ -34,8 +34,17 @@ export function RejectedCandidates({ audit }: { audit?: CandidateAudit | null })
     const old = best.get(c.chunkId);
     if (!old || (outOfScope(old) && !outOfScope(c)) || (outOfScope(old) === outOfScope(c) && rankOf(c) < rankOf(old))) best.set(c.chunkId, c);
   }
+  // 12/29: 쪽 번호를 숨기는 화면에선 같은 문서의 다른 쪽이 같은 이름으로 겹쳐 보인다. 같은 이름은 순위가 높은 한 번만 두고 다음 후보로 채운다
+  const shownNames = new Set<string>();
   const top = [...best.values()]
     .sort((a, b) => Number(outOfScope(a)) - Number(outOfScope(b)) || rankOf(a) - rankOf(b))
+    .filter((c) => {
+      const name = chunkDisplayName(c.chunkId, known);
+      if (!name) return true;
+      if (shownNames.has(name)) return false;
+      shownNames.add(name);
+      return true;
+    })
     .slice(0, REJECTED_SHOWN);
   return <details className="rejected-candidates">
     <summary>탈락 후보</summary>
