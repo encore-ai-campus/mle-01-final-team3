@@ -249,17 +249,23 @@ const candidateNames = (items: Record<string, unknown>[], titles: Titles): strin
   return title ? `「${title}」` : nodeName(item, titles);
 });
 /** 후보 패널 한 묶음: 굵은 제목 + 연한 설명, 그 아래 이름을 건수 많은 순 태그로. 태그 건수를 더하면 제목 건수가 된다 */
+/** 후보 패널 태그는 이만큼만 먼저 보여 주고 나머지는 접는다 (12/29) */
+const CHIPS_SHOWN = 5;
 function PanelGroup({ title, note, names }: { title: string; note?: string; names: string[] }) {
+  const [all, setAll] = useState(false);
   const counts = new Map<string, number>();
   names.forEach((name) => counts.set(name, (counts.get(name) ?? 0) + 1));
   const tags = [...counts].sort((a, b) => b[1] - a[1]);
+  const hidden = tags.length - CHIPS_SHOWN;
   return <section className="trace-group">
     <b>{title}</b>{note ? <span className="trace-group__note">{note}</span> : null}
-    <ul className="trace-chips">{tags.map(([name, n]) => {
+    <ul className="trace-chips">{(all ? tags : tags.slice(0, CHIPS_SHOWN)).map(([name, n]) => {
       const full = name.replace(/「([^」]*)」/g, "$1");
       const short = LAW_SHORT.reduce((out, [pattern, word]) => out.replace(pattern, word), name).replace(/「([^」]*)」/g, "$1");
-      return <li key={name} title={short !== full ? full : undefined}>{short}<em>{n}건</em></li>;
+      // 1건은 개수를 붙이지 않는다 (문서마다 1건이면 의미가 없음, 12/29)
+      return <li key={name}><span className="trace-chip" title={short !== full ? full : undefined}>{short}</span>{n > 1 ? <em>{n}건</em> : null}</li>;
     })}</ul>
+    {hidden > 0 ? <button type="button" className="trace-toggle trace-toggle--inline" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "접기" : `외 ${hidden}개 문서`}</button> : null}
   </section>;
 }
 const judgedText = (event: RunEvent): string => {

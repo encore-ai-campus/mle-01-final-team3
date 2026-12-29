@@ -166,6 +166,20 @@ describe("InferenceTrace", () => {
     expect(sub).toHaveTextContent(`「${doc}」 3곳`);
     expect(sub).not.toHaveTextContent("203쪽");
   });
+  it("shows up to 5 document tags, folds the rest, and drops the count for single items", async () => {
+    const candidates = Array.from({ length: 8 }, (_, i) => ({ chunkId: `r${i}`, label: "page 1", title: `리포트 ${i + 1}` }))
+      .concat([{ chunkId: "r0b", label: "page 2", title: "리포트 1" }]);
+    const items: RunEvent[] = [{ seq: 1, step: "CANDIDATES_FOUND", status: "DONE", occurredAt: at, data: { target: "CASE", candidates } }];
+    render(<InferenceTrace reviewFlow={api(items)} runId="run_1" mode="marketing" />);
+    await userEvent.click(await screen.findByRole("button", { name: "자세히 보기" }));
+    const group = screen.getByText("사례 9건", { selector: ".trace-panel b" }).parentElement!;
+    const chips = () => within(group).getAllByRole("listitem").map((li) => li.textContent);
+    expect(chips()).toEqual(["리포트 12건", "리포트 2", "리포트 3", "리포트 4", "리포트 5"]);
+    await userEvent.click(within(group).getByRole("button", { name: "외 3개 문서" }));
+    expect(chips()).toHaveLength(8);
+    await userEvent.click(within(group).getByRole("button", { name: "접기" }));
+    expect(chips()).toHaveLength(5);
+  });
   it("merges the final evidence panel by document for marketing, but not for legal", async () => {
     const book = "식품관련법 위반사례_식품안전나라";
     const selected = [
