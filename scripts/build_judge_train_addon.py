@@ -25,7 +25,7 @@ AS_OF = "2026-12-29"
 SIMILAR = 0.75  # 이 이상 비슷하면 평가 문구와 겹친다고 보고 멈춘다
 # 학습에 섞이면 안 되는 평가 문구. cp07_final/test_only는 열지 않는다
 EVAL_FILES = ("ragas_input_runtime_v1.jsonl", "광고문구_검색골든셋_v2.jsonl", "search_eval_new_51_v3.jsonl",
-              "search_eval_unseen_60.jsonl", "광고문구_미사용평가셋_v1.jsonl", "validation.jsonl")
+              "search_eval_unseen_60.jsonl", "광고문구_미사용평가셋_v1_final.jsonl", "validation.jsonl")
 TEXT_KEYS = ("text", "ad_text", "advertisementText", "query", "user_input")
 
 DECREE, NOTICE = "law:426e03491e10c123:B001:R", "law:bc579008458506dd:A002:"
