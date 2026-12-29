@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { BASE_COPY_MAX, CHAT_STEPS, emphasisInfo, emphasisLabel, guardrailTitle, neededInfoField, type ChatRequest, type ChatResult, type Emphasis, type NeededInfo, type ProductInfo, type RestoredTurn, type SuggestionBasis, type SuggestionChatApi } from "../../api/suggestionChat";
+import { BASE_COPY_MAX, CHAT_STEPS, emphasisLabel, guardrailTitle, missingInfo, neededInfoField, type ChatRequest, type ChatResult, type Emphasis, type NeededInfo, type ProductInfo, type RestoredTurn, type SuggestionBasis, type SuggestionChatApi } from "../../api/suggestionChat";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
@@ -60,7 +60,6 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
   const [turns, setTurns] = useState<Turn[]>(() => (history ?? []).map((item) => restoredTurn(item, nextId.current++)));
   const [productInfo, setProductInfo] = useState<ProductInfo>(review.productInfo);
   // 뺀 정보는 다음 추천에도 이어 간다. 새로고침하면 마지막 추천 기록에서 되살린다
-  const [skipped, setSkipped] = useState<NeededInfo[]>(() => history?.at(-1)?.request.skipped ?? []);
   const [pickerOpen, setPickerOpen] = useState(() => !history?.length);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [copy, setCopy] = useState("");
@@ -113,7 +112,7 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
     work.then((result) => {
       if (abort.signal.aborted) return;
       // 실행이 성공한 제품 정보만 남긴다. 가드레일이 막았거나 실패한 요청의 정보는 백엔드도 저장하지 않는다.
-      if (result.runStatus === "SUCCEEDED" && !result.reply) { setProductInfo(request.productInfo); setSkipped(request.skipped ?? []); }
+      if (result.runStatus === "SUCCEEDED" && !result.reply) { setProductInfo(request.productInfo); }
       // 개인정보로 거절되면 화면에 적어 둔 입력도 감춘다
       const hidden = result.runStatus === "SUCCEEDED" && result.reply?.reason === "PRIVACY";
       const canRecheck = result.runStatus === "SUCCEEDED" && result.suggestion?.outcome === "SUGGESTED" && !!result.runId;
@@ -134,8 +133,8 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
   };
   const requestEmphasis = (emphasis: Emphasis[], basis: SuggestionBasis, again: boolean) => {
     // 강조할 내용으로 다시 고른 정보는 뺀 정보에서 지운다
-    const chosen = emphasis.flatMap((item) => emphasisInfo[item] ?? []);
-    start(requestText(emphasis, basis === "CURRENT_TEXT" ? copy.trim() : null, again), { emphasis, baseCopy: basis === "CURRENT_TEXT" ? copy.trim() : null, productInfo, skipped: skipped.filter((code) => !chosen.includes(code)) });
+    // 12/29: 정보 입력 칸을 없앴으므로(팀 결정) 없는 정보는 늘 '빼고 추천받기'로 보낸다. 안 보내면 Agent가 정보 부족으로 멈춘다
+    start(requestText(emphasis, basis === "CURRENT_TEXT" ? copy.trim() : null, again), { emphasis, baseCopy: basis === "CURRENT_TEXT" ? copy.trim() : null, productInfo, skipped: missingInfo(productInfo, review.mainIngredients) });
   };
   const put = (next: Picked) => { setPicked(next); setCopy(next.text); setSwapTo(null); setRecheckError(null); };
   // 12/24: 고른 문구를 다시 누르면 선택 해제. 직접 고친 내용이 있으면 먼저 묻는다

@@ -9,7 +9,7 @@ const PAGE_LABEL = /^page (\d+)(?:,\s*lines? [\d-]+)?$/i;
 const ROW_LABEL = /^(.*?)\s*\/\s*원본 줄 (\d+)-(\d+)$/;
 /** 사례 모음 파일(JSONL)의 한 줄 = 사례 하나. 청킹이 붙인 위치 표시 "record 4769" */
 const RECORD_LABEL = /^record (\d+)$/i;
-/** 검색 색인의 위치 표시를 읽기 쉽게: "page 203, lines 19-21" → "203쪽", "별표 1 / 원본 줄 7-16" → "별표 1 7~16행", "record 4769" → "4769번 사례" */
+/** 검색 색인의 위치 표시를 읽기 쉽게: "page 203, lines 19-21" → "203쪽", "별표 1 / 원본 줄 7-16" → "별표 1", "record 4769" → "4769번 사례" */
 export const prettyLabel = (label: string): string => {
   const text = label.trim();
   const page = PAGE_LABEL.exec(text);
@@ -17,14 +17,15 @@ export const prettyLabel = (label: string): string => {
   const record = RECORD_LABEL.exec(text);
   if (record) return `${record[1]}번 사례`;
   const row = ROW_LABEL.exec(text);
-  if (row) return `${row[1]} ${row[2] === row[3] ? row[2] : `${row[2]}~${row[3]}`}행`;
+  // 12/29: 원본 파일의 줄 번호는 사람이 봐도 뜻이 없어 뺀다 ("별표 25 / 원본 줄 16-23" → "별표 25"). 별표 1은 nodeName이 호·목 이름으로 바꾼다
+  if (row) return row[1] || text;
   return text;
 };
 /** 문장 안에 섞인 위치 표시도 같은 방식으로 바꾼다 (사유 설명 등) */
 export const prettyText = (text: string): string => text
   .replace(/page (\d+), lines? [\d-]+/gi, "$1쪽")
   .replace(/\brecord (\d+)/gi, "$1번 사례")
-  .replace(/\s*\/\s*원본 줄 (\d+)-(\d+)/g, (_, a: string, b: string) => ` ${a === b ? a : `${a}~${b}`}행`);
+  .replace(/\s*\/\s*원본 줄 \d+-\d+/g, "");
 /** 기록 전체에서 chunkId → 문서 이름. 후보 목록 기록에는 문서 이름이 없어서 뒤 기록에서 찾아 쓴다 */
 export function titleIndex(events: RunEvent[]): Map<string, string> {
   const titles = new Map<string, string>();

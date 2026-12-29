@@ -62,7 +62,7 @@ describe("ReviewEvidencePanel", () => {
     expect(document.querySelector(".evidence-card__violation")).toHaveTextContent("위반 유형 3 건강기능식품 오인"); // 번호 옆에 별표 1 이름
     // 사례는 Agent가 검색으로 붙인 것이라 판정 근거가 아님을 적는다
     expect(screen.getByRole("heading", { name: "비슷한 사례" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "비슷한 사례" }).querySelector(".info-tip")).toHaveAttribute("data-tip", "검색으로 찾은 비슷한 사례 · 판정 근거에 해당하지 않음"); // 제목 옆 ⓘ
+    expect(screen.getByRole("heading", { name: "비슷한 사례" }).querySelector(".info-tip")).toHaveAttribute("data-tip", "검색으로 찾은 비슷한 사례로, 판정 근거는 아닙니다"); // 제목 옆 ⓘ
     expect(screen.getByText("법령 원문")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "고시" })).toHaveAttribute("href", "https://example.invalid/law");
     expect(screen.getByText("별표 1, 3~5행, 12쪽")).toBeInTheDocument();
@@ -131,7 +131,7 @@ describe("ReviewEvidencePanel", () => {
           { ...node, id: "d", nodeType: "DOCUMENT", label: "시행령" }, { ...node, id: "b", nodeType: "APPENDIX", label: "별표 1" },
           { ...node, id: "r", nodeType: "APPENDIX", label: "별표 1 / 원본 줄 18-19" }] } }] } satisfies CheckFinding;
     render(<ReviewEvidencePanel detail={{ findings: [finding] } as unknown as ReviewDetail} />);
-    expect(screen.getByText("위치").parentElement).toHaveTextContent("위치별표 1 › 18~19행");
+    expect(screen.getByText("위치").parentElement).toHaveTextContent(/^위치별표 1$/); // 원본 줄 번호는 보여 주지 않는다 (12/29)
     expect(screen.getByText("내용").parentElement).toHaveTextContent("다. 질병 예방 내용의 표시ㆍ광고");
     expect(screen.getByText("시행").parentElement).toHaveTextContent("2025-09-19");
     expect(screen.queryByText("소속")).not.toBeInTheDocument();

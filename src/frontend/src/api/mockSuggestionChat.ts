@@ -46,7 +46,8 @@ export function createMockSuggestionChat(getScenario: () => MockScenario = () =>
       const code = emphasisInfo[item];
       return code && !request.productInfo[code]?.trim() && !request.skipped?.includes(code) ? [code] : [];
     });
-    const codes = scenario === "needs-info" && missing.length === 0 && !request.skipped?.includes("PRODUCT_FEATURE") ? ["PRODUCT_FEATURE" as const] : missing;
+    // needs-info: 뺀 정보와 상관없이 정보 부족을 돌려준다 (Agent 최종 검사 뒤 정보 부족과 같은 경우)
+    const codes = scenario === "needs-info" && missing.length === 0 ? ["PRODUCT_FEATURE" as const] : missing;
     if (codes.length > 0 && scenario !== "suggested" && scenario !== "partial") {
       return { runStatus: "SUCCEEDED", suggestion: { outcome: "NEEDS_INFO", reason: "요청한 내용으로 문구를 만들려면 제품 정보가 더 필요합니다.", items: [], excluded: [], neededInfo: codes.map(needed) } };
     }
