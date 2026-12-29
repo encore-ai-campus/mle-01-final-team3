@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { BASE_COPY_MAX, CHAT_STEPS, emphasisInfo, emphasisLabel, guardrailTitle, neededInfoField, type ChatRequest, type ChatResult, type Emphasis, type NeededInfo, type ProductInfo, type RestoredTurn, type SuggestionBasis, type SuggestionChatApi } from "../../api/suggestionChat";
+import { BASE_COPY_MAX, CHAT_STEPS, emphasisLabel, guardrailTitle, missingInfo, neededInfoField, type ChatRequest, type ChatResult, type Emphasis, type NeededInfo, type ProductInfo, type RestoredTurn, type SuggestionBasis, type SuggestionChatApi } from "../../api/suggestionChat";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
@@ -8,13 +8,6 @@ import { generalFoodClaimReason } from "../../utils/candidateSafety";
 const COPY_MAX = BASE_COPY_MAX;
 const SLOW_SECONDS = 45;
 const PRIVACY_HIDDEN = "개인정보가 포함된 입력이라 표시하지 않습니다.";
-/** 입력된 제품 정보와 처음 제출한 주원료에 없는 정보 코드. Agent는 이 정보가 필요한 주장을 쓰지 않는다 */
-export function missingInfo(productInfo: ProductInfo, mainIngredients: string[] = []): NeededInfo[] {
-  return (Object.keys(neededInfoField) as NeededInfo[]).filter((code) => {
-    if (productInfo[code]?.trim()) return false;
-    return !(code === "MAIN_INGREDIENT" && mainIngredients.some((item) => item.trim()));
-  });
-}
 const NEEDS_INFO_MESSAGE = "제품 정보가 부족해 추천 문구를 만들 수 없습니다.";
 
 export interface SuggestionChatReview {
@@ -67,7 +60,6 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
   const [turns, setTurns] = useState<Turn[]>(() => (history ?? []).map((item) => restoredTurn(item, nextId.current++)));
   const [productInfo, setProductInfo] = useState<ProductInfo>(review.productInfo);
   // 뺀 정보는 다음 추천에도 이어 간다. 새로고침하면 마지막 추천 기록에서 되살린다
-  const [skipped, setSkipped] = useState<NeededInfo[]>(() => history?.at(-1)?.request.skipped ?? []);
   const [pickerOpen, setPickerOpen] = useState(() => !history?.length);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [copy, setCopy] = useState("");
@@ -120,7 +112,7 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
     work.then((result) => {
       if (abort.signal.aborted) return;
       // 실행이 성공한 제품 정보만 남긴다. 가드레일이 막았거나 실패한 요청의 정보는 백엔드도 저장하지 않는다.
-      if (result.runStatus === "SUCCEEDED" && !result.reply) { setProductInfo(request.productInfo); setSkipped(request.skipped ?? []); }
+      if (result.runStatus === "SUCCEEDED" && !result.reply) { setProductInfo(request.productInfo); }
       // 개인정보로 거절되면 화면에 적어 둔 입력도 감춘다
       const hidden = result.runStatus === "SUCCEEDED" && result.reply?.reason === "PRIVACY";
       const canRecheck = result.runStatus === "SUCCEEDED" && result.suggestion?.outcome === "SUGGESTED" && !!result.runId;

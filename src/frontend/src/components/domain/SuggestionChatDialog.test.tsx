@@ -48,7 +48,7 @@ describe("stored suggestion display", () => {
 
 describe("missingInfo", () => {
   it("sends every info code without a value as skipped, keeping main ingredients the review already has", async () => {
-    const { missingInfo } = await import("./SuggestionChatDialog");
+    const { missingInfo } = await import("../../api/suggestionChat");
     expect(missingInfo({}, [])).toEqual(["MAIN_INGREDIENT", "APPROVED_FUNCTION", "PRODUCT_FEATURE", "INTAKE_METHOD", "ORIGIN_MANUFACTURING"]);
     expect(missingInfo({ PRODUCT_FEATURE: "바삭함" }, ["여주"])).toEqual(["APPROVED_FUNCTION", "INTAKE_METHOD", "ORIGIN_MANUFACTURING"]);
     expect(missingInfo({}, ["  "])).toContain("MAIN_INGREDIENT");

@@ -91,3 +91,11 @@ export const neededInfoField: Record<NeededInfo, { label: string; placeholder: s
   INTAKE_METHOD: { label: "섭취 방법", placeholder: "예: 하루 한 포, 물 없이 그대로 섭취", empty: "섭취 방법을 입력해 주세요." },
   ORIGIN_MANUFACTURING: { label: "원산지·제조", placeholder: "예: 여주(국내산), 국내 제조", empty: "원산지·제조 정보를 입력해 주세요." },
 };
+
+/** 입력된 제품 정보와 처음 제출한 주원료에 없는 정보 코드. Agent는 이 정보가 필요한 주장을 쓰지 않는다 */
+export function missingInfo(productInfo: ProductInfo, mainIngredients: string[] = []): NeededInfo[] {
+  return (Object.keys(neededInfoField) as NeededInfo[]).filter((code) => {
+    if (productInfo[code]?.trim()) return false;
+    return !(code === "MAIN_INGREDIENT" && mainIngredients.some((item) => item.trim()));
+  });
+}
