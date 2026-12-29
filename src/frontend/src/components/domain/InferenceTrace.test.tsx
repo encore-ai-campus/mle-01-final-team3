@@ -183,7 +183,10 @@ describe("InferenceTrace", () => {
       ev(15, "SELECTED", { node: linked, reason: "GRAPH_LINKED" }),
     ];
     render(<InferenceTrace reviewFlow={api(items)} runId="run_1" mode="marketing" />);
-    const dropped = await screen.findByText("법령 3건 제외 (최종 근거 목록에 남지 않음) · 2건 남음");
+    const dropped = await screen.findByText("법령 3건 제외 (최종 근거 목록에 남지 않음)");
+    // 12/29: 남은 건수는 가운뎃점으로 잇지 않고 작은 태그로
+    expect(within(dropped).getByText("2건 남음")).toHaveClass("trace-lines__badge");
+    expect(dropped.textContent).not.toContain("·");
     // 필수 추가 줄은 그래프 탐색(찾는 중) 앞에 온다
     const texts = [...document.querySelectorAll(".trace-lines > li")].map((li) => li.textContent ?? "");
     const addAt = texts.findIndex((text) => text.startsWith("상위 5건 밖에서 꼭 확인할 법령 1건 추가"));

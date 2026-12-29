@@ -76,7 +76,8 @@ const withDocNames = (text: string) => text.split(DOC_NAME).map((part, index) =>
 const GROUP_MIN = 3;
 /** note: 줄 끝에 연하게 붙는 설명 */
 /** sections: 펼친 목록을 제목 붙은 묶음으로 나눌 때 (선택 묶음: 어디서 온 근거인지) */
-type TraceItem = { key: string; text: string; kind?: string; names?: string[]; note?: string; sections?: { title: string; names: string[] }[] };
+/** badge: 줄 옆 작은 태그 (예: "3건 남음"). 가운뎃점으로 잇지 않는다 (12/29) */
+type TraceItem = { key: string; text: string; kind?: string; names?: string[]; note?: string; badge?: string; sections?: { title: string; names: string[] }[] };
 const idOf = (event: RunEvent) => String(asObject(asObject(event.data).node).chunkId ?? "");
 /** 묶을 수 있는 줄끼리 같은 값 (검토 중끼리, 같은 사유의 제외끼리, 선택끼리) */
 const groupKey = (event: RunEvent) => {
@@ -113,10 +114,11 @@ const traceItems = (events: RunEvent[], legal: boolean, titles: Titles): TraceIt
       // 모두 사례면 "사례", 모두 법령이면 "법령"을 앞에 붙인다
       const groupKinds = new Set(run.map((event) => kinds.get(idOf(event)) ?? ""));
       const what = groupKinds.size === 1 ? ({ CASE: "사례 ", LAW: "법령 " } as Record<string, string>)[[...groupKinds][0]] ?? "" : "";
-      let text = first.kind === "EXAMINING" ? (legal ? `${what}후보 ${n}건 적용 여부 검토` : `${what}후보 ${n}건 검토`)
+      const text = first.kind === "EXAMINING" ? (legal ? `${what}후보 ${n}건 적용 여부 검토` : `${what}후보 ${n}건 검토`)
         : first.kind === "DROPPED" ? (legal ? `${what}${n}건 배제${why(legalReasonLabel[reason] ?? "기타 사유")}` : `${what}${n}건 제외${why(reasonLabel[reason] ?? "기타 사유")}`)
         : legal ? `${what}${n}건 채택` : `${what}${n}건 근거로 선택`;
       let sections: TraceItem["sections"];
+      let badge: string | undefined;
       // 법무는 쪽까지 하나씩 (12/24 형식 통일). 마케팅은 끝에서 mergePages로 묶는다 (12/29)
       let names = run.map((event) => {
         const data = asObject(event.data);
@@ -131,7 +133,7 @@ const traceItems = (events: RunEvent[], legal: boolean, titles: Titles): TraceIt
       if (first.kind === "DROPPED" && examined.length) {
         const remaining = examined.filter((event) => !droppedIds.has(idOf(event)));
         if (remaining.length) {
-          text += ` · ${remaining.length}건 남음`;
+          badge = `${remaining.length}건 남음`;
           names = listNames(remaining.map((event) => asObject(event.data).node));
         }
         examined = [];
@@ -147,7 +149,7 @@ const traceItems = (events: RunEvent[], legal: boolean, titles: Titles): TraceIt
         const filled = groups.filter(([, list]) => list.length > 0);
         if (filled.length > 1) sections = filled.map(([label, list]) => ({ title: `${label} ${list.length}건`, names: listNames(list.map((event) => asObject(event.data).node)) }));
       }
-      items.push({ key: `group:${first.seq}`, text, kind: first.kind, names, sections });
+      items.push({ key: `group:${first.seq}`, text, kind: first.kind, names, sections, badge });
     } else {
       for (const event of run) { const text = traceLine(event, legal, titles); if (text) items.push({ key: String(event.seq), text }); }
     }
@@ -458,6 +460,7 @@ function MarketingTrace({ events, adCopy, done, failed, blockedCode = null, lega
               const lineOpen = Boolean(open[line.key]);
               return <li key={line.key} className={!finished && lineIndex === traceLines.length - 1 ? "is-current" : ""}>
                 {withDocNames(line.text)}
+                {line.badge ? <span className="trace-lines__badge">{line.badge}</span> : null}
                 {line.note ? <span className="trace-lines__why">{line.note}</span> : null}
                 {line.names ? <button type="button" className="trace-toggle trace-toggle--inline" aria-expanded={lineOpen} onClick={() => setOpen((current) => ({ ...current, [line.key]: !lineOpen }))}>{lineOpen ? "접기" : "펼치기"}</button> : null}
                 {line.names && lineOpen ? <ol className="trace-sublist trace-sublist--numbered">{line.sections ? line.sections.flatMap((section) => [<li key={section.title} className="trace-sublist__head">{section.title}</li>, ...section.names.map((name, nameIndex) => <li key={`${section.title}:${nameIndex}`}>{withDocNames(name)}</li>)])

@@ -98,7 +98,9 @@ export class ApiCheckProvider implements CheckDataProvider {
   private async loadResult(reviewId: string): Promise<DataState<CheckResult>> {
     try {
       const detail = await this.reviewFlow!.getReview(reviewId);
-      const run = detail.latestRunId ? await this.reviewFlow!.getRun(detail.latestRunId) : null;
+      let run = detail.latestRunId ? await this.reviewFlow!.getRun(detail.latestRunId) : null;
+      // 12/29: AI 추천은 검색 기록을 남기지 않아, 마지막 작업이 추천이면 추론 경로가 비었다. 보고서를 만든 심의(재심의 포함) 기록을 보여 준다
+      if (run?.stage === "RA_SUGGEST" && detail.report?.runId && detail.report.runId !== run.runId) run = await this.reviewFlow!.getRun(detail.report.runId);
       return { status: "ready", data: mapDetailToCheckResult(detail, run) };
     }
     catch (error) { return { status: "error", error: toProviderError(error) }; }
@@ -141,7 +143,7 @@ function mapDetailToCheckResult(detail: BackendReviewDetail, run: ReviewRun | nu
   return {
     id: detail.reviewId,
     reportVersion: currentReport?.version ?? null,
-    runId: detail.latestRunId,
+    runId: run?.runId ?? detail.latestRunId, // 마지막 작업이 AI 추천이면 loadResult가 고른 심의 기록
     authorName: detail.author?.name ?? null,
     allowedActions: detail.allowedActions,
     closeType: detail.closeType,
