@@ -4,7 +4,7 @@ import "@xyflow/react/dist/style.css";
 import { Icon } from "../ui/Icon";
 import { buildTraceGraph, COLUMN_GAP, isGraphStep, REPLAY_STEP_MS, ROW_GAP, violationName, type TraceNodeData } from "./traceGraph";
 import type { ReviewFlowApi } from "../../api/reviewFlowApi";
-import { asObject, legalReasonLabel, mergePages, nodeName, prettyText, reasonLabel, rows, titleIndex, type RunEvent } from "../../api/runEvents";
+import { asObject, legalReasonLabel, mergePages, nodeName, withoutPageNo, prettyText, reasonLabel, rows, titleIndex, type RunEvent } from "../../api/runEvents";
 import type { EvidenceHierarchy } from "../../api/reviewFlowTypes";
 import { isGuardrailCode } from "../../api/errors";
 
@@ -67,7 +67,8 @@ export const LAW_SHORT_NOTE = "식품표시광고법: 「식품 등의 표시ㆍ
 /** 마케팅: 사유 설명 속 원본 행 번호("별표 1 20~28행에서 그래프로 연결된 후보")는 뺀다. 출발 조항은 바로 앞 이동 줄에 이미 나온다 */
 const tidyLine = (text: string, legal: boolean) => {
   const short = LAW_SHORT.reduce((out, [pattern, name]) => out.replace(pattern, name), text);
-  return legal ? short : short.replace(/(?:별표 \d+ )?\d+(?:~\d+)?행에서 그래프로/g, "그래프로");
+  // 마케팅: 쪽, 사례 번호도 뺀다 (12/29). 묶음 목록은 그 뒤 mergePages가 같은 이름을 "N곳"으로 묶는다
+  return legal ? short : withoutPageNo(short.replace(/(?:별표 \d+ )?\d+(?:~\d+)?행에서 그래프로/g, "그래프로"));
 };
 /** 탐색 줄 속 문서 이름(「…」, 식품표시광고법·시행령·시행규칙)만 연하게 그린다. 조문·사유가 먼저 눈에 들어오도록 */
 const DOC_NAME = /(「[^」]*」|식품표시광고법(?: 시행령| 시행규칙)?)/;
@@ -206,11 +207,20 @@ const topCandidates = (items: Record<string, unknown>[], titles: Titles, legal: 
   const names: string[] = [];
   for (const item of [...items].sort((a, b) => Number(b.score ?? 0) - Number(a.score ?? 0))) {
     const full = nodeName(item, titles, true);
-    const name = legal ? full : full.replace(/ \d+(?:쪽|번 사례)/g, "");
+    const name = legal ? full : withoutPageNo(full);
     if (!names.includes(name)) names.push(name);
     if (names.length >= n) break;
   }
   return names;
+};
+/** 근거 확정 칸 줄: 법무는 하나씩, 마케팅은 종류별로 같은 문서를 묶는다 */
+const selectedRows = (selected: Record<string, unknown>[], titles: Titles, legal: boolean) => {
+  const rows = selected.map((item) => ({ kind: String(item.kind ?? ""), name: nodeName(item, titles, true) }));
+  if (legal) return rows;
+  return (["LAW", "CASE"] as const).flatMap((kind) => {
+    const names = rows.filter((row) => (row.kind === "CASE") === (kind === "CASE")).map((row) => row.name);
+    return mergePages(names).map((name) => ({ kind, name }));
+  });
 };
 /** 근거 검토표: 최종 채택한 근거만, 판정 인용 → 직접 검색 → 연결 조문 순 (배제 후보는 검토 과정에 건수로 남는다) */
 const reviewTable = (events: RunEvent[], titles: Titles) => {
@@ -370,7 +380,7 @@ function MarketingTrace({ events, adCopy, done, failed, blockedCode = null, lega
   const outside = outsideSelections(events);
   const outsideFound = outside.filter((row) => !row.linked), outsideLinked = outside.filter((row) => row.linked);
   const plus = (kind: "LAW" | "CASE") => { const n = outside.filter((row) => row.kind === kind).length; return n ? ` + 최종 근거 ${n}건` : ""; };
-  const outsideNames = (list: Outside[]) => list.map((row) => nodeName(row.item, titles, true));
+  const outsideNames = (list: Outside[]) => list.map((row) => { const name = nodeName(row.item, titles, true); return legal ? name : withoutPageNo(name); });
   const traceLines = traceItems(events, legal, titles);
   const summary: Record<StepCode, string> = {
     ACCEPTED: byStep("ACCEPTED").length ? "접수 완료" : "",
@@ -389,7 +399,8 @@ function MarketingTrace({ events, adCopy, done, failed, blockedCode = null, lega
       {outsideLinked.length ? <PanelGroup title={`연결 조항 ${outsideLinked.length}건`} note={legal ? "채택 조문과 연결되어 함께 채택" : "뽑힌 조항과 이어진 조항이라 함께 넣음"} names={outsideNames(outsideLinked)} /> : null}
       {lawCandidates.length ? <p className="trace-panel__muted trace-panel__foot">법령 점수 상위: {topCandidates(lawCandidates, titles, legal).map((name) => LAW_SHORT.reduce((out, [pattern, word]) => out.replace(pattern, word), name)).join(", ")}</p> : null}
     </div> : null,
-    EVIDENCE_SELECTED: selected.length ? <ul className="trace-panel">{selected.map((item) => ({ kind: String(item.kind ?? ""), name: nodeName(item, titles, true) }))
+    // 마케팅: 같은 문서의 쪽, 사례 번호는 한 줄로 묶어 "N곳" (12/29)
+    EVIDENCE_SELECTED: selected.length ? <ul className="trace-panel">{selectedRows(selected, titles, legal)
       .map((item, index) => <li key={index}><b>{item.kind === "CASE" ? "사례" : "법령"}</b>{item.name}</li>)}</ul> : null,
   };
   const table = legal ? reviewTable(events, titles) : [];

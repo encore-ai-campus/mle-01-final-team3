@@ -17,4 +17,8 @@ describe("AI 추천 창의 법령 근거", () => {
     const review = toSuggestionChatReview(detail({ reference: "별표 1 / 원본 줄 17-17", chunkId: null }));
     expect(review?.findings[0].basis).toBe("식품 등의 표시ㆍ광고에 관한 법률 시행령 별표 1");
   });
+  it("drops page numbers on this marketing screen", () => {
+    const review = toSuggestionChatReview(detail({ reference: "page 12", chunkId: "kfs:PG012" }));
+    expect(review?.findings[0].basis).toBe("식품 등의 표시ㆍ광고에 관한 법률 시행령");
+  });
 });

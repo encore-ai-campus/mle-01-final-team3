@@ -166,6 +166,26 @@ describe("InferenceTrace", () => {
     expect(sub).toHaveTextContent(`「${doc}」 3곳`);
     expect(sub).not.toHaveTextContent("203쪽");
   });
+  it("merges the final evidence panel by document for marketing, but not for legal", async () => {
+    const book = "식품관련법 위반사례_식품안전나라";
+    const selected = [
+      { chunkId: "law:1", label: "제8조 제1항 제7호", title: "식품 등의 표시ㆍ광고에 관한 법률", kind: "LAW" },
+      { chunkId: "case:1", label: "page 50", title: "식품 등 온라인 부당광고 사례집", kind: "CASE" },
+      { chunkId: "rec:3530", label: "record 3530", title: book, kind: "CASE" },
+      { chunkId: "rec:4352", label: "record 4352", title: book, kind: "CASE" },
+    ];
+    const items: RunEvent[] = [{ seq: 1, step: "EVIDENCE_SELECTED", status: "DONE", occurredAt: at, data: { selected } }];
+    const view = render(<InferenceTrace reviewFlow={api(items)} runId="run_1" mode="marketing" />);
+    await userEvent.click(await screen.findByRole("button", { name: "자세히 보기" }));
+    const rows = [...document.querySelectorAll(".trace-panel li")].map((li) => li.textContent ?? "");
+    expect(rows).toEqual(["법령「식품 등의 표시ㆍ광고에 관한 법률」 제8조 제1항 제7호", "사례「식품 등 온라인 부당광고 사례집」", `사례「${book}」 2곳`]);
+    expect(rows.join()).not.toMatch(/쪽|번 사례/);
+    view.unmount();
+    render(<InferenceTrace reviewFlow={api(items)} runId="run_1" mode="legal" />);
+    await userEvent.click(await screen.findByRole("button", { name: "자세히 보기" }));
+    expect(document.querySelectorAll(".trace-panel li")).toHaveLength(4);
+    expect(document.querySelector(".trace-panel")?.textContent).toContain("3530번 사례");
+  });
   it("merges pages of the same document into one line for marketing", async () => {
     const { mergePages } = await import("../../api/runEvents");
     expect(mergePages(["「규격」 130쪽", "「고시」 3쪽", "「규격」 22쪽", "식품표시광고법 시행령 별표 1 제4호 나목"]))
