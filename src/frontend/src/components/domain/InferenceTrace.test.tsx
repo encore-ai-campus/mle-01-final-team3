@@ -167,6 +167,7 @@ describe("InferenceTrace", () => {
     const { mergePages } = await import("../../api/runEvents");
     expect(mergePages(["「규격」 130쪽", "「고시」 3쪽", "「규격」 22쪽", "식품표시광고법 시행령 별표 1 제4호 나목"]))
       .toEqual(["「규격」 2곳", "「고시」", "식품표시광고법 시행령 별표 1 제4호 나목"]);
+    expect(mergePages(["「위반사례」 639번 사례", "「위반사례」 4318번 사례"])).toEqual(["「위반사례」 2곳"]);
   });
   it("keeps the numbers connected: examined → remaining → rule additions → selected breakdown", async () => {
     const law = (id: string, label: string) => ({ chunkId: id, label, title: "식품위생법" });

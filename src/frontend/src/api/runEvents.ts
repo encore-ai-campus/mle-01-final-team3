@@ -126,11 +126,11 @@ export function chunkDisplayName(chunkId: string, known: ChunkNames): string {
   const position = chunkPosition(chunkId);
   return position ? (title ? `「${title}」 ${position}` : position) : title ? `「${title}」` : "";
 }
-/** 마케팅: 펼친 목록에서 쪽 번호를 빼고, 같은 이름은 한 줄로 묶어 "「문서」 5곳"처럼 보여 준다 (12/29, 12/24 쪽 표시 통일을 마케팅만 바꿈) */
+/** 마케팅: 펼친 목록에서 쪽 번호와 사례 번호를 빼고, 같은 이름은 한 줄로 묶어 "「문서」 5곳"처럼 보여 준다 (12/29, 12/24 쪽 표시 통일을 마케팅만 바꿈) */
 export const mergePages = (names: string[]): string[] => {
   const counts = new Map<string, number>();
   for (const name of names) {
-    const key = name.replace(/ \d+쪽/g, "");
+    const key = name.replace(/ \d+(?:쪽|번 사례)/g, ""); // 쪽 번호, 사례 모음 파일의 사례 번호
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   return [...counts].map(([name, count]) => count > 1 ? `${name} ${count}곳` : name);
