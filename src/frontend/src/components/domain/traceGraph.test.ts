@@ -71,6 +71,10 @@ describe("trace graph (법령 → 별표 → 호 → 목 → 위반 유형)", ()
   it("shows 위반 유형 없음 for a suitable verdict", () => {
     const ok = buildTraceGraph([event(1, "LEGAL_TRACE", { node: row("R030"), reason: "BEST_MATCH" }, "SELECTED"), event(2, "JUDGED", { decision: "SUITABLE" })]);
     expect(ok.nodes.find((item) => item.id === "violation")?.data).toMatchObject({ label: "위반 유형 없음", state: "suitable" });
+    const verdictEdges = ok.edges.filter((edge) => edge.target === "violation");
+    expect(verdictEdges).toHaveLength(1);
+    expect(verdictEdges[0].className).toBe("trace-flow-edge--suitable");
+    expect(graph.edges.find((edge) => edge.target === "violation")?.className).toBe("trace-flow-edge--violation");
   });
   it("marks the clause being looked at active only while running", () => {
     const events = [event(1, "LEGAL_TRACE", { node: row("R030") }, "LOOKING")];
