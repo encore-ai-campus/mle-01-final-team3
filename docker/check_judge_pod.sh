@@ -20,6 +20,11 @@ BASE_URL="$(env_value AGENT_MODEL_BASE_URL)"
 BASE_URL="${BASE_URL%/}"
 MODEL="$(env_value AGENT_MODEL_NAME)"
 SUGGEST_MODEL="$(env_value AGENT_SUGGEST_MODEL_NAME)"
+# 챗봇 추천(AGENT_CHATBOT_ADAPTER=on)이면 추천 문구는 OpenAI가 만들어 AGENT_SUGGEST_MODEL_NAME을 쓰지 않는다
+if [ "$(env_value AGENT_CHATBOT_ADAPTER)" = "on" ]; then
+  SUGGEST_MODEL=""
+  SUGGEST_NOTE="추천 문구는 OpenAI 사용 (AGENT_CHATBOT_ADAPTER=on), 추천 모델 이름은 확인하지 않음"
+fi
 API_KEY="$(env_value AGENT_MODEL_API_KEY)"
 
 if [ -z "$BASE_URL" ] || [ -z "$MODEL" ]; then
@@ -30,7 +35,8 @@ fi
 SERVER_URL="${BASE_URL%/v1}"
 echo "파드 주소: $SERVER_URL"
 echo "판정 모델 이름(.env): $MODEL"
-[ -n "$SUGGEST_MODEL" ] && echo "추천 검증 모델 이름(.env): $SUGGEST_MODEL"
+[ -n "$SUGGEST_MODEL" ] && echo "추천 문구 모델 이름(.env): $SUGGEST_MODEL"
+[ -n "${SUGGEST_NOTE:-}" ] && echo "$SUGGEST_NOTE"
 echo
 
 FAILED=0

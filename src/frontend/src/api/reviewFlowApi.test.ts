@@ -164,6 +164,13 @@ describe("backend review flow contract", () => {
     expect(fetchImpl.mock.calls[2][1]).not.toMatchObject({ headers: expect.objectContaining({ "Idempotency-Key": expect.anything() }) });
   });
 
+  it("sends skipped info in the suggestion body so the Agent does not stop for missing info", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(JSON.stringify(accepted), { status: 202, headers: { "Content-Type": "application/json" } }));
+    const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl }));
+    await api.requestSuggestion("revw_001", { emphasisPoints: ["섭취 편의"], baseCopy: null, additionalProductInfo: {}, skippedInfo: ["MAIN_INGREDIENT", "INTAKE_METHOD"] }, "idem-suggest");
+    expect(JSON.parse(String(fetchImpl.mock.calls[0][1]?.body))).toEqual({ emphasisPoints: ["섭취 편의"], baseCopy: null, additionalProductInfo: {}, skippedInfo: ["MAIN_INGREDIENT", "INTAKE_METHOD"] });
+  });
+
   it("rejects a v5.3 review detail with an unsupported allowed action", async () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(JSON.stringify({
