@@ -131,7 +131,7 @@ describe("ReviewDetailPage", () => {
     await user.click(await screen.findByRole("button", { name: "AI 추천 요청" }));
     await user.click(screen.getByRole("button", { name: "원재료" }));
     await user.click(screen.getByRole("button", { name: /^(문구|선택 없이) 추천받기$/ }));
-    expect(requestSuggestion).toHaveBeenCalledWith("revw_marketing", { emphasisPoints: ["원재료"], baseCopy: null, additionalProductInfo: {}, skippedInfo: [] });
+    expect(requestSuggestion).toHaveBeenCalledWith("revw_marketing", { emphasisPoints: ["원재료"], baseCopy: null, additionalProductInfo: {}, skippedInfo: ["MAIN_INGREDIENT", "APPROVED_FUNCTION", "PRODUCT_FEATURE", "INTAKE_METHOD", "ORIGIN_MANUFACTURING"] }); // 입력 칸이 없어 없는 정보는 늘 뺀 정보로 보낸다
     await user.click(await screen.findByRole("button", { name: /^수정된 광고 문구/ }));
     await user.click(screen.getByRole("button", { name: "이 문구로 재심의" }));
     await user.click(within(screen.getByRole("dialog", { name: "이 문구로 재심의하시겠습니까?" })).getByRole("button", { name: "재심의" }));

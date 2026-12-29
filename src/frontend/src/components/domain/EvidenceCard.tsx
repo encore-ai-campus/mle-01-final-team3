@@ -153,7 +153,7 @@ export function EvidenceCard({ finding, showPaths = false }: { finding: CheckFin
       {cases.length > 0 || hiddenAll ? (
         <div>
           {/* 판정 모델은 사례를 고르지 않게 학습돼 있어, Agent가 검색 상위 사례를 붙인다 (12/23). 판정 근거로 오해하지 않게 적는다 */}
-          <h3>비슷한 사례<InfoTip text="검색으로 찾은 비슷한 사례 · 판정 근거에 해당하지 않음" /></h3>
+          <h3>비슷한 사례<InfoTip text="검색으로 찾은 비슷한 사례로, 판정 근거는 아닙니다" /></h3>
           {hiddenAll ? <p className="evidence-case__empty">같은 위반 유형의 사례가 없습니다.</p> : <ul className="evidence-card__items">
             {groupCases(cases).map((group) => (
               <li className="evidence-card__item" key={group.title}>

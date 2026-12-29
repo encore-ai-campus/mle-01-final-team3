@@ -8,6 +8,13 @@ import { generalFoodClaimReason } from "../../utils/candidateSafety";
 const COPY_MAX = BASE_COPY_MAX;
 const SLOW_SECONDS = 45;
 const PRIVACY_HIDDEN = "개인정보가 포함된 입력이라 표시하지 않습니다.";
+/** 입력된 제품 정보와 처음 제출한 주원료에 없는 정보 코드. Agent는 이 정보가 필요한 주장을 쓰지 않는다 */
+export function missingInfo(productInfo: ProductInfo, mainIngredients: string[] = []): NeededInfo[] {
+  return (Object.keys(neededInfoField) as NeededInfo[]).filter((code) => {
+    if (productInfo[code]?.trim()) return false;
+    return !(code === "MAIN_INGREDIENT" && mainIngredients.some((item) => item.trim()));
+  });
+}
 const NEEDS_INFO_MESSAGE = "제품 정보가 부족해 추천 문구를 만들 수 없습니다.";
 
 export interface SuggestionChatReview {
@@ -134,8 +141,8 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
   };
   const requestEmphasis = (emphasis: Emphasis[], basis: SuggestionBasis, again: boolean) => {
     // 강조할 내용으로 다시 고른 정보는 뺀 정보에서 지운다
-    const chosen = emphasis.flatMap((item) => emphasisInfo[item] ?? []);
-    start(requestText(emphasis, basis === "CURRENT_TEXT" ? copy.trim() : null, again), { emphasis, baseCopy: basis === "CURRENT_TEXT" ? copy.trim() : null, productInfo, skipped: skipped.filter((code) => !chosen.includes(code)) });
+    // 12/29: 정보 입력 칸을 없앴으므로(팀 결정) 없는 정보는 늘 '빼고 추천받기'로 보낸다. 안 보내면 Agent가 정보 부족으로 멈춘다
+    start(requestText(emphasis, basis === "CURRENT_TEXT" ? copy.trim() : null, again), { emphasis, baseCopy: basis === "CURRENT_TEXT" ? copy.trim() : null, productInfo, skipped: missingInfo(productInfo, review.mainIngredients) });
   };
   const put = (next: Picked) => { setPicked(next); setCopy(next.text); setSwapTo(null); setRecheckError(null); };
   // 12/24: 고른 문구를 다시 누르면 선택 해제. 직접 고친 내용이 있으면 먼저 묻는다

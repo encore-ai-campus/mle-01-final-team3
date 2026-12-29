@@ -62,7 +62,7 @@ describe("ReviewEvidencePanel", () => {
     expect(document.querySelector(".evidence-card__violation")).toHaveTextContent("위반 유형 3 건강기능식품 오인"); // 번호 옆에 별표 1 이름
     // 사례는 Agent가 검색으로 붙인 것이라 판정 근거가 아님을 적는다
     expect(screen.getByRole("heading", { name: "비슷한 사례" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "비슷한 사례" }).querySelector(".info-tip")).toHaveAttribute("data-tip", "검색으로 찾은 비슷한 사례 · 판정 근거에 해당하지 않음"); // 제목 옆 ⓘ
+    expect(screen.getByRole("heading", { name: "비슷한 사례" }).querySelector(".info-tip")).toHaveAttribute("data-tip", "검색으로 찾은 비슷한 사례로, 판정 근거는 아닙니다"); // 제목 옆 ⓘ
     expect(screen.getByText("법령 원문")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "고시" })).toHaveAttribute("href", "https://example.invalid/law");
     expect(screen.getByText("별표 1, 3~5행, 12쪽")).toBeInTheDocument();
