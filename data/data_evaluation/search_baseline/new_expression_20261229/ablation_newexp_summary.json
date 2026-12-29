@@ -1,0 +1,362 @@
+{
+  "artifact": "production_retriever_ablation",
+  "set": "newexp",
+  "n": 57,
+  "llmRep": 1,
+  "hybridDifferentFromE_r1": [],
+  "strict": {
+    "hybrid": {
+      "Hit@1": {
+        "rate": 0.0877,
+        "sum": 5
+      },
+      "Hit@3": {
+        "rate": 0.2281,
+        "sum": 13
+      },
+      "Hit@5": {
+        "rate": 0.2982,
+        "sum": 17
+      },
+      "Hit@10": {
+        "rate": 0.5439,
+        "sum": 31
+      },
+      "MRR": {
+        "rate": 0.2014,
+        "sum": 11.4801
+      },
+      "Recall@5": {
+        "rate": 0.1491,
+        "sum": 8.5
+      },
+      "Recall@10": {
+        "rate": 0.4211,
+        "sum": 24.0
+      },
+      "allRequiredFound": {
+        "rate": 0.2982,
+        "sum": 17
+      },
+      "RecallAll": {
+        "rate": 0.4211,
+        "sum": 24.0
+      },
+      "allRequiredFoundAll": {
+        "rate": 0.2982,
+        "sum": 17
+      }
+    },
+    "vectorOnly": {
+      "Hit@1": {
+        "rate": 0.0877,
+        "sum": 5
+      },
+      "Hit@3": {
+        "rate": 0.2456,
+        "sum": 14
+      },
+      "Hit@5": {
+        "rate": 0.3158,
+        "sum": 18
+      },
+      "Hit@10": {
+        "rate": 0.4912,
+        "sum": 28
+      },
+      "MRR": {
+        "rate": 0.2034,
+        "sum": 11.5931
+      },
+      "Recall@5": {
+        "rate": 0.1579,
+        "sum": 9.0
+      },
+      "Recall@10": {
+        "rate": 0.4035,
+        "sum": 23.0
+      },
+      "allRequiredFound": {
+        "rate": 0.3158,
+        "sum": 18
+      },
+      "RecallAll": {
+        "rate": 0.4035,
+        "sum": 23.0
+      },
+      "allRequiredFoundAll": {
+        "rate": 0.3158,
+        "sum": 18
+      }
+    },
+    "bm25Only": {
+      "Hit@1": {
+        "rate": 0.0877,
+        "sum": 5
+      },
+      "Hit@3": {
+        "rate": 0.0877,
+        "sum": 5
+      },
+      "Hit@5": {
+        "rate": 0.1228,
+        "sum": 7
+      },
+      "Hit@10": {
+        "rate": 0.3333,
+        "sum": 19
+      },
+      "MRR": {
+        "rate": 0.1287,
+        "sum": 7.3349
+      },
+      "Recall@5": {
+        "rate": 0.0614,
+        "sum": 3.5
+      },
+      "Recall@10": {
+        "rate": 0.2281,
+        "sum": 13.0
+      },
+      "allRequiredFound": {
+        "rate": 0.1228,
+        "sum": 7
+      },
+      "RecallAll": {
+        "rate": 0.2281,
+        "sum": 13.0
+      },
+      "allRequiredFoundAll": {
+        "rate": 0.1228,
+        "sum": 7
+      }
+    }
+  },
+  "comparisons": {
+    "vectorOnly→hybrid": {
+      "Hit@1": {
+        "better": 2,
+        "worse": 2,
+        "betterIds": [
+          "NX-0012",
+          "NX-0033"
+        ],
+        "worseIds": [
+          "NX-0045",
+          "NX-0047"
+        ],
+        "bootstrap95": {
+          "diff": 0.0,
+          "low": -0.0702,
+          "high": 0.0702
+        }
+      },
+      "Hit@5": {
+        "better": 3,
+        "worse": 4,
+        "betterIds": [
+          "NX-0004",
+          "NX-0012",
+          "NX-0036"
+        ],
+        "worseIds": [
+          "NX-0005",
+          "NX-0016",
+          "NX-0025",
+          "NX-0056"
+        ],
+        "bootstrap95": {
+          "diff": -0.0175,
+          "low": -0.1053,
+          "high": 0.0702
+        }
+      },
+      "MRR": {
+        "better": 9,
+        "worse": 9,
+        "betterIds": [
+          "NX-0004",
+          "NX-0007",
+          "NX-0008",
+          "NX-0010",
+          "NX-0012",
+          "NX-0033",
+          "NX-0036",
+          "NX-0040",
+          "NX-0048"
+        ],
+        "worseIds": [
+          "NX-0005",
+          "NX-0016",
+          "NX-0024",
+          "NX-0025",
+          "NX-0035",
+          "NX-0039",
+          "NX-0045",
+          "NX-0047",
+          "NX-0056"
+        ],
+        "bootstrap95": {
+          "diff": -0.002,
+          "low": -0.0543,
+          "high": 0.0562
+        }
+      },
+      "allRequiredFound": {
+        "better": 3,
+        "worse": 4,
+        "betterIds": [
+          "NX-0004",
+          "NX-0012",
+          "NX-0036"
+        ],
+        "worseIds": [
+          "NX-0005",
+          "NX-0016",
+          "NX-0025",
+          "NX-0056"
+        ],
+        "bootstrap95": {
+          "diff": -0.0175,
+          "low": -0.1053,
+          "high": 0.0702
+        }
+      }
+    },
+    "bm25Only→hybrid": {
+      "Hit@1": {
+        "better": 3,
+        "worse": 3,
+        "betterIds": [
+          "NX-0020",
+          "NX-0022",
+          "NX-0033"
+        ],
+        "worseIds": [
+          "NX-0004",
+          "NX-0036",
+          "NX-0042"
+        ],
+        "bootstrap95": {
+          "diff": 0.0,
+          "low": -0.0877,
+          "high": 0.0877
+        }
+      },
+      "Hit@5": {
+        "better": 11,
+        "worse": 1,
+        "betterIds": [
+          "NX-0003",
+          "NX-0013",
+          "NX-0019",
+          "NX-0020",
+          "NX-0022",
+          "NX-0024",
+          "NX-0039",
+          "NX-0040",
+          "NX-0045",
+          "NX-0046",
+          "NX-0047"
+        ],
+        "worseIds": [
+          "NX-0005"
+        ],
+        "bootstrap95": {
+          "diff": 0.1754,
+          "low": 0.0702,
+          "high": 0.2807
+        }
+      },
+      "MRR": {
+        "better": 19,
+        "worse": 6,
+        "betterIds": [
+          "NX-0001",
+          "NX-0003",
+          "NX-0013",
+          "NX-0014",
+          "NX-0018",
+          "NX-0019",
+          "NX-0020",
+          "NX-0022",
+          "NX-0024",
+          "NX-0033",
+          "NX-0035",
+          "NX-0037",
+          "NX-0038",
+          "NX-0039",
+          "NX-0040",
+          "NX-0044",
+          "NX-0045",
+          "NX-0046",
+          "NX-0047"
+        ],
+        "worseIds": [
+          "NX-0004",
+          "NX-0005",
+          "NX-0007",
+          "NX-0015",
+          "NX-0036",
+          "NX-0042"
+        ],
+        "bootstrap95": {
+          "diff": 0.0727,
+          "low": -0.0016,
+          "high": 0.1462
+        }
+      },
+      "allRequiredFound": {
+        "better": 11,
+        "worse": 1,
+        "betterIds": [
+          "NX-0003",
+          "NX-0013",
+          "NX-0019",
+          "NX-0020",
+          "NX-0022",
+          "NX-0024",
+          "NX-0039",
+          "NX-0040",
+          "NX-0045",
+          "NX-0046",
+          "NX-0047"
+        ],
+        "worseIds": [
+          "NX-0005"
+        ],
+        "bootstrap95": {
+          "diff": 0.1754,
+          "low": 0.0702,
+          "high": 0.2807
+        }
+      }
+    }
+  },
+  "latency": {
+    "hybrid": {
+      "meanMs": 2517.5,
+      "p50Ms": 2491.5,
+      "p95Ms": 2897.5,
+      "perRepMeanMs": [
+        2517.5
+      ]
+    },
+    "vectorOnly": {
+      "meanMs": 2244.8,
+      "p50Ms": 2218.1,
+      "p95Ms": 2596.0,
+      "perRepMeanMs": [
+        2244.8
+      ]
+    },
+    "bm25Only": {
+      "meanMs": 424.6,
+      "p50Ms": 425.0,
+      "p95Ms": 545.5,
+      "perRepMeanMs": [
+        424.6
+      ]
+    }
+  }
+}

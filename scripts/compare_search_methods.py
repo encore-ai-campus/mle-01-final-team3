@@ -731,6 +731,10 @@ def run_judgment(args) -> int:
 
 
 # ---------------------------------------------------------------- 부록: 운영 검색(E)에서 BM25나 벡터를 뺀 비교
+ABLATION_SETS = {**SETS, "newexp": DATA / "search_new_expression_candidates_v1.jsonl",
+                 **{f"newexpLlm{rep}": DATA / "search_new_expression_candidates_v1.jsonl" for rep in REPS}}
+NO_LLM_SETS = ("newexp",)  # guarded_v18(운영 전략에서 LLM 질문만 뺀 것)로 잰다
+NEW_EXPRESSION = DATA / "search_baseline" / "new_expression_20261229"  # newexpLlm<회차>는 여기 저장한 LLM 답을 쓴다
 ABLATIONS = {"hybrid": None, "vectorOnly": "bm25", "bm25Only": "dense"}  # 이름 → 결과를 비울 검색기
 
 
@@ -752,8 +756,20 @@ def run_ablation(args) -> int:
 
     예시 문구 비교(example_ranking)는 하이브리드 검색과 별개의 규칙이라 bm25Only에서도 임베딩을 쓴다.
     """
-    _, cache = prepare_llm_cache(args.set, 1, ROOT / "tmp" / "method_compare_llm" / "ablation")
-    os.environ.update(OPTIONS)
+    work = ROOT / "tmp" / "method_compare_llm" / "ablation"
+    if args.set in NO_LLM_SETS:  # LLM에 묻지 않는 전략. 실수로 묻더라도 빈 파일과 막힌 연결만 보게 한다
+        strategy, cache = "guarded_v18", work / f"empty_{(args.shard or 'all').replace('/', 'of')}.jsonl"
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text("", encoding="utf-8")
+    elif args.set.startswith("newexp"):
+        strategy, cache = STRATEGY, work / f"{args.set}_{(args.shard or 'all').replace('/', 'of')}.jsonl"
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(NEW_EXPRESSION / f"llm_answers_r{args.set[-1]}.jsonl", cache)
+    else:
+        strategy, (_, cache) = STRATEGY, prepare_llm_cache(args.set, 1, work)
+    options = {**OPTIONS, "SEARCH_LEGAL_STRATEGY": strategy,
+               **({"DENSE_VECTOR_BACKEND": "numpy"} if args.local_index else {})}
+    os.environ.update(options)
     os.environ["SEARCH_LLM_CACHE"] = str(cache)
     os.environ["OPENAI_API_KEY"] = "blocked-in-this-measurement"
     from dotenv import load_dotenv
@@ -762,12 +778,16 @@ def run_ablation(args) -> int:
     from src.retrieval.bm25_retriever import file_sha256
     from src.retrieval.search_evidence import initialize_search
 
+    path = ABLATION_SETS[args.set]
     out = args.out_dir / f"ablation_{args.set}.jsonl"
-    cases = load_cases("all", SETS[args.set])[: args.limit]
+    cases = load_cases("all", path)[: args.limit]
+    if args.shard:
+        part, total = map(int, args.shard.split("/"))
+        cases, out = cases[part::total], out.with_name(f"{out.stem}_part{part}.jsonl")
     done = {r["caseId"] for r in read_rows(out)}
     warnings = WarningLog()
     logging.getLogger().addHandler(warnings)
-    service = initialize_search(INDEX_VERSION, graph_expansion=True, legal_strategy=STRATEGY, retriever="neo4j_fused")
+    service = initialize_search(INDEX_VERSION, graph_expansion=True, legal_strategy=strategy, retriever="neo4j_fused")
     if service.graph is None:
         raise SystemExit("그래프 접속 정보가 없습니다")
     bundle = service._bundle(service._default_version)
@@ -779,8 +799,8 @@ def run_ablation(args) -> int:
         raise SystemExit("LLM 답 저장 파일이 복사본이 아닙니다")
     cache_sha = file_sha256(cache)
     write_info(args.out_dir / "run_info.jsonl", {
-        "stage": "ablation", "set": args.set, "limit": args.limit, "git": git_state(), "machine": machine_info(),
-        "evalSha256": file_sha256(SETS[args.set]), "asOfDate": AS_OF, "datePolicy": "IN_FORCE", "options": OPTIONS,
+        "stage": "ablation", "set": args.set, "shard": args.shard, "strategy": strategy, "limit": args.limit, "git": git_state(), "machine": machine_info(),
+        "evalSha256": file_sha256(path), "asOfDate": AS_OF, "datePolicy": "IN_FORCE", "options": options,
         "useProductFacts": True, "llmAnswersSha256": cache_sha, "conditions": ABLATIONS})
 
     def measure(case, name):
@@ -822,7 +842,7 @@ def run_ablation(args) -> int:
         print(case["case_id"], {n: r["ms"] for n, r in row.items()}, flush=True)
     if file_sha256(cache) != cache_sha or llm.calls or llm.failures:
         raise SystemExit("LLM 답 저장 파일이 바뀌었거나 새 호출·실패가 있습니다")
-    return score_ablation(args, cases, out)
+    return 0 if args.shard else score_ablation(args, cases, out)
 
 
 def score_ablation(args, cases: list[dict], out: Path) -> int:
@@ -856,7 +876,10 @@ def score_ablation(args, cases: list[dict], out: Path) -> int:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("stage", choices=("search", "rerank", "score", "judgment", "ablation"))
-    parser.add_argument("--set", choices=tuple(SETS))
+    parser.add_argument("--set", choices=tuple(ABLATION_SETS))
+    parser.add_argument("--shard", help="ablation을 나눠 잴 때 '0/2'처럼. 채점은 합친 뒤 따로 한다")
+    parser.add_argument("--local-index", action="store_true",
+                        help="ablation에서 pgvector 대신 tmp/retrieval/dense의 같은 색인을 쓴다 (벡터 검색은 그대로 Neo4j)")
     parser.add_argument("--rep", type=int, choices=REPS)
     parser.add_argument("--out-dir", type=Path, required=True)
     parser.add_argument("--limit", type=int, help="앞에서부터 이 수만 (시험 실행)")
@@ -864,6 +887,8 @@ def main(argv=None) -> int:
     args.out_dir = args.out_dir.resolve()
     if args.stage == "search" and not (args.set and args.rep):
         parser.error("search에는 --set과 --rep이 필요합니다")
+    if args.stage != "ablation" and (args.shard or args.local_index or (args.set and args.set not in SETS)):
+        parser.error("--shard와 newexp는 ablation에서만 씁니다")
     if args.stage == "ablation" and not args.set:
         parser.error("ablation에는 --set이 필요합니다")
     return {"search": run_search, "rerank": run_rerank, "score": run_score, "judgment": run_judgment,

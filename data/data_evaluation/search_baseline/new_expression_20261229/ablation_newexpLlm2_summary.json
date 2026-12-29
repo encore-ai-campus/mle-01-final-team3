@@ -1,0 +1,313 @@
+{
+  "artifact": "production_retriever_ablation",
+  "set": "newexpLlm2",
+  "n": 57,
+  "llmRep": 1,
+  "hybridDifferentFromE_r1": [],
+  "strict": {
+    "hybrid": {
+      "Hit@1": {
+        "rate": 0.6667,
+        "sum": 38
+      },
+      "Hit@3": {
+        "rate": 0.807,
+        "sum": 46
+      },
+      "Hit@5": {
+        "rate": 0.8772,
+        "sum": 50
+      },
+      "Hit@10": {
+        "rate": 0.9474,
+        "sum": 54
+      },
+      "MRR": {
+        "rate": 0.7556,
+        "sum": 43.0691
+      },
+      "Recall@5": {
+        "rate": 0.4386,
+        "sum": 25.0
+      },
+      "Recall@10": {
+        "rate": 0.8947,
+        "sum": 51.0
+      },
+      "allRequiredFound": {
+        "rate": 0.8421,
+        "sum": 48
+      },
+      "RecallAll": {
+        "rate": 0.8947,
+        "sum": 51.0
+      },
+      "allRequiredFoundAll": {
+        "rate": 0.8421,
+        "sum": 48
+      }
+    },
+    "vectorOnly": {
+      "Hit@1": {
+        "rate": 0.6667,
+        "sum": 38
+      },
+      "Hit@3": {
+        "rate": 0.8246,
+        "sum": 47
+      },
+      "Hit@5": {
+        "rate": 0.8947,
+        "sum": 51
+      },
+      "Hit@10": {
+        "rate": 0.9649,
+        "sum": 55
+      },
+      "MRR": {
+        "rate": 0.7623,
+        "sum": 43.45
+      },
+      "Recall@5": {
+        "rate": 0.4474,
+        "sum": 25.5
+      },
+      "Recall@10": {
+        "rate": 0.9123,
+        "sum": 52.0
+      },
+      "allRequiredFound": {
+        "rate": 0.8596,
+        "sum": 49
+      },
+      "RecallAll": {
+        "rate": 0.9123,
+        "sum": 52.0
+      },
+      "allRequiredFoundAll": {
+        "rate": 0.8596,
+        "sum": 49
+      }
+    },
+    "bm25Only": {
+      "Hit@1": {
+        "rate": 0.7018,
+        "sum": 40
+      },
+      "Hit@3": {
+        "rate": 0.8421,
+        "sum": 48
+      },
+      "Hit@5": {
+        "rate": 0.8772,
+        "sum": 50
+      },
+      "Hit@10": {
+        "rate": 0.9298,
+        "sum": 53
+      },
+      "MRR": {
+        "rate": 0.7802,
+        "sum": 44.4694
+      },
+      "Recall@5": {
+        "rate": 0.4386,
+        "sum": 25.0
+      },
+      "Recall@10": {
+        "rate": 0.8772,
+        "sum": 50.0
+      },
+      "allRequiredFound": {
+        "rate": 0.8246,
+        "sum": 47
+      },
+      "RecallAll": {
+        "rate": 0.8772,
+        "sum": 50.0
+      },
+      "allRequiredFoundAll": {
+        "rate": 0.8246,
+        "sum": 47
+      }
+    }
+  },
+  "comparisons": {
+    "vectorOnly→hybrid": {
+      "Hit@1": {
+        "better": 2,
+        "worse": 2,
+        "betterIds": [
+          "NX-0037",
+          "NX-0039"
+        ],
+        "worseIds": [
+          "NX-0036",
+          "NX-0045"
+        ],
+        "bootstrap95": {
+          "diff": 0.0,
+          "low": -0.0702,
+          "high": 0.0702
+        }
+      },
+      "Hit@5": {
+        "better": 1,
+        "worse": 2,
+        "betterIds": [
+          "NX-0037"
+        ],
+        "worseIds": [
+          "NX-0016",
+          "NX-0056"
+        ],
+        "bootstrap95": {
+          "diff": -0.0175,
+          "low": -0.0877,
+          "high": 0.0351
+        }
+      },
+      "MRR": {
+        "better": 3,
+        "worse": 5,
+        "betterIds": [
+          "NX-0037",
+          "NX-0039",
+          "NX-0040"
+        ],
+        "worseIds": [
+          "NX-0016",
+          "NX-0018",
+          "NX-0036",
+          "NX-0045",
+          "NX-0056"
+        ],
+        "bootstrap95": {
+          "diff": -0.0067,
+          "low": -0.053,
+          "high": 0.0409
+        }
+      },
+      "allRequiredFound": {
+        "better": 1,
+        "worse": 2,
+        "betterIds": [
+          "NX-0037"
+        ],
+        "worseIds": [
+          "NX-0016",
+          "NX-0056"
+        ],
+        "bootstrap95": {
+          "diff": -0.0175,
+          "low": -0.0877,
+          "high": 0.0351
+        }
+      }
+    },
+    "bm25Only→hybrid": {
+      "Hit@1": {
+        "better": 3,
+        "worse": 5,
+        "betterIds": [
+          "NX-0005",
+          "NX-0027",
+          "NX-0033"
+        ],
+        "worseIds": [
+          "NX-0036",
+          "NX-0040",
+          "NX-0042",
+          "NX-0045",
+          "NX-0046"
+        ],
+        "bootstrap95": {
+          "diff": -0.0351,
+          "low": -0.1404,
+          "high": 0.0526
+        }
+      },
+      "Hit@5": {
+        "better": 1,
+        "worse": 1,
+        "betterIds": [
+          "NX-0027"
+        ],
+        "worseIds": [
+          "NX-0032"
+        ],
+        "bootstrap95": {
+          "diff": 0.0,
+          "low": -0.0526,
+          "high": 0.0526
+        }
+      },
+      "MRR": {
+        "better": 5,
+        "worse": 9,
+        "betterIds": [
+          "NX-0005",
+          "NX-0018",
+          "NX-0027",
+          "NX-0033",
+          "NX-0044"
+        ],
+        "worseIds": [
+          "NX-0009",
+          "NX-0016",
+          "NX-0019",
+          "NX-0032",
+          "NX-0036",
+          "NX-0040",
+          "NX-0042",
+          "NX-0045",
+          "NX-0046"
+        ],
+        "bootstrap95": {
+          "diff": -0.0246,
+          "low": -0.0997,
+          "high": 0.0532
+        }
+      },
+      "allRequiredFound": {
+        "better": 1,
+        "worse": 0,
+        "betterIds": [
+          "NX-0027"
+        ],
+        "worseIds": [],
+        "bootstrap95": {
+          "diff": 0.0175,
+          "low": 0.0,
+          "high": 0.0526
+        }
+      }
+    }
+  },
+  "latency": {
+    "hybrid": {
+      "meanMs": 3343.3,
+      "p50Ms": 3396.0,
+      "p95Ms": 4321.8,
+      "perRepMeanMs": [
+        3343.3
+      ]
+    },
+    "vectorOnly": {
+      "meanMs": 2839.9,
+      "p50Ms": 2748.8,
+      "p95Ms": 3484.0,
+      "perRepMeanMs": [
+        2839.9
+      ]
+    },
+    "bm25Only": {
+      "meanMs": 678.6,
+      "p50Ms": 741.8,
+      "p95Ms": 985.1,
+      "perRepMeanMs": [
+        678.6
+      ]
+    }
+  }
+}
