@@ -90,4 +90,13 @@ describe("rejected candidates", () => {
     expect(rows.filter((row) => row.includes(`「${title}」`))).toHaveLength(1);
     expect(rows[2]).toContain("4");
   });
+
+  it("hides case numbers of the case collection when pages are hidden", () => {
+    const rec = (n: number, rank: number) => ({ ...audit.rejectedCandidates[0], chunkId: `rec:R${n}`, target: "REFERENCE_CASE" as const, stage: "NARROWING" as const, rank, title: "식품관련법 위반사례", label: `record ${n}` });
+    render(<RejectedCandidates audit={{ ...audit, rejectedCandidates: [rec(639, 1), rec(4318, 2)] }} />);
+    const rows = screen.getAllByRole("row").slice(1).map((row) => row.textContent ?? "");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toContain("「식품관련법 위반사례」");
+    expect(rows[0]).not.toMatch(/번 사례/);
+  });
 });

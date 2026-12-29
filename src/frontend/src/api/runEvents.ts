@@ -122,7 +122,19 @@ export function chunkDisplayName(chunkId: string, known: ChunkNames): string {
   const title = known.docTitles.get(chunkId.split(":")[0]);
   if (!known.showPages && (/:PG\d+(?::|$)/.test(chunkId) || (/:B\d+:R\d+$/.test(chunkId) && !annexClause(chunkId)))) return title ? `「${title}」` : "";
   const named = known.names.get(chunkId);
-  if (named) return named;
+  // 12/29: 쪽을 숨기는 화면(마케팅)은 사례 모음 파일의 사례 번호도 숨긴다
+  if (named) return known.showPages ? named : withoutPageNo(named);
   const position = chunkPosition(chunkId);
   return position ? (title ? `「${title}」 ${position}` : position) : title ? `「${title}」` : "";
 }
+/** 마케팅: 이름 속 쪽 번호와 사례 모음 파일의 사례 번호를 뺀다 ("「규격」 130쪽" → "「규격」") */
+export const withoutPageNo = (name: string): string => name.replace(/(?:^|\s)\d+(?:쪽|번 사례)/g, "").trim();
+/** 마케팅: 펼친 목록에서 쪽 번호와 사례 번호를 빼고, 같은 이름은 한 줄로 묶어 "「문서」 5곳"처럼 보여 준다 (12/29, 12/24 쪽 표시 통일을 마케팅만 바꿈) */
+export const mergePages = (names: string[]): string[] => {
+  const counts = new Map<string, number>();
+  for (const name of names) {
+    const key = withoutPageNo(name);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [...counts].map(([name, count]) => count > 1 ? `${name} ${count}곳` : name);
+};
