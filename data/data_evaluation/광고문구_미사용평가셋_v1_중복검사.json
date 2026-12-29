@@ -1,0 +1,10 @@
+{
+ "threshold": 0.6,
+ "comparedCopies": 1268,
+ "flagged": [],
+ "duplicateProductNames": [],
+ "excluded": [
+  "test_only",
+  "CP07_FINAL_TEST_ONLY"
+ ]
+}
