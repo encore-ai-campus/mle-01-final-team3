@@ -13,7 +13,7 @@ import json
 import logging
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, Field, ValidationInfo, field_validator, field_serializer, model_validator
+from pydantic import AfterValidator, BeforeValidator, Field, ValidationInfo, field_validator, field_serializer, model_validator
 
 from app.core.schemas import CamelModel, Text
 
@@ -278,6 +278,26 @@ class EvidencePath(CamelModel):
         return self
 
 
+def _blank_to_none(value):
+    """화면 표시용 이름은 비어 있으면 없는 것으로 본다. 이름 때문에 탈락 기록 전체가 버려지지 않게 한다."""
+    if isinstance(value, str):
+        return value.strip() or None
+    return value
+
+
+# 탈락 후보의 문서 이름·위치 (Agent src/retrieval/candidate_audit.py의 title·label). 없으면 응답에서 뺀다
+CandidateName = Annotated[str | None, BeforeValidator(_blank_to_none)]
+_CANDIDATE_NAME_FIELDS = ("title", "label")
+
+
+def _drop_empty_names(payload: dict) -> dict:
+    for candidate in payload.get("rejectedCandidates") or []:
+        for key in _CANDIDATE_NAME_FIELDS:
+            if candidate.get(key) is None:
+                candidate.pop(key, None)
+    return payload
+
+
 class RejectedCandidate(CamelModel):
     chunk_id: Text
     target: Literal["LEGAL_PROVISION", "REFERENCE_CASE"]
@@ -292,6 +312,8 @@ class RejectedCandidate(CamelModel):
     score_type: Literal["RETRIEVAL", "RRF", "INHERITED", "NOT_SCORED"]
     origin_chunk_id: OptText = None
     returned: bool = False
+    title: CandidateName = None  # 문서 이름
+    label: CandidateName = None  # 조문·쪽 위치
 
     @model_validator(mode="after")
     def _score_kind(self):
@@ -349,7 +371,7 @@ class Finding(CamelModel):
             audit = self._optional_audit(value)
             if audit is None:
                 return None
-            payload = audit.model_dump(by_alias=True,mode="json")
+            payload = _drop_empty_names(audit.model_dump(by_alias=True,mode="json"))
             json.dumps(payload,allow_nan=False)
             return payload
         except Exception as exc:
