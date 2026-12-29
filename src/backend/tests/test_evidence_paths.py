@@ -65,6 +65,24 @@ def test_rejected_candidate_audit_survives_save_and_detail(mkt,agent_http):
     assert detail(mkt,review_id)["report"]["findings"][0]["candidateAudit"] == audit
 
 
+def test_rejected_candidate_names_survive_save_and_detail(mkt,agent_http):
+    """Agent가 붙인 탈락 후보의 문서 이름·위치(title·label)가 저장 뒤에도 남아야 화면에 '이름 기록 없음'이 안 뜬다."""
+    review_id, run_id = new_review(mkt)
+    named = {"chunkId":"fffc5d1bca919a24:PG033:S0033","target":"LEGAL_PROVISION","stage":"LEGAL_GUARD",
+        "reasonCode":"PRODUCT_CONFLICT","source":"original","requestId":"req-1","rank":1,"score":0.05,
+        "scoreType":"RRF","originChunkId":None,"returned":False,
+        "title":"건강기능식품의 기준 및 규격","label":"33쪽"}
+    unnamed = {**named,"chunkId":"excluded:2","rank":2,"title":"  ","label":None}
+    audit = {"rejectedCandidates":[named,unnamed],"totalRejected":2,"truncated":False,
+        "reasonCounts":{"PRODUCT_CONFLICT":2},"coverage":"RETRIEVED_AND_GRAPH_CANDIDATES"}
+    result = complete(agent_http,run_id,review_id,report=report(findings=[finding(candidateAudit=audit)]))
+    assert result.status_code == 200,result.text
+    saved = detail(mkt,review_id)["report"]["findings"][0]["candidateAudit"]["rejectedCandidates"]
+    assert saved[0]["title"] == "건강기능식품의 기준 및 규격" and saved[0]["label"] == "33쪽"
+    # 빈 이름은 버리지만 탈락 기록 자체는 남긴다
+    assert saved[1]["chunkId"] == "excluded:2" and "title" not in saved[1] and "label" not in saved[1]
+
+
 def test_rejected_candidate_audit_invalid_counts_discarded(mkt,agent_http,caplog):
     review_id, run_id = new_review(mkt)
     audit = {"rejectedCandidates":[],"totalRejected":2,"truncated":False,"reasonCounts":{}}

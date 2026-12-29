@@ -1,0 +1,110 @@
+{
+  "firstReview": {
+    "caseId": "AG-0091",
+    "expected": "SUITABLE",
+    "category": "GENERAL_FOOD",
+    "channel": "DETAIL_PAGE",
+    "title": "순한 컵라면",
+    "warmup": true,
+    "requestedAt": "2026-12-29T09:50:55+09:00",
+    "reviewId": "revw_002",
+    "runId": "run_002",
+    "userSec": 18.68,
+    "status": "SUCCEEDED",
+    "serverSec": 18.0,
+    "startedAt": "2026-12-29T09:50:55+09:00",
+    "finishedAt": "2026-12-29T09:51:13+09:00",
+    "decision": "SUITABLE",
+    "legalCheckFlags": 0,
+    "seq": 1
+  },
+  "attempted": 30,
+  "succeeded": 30,
+  "failed": 0,
+  "failures": [],
+  "userSec": {
+    "count": 30,
+    "mean": 18.81,
+    "p50": 18.43,
+    "p95": 23.98,
+    "min": 14.1,
+    "max": 25.95
+  },
+  "serverSec": {
+    "count": 30,
+    "mean": 18.2,
+    "p50": 18.0,
+    "p95": 24.0,
+    "min": 13.0,
+    "max": 25.0
+  },
+  "userSecByExpected": {
+    "SUITABLE": {
+      "count": 14,
+      "mean": 18.28,
+      "p50": 17.45,
+      "p95": 25.95,
+      "min": 14.1,
+      "max": 25.95
+    },
+    "UNSUITABLE": {
+      "count": 16,
+      "mean": 19.28,
+      "p50": 18.63,
+      "p95": 23.98,
+      "min": 15.35,
+      "max": 23.98
+    }
+  },
+  "userSecByCategory": {
+    "CHILDREN_PREFERRED_FOOD": {
+      "count": 4,
+      "mean": 20.88,
+      "p50": 18.43,
+      "p95": 25.95,
+      "min": 15.29,
+      "max": 25.95
+    },
+    "GENERAL_FOOD": {
+      "count": 20,
+      "mean": 18.58,
+      "p50": 18.47,
+      "p95": 21.84,
+      "min": 14.1,
+      "max": 23.98
+    },
+    "HEALTH_FUNCTIONAL_FOOD": {
+      "count": 6,
+      "mean": 18.2,
+      "p50": 16.44,
+      "p95": 22.86,
+      "min": 15.35,
+      "max": 22.86
+    }
+  },
+  "decisionMatchesLabel": "26/30",
+  "phrases1216": [
+    {
+      "caseId": "1216-1",
+      "userSec": 14.22,
+      "serverSec": 14.0,
+      "decision": "SUITABLE",
+      "runId": "run_004"
+    },
+    {
+      "caseId": "1216-2",
+      "userSec": 18.67,
+      "serverSec": 18.0,
+      "decision": "UNSUITABLE",
+      "runId": "run_006"
+    },
+    {
+      "caseId": "1216-3",
+      "userSec": 22.86,
+      "serverSec": 22.0,
+      "decision": "SUITABLE",
+      "runId": "run_028"
+    }
+  ],
+  "note": "성공 건만 시간 통계에 넣음. 첫 심의는 제외. p95는 가장 가까운 순위 방식(30건이면 두 번째로 느린 값). 12/16 값(로컬, 문구 3개 6건 중간값 19.1초)과는 조건이 다름"
+}

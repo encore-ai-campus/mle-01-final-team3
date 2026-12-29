@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { CheckFinding } from "../../types/domain";
 import { prettyLabel } from "../../api/runEvents";
+import { violationNames } from "../../api/annex1Rows";
 import { EvidencePaths } from "./EvidencePaths";
 import { caseFields, casePage, cleanLawText, evidencePlace, hierarchyTrail, isBrokenOcr, recordCaseFields, splitCaseDate } from "./evidenceFormat";
 import { RejectedCandidates } from "./RejectedCandidates";
@@ -127,7 +128,8 @@ export function EvidenceCard({ finding, showPaths = false }: { finding: CheckFin
     <div className="evidence-card">
       {showPaths ? <EvidencePaths paths={finding.evidencePaths} /> : null}
       <RejectedCandidates audit={finding.candidateAudit} />
-      {finding.violationCode ? <p className="evidence-card__violation">위반 유형: {finding.violationCode}</p> : null}
+      {/* 12/29: 번호만으로는 뜻을 알기 어려워 별표 1 이름을 붙인다 (예: 위반 유형 3 건강기능식품 오인) */}
+      {finding.violationCode ? <p className="evidence-card__violation">위반 유형 {finding.violationCode}{violationNames[finding.violationCode] ? <> <b>{violationNames[finding.violationCode]}</b></> : null}</p> : null}
       <div>
         <h3>근거</h3>
         {finding.evidence.length > 0 ? (

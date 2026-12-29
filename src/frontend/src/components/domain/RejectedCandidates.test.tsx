@@ -78,4 +78,16 @@ describe("rejected candidates", () => {
     expect(rows[2]).toContain("적용 대상 아님");
     expect(rows[0]).not.toContain("적용 대상 아님");
   });
+
+  it("shows the same document name once when pages are hidden and fills the gap with the next candidate", () => {
+    const title = "건강기능식품의 기준 및 규격";
+    const page = (n: number, rank: number) => ({ ...audit.rejectedCandidates[0], chunkId: `hff:PG0${n}:S00${n}`, stage: "NARROWING" as const, rank, title, label: `page ${n}` });
+    const other = { ...audit.rejectedCandidates[0], chunkId: "case:1", target: "REFERENCE_CASE" as const, stage: "NARROWING" as const, rank: 1, title: "아연 사례", label: "page 1" };
+    const last = { ...audit.rejectedCandidates[0], chunkId: "law:A008", stage: "NARROWING" as const, rank: 4 };
+    render(<RejectedCandidates audit={{ ...audit, rejectedCandidates: [other, page(33, 2), page(34, 3), last] }} />);
+    const rows = screen.getAllByRole("row").slice(1).map((row) => row.textContent ?? "");
+    expect(rows).toHaveLength(3);
+    expect(rows.filter((row) => row.includes(`「${title}」`))).toHaveLength(1);
+    expect(rows[2]).toContain("4");
+  });
 });
