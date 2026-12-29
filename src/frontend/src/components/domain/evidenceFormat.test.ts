@@ -5,8 +5,8 @@ describe("evidence text", () => {
   it("names the evidence in the AI reason the same way as the evidence card", () => {
     const evidence = [{ label: "식품 등의 표시ㆍ광고에 관한 법률 시행령", source: "별표 1 / 원본 줄 18-19" }];
     expect(readableReason("이는 법령 '별표 1 / 원본 줄 18-19'에 따라 불법적입니다.", evidence))
-      .toBe("이는 법령 「식품 등의 표시ㆍ광고에 관한 법률 시행령」 별표 1 18~19행에 따라 불법적입니다.");
-    expect(readableReason("근거는 별표 1 / 원본 줄 7-16", [])).toBe("근거는 별표 1 7~16행");
+      .toBe("이는 법령 「식품 등의 표시ㆍ광고에 관한 법률 시행령」 별표 1에 따라 불법적입니다.");
+    expect(readableReason("근거는 별표 1 / 원본 줄 7-16", [])).toBe("근거는 별표 1");
   });
   it("fixes only known spacing errors", () => {
     expect(cleanLawText("내용의 표 시ㆍ광고")).toBe("내용의 표시ㆍ광고");

@@ -131,7 +131,7 @@ describe("ReviewEvidencePanel", () => {
           { ...node, id: "d", nodeType: "DOCUMENT", label: "시행령" }, { ...node, id: "b", nodeType: "APPENDIX", label: "별표 1" },
           { ...node, id: "r", nodeType: "APPENDIX", label: "별표 1 / 원본 줄 18-19" }] } }] } satisfies CheckFinding;
     render(<ReviewEvidencePanel detail={{ findings: [finding] } as unknown as ReviewDetail} />);
-    expect(screen.getByText("위치").parentElement).toHaveTextContent("위치별표 1 › 18~19행");
+    expect(screen.getByText("위치").parentElement).toHaveTextContent(/^위치별표 1$/); // 원본 줄 번호는 보여 주지 않는다 (12/29)
     expect(screen.getByText("내용").parentElement).toHaveTextContent("다. 질병 예방 내용의 표시ㆍ광고");
     expect(screen.getByText("시행").parentElement).toHaveTextContent("2025-09-19");
     expect(screen.queryByText("소속")).not.toBeInTheDocument();
