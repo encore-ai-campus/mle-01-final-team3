@@ -28,7 +28,8 @@ def test_existing_exception_is_not_duplicated():
     assert _rules(nutrient_queries_v13(queries, True)) == [EXCEPTION_RULE]
 
 
-def test_strategy_registered_and_default_unchanged():
+def test_strategy_registered_and_default_unchanged(monkeypatch):
+    monkeypatch.setattr("src.retrieval.search_evidence.EVIDENCE_NOTES", False)  # 맨 뒤에 붙는 옵션 표시를 빼고 본다
     assert "guarded_v13" in LEGAL_STRATEGIES
     assert strategy_version("guarded_v13").endswith("ad-copy-legal-v13-nutrient-claim")
     assert "v13" not in strategy_version("guarded_v8")

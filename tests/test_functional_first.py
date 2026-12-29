@@ -88,6 +88,8 @@ def test_strategy_version_only_changes_when_option_is_enabled(monkeypatch):
     monkeypatch.setattr(module, "RULE_MISREAD_FIX", False)  # 기본 켜짐인 다른 옵션의 표시가 섞이지 않게 끈다
     monkeypatch.setattr(module, "INGREDIENT_FUNCTIONAL", False)
     monkeypatch.setattr(module, "FUNCTIONAL_FIRST", False)
+    for name in ("SINGLE_INGREDIENT", "MEDICINE_INCLUSION", "EVIDENCE_NOTES"):  # 뒤에 붙는 다른 옵션의 표시가 섞이지 않게 끈다
+        monkeypatch.setattr(module, name, False)
     baseline = strategy_version("guarded_v17_llm")
     baseline_v17 = strategy_version("guarded_v17")
     monkeypatch.setattr(module, "FUNCTIONAL_FIRST", True)
@@ -103,6 +105,8 @@ def test_ingredient_functional_version_combinations_and_v17_unchanged(monkeypatc
     monkeypatch.setattr(module, "FUNCTIONAL_FIRST", False)
     monkeypatch.setattr(module, "RULE_MISREAD_FIX", False)
     monkeypatch.setattr(module, "INGREDIENT_FUNCTIONAL", False)
+    for name in ("SINGLE_INGREDIENT", "MEDICINE_INCLUSION", "EVIDENCE_NOTES"):  # 뒤에 붙는 다른 옵션의 표시가 섞이지 않게 끈다
+        monkeypatch.setattr(module, name, False)
     base = strategy_version("guarded_v17_llm")
     v17 = strategy_version("guarded_v17")
     assert strategy_version("guarded_v17_llm") == base

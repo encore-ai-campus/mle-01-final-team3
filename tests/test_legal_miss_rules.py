@@ -61,12 +61,12 @@ def test_medicine_inclusion_stays_off(text):
     ("SEARCH_SINGLE_INGREDIENT", single_ingredient_enabled),
     ("SEARCH_MEDICINE_INCLUSION", medicine_inclusion_enabled),
 ])
-def test_options_are_off_by_default(name, enabled):
-    assert not enabled({})
-    for value in ("", "off", "0", "typo"):
-        assert not enabled({name: value}), value
-    for value in ("on", " ON ", "1", "true"):
+def test_options_are_on_by_default_and_can_be_turned_off(name, enabled):
+    assert enabled({})
+    for value in ("", "on", " ON ", "1", "true"):
         assert enabled({name: value}), value
+    for value in ("off", " OFF ", "0", "false", "no"):
+        assert not enabled({name: value}), value
 
 
 def test_missed_rows_follow_each_option():
@@ -79,6 +79,7 @@ def test_missed_rows_follow_each_option():
 
 def test_strategy_version_records_options(monkeypatch):
     from src.retrieval import search_evidence as module
+    monkeypatch.setattr(module, "EVIDENCE_NOTES", False)  # 맨 뒤에 붙는 다른 옵션의 표시가 섞이지 않게 끈다
     monkeypatch.setattr(module, "SINGLE_INGREDIENT", False)
     monkeypatch.setattr(module, "MEDICINE_INCLUSION", False)
     base = module.strategy_version("guarded_v17_llm")
