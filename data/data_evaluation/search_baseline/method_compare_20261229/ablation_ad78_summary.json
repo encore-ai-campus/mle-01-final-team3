@@ -1,0 +1,327 @@
+{
+  "artifact": "production_retriever_ablation",
+  "set": "ad78",
+  "n": 78,
+  "llmRep": 1,
+  "hybridDifferentFromE_r1": [],
+  "strict": {
+    "hybrid": {
+      "Hit@1": {
+        "rate": 0.6282,
+        "sum": 49
+      },
+      "Hit@3": {
+        "rate": 0.8974,
+        "sum": 70
+      },
+      "Hit@5": {
+        "rate": 0.9359,
+        "sum": 73
+      },
+      "Hit@10": {
+        "rate": 0.9744,
+        "sum": 76
+      },
+      "MRR": {
+        "rate": 0.7652,
+        "sum": 59.6844
+      },
+      "Recall@5": {
+        "rate": 0.4679,
+        "sum": 36.5
+      },
+      "Recall@10": {
+        "rate": 0.9551,
+        "sum": 74.5
+      },
+      "allRequiredFound": {
+        "rate": 0.9359,
+        "sum": 73
+      },
+      "RecallAll": {
+        "rate": 0.9551,
+        "sum": 74.5
+      },
+      "allRequiredFoundAll": {
+        "rate": 0.9359,
+        "sum": 73
+      }
+    },
+    "vectorOnly": {
+      "Hit@1": {
+        "rate": 0.6795,
+        "sum": 53
+      },
+      "Hit@3": {
+        "rate": 0.8718,
+        "sum": 68
+      },
+      "Hit@5": {
+        "rate": 0.8718,
+        "sum": 68
+      },
+      "Hit@10": {
+        "rate": 0.9615,
+        "sum": 75
+      },
+      "MRR": {
+        "rate": 0.7784,
+        "sum": 60.7123
+      },
+      "Recall@5": {
+        "rate": 0.4359,
+        "sum": 34.0
+      },
+      "Recall@10": {
+        "rate": 0.9167,
+        "sum": 71.5
+      },
+      "allRequiredFound": {
+        "rate": 0.8718,
+        "sum": 68
+      },
+      "RecallAll": {
+        "rate": 0.9167,
+        "sum": 71.5
+      },
+      "allRequiredFoundAll": {
+        "rate": 0.8718,
+        "sum": 68
+      }
+    },
+    "bm25Only": {
+      "Hit@1": {
+        "rate": 0.7051,
+        "sum": 55
+      },
+      "Hit@3": {
+        "rate": 0.8846,
+        "sum": 69
+      },
+      "Hit@5": {
+        "rate": 0.9231,
+        "sum": 72
+      },
+      "Hit@10": {
+        "rate": 0.9744,
+        "sum": 76
+      },
+      "MRR": {
+        "rate": 0.8025,
+        "sum": 62.5928
+      },
+      "Recall@5": {
+        "rate": 0.4615,
+        "sum": 36.0
+      },
+      "Recall@10": {
+        "rate": 0.9487,
+        "sum": 74.0
+      },
+      "allRequiredFound": {
+        "rate": 0.9231,
+        "sum": 72
+      },
+      "RecallAll": {
+        "rate": 0.9551,
+        "sum": 74.5
+      },
+      "allRequiredFoundAll": {
+        "rate": 0.9359,
+        "sum": 73
+      }
+    }
+  },
+  "comparisons": {
+    "vectorOnly→hybrid": {
+      "Hit@1": {
+        "better": 1,
+        "worse": 5,
+        "betterIds": [
+          "AG-0023"
+        ],
+        "worseIds": [
+          "AG-0043",
+          "AG-0068",
+          "AG-0073",
+          "AG-0077",
+          "AG-0078"
+        ],
+        "bootstrap95": {
+          "diff": -0.0513,
+          "low": -0.1154,
+          "high": 0.0
+        }
+      },
+      "Hit@5": {
+        "better": 5,
+        "worse": 0,
+        "betterIds": [
+          "AG-0029",
+          "AG-0076",
+          "AG-0101",
+          "AG-0102",
+          "AG-0103"
+        ],
+        "worseIds": [],
+        "bootstrap95": {
+          "diff": 0.0641,
+          "low": 0.0128,
+          "high": 0.1282
+        }
+      },
+      "MRR": {
+        "better": 7,
+        "worse": 6,
+        "betterIds": [
+          "AG-0023",
+          "AG-0029",
+          "AG-0054",
+          "AG-0076",
+          "AG-0101",
+          "AG-0102",
+          "AG-0103"
+        ],
+        "worseIds": [
+          "AG-0014",
+          "AG-0043",
+          "AG-0068",
+          "AG-0073",
+          "AG-0077",
+          "AG-0078"
+        ],
+        "bootstrap95": {
+          "diff": -0.0132,
+          "low": -0.0602,
+          "high": 0.0292
+        }
+      },
+      "allRequiredFound": {
+        "better": 5,
+        "worse": 0,
+        "betterIds": [
+          "AG-0029",
+          "AG-0076",
+          "AG-0101",
+          "AG-0102",
+          "AG-0103"
+        ],
+        "worseIds": [],
+        "bootstrap95": {
+          "diff": 0.0641,
+          "low": 0.0128,
+          "high": 0.1282
+        }
+      }
+    },
+    "bm25Only→hybrid": {
+      "Hit@1": {
+        "better": 2,
+        "worse": 8,
+        "betterIds": [
+          "AG-0023",
+          "AG-0031"
+        ],
+        "worseIds": [
+          "AG-0029",
+          "AG-0043",
+          "AG-0045",
+          "AG-0077",
+          "AG-0078",
+          "AG-0101",
+          "AG-0102",
+          "AG-0103"
+        ],
+        "bootstrap95": {
+          "diff": -0.0769,
+          "low": -0.1538,
+          "high": 0.0
+        }
+      },
+      "Hit@5": {
+        "better": 2,
+        "worse": 1,
+        "betterIds": [
+          "AG-0023",
+          "AG-0047"
+        ],
+        "worseIds": [
+          "AG-0067"
+        ],
+        "bootstrap95": {
+          "diff": 0.0128,
+          "low": -0.0256,
+          "high": 0.0513
+        }
+      },
+      "MRR": {
+        "better": 3,
+        "worse": 10,
+        "betterIds": [
+          "AG-0023",
+          "AG-0031",
+          "AG-0047"
+        ],
+        "worseIds": [
+          "AG-0029",
+          "AG-0043",
+          "AG-0045",
+          "AG-0067",
+          "AG-0069",
+          "AG-0077",
+          "AG-0078",
+          "AG-0101",
+          "AG-0102",
+          "AG-0103"
+        ],
+        "bootstrap95": {
+          "diff": -0.0373,
+          "low": -0.0884,
+          "high": 0.0144
+        }
+      },
+      "allRequiredFound": {
+        "better": 2,
+        "worse": 1,
+        "betterIds": [
+          "AG-0023",
+          "AG-0047"
+        ],
+        "worseIds": [
+          "AG-0067"
+        ],
+        "bootstrap95": {
+          "diff": 0.0128,
+          "low": -0.0256,
+          "high": 0.0513
+        }
+      }
+    }
+  },
+  "latency": {
+    "hybrid": {
+      "meanMs": 3138.2,
+      "p50Ms": 3100.5,
+      "p95Ms": 3952.3,
+      "perRepMeanMs": [
+        3138.2
+      ]
+    },
+    "vectorOnly": {
+      "meanMs": 2729.8,
+      "p50Ms": 2719.0,
+      "p95Ms": 3234.2,
+      "perRepMeanMs": [
+        2729.8
+      ]
+    },
+    "bm25Only": {
+      "meanMs": 527.3,
+      "p50Ms": 477.2,
+      "p95Ms": 908.9,
+      "perRepMeanMs": [
+        527.3
+      ]
+    }
+  }
+}

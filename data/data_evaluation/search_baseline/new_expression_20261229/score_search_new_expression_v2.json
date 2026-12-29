@@ -1,0 +1,176 @@
+{
+  "evalSet": "search_new_expression_v2.jsonl",
+  "n": 45,
+  "noLlm": {
+    "scores": {
+      "hybrid": {
+        "Hit@1": 2,
+        "Hit@3": 9,
+        "Hit@5": 11,
+        "Hit@10": 21,
+        "MRR": 0.1562,
+        "allRequiredFound": 11
+      },
+      "vectorOnly": {
+        "Hit@1": 3,
+        "Hit@3": 11,
+        "Hit@5": 14,
+        "Hit@10": 20,
+        "MRR": 0.1828,
+        "allRequiredFound": 14
+      },
+      "bm25Only": {
+        "Hit@1": 2,
+        "Hit@3": 2,
+        "Hit@5": 4,
+        "Hit@10": 15,
+        "MRR": 0.0926,
+        "allRequiredFound": 4
+      }
+    },
+    "comparisons": {
+      "vectorOnly→hybrid Hit@5": {
+        "better": 1,
+        "worse": 4,
+        "betterIds": [
+          "NX-0004"
+        ],
+        "worseIds": [
+          "NX-0005",
+          "NX-0016",
+          "NX-0025",
+          "NX-0056"
+        ],
+        "bootstrap95": {
+          "diff": -0.0667,
+          "low": -0.1556,
+          "high": 0.0222
+        }
+      },
+      "bm25Only→hybrid Hit@5": {
+        "better": 8,
+        "worse": 1,
+        "betterIds": [
+          "NX-0003",
+          "NX-0013",
+          "NX-0022",
+          "NX-0024",
+          "NX-0040",
+          "NX-0045",
+          "NX-0046",
+          "NX-0047"
+        ],
+        "worseIds": [
+          "NX-0005"
+        ],
+        "bootstrap95": {
+          "diff": 0.1556,
+          "low": 0.0444,
+          "high": 0.2889
+        }
+      }
+    },
+    "hybridNeverFoundAt5": [
+      "NX-0001",
+      "NX-0002",
+      "NX-0005",
+      "NX-0006",
+      "NX-0007",
+      "NX-0008",
+      "NX-0009",
+      "NX-0010",
+      "NX-0014",
+      "NX-0015",
+      "NX-0016",
+      "NX-0018",
+      "NX-0021",
+      "NX-0023",
+      "NX-0025",
+      "NX-0026",
+      "NX-0027",
+      "NX-0028",
+      "NX-0029",
+      "NX-0030",
+      "NX-0031",
+      "NX-0032",
+      "NX-0034",
+      "NX-0035",
+      "NX-0041",
+      "NX-0043",
+      "NX-0050",
+      "NX-0052",
+      "NX-0053",
+      "NX-0056",
+      "NX-0057",
+      "NX-0058",
+      "NX-0059",
+      "NX-0060"
+    ]
+  },
+  "llm": {
+    "scores": {
+      "hybrid": {
+        "Hit@1": 29.6667,
+        "Hit@3": 37.3333,
+        "Hit@5": 39.3333,
+        "Hit@10": 42.6667,
+        "MRR": 0.7516,
+        "allRequiredFound": 37.3333
+      },
+      "vectorOnly": {
+        "Hit@1": 31.0,
+        "Hit@3": 37.6667,
+        "Hit@5": 40.6667,
+        "Hit@10": 43.3333,
+        "MRR": 0.7735,
+        "allRequiredFound": 38.6667
+      },
+      "bm25Only": {
+        "Hit@1": 31.0,
+        "Hit@3": 37.3333,
+        "Hit@5": 39.3333,
+        "Hit@10": 42,
+        "MRR": 0.764,
+        "allRequiredFound": 36.3333
+      }
+    },
+    "comparisons": {
+      "vectorOnly→hybrid Hit@5": {
+        "better": 0,
+        "worse": 2,
+        "betterIds": [],
+        "worseIds": [
+          "NX-0016",
+          "NX-0056"
+        ],
+        "bootstrap95": {
+          "diff": -0.0296,
+          "low": -0.0815,
+          "high": 0.0
+        }
+      },
+      "bm25Only→hybrid Hit@5": {
+        "better": 1,
+        "worse": 1,
+        "betterIds": [
+          "NX-0027"
+        ],
+        "worseIds": [
+          "NX-0032"
+        ],
+        "bootstrap95": {
+          "diff": 0.0,
+          "low": -0.0667,
+          "high": 0.0667
+        }
+      }
+    },
+    "hybridNeverFoundAt5": [
+      "NX-0016",
+      "NX-0018",
+      "NX-0032",
+      "NX-0056",
+      "NX-0057"
+    ]
+  }
+}
