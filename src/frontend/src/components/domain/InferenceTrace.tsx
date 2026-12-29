@@ -201,11 +201,12 @@ const kindCounts = (list: Outside[]) => [["LAW", "법령"], ["CASE", "사례"]]
 const outsideNote = (list: Outside[], top: number, legal: boolean) => legal
   ? { text: `관련도 상위 ${top}건 외 필수 ${kindCounts(list)} 추가`, note: "관련도만으로는 핵심 조문이 누락될 수 있어 규칙으로 포함" }
   : { text: `상위 ${top}건 밖에서 꼭 확인할 ${kindCounts(list)} 추가`, note: "점수만으로는 핵심 조항이 빠질 수 있어 규칙으로 넣음" };
-/** 점수 상위 후보 이름 (같은 조문은 한 번만) */
+/** 점수 상위 후보 이름 (같은 조문은 한 번만). 마케팅은 쪽, 사례 번호를 빼서 같은 문서를 한 번만 (12/29) */
 const topCandidates = (items: Record<string, unknown>[], titles: Titles, legal: boolean, n = 3) => {
   const names: string[] = [];
   for (const item of [...items].sort((a, b) => Number(b.score ?? 0) - Number(a.score ?? 0))) {
-    const name = nodeName(item, titles, true);
+    const full = nodeName(item, titles, true);
+    const name = legal ? full : full.replace(/ \d+(?:쪽|번 사례)/g, "");
     if (!names.includes(name)) names.push(name);
     if (names.length >= n) break;
   }

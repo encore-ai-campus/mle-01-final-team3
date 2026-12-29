@@ -151,6 +151,9 @@ describe("InferenceTrace", () => {
     // 후보 패널: 문서 이름 태그 + 건수 (태그 건수를 더하면 제목 건수)
     const lawGroup = screen.getByText("법령 3건", { selector: ".trace-panel b" }).parentElement!;
     expect(within(lawGroup).getByRole("listitem")).toHaveTextContent(`${doc}3건`);
+    // 12/29: 마케팅 점수 상위 요약도 쪽 번호 없이, 같은 문서는 한 번만
+    expect(document.querySelector(".trace-panel__foot")).toHaveTextContent(`법령 점수 상위: 「${doc}」`);
+    expect(document.querySelector(".trace-panel__foot")?.textContent).not.toMatch(/쪽/);
     expect(screen.getByText("상위 목록 밖 최종 근거 1건", { selector: ".trace-panel b" }).parentElement).toHaveTextContent("조제유류 모유 동등·우수 오인");
     // 묶음은 처음에 접혀 있다
     expect(screen.queryByRole("listitem", { name: /203쪽/ })).not.toBeInTheDocument();
