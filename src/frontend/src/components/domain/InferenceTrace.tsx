@@ -4,7 +4,7 @@ import "@xyflow/react/dist/style.css";
 import { Icon } from "../ui/Icon";
 import { buildTraceGraph, COLUMN_GAP, isGraphStep, REPLAY_STEP_MS, ROW_GAP, violationName, type TraceNodeData } from "./traceGraph";
 import type { ReviewFlowApi } from "../../api/reviewFlowApi";
-import { asObject, legalReasonLabel, nodeName, prettyText, reasonLabel, rows, titleIndex, type RunEvent } from "../../api/runEvents";
+import { asObject, legalReasonLabel, mergePages, nodeName, prettyText, reasonLabel, rows, titleIndex, type RunEvent } from "../../api/runEvents";
 import type { EvidenceHierarchy } from "../../api/reviewFlowTypes";
 import { isGuardrailCode } from "../../api/errors";
 
@@ -117,7 +117,7 @@ const traceItems = (events: RunEvent[], legal: boolean, titles: Titles): TraceIt
         : first.kind === "DROPPED" ? (legal ? `${what}${n}건 배제${why(legalReasonLabel[reason] ?? "기타 사유")}` : `${what}${n}건 제외${why(reasonLabel[reason] ?? "기타 사유")}`)
         : legal ? `${what}${n}건 채택` : `${what}${n}건 근거로 선택`;
       let sections: TraceItem["sections"];
-      // 마케팅·법무 모두 쪽까지 하나씩 (12/24 형식 통일)
+      // 법무는 쪽까지 하나씩 (12/24 형식 통일). 마케팅은 끝에서 mergePages로 묶는다 (12/29)
       let names = run.map((event) => {
         const data = asObject(event.data);
         // 펼친 목록은 어느 문서인지 알 수 있게 문서 이름을 늘 붙인다 (별표·조문 번호는 문서마다 겹친다)
@@ -153,7 +153,8 @@ const traceItems = (events: RunEvent[], legal: boolean, titles: Titles): TraceIt
     }
     start = end;
   }
-  return items.map((item) => ({ ...item, text: tidyLine(item.text, legal), names: item.names?.map((name) => tidyLine(name, legal)), sections: item.sections?.map((section) => ({ ...section, names: section.names.map((name) => tidyLine(name, legal)) })) }));
+  const tidyNames = (names: string[]) => { const tidy = names.map((name) => tidyLine(name, legal)); return legal ? tidy : mergePages(tidy); };
+  return items.map((item) => ({ ...item, text: tidyLine(item.text, legal), names: item.names && tidyNames(item.names), sections: item.sections?.map((section) => ({ ...section, names: tidyNames(section.names) })) }));
 };
 /** chunkId → LAW·CASE (후보 검색·근거 확정 기록에서) */
 const kindIndex = (events: RunEvent[]) => {

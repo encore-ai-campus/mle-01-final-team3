@@ -156,11 +156,17 @@ describe("InferenceTrace", () => {
     expect(screen.queryByRole("listitem", { name: /203쪽/ })).not.toBeInTheDocument();
     expect(document.querySelector(".trace-sublist")).toBeNull();
     await userEvent.click(screen.getAllByRole("button", { name: "펼치기" })[1]);
-    // 12/24: 마케팅도 법무처럼 항목마다 하나씩, 번호 붙인 목록으로
+    // 12/29: 마케팅은 쪽 번호를 빼고 같은 문서를 한 줄로 묶는다 ("「문서」 3곳")
     const sub = document.querySelector(".trace-sublist")!;
     expect(sub).toHaveClass("trace-sublist--numbered");
-    expect(sub.querySelectorAll("li")).toHaveLength(3);
-    expect(sub).toHaveTextContent(`「${doc}」 203쪽`);
+    expect(sub.querySelectorAll("li")).toHaveLength(1);
+    expect(sub).toHaveTextContent(`「${doc}」 3곳`);
+    expect(sub).not.toHaveTextContent("203쪽");
+  });
+  it("merges pages of the same document into one line for marketing", async () => {
+    const { mergePages } = await import("../../api/runEvents");
+    expect(mergePages(["「규격」 130쪽", "「고시」 3쪽", "「규격」 22쪽", "식품표시광고법 시행령 별표 1 제4호 나목"]))
+      .toEqual(["「규격」 2곳", "「고시」", "식품표시광고법 시행령 별표 1 제4호 나목"]);
   });
   it("keeps the numbers connected: examined → remaining → rule additions → selected breakdown", async () => {
     const law = (id: string, label: string) => ({ chunkId: id, label, title: "식품위생법" });
