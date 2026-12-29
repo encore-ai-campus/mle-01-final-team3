@@ -19,7 +19,7 @@
   "context_selection": "input_retrieved_contexts_unchanged",
   "context_precision_question": "rubric_question_with_ad_copy",
   "reference_for_retrieval_metrics": "reference_contexts",
-  "answer_correctness_reference": "gold_decision_violation_code_and_rationale",
+  "answer_correctness_reference": "gold_decision_violation_code_and_rationale_from_golden_file",
   "faithfulness_context_rows": {
     "judge_input": 78
   },
@@ -83,7 +83,7 @@
       "error_rows": 0
     },
     "answer_correctness": {
-      "mean": 0.43287932936486256,
+      "mean": 0.6448622439541072,
       "target": 0.8,
       "met": false,
       "valid_rows": 78,
