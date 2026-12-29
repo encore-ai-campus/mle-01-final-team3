@@ -10,6 +10,8 @@ import { RecentReportTable } from "../components/domain/RecentReportTable";
 import { Card } from "../components/ui/Card";
 import { CountUp } from "../components/ui/CountUp";
 import { Icon, type IconName } from "../components/ui/Icon";
+import { Button } from "../components/ui/Button";
+import { ServiceGuideDialog } from "../components/domain/ServiceGuideDialog";
 
 
 /** 위쪽 숫자 카드 아이콘 (12/24) */
@@ -22,10 +24,15 @@ export function DashboardPage({ provider }: { provider: DataProvider }) {
   const [state, setState] = useState<DataState<DashboardSummary>>({ status: "loading" });
   const load = useCallback(() => { setState({ status: "loading" }); void provider.getDashboard().then(setState); }, [provider]);
   useEffect(() => { load(); }, [load]);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const role = state.status === "ready" ? state.data.role : null;
+  // 서비스 안내서는 마케팅·법무만 (시안 MB-40, LB-49)
+  const guideRole = role === "MARKETING" || role === "LEGAL" ? role : null;
 
   return (
     <div className="page-stack dashboard-page">
-      <PageHeader title="업무 현황" description={state.status === "ready" && state.data.role === "LEGAL" ? "오늘 접수된 보고서와 처리할 일을 확인합니다." : "광고 문구 검토 현황과 최근 결과를 확인합니다."} actions={state.status === "ready" && state.data.role === "MARKETING" ? <Link className="button" to="/checks/new">+ 새 검토</Link> : null} />
+      <PageHeader title="업무 현황" description={state.status === "ready" && state.data.role === "LEGAL" ? "오늘 접수된 보고서와 처리할 일을 확인합니다." : "광고 문구 검토 현황과 최근 결과를 확인합니다."} actions={guideRole ? <><Button variant="secondary" onClick={() => setGuideOpen(true)}><Icon name="book" size={16} />서비스 안내서</Button>{guideRole === "MARKETING" ? <Link className="button" to="/checks/new">+ 새 검토</Link> : null}</> : null} />
+      {guideRole ? <ServiceGuideDialog role={guideRole} open={guideOpen} onClose={() => setGuideOpen(false)} /> : null}
       {state.status !== "ready" ? <StateView state={state} onRetry={load} /> : null}
       <div className="summary-grid">
         {state.status === "ready"
