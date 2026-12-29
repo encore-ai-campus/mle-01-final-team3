@@ -519,6 +519,7 @@ button.nitem:hover { background: #F5F7FA; }
 .trace-flow .react-flow__handle { opacity: 0; width: 1px; height: 1px; min-width: 0; min-height: 0; border: 0; }
 .trace-flow .react-flow__edge-path { stroke: #8a9ab3; stroke-width: 2; }
 .trace-flow .trace-flow-edge--violation .react-flow__edge-path { stroke: #c9362b; stroke-dasharray: 6 6; }
+.trace-flow .trace-flow-edge--suitable .react-flow__edge-path { stroke: #2f8b5b; stroke-dasharray: 6 6; }
 .trace-flow .react-flow__edge-text { fill: var(--color-muted); font-size: 12px; }
 .trace-flow .trace-flow-edge--violation .react-flow__edge-text { fill: #a62b22; }
 .trace-flow .react-flow__controls { box-shadow: none; border: 1px solid var(--color-border); }
@@ -619,7 +620,7 @@ button.nitem:hover { background: #F5F7FA; }
 .trace-flow-node--fresh { animation: fx-pop .4s cubic-bezier(.2, .8, .2, 1) backwards; }
 .trace-flow-node--violation.trace-flow-node--fresh { animation: fx-pop .4s cubic-bezier(.2, .8, .2, 1) backwards, fx-flash .9s ease-out .35s 2; }
 @keyframes fx-draw { to { stroke-dashoffset: 0; } }
-.trace-flow .trace-flow-edge--new:not(.trace-flow-edge--violation) .react-flow__edge-path { stroke-dasharray: 1200; stroke-dashoffset: 1200; animation: fx-draw .6s ease-out forwards; }
+.trace-flow .trace-flow-edge--new:not(.trace-flow-edge--violation, .trace-flow-edge--suitable) .react-flow__edge-path { stroke-dasharray: 1200; stroke-dashoffset: 1200; animation: fx-draw .6s ease-out forwards; }
 @keyframes fx-slide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .trace-lines li { animation: fx-slide .35s ease-out backwards; }
 @media (prefers-reduced-motion: reduce) {
