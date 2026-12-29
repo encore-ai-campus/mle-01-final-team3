@@ -613,6 +613,8 @@ def test_rule_misread_version_and_llm_call_eligibility(monkeypatch):
     monkeypatch.setattr(search_evidence, "FUNCTIONAL_FIRST", False)
     monkeypatch.setattr(search_evidence, "INGREDIENT_FUNCTIONAL", False)
     monkeypatch.setattr(search_evidence, "RULE_MISREAD_FIX", False)
+    for name in ("SINGLE_INGREDIENT", "MEDICINE_INCLUSION", "EVIDENCE_NOTES"):  # 뒤에 붙는 다른 옵션의 표시가 섞이지 않게 끈다
+        monkeypatch.setattr(search_evidence, name, False)
     base_version = search_evidence.strategy_version("guarded_v17_llm")
     base_v17 = search_evidence.strategy_version("guarded_v17")
     assert search_evidence.strategy_version("guarded_v17_llm") == base_version

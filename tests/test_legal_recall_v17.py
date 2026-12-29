@@ -104,7 +104,8 @@ def test_signal_matches_v8_signal_cases():
     assert not functional_claim_signal_v17("체지방 감소에 도움", "HEALTH_FUNCTIONAL_FOOD")
 
 
-def test_strategy_registered():
+def test_strategy_registered(monkeypatch):
+    monkeypatch.setattr("src.retrieval.search_evidence.EVIDENCE_NOTES", False)  # 맨 뒤에 붙는 옵션 표시를 빼고 본다
     assert "guarded_v17" in LEGAL_STRATEGIES
     assert strategy_version("guarded_v17").endswith("ad-copy-legal-v17-gate-hff-slots")
 

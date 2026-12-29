@@ -182,9 +182,9 @@ def ingredient_functional_enabled(env=None) -> bool:
 
 
 INGREDIENT_FUNCTIONAL = ingredient_functional_enabled()
-# 기본 꺼짐: 조각만 봐서는 금지인지 예외인지 모르는 법령 근거에 설명을 붙인다 (src/retrieval/evidence_notes.py)
+# 기본 켜짐: 조각만 봐서는 금지인지 예외인지 모르는 법령 근거에 설명을 붙인다 (src/retrieval/evidence_notes.py)
 EVIDENCE_NOTES = evidence_notes_enabled()
-# 기본 꺼짐: 원재료 개수 불일치 → 4-다(R020), 의약품에 든다는 표현 → 2-나(R009) (src/retrieval/legal_miss_rules.py)
+# 기본 켜짐: 원재료 개수 불일치 → 4-다(R020), 의약품에 든다는 표현 → 2-나(R009) (src/retrieval/legal_miss_rules.py)
 SINGLE_INGREDIENT = single_ingredient_enabled()
 MEDICINE_INCLUSION = medicine_inclusion_enabled()
 ANNEX1_R021 = "426e03491e10c123:B001:R021"

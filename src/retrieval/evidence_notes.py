@@ -1,6 +1,6 @@
-"""조각만 읽어서는 금지 조항인지 예외 조항인지 알 수 없는 법령 근거에 설명 한 줄을 붙이는 선택 옵션 (기본 꺼짐).
+"""조각만 읽어서는 금지 조항인지 예외 조항인지 알 수 없는 법령 근거에 설명 한 줄을 붙이는 옵션 (기본 켜짐, 2026-12-29 운영 결정).
 
-SEARCH_EVIDENCE_NOTES=on이면 Evidence.conditions에 설명을 더한다. 판정 모델은 근거마다 조문 위치·본문·conditions를
+Evidence.conditions에 설명을 더한다. 끄려면 SEARCH_EVIDENCE_NOTES=off. 판정 모델은 근거마다 조문 위치·본문·conditions를
 받지만 문서 이름과 상위 문장은 받지 않는다. 그래서 아래 조각은 뜻이 반대로 읽힐 수 있다.
   - 시행령 별표 1 제3호 가~라목: 본문은 "…나타내는 표시ㆍ광고"로 끝나고, "제외한다"는 말은 상위 행(R012)에만 있다.
   - 「식품등의 부당한 표시 또는 광고의 내용 기준」 제2조 각 목: 부당한 표시ㆍ광고라는 말이 제2조 머리글에만 있다.
@@ -28,9 +28,9 @@ _UNUSED_EXCEPTION = re.compile(rf"^{UNFAIR_NOTICE}:A002:I005:M\d+$")
 
 
 def evidence_notes_enabled(env=None) -> bool:
-    """SEARCH_EVIDENCE_NOTES. 설정하지 않으면 끈다."""
+    """SEARCH_EVIDENCE_NOTES. 설정하지 않으면 켠다(2026-12-29 운영 결정). off면 끈다."""
     env = os.environ if env is None else env
-    return (env.get("SEARCH_EVIDENCE_NOTES") or "off").strip().lower() in {"on", "1", "true", "yes"}
+    return (env.get("SEARCH_EVIDENCE_NOTES") or "on").strip().lower() not in {"off", "0", "false", "no"}
 
 
 def evidence_notes(chunk_id: str | None) -> list[str]:
