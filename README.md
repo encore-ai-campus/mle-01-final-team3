@@ -79,7 +79,7 @@ CoSafy에서는 근거 검색, 사전 점검, 재검토, 법무 의견 전달을
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/readme/01_광고입력.png" alt="광고 문구 입력 화면" width="100%" />
+      <img src="docs/images/readme/05_추천문구.png" alt="AI 추천 문구 화면" width="100%" />
       <h3 align="center">Copy Suggestions &amp; Re-review</h3>
       <p>부적합이면 수정 문구를 추천합니다. 담당자가 문구를 고르거나 고쳐서 바로 다시 심의할 수 있습니다.</p>
     </td>
@@ -91,7 +91,7 @@ CoSafy에서는 근거 검색, 사전 점검, 재검토, 법무 의견 전달을
   </tr>
 </table>
 
-<sub>위 화면은 백엔드 없이 실행한 시연 모드(fixture)이며, 표시된 제품과 결과는 예시 데이터입니다.</sub>
+<sub>위 화면은 운영 서버의 실제 화면이며, 제품과 광고 문구는 평가용 예시입니다. 자료실 화면은 로컬 개발 서버에서 찍었습니다.</sub>
 
 ### Feature Requirements
 
@@ -420,7 +420,7 @@ mle-01-final-team3/
 | **김수민** | [@als00als](https://github.com/als00als) |	온톨로지·그래프 구조 공동 설계, 데이터 정제·청킹 보완, 지식 추출·그래프 적재·검증, 근거 검색·GraphRAG, LangGraph 심의 흐름·메모리 관리, 추천·보안 연동, 검색·판정 평가, CI·문서 정리 |
 | **김유건** | [@youkun119](https://github.com/youkun119-netizen) | 온톨로지·그래프 구조 공동 설계, 데이터 수집·파싱·청킹, 골든셋·레드팀 평가셋 구축·검수, 정답·근거 관리, RAGAS 평가, 추천 챗봇 Agent 설계·워커 연동, PoC 시나리오·검수 문서 |
 | **홍기표** | [@gipyohong](https://github.com/gipyohong) | Supervisor 기본 구조, 판정 모델 선정·학습·평가·서빙, 학습 데이터 변환, 입력 가드레일·개인정보 보호·추천 최종 검사, 백엔드·검색기·Agent 연결, 비동기 실행·오류 처리, 운영 준비 상태·배포 가이드 |
-| **엄가현** | [@Gahyun0121](https://github.com/Gahyun0121) | 요구사항·업무 명세, 백엔드 API·DB·인증·권한, 심의·법무·사내 규칙·알림·보고서·PDF·추천 기능, 화면·추론 경로·UI 개선, DB·상주 워커 성능 개선, Langfuse, AWS·도커·자동 배포, 통합·장애 복구 평가 |
+| **엄가현** | [@Gahyun0121](https://github.com/Gahyun0121) | 요구사항 명세, 백엔드 API·인증·DB 마이그레이션, 심의·법무·사내 규칙·자료실·버전 이력·추천·보고서 기능, 화면·추론 경로 개선, 성능 개선, AWS·도커·자동 배포, 통합·장애 복구 평가 |
 | **김동석** | [@seventy4-git](https://github.com/seventy4-git) | 화면 구조·사용자 흐름 설계, 프론트엔드 기본 화면·레이아웃·공통 UI, 마케팅·법무·관리자 화면, 로그인·심의·추천·알림·보고서·첨부·PDF API 연동, 화면·상태 검증 |
 
 ## License
