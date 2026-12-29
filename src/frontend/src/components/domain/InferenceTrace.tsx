@@ -4,7 +4,7 @@ import "@xyflow/react/dist/style.css";
 import { Icon } from "../ui/Icon";
 import { buildTraceGraph, COLUMN_GAP, isGraphStep, REPLAY_STEP_MS, ROW_GAP, violationName, type TraceNodeData } from "./traceGraph";
 import type { ReviewFlowApi } from "../../api/reviewFlowApi";
-import { asObject, legalReasonLabel, nodeName, prettyText, reasonLabel, rows, titleIndex, type RunEvent } from "../../api/runEvents";
+import { asObject, legalReasonLabel, mergePages, nodeName, withoutPageNo, prettyText, reasonLabel, rows, titleIndex, type RunEvent } from "../../api/runEvents";
 import type { EvidenceHierarchy } from "../../api/reviewFlowTypes";
 import { isGuardrailCode } from "../../api/errors";
 
@@ -67,7 +67,8 @@ export const LAW_SHORT_NOTE = "식품표시광고법: 「식품 등의 표시ㆍ
 /** 마케팅: 사유 설명 속 원본 행 번호("별표 1 20~28행에서 그래프로 연결된 후보")는 뺀다. 출발 조항은 바로 앞 이동 줄에 이미 나온다 */
 const tidyLine = (text: string, legal: boolean) => {
   const short = LAW_SHORT.reduce((out, [pattern, name]) => out.replace(pattern, name), text);
-  return legal ? short : short.replace(/(?:별표 \d+ )?\d+(?:~\d+)?행에서 그래프로/g, "그래프로");
+  // 마케팅: 쪽, 사례 번호도 뺀다 (12/29). 묶음 목록은 그 뒤 mergePages가 같은 이름을 "N곳"으로 묶는다
+  return legal ? short : withoutPageNo(short.replace(/(?:별표 \d+ )?\d+(?:~\d+)?행에서 그래프로/g, "그래프로"));
 };
 /** 탐색 줄 속 문서 이름(「…」, 식품표시광고법·시행령·시행규칙)만 연하게 그린다. 조문·사유가 먼저 눈에 들어오도록 */
 const DOC_NAME = /(「[^」]*」|식품표시광고법(?: 시행령| 시행규칙)?)/;
@@ -76,7 +77,8 @@ const withDocNames = (text: string) => text.split(DOC_NAME).map((part, index) =>
 const GROUP_MIN = 3;
 /** note: 줄 끝에 연하게 붙는 설명 */
 /** sections: 펼친 목록을 제목 붙은 묶음으로 나눌 때 (선택 묶음: 어디서 온 근거인지) */
-type TraceItem = { key: string; text: string; kind?: string; names?: string[]; note?: string; sections?: { title: string; names: string[] }[] };
+/** badge: 줄 옆 작은 태그 (예: "3건 남음"). 가운뎃점으로 잇지 않는다 (12/29) */
+type TraceItem = { key: string; text: string; kind?: string; names?: string[]; note?: string; badge?: string; sections?: { title: string; names: string[] }[] };
 const idOf = (event: RunEvent) => String(asObject(asObject(event.data).node).chunkId ?? "");
 /** 묶을 수 있는 줄끼리 같은 값 (검토 중끼리, 같은 사유의 제외끼리, 선택끼리) */
 const groupKey = (event: RunEvent) => {
@@ -113,11 +115,12 @@ const traceItems = (events: RunEvent[], legal: boolean, titles: Titles): TraceIt
       // 모두 사례면 "사례", 모두 법령이면 "법령"을 앞에 붙인다
       const groupKinds = new Set(run.map((event) => kinds.get(idOf(event)) ?? ""));
       const what = groupKinds.size === 1 ? ({ CASE: "사례 ", LAW: "법령 " } as Record<string, string>)[[...groupKinds][0]] ?? "" : "";
-      let text = first.kind === "EXAMINING" ? (legal ? `${what}후보 ${n}건 적용 여부 검토` : `${what}후보 ${n}건 검토`)
+      const text = first.kind === "EXAMINING" ? (legal ? `${what}후보 ${n}건 적용 여부 검토` : `${what}후보 ${n}건 검토`)
         : first.kind === "DROPPED" ? (legal ? `${what}${n}건 배제${why(legalReasonLabel[reason] ?? "기타 사유")}` : `${what}${n}건 제외${why(reasonLabel[reason] ?? "기타 사유")}`)
         : legal ? `${what}${n}건 채택` : `${what}${n}건 근거로 선택`;
       let sections: TraceItem["sections"];
-      // 마케팅·법무 모두 쪽까지 하나씩 (12/24 형식 통일)
+      let badge: string | undefined;
+      // 법무는 쪽까지 하나씩 (12/24 형식 통일). 마케팅은 끝에서 mergePages로 묶는다 (12/29)
       let names = run.map((event) => {
         const data = asObject(event.data);
         // 펼친 목록은 어느 문서인지 알 수 있게 문서 이름을 늘 붙인다 (별표·조문 번호는 문서마다 겹친다)
@@ -131,7 +134,7 @@ const traceItems = (events: RunEvent[], legal: boolean, titles: Titles): TraceIt
       if (first.kind === "DROPPED" && examined.length) {
         const remaining = examined.filter((event) => !droppedIds.has(idOf(event)));
         if (remaining.length) {
-          text += ` · ${remaining.length}건 남음`;
+          badge = `${remaining.length}건 남음`;
           names = listNames(remaining.map((event) => asObject(event.data).node));
         }
         examined = [];
@@ -147,13 +150,14 @@ const traceItems = (events: RunEvent[], legal: boolean, titles: Titles): TraceIt
         const filled = groups.filter(([, list]) => list.length > 0);
         if (filled.length > 1) sections = filled.map(([label, list]) => ({ title: `${label} ${list.length}건`, names: listNames(list.map((event) => asObject(event.data).node)) }));
       }
-      items.push({ key: `group:${first.seq}`, text, kind: first.kind, names, sections });
+      items.push({ key: `group:${first.seq}`, text, kind: first.kind, names, sections, badge });
     } else {
       for (const event of run) { const text = traceLine(event, legal, titles); if (text) items.push({ key: String(event.seq), text }); }
     }
     start = end;
   }
-  return items.map((item) => ({ ...item, text: tidyLine(item.text, legal), names: item.names?.map((name) => tidyLine(name, legal)), sections: item.sections?.map((section) => ({ ...section, names: section.names.map((name) => tidyLine(name, legal)) })) }));
+  const tidyNames = (names: string[]) => { const tidy = names.map((name) => tidyLine(name, legal)); return legal ? tidy : mergePages(tidy); };
+  return items.map((item) => ({ ...item, text: tidyLine(item.text, legal), names: item.names && tidyNames(item.names), sections: item.sections?.map((section) => ({ ...section, names: tidyNames(section.names) })) }));
 };
 /** chunkId → LAW·CASE (후보 검색·근거 확정 기록에서) */
 const kindIndex = (events: RunEvent[]) => {
@@ -198,15 +202,25 @@ const kindCounts = (list: Outside[]) => [["LAW", "법령"], ["CASE", "사례"]]
 const outsideNote = (list: Outside[], top: number, legal: boolean) => legal
   ? { text: `관련도 상위 ${top}건 외 필수 ${kindCounts(list)} 추가`, note: "관련도만으로는 핵심 조문이 누락될 수 있어 규칙으로 포함" }
   : { text: `상위 ${top}건 밖에서 꼭 확인할 ${kindCounts(list)} 추가`, note: "점수만으로는 핵심 조항이 빠질 수 있어 규칙으로 넣음" };
-/** 점수 상위 후보 이름 (같은 조문은 한 번만) */
+/** 점수 상위 후보 이름 (같은 조문은 한 번만). 마케팅은 쪽, 사례 번호를 빼서 같은 문서를 한 번만 (12/29) */
 const topCandidates = (items: Record<string, unknown>[], titles: Titles, legal: boolean, n = 3) => {
   const names: string[] = [];
   for (const item of [...items].sort((a, b) => Number(b.score ?? 0) - Number(a.score ?? 0))) {
-    const name = nodeName(item, titles, true);
+    const full = nodeName(item, titles, true);
+    const name = legal ? full : withoutPageNo(full);
     if (!names.includes(name)) names.push(name);
     if (names.length >= n) break;
   }
   return names;
+};
+/** 근거 확정 칸 줄: 법무는 하나씩, 마케팅은 종류별로 같은 문서를 묶는다 */
+const selectedRows = (selected: Record<string, unknown>[], titles: Titles, legal: boolean) => {
+  const rows = selected.map((item) => ({ kind: String(item.kind ?? ""), name: nodeName(item, titles, true) }));
+  if (legal) return rows;
+  return (["LAW", "CASE"] as const).flatMap((kind) => {
+    const names = rows.filter((row) => (row.kind === "CASE") === (kind === "CASE")).map((row) => row.name);
+    return mergePages(names).map((name) => ({ kind, name }));
+  });
 };
 /** 근거 검토표: 최종 채택한 근거만, 판정 인용 → 직접 검색 → 연결 조문 순 (배제 후보는 검토 과정에 건수로 남는다) */
 const reviewTable = (events: RunEvent[], titles: Titles) => {
@@ -235,17 +249,23 @@ const candidateNames = (items: Record<string, unknown>[], titles: Titles): strin
   return title ? `「${title}」` : nodeName(item, titles);
 });
 /** 후보 패널 한 묶음: 굵은 제목 + 연한 설명, 그 아래 이름을 건수 많은 순 태그로. 태그 건수를 더하면 제목 건수가 된다 */
+/** 후보 패널 태그는 이만큼만 먼저 보여 주고 나머지는 접는다 (12/29) */
+const CHIPS_SHOWN = 5;
 function PanelGroup({ title, note, names }: { title: string; note?: string; names: string[] }) {
+  const [all, setAll] = useState(false);
   const counts = new Map<string, number>();
   names.forEach((name) => counts.set(name, (counts.get(name) ?? 0) + 1));
   const tags = [...counts].sort((a, b) => b[1] - a[1]);
+  const hidden = tags.length - CHIPS_SHOWN;
   return <section className="trace-group">
     <b>{title}</b>{note ? <span className="trace-group__note">{note}</span> : null}
-    <ul className="trace-chips">{tags.map(([name, n]) => {
+    <ul className="trace-chips">{(all ? tags : tags.slice(0, CHIPS_SHOWN)).map(([name, n]) => {
       const full = name.replace(/「([^」]*)」/g, "$1");
       const short = LAW_SHORT.reduce((out, [pattern, word]) => out.replace(pattern, word), name).replace(/「([^」]*)」/g, "$1");
-      return <li key={name} title={short !== full ? full : undefined}>{short}<em>{n}건</em></li>;
+      // 1건은 개수를 붙이지 않는다 (문서마다 1건이면 의미가 없음, 12/29)
+      return <li key={name}><span className="trace-chip" title={short !== full ? full : undefined}>{short}</span>{n > 1 ? <em>{n}건</em> : null}</li>;
     })}</ul>
+    {hidden > 0 ? <button type="button" className="trace-toggle trace-toggle--inline" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "접기" : `외 ${hidden}개 문서`}</button> : null}
   </section>;
 }
 const judgedText = (event: RunEvent): string => {
@@ -366,7 +386,7 @@ function MarketingTrace({ events, adCopy, done, failed, blockedCode = null, lega
   const outside = outsideSelections(events);
   const outsideFound = outside.filter((row) => !row.linked), outsideLinked = outside.filter((row) => row.linked);
   const plus = (kind: "LAW" | "CASE") => { const n = outside.filter((row) => row.kind === kind).length; return n ? ` + 최종 근거 ${n}건` : ""; };
-  const outsideNames = (list: Outside[]) => list.map((row) => nodeName(row.item, titles, true));
+  const outsideNames = (list: Outside[]) => list.map((row) => { const name = nodeName(row.item, titles, true); return legal ? name : withoutPageNo(name); });
   const traceLines = traceItems(events, legal, titles);
   const summary: Record<StepCode, string> = {
     ACCEPTED: byStep("ACCEPTED").length ? "접수 완료" : "",
@@ -385,7 +405,8 @@ function MarketingTrace({ events, adCopy, done, failed, blockedCode = null, lega
       {outsideLinked.length ? <PanelGroup title={`연결 조항 ${outsideLinked.length}건`} note={legal ? "채택 조문과 연결되어 함께 채택" : "뽑힌 조항과 이어진 조항이라 함께 넣음"} names={outsideNames(outsideLinked)} /> : null}
       {lawCandidates.length ? <p className="trace-panel__muted trace-panel__foot">법령 점수 상위: {topCandidates(lawCandidates, titles, legal).map((name) => LAW_SHORT.reduce((out, [pattern, word]) => out.replace(pattern, word), name)).join(", ")}</p> : null}
     </div> : null,
-    EVIDENCE_SELECTED: selected.length ? <ul className="trace-panel">{selected.map((item) => ({ kind: String(item.kind ?? ""), name: nodeName(item, titles, true) }))
+    // 마케팅: 같은 문서의 쪽, 사례 번호는 한 줄로 묶어 "N곳" (12/29)
+    EVIDENCE_SELECTED: selected.length ? <ul className="trace-panel">{selectedRows(selected, titles, legal)
       .map((item, index) => <li key={index}><b>{item.kind === "CASE" ? "사례" : "법령"}</b>{item.name}</li>)}</ul> : null,
   };
   const table = legal ? reviewTable(events, titles) : [];
@@ -457,6 +478,7 @@ function MarketingTrace({ events, adCopy, done, failed, blockedCode = null, lega
               const lineOpen = Boolean(open[line.key]);
               return <li key={line.key} className={!finished && lineIndex === traceLines.length - 1 ? "is-current" : ""}>
                 {withDocNames(line.text)}
+                {line.badge ? <span className="trace-lines__badge">{line.badge}</span> : null}
                 {line.note ? <span className="trace-lines__why">{line.note}</span> : null}
                 {line.names ? <button type="button" className="trace-toggle trace-toggle--inline" aria-expanded={lineOpen} onClick={() => setOpen((current) => ({ ...current, [line.key]: !lineOpen }))}>{lineOpen ? "접기" : "펼치기"}</button> : null}
                 {line.names && lineOpen ? <ol className="trace-sublist trace-sublist--numbered">{line.sections ? line.sections.flatMap((section) => [<li key={section.title} className="trace-sublist__head">{section.title}</li>, ...section.names.map((name, nameIndex) => <li key={`${section.title}:${nameIndex}`}>{withDocNames(name)}</li>)])

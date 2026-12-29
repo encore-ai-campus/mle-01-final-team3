@@ -6,6 +6,7 @@ import { FixtureProvider } from "../api/fixtureProvider";
 import { ApiProvider } from "../api/apiProvider";
 import type { ReviewFlowApi } from "../api/reviewFlowApi";
 import { ReviewDetailPage } from "./ReviewDetailPage";
+import { AuthContext, type AuthContextValue } from "../auth/context";
 import { ReviewToastProvider } from "../components/ui/ReviewToast";
 
 describe("ReviewDetailPage", () => {
@@ -94,6 +95,15 @@ describe("ReviewDetailPage", () => {
     expect(screen.getByRole("button", { name: "심의 취소" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "AI 추천 요청" })).toBeDisabled();
     expect(screen.getByText("작성자(담당자 C)만 할 수 있습니다.")).toBeInTheDocument();
+  });
+
+  it("tells another author why the buttons are locked even when an old suggestion exists", async () => {
+    const auth = { isAuthenticated: true, isLoading: false, isLoggingIn: false, department: null, login: vi.fn(), logout: vi.fn(),
+      user: { userId: "me_1", name: "나", email: "me@example.com", department: "MARKETING", role: "MARKETING", needsPasswordChange: false } } as unknown as AuthContextValue;
+    const reviewFlow = { getReview: vi.fn().mockResolvedValue({ ...unsuitableDetail, allowedActions: [], suggestionHistory: [suggestedEntry] }) } as unknown as ReviewFlowApi;
+    render(<AuthContext.Provider value={auth}><ReviewToastProvider><MemoryRouter initialEntries={["/reviews/revw_marketing"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={new ApiProvider({ reviewFlow })} workflowRole="marketing" />} /></Routes></MemoryRouter></ReviewToastProvider></AuthContext.Provider>);
+    expect(await screen.findByText(/다른 담당자가 작성한 보고서입니다/)).toBeInTheDocument();
+    expect(screen.queryByText("추천 문구를 확인한 뒤 재심의할 수 있습니다.")).not.toBeInTheDocument();
   });
 
   it("shows a canceled report with its footer note and no action buttons", async () => {

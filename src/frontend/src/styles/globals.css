@@ -803,6 +803,7 @@ p {
 /* 사례집 한 쪽(사례 여러 건)은 한 줄로 접어 둔다: 소제목 · 사례 N건 ⌄ */
 .evidence-case__toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; padding: 6px 0; border: 0; background: none; color: var(--color-text); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; }
 .evidence-case__heading { color: #334155; }
+.trace-lines__badge { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; background: #EEF3FC; color: #1E3A6E; font-size: 0.75rem; font-weight: 700; line-height: 20px; white-space: nowrap; vertical-align: middle; }
 .evidence-case__count { padding: 0 8px; border-radius: 999px; background: #EEF3FC; color: #1E3A6E; font-size: 0.75rem; font-weight: 700; line-height: 20px; white-space: nowrap; }
 .evidence-case__toggle:hover .evidence-case__heading { text-decoration: underline; text-underline-offset: 3px; }
 
