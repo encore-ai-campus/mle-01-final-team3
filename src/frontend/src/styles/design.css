@@ -550,8 +550,10 @@ button.nitem:hover { background: #F5F7FA; }
 .trace-panel .trace-group > b { min-width: 0; margin-right: 0; }
 .trace-group__note { color: var(--color-muted); font-size: 12px; }
 .trace-chips { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.trace-chips li { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: #f3f5f9; color: #334155; font-size: 12.5px; line-height: 18px; }
-.trace-chips em { font-style: normal; font-weight: 700; color: var(--color-primary); }
+/* 12/29: 건수는 태그 밖에 따로 적는다 (태그에는 문서 이름만) */
+.trace-chips li { display: inline-flex; align-items: center; gap: 4px; }
+.trace-chips .trace-chip { padding: 3px 10px; border-radius: 999px; background: #f3f5f9; color: #334155; font-size: 12.5px; line-height: 18px; }
+.trace-chips em { font-style: normal; font-weight: 700; font-size: 12.5px; color: var(--color-primary); }
 .trace-panel b { display: inline-block; min-width: 72px; margin-right: 8px; color: var(--color-primary); }
 .trace-lines { list-style: none; margin: 10px 0 0; padding: 0 0 0 12px; border-left: 2px solid var(--color-border); display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 19px; color: var(--color-muted); }
 .trace-lines .is-current { color: var(--color-text); font-weight: 700; }
