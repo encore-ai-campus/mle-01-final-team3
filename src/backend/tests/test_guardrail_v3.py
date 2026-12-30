@@ -34,8 +34,8 @@ def test_ad_text_2000_ok_2001_is_422(mkt, agent):
 
 @pytest.mark.parametrize(
     ("ingredients", "field"),
-    [(["원료"] * 21, "mainIngredients"), (["가" * 101], "mainIngredients[0]")],
-    ids=["count_21", "item_101"],
+    [(["원료"] * 51, "mainIngredients"), (["가" * 201], "mainIngredients[0]")],
+    ids=["count_51", "item_201"],
 )
 def test_ingredient_limits_are_422(mkt, ingredients, field):
     r = mkt.post(f"{API}/reviews", json={**BODY, "mainIngredients": ingredients})
@@ -43,7 +43,8 @@ def test_ingredient_limits_are_422(mkt, ingredients, field):
 
 
 def test_ingredient_limits_boundary_ok(mkt):
-    r = mkt.post(f"{API}/reviews", json={**BODY, "text": "가" * 2000, "mainIngredients": ["나" * 100] * 20})
+    # 50개, 한 항목 200자까지. 요청 전체 8,000자 제한 안에서 확인한다
+    r = mkt.post(f"{API}/reviews", json={**BODY, "text": "가" * 2000, "mainIngredients": ["나" * 200] + ["원료"] * 49})
     assert r.status_code == 202, r.text
 
 

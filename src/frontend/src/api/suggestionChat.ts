@@ -85,7 +85,7 @@ export const emphasisInfo: Partial<Record<Emphasis, NeededInfo>> = {
 };
 
 export const neededInfoField: Record<NeededInfo, { label: string; placeholder: string; empty: string }> = {
-  MAIN_INGREDIENT: { label: "주원료", placeholder: "예: 여주 추출액 100%", empty: "주원료를 입력해 주세요." },
+  MAIN_INGREDIENT: { label: "원재료", placeholder: "예: 여주 추출액 100%", empty: "원재료를 입력해 주세요." },
   APPROVED_FUNCTION: { label: "인정받은 기능성 내용", placeholder: "제품에 표시된 내용을 그대로 입력해 주세요.", empty: "인정받은 기능성 내용을 입력해 주세요." },
   PRODUCT_FEATURE: { label: "제품 특징", placeholder: "예: 물을 넣지 않고 착즙", empty: "제품 특징을 입력해 주세요." },
   INTAKE_METHOD: { label: "섭취 방법", placeholder: "예: 하루 한 포, 물 없이 그대로 섭취", empty: "섭취 방법을 입력해 주세요." },

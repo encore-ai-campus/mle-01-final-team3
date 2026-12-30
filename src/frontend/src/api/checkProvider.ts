@@ -18,6 +18,7 @@ import type {
 } from "../types/domain";
 import type { ArtifactScenarioId } from "../fixtures/artifactScenarios";
 import type { FixtureWorkflowStore } from "./fixtureWorkflowStore";
+import { splitIngredients } from "../utils/ingredients";
 
 const notConfiguredMessage = "검증된 광고 검사 API 연결이 설정되지 않았습니다.";
 
@@ -124,7 +125,7 @@ function toCreateReviewInput(input: CheckInput, attachmentIds: string[] = []) {
     ...(input.shelfLife?.trim() ? { shelfLife: input.shelfLife.trim() } : {}),
     text: input.copy,
     channel: toReviewChannel(input.channel),
-    mainIngredients: input.ingredient.split(",").map((item) => item.trim()).filter(Boolean),
+    mainIngredients: splitIngredients(input.ingredient),
     attachmentIds,
   };
 }

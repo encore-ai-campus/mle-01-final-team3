@@ -160,7 +160,7 @@ uv run python -m src.supervisor.review_worker <runId> --index-version <색인 �
 | `schemaVersion`, `runId`, `reviewId`, `stage` | 실행 정보. stage는 AI_SCREENING·RA_SUGGEST·RA_RECHECK |
 | `title`, `productCategory` | 제품명, 제품 분류 (HEALTH_FUNCTIONAL_FOOD·GENERAL_FOOD·CHILDREN_PREFERRED_FOOD) |
 | `channel` | 게시 채널: DETAIL_PAGE·SNS·BANNER (필수) |
-| `mainIngredients` | 주요 원료명 배열. 없으면 `[]` |
+| `mainIngredients` | 원재료 배열 (제품에 표시된 전체 원재료). 50개, 한 항목 200자까지. 없으면 `[]` |
 | `recognitionNo` | 기능성원료 인정번호(선택, 건강기능식품만). 백엔드가 `YYYY-N`(예: `2023-40`)으로 정규화해 보낸다. 없으면 `null`. Agent는 이 값으로 개별인정형 상품 사실을 조회한다 (아래 '검색기로 판정') |
 | `netWeight`, `shelfLife` | 실제 내용량(예: `400g`), 실제 소비기한(예: `제조일로부터 6개월`). 둘 다 선택, 100자까지. 없으면 `null` (빈 문자열은 보내지 않는다). 세 단계 모두 같은 값 |
 | `text` | 이번에 심의할 문구. AI 심의·AI 추천은 원문, 재심의는 [재작성]한 추천 문구 |

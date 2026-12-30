@@ -51,21 +51,21 @@ describe("CheckFormPage", () => {
     expect(screen.getByRole("textbox", { name: "소비기한" })).toHaveAttribute("placeholder", "예: 제조일로부터 6개월");
   });
 
-  it("limits main ingredients to 20 items of up to 100 characters", async () => {
+  it("limits ingredients to 50 items of up to 200 characters", async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><CheckFormPage provider={new FixtureCheckProvider()} /></MemoryRouter>);
     await user.click(screen.getByText("추가 정보 (선택)"));
     const ingredient = screen.getByRole("textbox", { name: /원재료/ });
 
     await user.click(ingredient);
-    await user.paste(Array.from({ length: 21 }, (_, i) => `원료${i}`).join(","));
+    await user.paste(Array.from({ length: 51 }, (_, i) => `원료${i}`).join(","));
     await user.click(screen.getByRole("button", { name: "심의 요청" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("원재료는 20개까지 입력할 수 있습니다.");
+    expect(screen.getByRole("alert")).toHaveTextContent("원재료는 50개까지 입력할 수 있습니다.");
 
     await user.clear(ingredient);
-    await user.paste("가".repeat(101));
+    await user.paste("가".repeat(201));
     await user.click(screen.getByRole("button", { name: "심의 요청" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("원재료는 하나에 100자까지 입력할 수 있습니다.");
+    expect(screen.getByRole("alert")).toHaveTextContent("원재료는 하나에 200자까지 입력할 수 있습니다.");
   });
 
   it("moves to the result report after a fixture check starts", async () => {
