@@ -32,7 +32,7 @@ STEP_SECONDS = 1.5  # 생성 중 화면을 볼 수 있게 단계마다 잠깐 �
 TEST_MARK = "[테스트]"
 
 LABEL = {
-    "MAIN_INGREDIENT": "주원료", "APPROVED_FUNCTION": "인정 기능성", "PRODUCT_FEATURE": "제품 특징",
+    "MAIN_INGREDIENT": "원재료", "APPROVED_FUNCTION": "인정 기능성", "PRODUCT_FEATURE": "제품 특징",
     "INTAKE_METHOD": "섭취 방법", "ORIGIN_MANUFACTURING": "원산지·제조 정보",
 }  # fmt: skip
 # 강조할 내용 → 있어야 하는 제품 정보

@@ -142,7 +142,7 @@ def check_report(completion: dict, evidence: dict, ad_text: str, as_of: str) -> 
 
 
 EMPHASIS_INFO = {
-    "원재료": ("MAIN_INGREDIENT", "주원료", "강조할 주원료 정보가 필요합니다."),
+    "원재료": ("MAIN_INGREDIENT", "원재료", "강조할 원재료 정보가 필요합니다."),
     "맛": ("PRODUCT_FEATURE", "제품 특징", "강조할 맛·제품 특징 정보가 필요합니다."),
     "섭취 편의": ("INTAKE_METHOD", "섭취 방법", "강조할 섭취 방법 정보가 필요합니다."),
     "제조 방식": ("ORIGIN_MANUFACTURING", "원산지·제조", "강조할 원산지·제조 정보가 필요합니다."),
@@ -165,5 +165,5 @@ def needed_info(job: ReviewJob) -> list[dict]:
             code, label, reason = requirement
             missing.append({"code": code, "label": label, "reason": reason})
     if not missing and "MAIN_INGREDIENT" not in known and not points:
-        missing.append({"code": "MAIN_INGREDIENT", "label": "주원료", "reason": "추천 문구를 만들려면 주원료 정보가 필요합니다."})
+        missing.append({"code": "MAIN_INGREDIENT", "label": "원재료", "reason": "추천 문구를 만들려면 원재료 정보가 필요합니다."})
     return missing
