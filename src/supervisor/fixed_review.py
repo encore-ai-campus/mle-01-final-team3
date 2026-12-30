@@ -76,7 +76,9 @@ class FixedSearchResult(BaseModel):
     schema_version: Literal["1.0"]
     request: FixedRequest
     as_of_date: date
-    product_facts: list[Text] = Field(default_factory=list)
+    product_facts: list[Text] = Field(default_factory=list)  # 인정번호로 확인한 사실
+    # 접수자가 적은 제품 정보 (declared_facts.py). 확인한 사실이 아니므로 따로 둔다. 없으면 저장 형식에 넣지 않는다
+    declared_facts: list[Text] = Field(default_factory=list, exclude_if=lambda value: not value)
     status: Literal["FOUND", "NO_MATCH", "PARTIAL", "FAILED"]
     target_statuses: dict[str, Literal["FOUND", "NO_MATCH", "FAILED"]]
     results: list[FixedEvidence]
@@ -137,7 +139,7 @@ def model_messages(text: str, product_category: str, search: FixedSearchResult) 
         "context": "",
         "productCategory": product_category,
         "asOfDate": search.as_of_date.isoformat(),
-        "productFacts": search.product_facts,
+        "productFacts": [*search.product_facts, *search.declared_facts],
         "evidence": [
             {"id": item.result_id, "kind": MODEL_KINDS[item.evidence_type], "reference": item.citation,
              "excerpt": item.fact_text or item.quote, "conditions": item.conditions, "allowedCodes": item.allowed_codes}

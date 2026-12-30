@@ -160,6 +160,9 @@ class ReviewJob(BaseModel):
     channel: Literal["DETAIL_PAGE", "SNS", "BANNER"]
     main_ingredients: list[Text] = Field(default_factory=list)
     recognition_no: Text | None = None  # 기능성원료 인정번호(YYYY-N, 건강기능식품만). 백엔드가 보내며, 있으면 검색기가 개별인정형 상품 사실을 조회한다.
+    # 접수자가 적은 실제 내용량·소비기한 (선택). 없으면 저장·전달 형식에 넣지 않는다. 판정에 쓰는 조건은 declared_facts.py
+    net_weight: Text | None = Field(default=None, exclude_if=lambda value: value is None)
+    shelf_life: Text | None = Field(default=None, exclude_if=lambda value: value is None)
     text: Text
     attachments: list[AttachmentReference] = Field(default_factory=list)
     base_report_run_id: Text | None = None
@@ -395,9 +398,11 @@ class ReviewJobStore:
 
 
 INPUT_FIELDS = ("stage", "title", "product_category", "channel", "main_ingredients", "recognition_no", "text")
+OPTIONAL_INPUT_FIELDS = ("net_weight", "shelf_life")  # 값이 있을 때만 지문에 넣는다 (없는 작업은 예전 지문과 같다)
 
 
 def input_fingerprint(job: "ReviewJob") -> str:
     """재시도를 알아보는 입력 지문. 판정 결과를 바꾸는 입력만 넣는다 (runId·이전 보고서는 빼서 재시도와 같아지게 한다)."""
     values = {name: getattr(job, name) for name in INPUT_FIELDS}
+    values |= {name: value for name in OPTIONAL_INPUT_FIELDS if (value := getattr(job, name)) is not None}
     return hashlib.sha256(json.dumps(values, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
