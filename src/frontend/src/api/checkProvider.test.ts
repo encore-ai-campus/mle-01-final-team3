@@ -60,6 +60,19 @@ describe("CheckDataProvider", () => {
     expect(createReview).toHaveBeenLastCalledWith(expect.not.objectContaining({ recognitionNo: expect.any(String) }));
   });
 
+  it("sends net weight and shelf life only when they are filled in", async () => {
+    const createReview = vi.fn().mockResolvedValue({ reviewId: "review-1", runId: "run-1", stage: "AI_SCREENING", runStatus: "QUEUED", location: null });
+    const provider = new ApiCheckProvider(null, { uploadAttachment: vi.fn(), createReview } as never);
+    const input = { title: "두부", productType: "general-food" as const, ingredient: "대두(국산), 혼합제제(정제염, 탄산칼슘)", netWeight: " 400g ", shelfLife: "제조일로부터 6개월", channel: "SNS", copy: "문구", attachments: [] };
+
+    await provider.startCheck(input);
+    expect(createReview).toHaveBeenCalledWith(expect.objectContaining({ netWeight: "400g", shelfLife: "제조일로부터 6개월", mainIngredients: ["대두(국산)", "혼합제제(정제염, 탄산칼슘)"] }));
+    await provider.startCheck({ ...input, netWeight: "", shelfLife: "  " });
+    const last = createReview.mock.calls.at(-1)?.[0];
+    expect(last).not.toHaveProperty("netWeight");
+    expect(last).not.toHaveProperty("shelfLife");
+  });
+
   it("maps children's preferred food to the backend category", async () => {
     const createReview = vi.fn().mockResolvedValue({ reviewId: "review-1", runId: "run-1", stage: "AI_SCREENING", runStatus: "QUEUED", location: null });
     const provider = new ApiCheckProvider(null, { createReview } as never);

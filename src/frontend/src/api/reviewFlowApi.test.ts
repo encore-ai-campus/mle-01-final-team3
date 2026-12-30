@@ -115,6 +115,21 @@ describe("backend review flow contract", () => {
     expect(body.recognitionNo).toBe("제2023-40호");
   });
 
+  it("sends net weight and shelf life only when they are filled in", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () => new Response(JSON.stringify(accepted), { status: 202, headers: { "Content-Type": "application/json" } }));
+    const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl }));
+
+    await api.createReview({ title: "두부", productCategory: "GENERAL_FOOD", netWeight: " 400g ", shelfLife: "제조일로부터 6개월", text: "문구", channel: "SNS" });
+    const filled = JSON.parse(fetchImpl.mock.calls[0][1]?.body as string);
+    expect(filled.netWeight).toBe("400g");
+    expect(filled.shelfLife).toBe("제조일로부터 6개월");
+
+    await api.createReview({ title: "두부", productCategory: "GENERAL_FOOD", netWeight: "", shelfLife: " ", text: "문구", channel: "SNS" });
+    const blank = JSON.parse(fetchImpl.mock.calls[1][1]?.body as string);
+    expect(blank).not.toHaveProperty("netWeight");
+    expect(blank).not.toHaveProperty("shelfLife");
+  });
+
   it("uses the run endpoints and keeps uppercase statuses and structured errors", async () => {
     const run = {
       reviewId: "revw_001",

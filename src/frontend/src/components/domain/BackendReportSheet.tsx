@@ -44,6 +44,9 @@ export function BackendReportSheet({ detail, reviewFlow, workflowRole, footer, l
           <div><dt>검토 시작일</dt><dd>{dotDateTime(detail.legal?.startedAt) || "–"}</dd></div>
           <div><dt>담당자</dt><dd>{detail.legal?.reviewer?.name ?? "–"}</dd></div>
           {detail.recognitionNo ? <div><dt>인정번호</dt><dd>{detail.recognitionNo}</dd></div> : null}
+          {/* 실제 값. 법무가 광고 문구와 비교할 때 본다. 입력했을 때만 */}
+          {detail.netWeight ? <div><dt>내용량</dt><dd>{detail.netWeight}</dd></div> : null}
+          {detail.shelfLife ? <div><dt>소비기한</dt><dd>{detail.shelfLife}</dd></div> : null}
         </dl>
       </div>
       <div className={suitable ? "ai-report-verdict ai-report-verdict--suitable" : "ai-report-verdict ai-report-verdict--unsuitable"}><span>판정 결과</span><strong>{suitable ? "적합" : "부적합"}</strong>{report.legalCheckFlags?.length ? <LegalCheckMark /> : null}</div>
@@ -71,6 +74,9 @@ export function BackendReportSheet({ detail, reviewFlow, workflowRole, footer, l
           <div><dt>작성자</dt><dd>{detail.author}</dd></div>
           <div><dt>작성일</dt><dd>{dotDateTime(detail.submittedAt)}</dd></div>
           {detail.recognitionNo ? <div><dt>인정번호</dt><dd>{detail.recognitionNo}</dd></div> : null}
+          {/* 실제 값. 법무가 광고 문구와 비교할 때 본다. 입력했을 때만 */}
+          {detail.netWeight ? <div><dt>내용량</dt><dd>{detail.netWeight}</dd></div> : null}
+          {detail.shelfLife ? <div><dt>소비기한</dt><dd>{detail.shelfLife}</dd></div> : null}
           {report.version > 1 ? <div><dt>버전</dt><dd>v{report.version}</dd></div> : null}
           {/* 12/24: 게시·취소 시각은 배지 대신 정보 줄에 */}
           {detail.closeType === "PUBLISHED" ? <div><dt>게시일</dt><dd>{dotDateTime(detail.processedAt)}</dd></div> : detail.closeType === "CANCELED" ? <div><dt>취소일</dt><dd>{dotDateTime(detail.processedAt)}</dd></div> : null}

@@ -22,7 +22,7 @@ def test_create_review_returns_202_and_dispatches_job(mkt, agent):
     assert job == {
         "schemaVersion": "1.0", "runId": body["runId"], "reviewId": body["reviewId"], "stage": "AI_SCREENING",
         "title": "면역력 음료", "productCategory": "GENERAL_FOOD", "channel": "SNS", "mainIngredients": ["홍삼", "비타민C"],
-        "recognitionNo": None, "text": "면역력 쑥쑥", "attachments": [],
+        "recognitionNo": None, "netWeight": None, "shelfLife": None, "text": "면역력 쑥쑥", "attachments": [],
         "baseReportRunId": None, "baseReport": None, "initialReport": None, "legalOpinion": None,
     }  # fmt: skip
     run = run_of(mkt, body["runId"])
@@ -82,6 +82,38 @@ def test_recognition_no_rules(mkt):
     # 제품군 자체가 틀리면 제품군 오류만
     r = mkt.post(f"{API}/reviews", json={**hff, "productCategory": "DRUG", "recognitionNo": "2023-40"})
     assert [e["field"] for e in r.json()["error"]["fieldErrors"]] == ["productCategory"]
+
+
+def test_net_weight_and_shelf_life_are_stored_and_sent_to_agent(mkt, agent, agent_http):
+    facts = {"netWeight": "400g", "shelfLife": "제조일로부터 6개월"}
+    rev, run = new_review(mkt, **facts)
+    assert {k: agent.last()[k] for k in facts} == facts  # 최초 심의
+    d = detail(mkt, rev)
+    assert d["netWeight"] == "400g" and d["shelfLife"] == "제조일로부터 6개월"
+
+    # 추천·재심의에도 같은 값을 보낸다
+    finish(agent_http, run, rev, "UNSUITABLE")
+    sug_run = suggest(mkt, agent_http, rev)
+    assert agent.last()["stage"] == "RA_SUGGEST" and {k: agent.last()[k] for k in facts} == facts
+    assert mkt.post(f"{API}/reviews/{rev}/ra-runs/{sug_run}/recheck").status_code == 202
+    assert agent.last()["stage"] == "RA_RECHECK" and {k: agent.last()[k] for k in facts} == facts
+
+    # 생략하면 null
+    rid, _ = new_review(mkt)
+    assert agent.last()["netWeight"] is None and agent.last()["shelfLife"] is None
+    d = detail(mkt, rid)
+    assert d["netWeight"] is None and d["shelfLife"] is None
+
+
+def test_net_weight_and_shelf_life_rules(mkt):
+    body = {"title": "t", "productCategory": "GENERAL_FOOD", "channel": "SNS", "text": "x"}
+    for field in ["netWeight", "shelfLife"]:
+        for bad in ["", " ", "가" * 101]:  # 빈 문자열 대신 null, 100자까지
+            r = mkt.post(f"{API}/reviews", json={**body, field: bad})
+            assert r.status_code == 422, (field, bad)
+            assert r.json()["error"]["fieldErrors"] == [{"field": field, "code": "INVALID"}]
+        assert mkt.post(f"{API}/reviews", json={**body, field: "가" * 100}).status_code == 202
+        assert mkt.post(f"{API}/reviews", json={**body, field: None}).status_code == 202
 
 
 def test_title_over_200_is_422(mkt):

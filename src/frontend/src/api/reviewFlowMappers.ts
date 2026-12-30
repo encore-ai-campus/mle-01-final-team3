@@ -94,6 +94,8 @@ export function mapReviewDetailToDomain(detail: BackendReviewDetail): ReviewDeta
     report,
     channel: detail.channel,
     recognitionNo: detail.recognitionNo ?? null,
+    netWeight: detail.netWeight ?? null,
+    shelfLife: detail.shelfLife ?? null,
     mainIngredients: detail.mainIngredients,
     runStatus: detail.runStatus,
     latestRunId: detail.latestRunId,
@@ -112,6 +114,8 @@ export function mapLegalSubmissionDetailToDomain(detail: LegalSubmissionDetail):
   const mapped = mapReviewDetailToDomain({
     reviewId: detail.reviewId,
     recognitionNo: detail.recognitionNo ?? null,
+    netWeight: detail.netWeight ?? null,
+    shelfLife: detail.shelfLife ?? null,
     title: detail.title,
     productCategory: detail.productCategory,
     channel: detail.channel,

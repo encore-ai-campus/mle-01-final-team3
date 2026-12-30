@@ -93,6 +93,8 @@ def create_review(
             channel=body.channel,
             main_ingredients=body.main_ingredients,
             recognition_no=body.recognition_no,
+            net_weight=body.net_weight,
+            shelf_life=body.shelf_life,
             text=body.text,
             created_at=now,
             updated_at=now,
