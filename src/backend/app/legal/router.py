@@ -130,6 +130,8 @@ def submission_detail(db: DbSession, submission_id: str, user: User) -> dict:
         "channel": review.channel,
         "mainIngredients": review.main_ingredients or [],
         "recognitionNo": review.recognition_no,
+        "netWeight": review.net_weight,  # 실제 내용량. 광고 문구와 비교할 때 쓴다. 없으면 null
+        "shelfLife": review.shelf_life,  # 실제 소비기한. 없으면 null
         "text": report.reviewed_text,  # 요청 시점의 광고 문구 (재심의 보고서면 AI 추천 문구)
         "attachments": attachments,
         "sender": user_ref(sender_user),

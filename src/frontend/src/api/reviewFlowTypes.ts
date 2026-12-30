@@ -176,6 +176,9 @@ export interface ReportVersions {
 export interface BackendReviewDetail {
   reviewId: string;
   recognitionNo?: string | null;
+  /** 실제 내용량·소비기한. 없으면 null. 예전 백엔드 응답에는 없을 수 있다. */
+  netWeight?: string | null;
+  shelfLife?: string | null;
   title: string;
   productCategory: ProductCategory;
   channel: ReviewChannel;
@@ -293,6 +296,8 @@ export interface RuleCheck { status: "DONE" | "FAILED"; results: RuleCheckResult
 export interface LegalSubmissionDetail {
   submissionId: string;
   recognitionNo?: string | null;
+  netWeight?: string | null;
+  shelfLife?: string | null;
   reviewId: string;
   title: string;
   productCategory: ProductCategory;
@@ -374,6 +379,9 @@ export interface ReviewClosed {
 export interface CreateReviewInput {
   title: string;
   recognitionNo?: string;
+  /** 입력하지 않으면 요청에서 뺀다 (빈 문자열을 보내지 않는다) */
+  netWeight?: string;
+  shelfLife?: string;
   productCategory: ProductCategory;
   text: string;
   channel: ReviewChannel;
@@ -530,6 +538,8 @@ export function parseLegalSubmissionDetail(payload: unknown): LegalSubmissionDet
   return {
     submissionId: readString(record.submissionId, "submissionId", payload),
     recognitionNo: readNullableString(record.recognitionNo ?? null, "recognitionNo", payload),
+    netWeight: readNullableString(record.netWeight ?? null, "netWeight", payload),
+    shelfLife: readNullableString(record.shelfLife ?? null, "shelfLife", payload),
     reviewId: readString(record.reviewId, "reviewId", payload),
     title: readString(record.title, "title", payload),
     productCategory: readEnum(record.productCategory, ["HEALTH_FUNCTIONAL_FOOD", "GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD"], "productCategory", payload),
@@ -673,6 +683,8 @@ export function parseBackendReviewDetail(payload: unknown): BackendReviewDetail 
   return {
     reviewId: readString(record.reviewId, "reviewId", payload),
     recognitionNo: readNullableString(record.recognitionNo ?? null, "recognitionNo", payload),
+    netWeight: readNullableString(record.netWeight ?? null, "netWeight", payload),
+    shelfLife: readNullableString(record.shelfLife ?? null, "shelfLife", payload),
     title: readString(record.title, "title", payload),
     productCategory: readEnum(record.productCategory, ["HEALTH_FUNCTIONAL_FOOD", "GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD"], "productCategory", payload),
     channel: readEnum(record.channel, ["DETAIL_PAGE", "SNS", "BANNER"], "channel", payload),

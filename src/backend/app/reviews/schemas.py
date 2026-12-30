@@ -37,6 +37,7 @@ ERROR_CODE_MAX = 50  # review_runs.error_code String(50)
 AD_TEXT_MAX = 2000  # 최초 광고 원문. 화면 입력란의 제한과 같다
 INGREDIENT_COUNT_MAX = 20  # 주요 원료 개수
 INGREDIENT_MAX = 100  # 주요 원료 한 항목
+PRODUCT_FACT_MAX = 100  # 내용량·소비기한. reviews.net_weight·shelf_life String(100)
 REQUEST_CHARS_MAX = 8000  # 한 요청에 들어 있는 문자열 길이 합계
 
 
@@ -88,6 +89,8 @@ class ReviewCreate(CamelModel):
         list[Annotated[Text, Field(max_length=INGREDIENT_MAX)]], Field(max_length=INGREDIENT_COUNT_MAX)
     ] = []  # 주요 원료명 (선택). 빈 문자열 원료는 422
     recognition_no: OptText = None  # 기능성원료 인정번호 (선택, 건강기능식품만). 저장·전달은 YYYY-N
+    net_weight: Annotated[OptText, Field(max_length=PRODUCT_FACT_MAX)] = None  # 실제 내용량 (선택, 예: 400g)
+    shelf_life: Annotated[OptText, Field(max_length=PRODUCT_FACT_MAX)] = None  # 실제 소비기한 (선택, 예: 제조일로부터 6개월)
     text: Annotated[Text, Field(max_length=AD_TEXT_MAX)]  # 광고 문구 원문
     attachment_ids: list[str] = []  # POST /attachments로 올린 파일 ID
 
