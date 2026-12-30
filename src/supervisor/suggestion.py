@@ -28,6 +28,7 @@ from .fixed_review import FAILURES, InvalidModelOutput, ModelUnavailable, failur
 from .model_http import chat_payload
 from .review_checks import needed_info
 from .review_jobs import ReviewJob, Text
+from .step_timing import record_usage
 from .suggestion_info import DUPLICATE_REASON, NEEDED_INFO, NEEDS_INFO_AFTER_CHECK, ExclusionLog, run_final_check, skipped_info
 
 
@@ -160,7 +161,9 @@ def suggest_with_http(client: httpx.Client, base_url: str, model: str, job: Revi
     )
     response.raise_for_status()
     try:
-        choice = response.json()["choices"][0]
+        body = response.json()
+        record_usage(model, body.get("usage") if isinstance(body, dict) else None)
+        choice = body["choices"][0]
         if choice["finish_reason"] != "stop":
             raise InvalidModelOutput
         return SuggestionOutput.model_validate_json(choice["message"]["content"])

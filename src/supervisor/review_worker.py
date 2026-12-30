@@ -640,7 +640,8 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
                             "confirmed_facts": lambda job: confirmed_product_facts(job, check_search)}
             # 챗봇 Agent 추천도 켰을 때만 (AGENT_CHATBOT_ADAPTER=on, 기본 off). 켜면 AGENT_SUGGEST_MODEL_NAME 대신 OpenAI를 쓴다
             if _on("AGENT_CHATBOT_ADAPTER"):
-                options["chatbot_generator"] = openai_generator(os.environ.get("AGENT_CHATBOT_MODEL") or CHATBOT_MODEL)
+                options["chatbot_generator"] = timer.wrap(
+                    "챗봇 추천 문구 모델 호출", openai_generator(os.environ.get("AGENT_CHATBOT_MODEL") or CHATBOT_MODEL))
             # 그래프 전환도 켰을 때만 넘긴다 (AGENT_REVIEW_GRAPH=on, 기본 off)
             if _on("AGENT_REVIEW_GRAPH"):
                 logger.info("검색 심의를 LangGraph 그래프로 처리합니다 runId=%s", args.run_id)

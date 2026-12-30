@@ -32,12 +32,14 @@ try:  # 패키지 실행: python -m src.supervisor.chatbot_agent
         ChatbotRequest, ChatbotResponse, Citation, ReviewSnapshot, SuggestionItem, SuggestionResult,
     )
     from .fixed_review import ModelUnavailable, failure
+    from .step_timing import record_usage
     from .suggestion_info import DUPLICATE_REASON, NEEDS_INFO_AFTER_CHECK, ExclusionLog, NEEDED_INFO
 except ImportError:  # 직접 파일 실행
     from src.supervisor.chatbot_agent_schema import (  # noqa: E402
         ChatbotRequest, ChatbotResponse, Citation, ReviewSnapshot, SuggestionItem, SuggestionResult,
     )
     from src.supervisor.fixed_review import ModelUnavailable, failure  # noqa: E402
+    from src.supervisor.step_timing import record_usage  # noqa: E402
     from src.supervisor.suggestion_info import DUPLICATE_REASON, NEEDS_INFO_AFTER_CHECK, ExclusionLog, NEEDED_INFO  # noqa: E402
 
 
@@ -136,6 +138,7 @@ class OpenAIRecommendationGenerator:
                 {"role": "user", "content": _masked_for_openai(json.dumps(payload, ensure_ascii=False))},
             ],
         )
+        record_usage(self.model, getattr(completion, "usage", None))
         raw = completion.choices[0].message.content or "{}"
         data = json.loads(raw)
         return [Candidate(str(item["text"]), str(item["reason"]))

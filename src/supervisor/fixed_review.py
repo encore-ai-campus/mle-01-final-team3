@@ -17,6 +17,7 @@ from .experiment_options import apply_prompt_variant
 from .model_http import chat_payload, is_openai_api
 from .review_checks import LAW_VALIDITY_UNKNOWN, needed_info
 from .review_jobs import ReviewJob, Text
+from .step_timing import record_usage
 from src.retrieval.evidence_paths import EvidencePath
 from src.retrieval.evidence_hierarchy import EvidenceHierarchy
 from src.retrieval.candidate_audit import OptionalCandidateAudit, dump_audit
@@ -272,7 +273,9 @@ def judge_with_http(
     )
     response.raise_for_status()
     try:
-        choice = response.json()["choices"][0]
+        body = response.json()
+        record_usage(model, body.get("usage") if isinstance(body, dict) else None)
+        choice = body["choices"][0]
         if choice["finish_reason"] != "stop":
             raise InvalidModelOutput
         return Prediction.model_validate_json(choice["message"]["content"])
