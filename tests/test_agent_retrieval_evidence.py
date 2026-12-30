@@ -280,7 +280,7 @@ def law_judge(job, evidence):
 
 
 @pytest.mark.parametrize(("product", "facts", "expected_note"), [
-    ({}, [], "확인 필요 정보 — 주원료"),
+    ({}, [], "확인 필요 정보 — 원재료"),
     ({"mainIngredients": ["콩"]}, [], None),
     ({"mainIngredients": ["콩"], "emphasisPoints": ["제조 방식"]}, [], "확인 필요 정보 — 원산지·제조"),
     ({"mainIngredients": ["콩"], "productCategory": "HEALTH_FUNCTIONAL_FOOD", "recognitionNo": "2023-40"},

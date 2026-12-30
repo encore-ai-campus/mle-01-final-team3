@@ -24,7 +24,7 @@ from typing import Any
 
 # 백엔드 NeededInfoCode와 같은 5개 (src/backend/app/reviews/schemas.py)
 NEEDED_INFO = {
-    "MAIN_INGREDIENT": ("주원료", "추천 문구에 쓸 주원료 정보가 필요합니다."),
+    "MAIN_INGREDIENT": ("원재료", "추천 문구에 쓸 원재료 정보가 필요합니다."),
     "APPROVED_FUNCTION": ("인정 기능성", "건강기능식품의 인정번호·원료명·인정받은 기능성 정보가 필요합니다."),
     "PRODUCT_FEATURE": ("제품 특징", "추천 문구에 쓴 제품 특징·함량·용량을 확인할 정보가 필요합니다."),
     "INTAKE_METHOD": ("섭취 방법", "추천 문구에 쓴 섭취량·섭취 횟수를 확인할 정보가 필요합니다."),
