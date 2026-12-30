@@ -1,7 +1,8 @@
 """심의 한 건의 단계별 걸린 시간을 재서 Langfuse로 보낸다 (기획보고서 FR-013의 첫 단계).
 
-- 보내는 것: runId, 작업 단계(stage), 단계 이름·시작·끝 시각, 오류 종류 이름, 입력 가드레일 처리·규칙 이름(annotate).
-  광고 문구·검색 결과·판정 내용은 보내지 않는다
+- 보내는 것: runId, 작업 단계(stage), 단계 이름·시작·끝 시각, 오류 종류 이름, 입력 가드레일 처리·규칙 이름(annotate),
+  모델 호출 단계의 모델 이름·토큰 수(record_usage). 광고 문구·검색 결과·판정 내용은 보내지 않는다
+- 비용: 토큰 수가 붙은 단계는 generation으로 보낸다. Langfuse가 모델 단가표로 비용을 계산한다
 - 심의 중에는 시간을 메모리에만 적고, 완료 통지까지 끝난 뒤 한꺼번에 보낸다. Langfuse가 느리거나 멈춰도 심의는 그대로다
 - 켜기: .env에 LANGFUSE_PUBLIC_KEY·LANGFUSE_SECRET_KEY·LANGFUSE_BASE_URL. 키가 없으면 보내지 않는다
 - 잠시 끄기: LANGFUSE_TRACING_ENABLED=false
@@ -9,7 +10,9 @@
 - trace ID는 runId로 만들어 같은 실행을 서비스 기록과 맞춰 볼 수 있다
 """
 import base64
+import contextvars
 import functools
+import json
 import logging
 import os
 import time
@@ -17,6 +20,30 @@ from contextlib import contextmanager
 
 logger = logging.getLogger(__name__)
 SEND_TIMEOUT_SECONDS = 5
+_open_step: contextvars.ContextVar[dict | None] = contextvars.ContextVar("open_step", default=None)
+
+
+def record_usage(model: str, usage) -> None:
+    """OpenAI 답의 usage(토큰 수)를 지금 열린 단계에 더한다. 열린 단계가 없거나 usage가 없으면 아무것도 안 한다.
+
+    model: 요청에 쓴 모델 이름 (Langfuse 단가표와 맞추려고 답에 적힌 날짜 붙은 이름 대신 쓴다).
+    usage: OpenAI 답의 usage. dict 또는 OpenAI SDK 객체.
+    """
+    entry = _open_step.get()
+    if entry is None or not usage:
+        return
+    try:
+        if not isinstance(usage, dict):
+            usage = usage.model_dump()
+        prompt, completion = int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0)
+        cached = int((usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0)
+    except (AttributeError, TypeError, ValueError):
+        return  # 모양이 다른 답(로컬 모델 등)은 토큰 수만 잃는다
+    total = entry["usage"]
+    # 캐시된 입력은 단가가 따로라 input에서 빼서 따로 적는다 (같은 토큰이 두 번 계산되지 않게)
+    for key, value in (("input", prompt - cached), ("input_cached_tokens", cached), ("output", completion)):
+        total[key] = total.get(key, 0) + value
+    entry["model"] = model
 
 
 def enabled() -> bool:
@@ -45,9 +72,10 @@ class StepTimer:
     def step(self, name: str):
         index = len(self.steps)
         entry = {"name": name, "parent": self._open[-1] if self._open else None,
-                 "start": time.time_ns(), "end": None, "error": None}
+                 "start": time.time_ns(), "end": None, "error": None, "model": None, "usage": {}}
         self.steps.append(entry)
         self._open.append(index)
+        token = _open_step.set(entry)
         try:
             yield
         except BaseException as exc:
@@ -56,6 +84,7 @@ class StepTimer:
         finally:
             entry["end"] = time.time_ns()
             self._open.remove(index)
+            _open_step.reset(token)
 
     def annotate(self, values: dict[str, str]) -> None:
         """trace metadata를 더한다. 광고 문구 같은 원문은 넣지 않는다."""
@@ -128,6 +157,10 @@ class StepTimer:
             if entry["error"]:
                 item.set_attributes({"langfuse.observation.level": "ERROR",
                                      "langfuse.observation.status_message": entry["error"]})
+            if entry["usage"]:
+                item.set_attributes({"langfuse.observation.type": "generation",
+                                     "langfuse.observation.model.name": entry["model"],
+                                     "langfuse.observation.usage_details": json.dumps(entry["usage"])})
             spans.append(item)
         for item, entry in zip(reversed(spans), reversed(self.steps)):
             item.end(end_time=entry["end"] or end)

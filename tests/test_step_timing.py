@@ -61,6 +61,31 @@ def test_exported_spans_keep_real_times_and_parents(keys):
     assert f"{root.context.trace_id:032x}" == Langfuse.create_trace_id(seed="run-1")
 
 
+def test_model_tokens_go_to_the_open_step_as_generation(keys):
+    """토큰 수는 그 호출을 감싼 단계에만 붙고, 캐시된 입력은 input에서 빠져 따로 적힌다."""
+    exporting = pytest.importorskip("opentelemetry.sdk.trace.export.in_memory_span_exporter")
+    pytest.importorskip("langfuse")
+    import json
+    step_timing.record_usage("gpt-5.6-luna", {"prompt_tokens": 1})  # 열린 단계가 없으면 버린다
+    timer = StepTimer("run-1", "worker:per-job")
+    usage = {"prompt_tokens": 100, "completion_tokens": 20, "prompt_tokens_details": {"cached_tokens": 30}}
+    with timer.step("심의 실행"):
+        with timer.step("판정 모델 호출"):
+            step_timing.record_usage("gpt-5.6-luna", usage)
+            step_timing.record_usage("gpt-5.6-luna", usage)  # 다시 물어본 호출도 더한다
+        step_timing.record_usage("gpt-5.6-luna", None)
+    assert timer.steps[0]["usage"] == {}
+    assert timer.steps[1]["usage"] == {"input": 140, "input_cached_tokens": 60, "output": 40}
+    exporter = exporting.InMemorySpanExporter()
+    timer._send(timer.started, timer.steps[0]["end"] + 1, exporter=exporter)
+    spans = {s.name: s for s in exporter.get_finished_spans()}
+    model_call = spans["판정 모델 호출"].attributes
+    assert model_call["langfuse.observation.type"] == "generation"
+    assert model_call["langfuse.observation.model.name"] == "gpt-5.6-luna"
+    assert json.loads(model_call["langfuse.observation.usage_details"])["output"] == 40
+    assert "langfuse.observation.type" not in spans["심의 실행"].attributes
+
+
 def test_enabled_switch(keys, monkeypatch):
     assert step_timing.enabled()
     monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "false")
