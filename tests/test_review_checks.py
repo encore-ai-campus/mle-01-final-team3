@@ -7,6 +7,8 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from scripts.review_flag_rate import summarize
 from src.retrieval.evidence_contract import SearchResult
+from src.supervisor.nutrient_amount import nutrient_without_amount
+from src.supervisor.preservative_claim import banned_preservative_claim
 from src.supervisor.review_checks import RULES, check_report
 from src.supervisor.review_graph import evaluate_with_graph, thread_config
 from test_agent_retrieval_evidence import ADAPTER_RECORD, law_judge, make_job
@@ -151,6 +153,75 @@ def test_fact_claim_without_product_facts(monkeypatch):
     # 광고 문구를 옮긴 앞부분의 '실제 원재료'는 모델의 주장이 아니다
     quoted = completion("SUITABLE", None, (), "「실제 원재료 그대로」: 맛만 말한다.")
     assert check_report(quoted, evidence, "실제 원재료 그대로", AS_OF) == []
+
+
+def nutrient_flags(ad, decision="SUITABLE", category="GENERAL_FOOD"):
+    evidence = {"request": {"productCategory": category}, "results": [law("law:a", ["3"])]}
+    done = completion(decision, None if decision == "SUITABLE" else "3", () if decision == "SUITABLE" else ("law:a",), "설명")
+    return rules(check_report(done, evidence, ad, AS_OF))
+
+
+def test_nutrient_function_without_amount(monkeypatch):
+    ad = "망간은 에너지 이용에 필요합니다, 망간을 더한 현미 누룽지"
+    monkeypatch.delenv("AGENT_REVIEW_NUTRIENT_CHECK", raising=False)
+    assert nutrient_flags(ad) == []  # 기본은 꺼짐
+    monkeypatch.setenv("AGENT_REVIEW_NUTRIENT_CHECK", "on")
+    assert nutrient_flags(ad) == ["NUTRIENT_AMOUNT_MISSING"]
+    assert nutrient_flags(ad, category="CHILDREN_PREFERRED_FOOD") == ["NUTRIENT_AMOUNT_MISSING"]
+    assert nutrient_flags(ad, category="HEALTH_FUNCTIONAL_FOOD") == []
+    assert nutrient_flags(ad, decision="UNSUITABLE") == []  # 이미 부적합이면 더 표시하지 않는다
+
+
+def test_nutrient_without_amount_finds_the_described_nutrient():
+    for ad, name in [
+        ("비타민 B1은 탄수화물과 에너지 대사에 필요합니다", "비타민B1"),
+        ("유해산소로부터 세포를 보호하는 데 필요한 구리, 코코아 한 잔에 넉넉히 넣었어요", "구리"),
+        ("칼슘은 뼈 형성에 필요해요. 한 컵에 비타민D 5μg", "칼슘"),  # 다른 영양성분의 함량
+        ("망간은 에너지 이용에 필요합니다, 망간 1.5㎎을 더한 누룽지", None),
+        ("유해산소로부터 세포를 보호하는 데 필요한 구리, 코코아 한 잔에 0.4mg 넣었어요", None),
+        ("단백질 대사에 필요한 비타민B6 1mg 함유", None),
+        ("비타민D를 넣어 부드럽게 발효한 플레인 요구르트", None),  # 기능을 말하지 않는다
+        ("하루에 필요한 비타민을 한 병에", None),
+        ("너구리 모양 과자, 신선함 유지에 도움", None),
+    ]:
+        assert nutrient_without_amount(ad) == name, ad
+
+
+def preservative_flags(ad, decision="SUITABLE", title="제목"):
+    evidence = {"request": {"productCategory": "GENERAL_FOOD", "title": title}, "results": [law("law:a", ["5-카"])]}
+    done = completion(decision, None if decision == "SUITABLE" else "5-카",
+                      () if decision == "SUITABLE" else ("law:a",), "설명")
+    return rules(check_report(done, evidence, ad, AS_OF))
+
+
+def test_preservative_claim_on_banned_food(monkeypatch):
+    ad = "보존료 무첨가라 믿고 먹는 배추김치"
+    monkeypatch.delenv("AGENT_REVIEW_PRESERVATIVE_CHECK", raising=False)
+    assert preservative_flags(ad) == []  # 기본은 꺼짐
+    monkeypatch.setenv("AGENT_REVIEW_PRESERVATIVE_CHECK", "on")
+    assert preservative_flags(ad) == ["PRESERVATIVE_CLAIM_ON_BANNED_FOOD"]
+    assert preservative_flags(ad, decision="UNSUITABLE") == []  # 이미 부적합이면 더 표시하지 않는다
+    assert preservative_flags("보존료 무첨가", title="생칼국수 상세페이지") == ["PRESERVATIVE_CLAIM_ON_BANNED_FOOD"]
+    assert preservative_flags("보존료 무첨가", title="딸기잼 상세페이지") == []
+
+
+def test_banned_preservative_claim_foods():
+    for ad, food in [
+        ("쫄면 사리 2인분, 보존료는 한 방울도 쓰지 않았습니다", "면류"),
+        ("보존료 0% 김치", "김치"),
+        ("無보존료 만두피", "만두피"),
+        ("무보존료 양념 불고기", "양념육류"),
+        ("보존료 제로 돼지 목살 포장육", "포장육"),
+        ("보존료를 넣지 않고 졸인 딸기잼", None),  # 보존료를 쓸 수 있는 식품
+        ("보존료 무첨가 슬라이스 치즈", None),
+        ("보존료 무첨가 김치찌개", None),  # 김치가 아니라 다른 식품
+        ("보존료 무첨가 파스타 소스", None),
+        ("아이라면 누구나 좋아하는 무보존료 주스", None),
+        ("쫄깃한 생칼국수", None),  # 보존료 이야기가 없다
+        ("보존료 10% 줄인 김치", None),  # 없다는 표현이 아니다
+    ]:
+        assert banned_preservative_claim(ad) == food, ad
+
 
 def test_flag_rate_summary():
     ok = {"completion": {"runStatus": "SUCCEEDED"}, "review_flags": []}
