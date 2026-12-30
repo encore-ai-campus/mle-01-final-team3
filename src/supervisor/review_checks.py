@@ -23,21 +23,33 @@
 7. RATIONALE_CODE_MISMATCH: 부적합 판정 이유에 적은 별표 1의 호가 판정 위반 코드의 호와 다르다
 8. FACT_NOT_PROVIDED: 받은 제품 정보가 없는데 "실제 내용량", "실제 소비기한"처럼 제품 사실을 확인한 것처럼 적었다
 
+영양성분 규칙 (AGENT_REVIEW_NUTRIENT_CHECK=on일 때만, 기본 off)
+9. NUTRIENT_AMOUNT_MISSING: 건강기능식품이 아닌 제품을 적합으로 판정했는데, 광고가 영양성분의 기능을 말하면서 함량을 적지 않았다
+   (별표 1 제3호 단서 가목은 기능과 함량을 함께 나타낼 때의 예외다. 찾는 규칙은 nutrient_amount.py)
+
+보존료 규칙 (AGENT_REVIEW_PRESERVATIVE_CHECK=on일 때만, 기본 off)
+10. PRESERVATIVE_CLAIM_ON_BANNED_FOOD: 적합으로 판정했는데, 보존료를 쓸 수 없는 식품(면류·김치·만두피·양념육류·포장육)이
+    보존료가 없다고 내세웠다 (부당 표시 고시 제2조제3호나목. 찾는 규칙은 preservative_claim.py)
+
 표시 한 건: {"rule": 규칙 이름, "message": 법무팀이 읽을 문장, "evidenceIds": 관련 근거}
 """
 import os
 import re
 from difflib import SequenceMatcher
 
+from .nutrient_amount import nutrient_without_amount
+from .preservative_claim import banned_preservative_claim
 from .review_jobs import ReviewJob
 from .suggestion_info import skipped_info
 
-CHECKS_VERSION = "checks-v4"
+CHECKS_VERSION = "checks-v5"
 FLAG_RATE_LIMIT = 0.2
 LAW_VALIDITY_UNKNOWN = "LAW_VALIDITY_UNKNOWN"
+NUTRIENT_AMOUNT_MISSING = "NUTRIENT_AMOUNT_MISSING"
+PRESERVATIVE_CLAIM = "PRESERVATIVE_CLAIM_ON_BANNED_FOOD"
 EXTRA_RULES = ("RATIONALE_AGAINST_DECISION", "RATIONALE_CODE_MISMATCH", "FACT_NOT_PROVIDED")
 RULES = ("CODE_NOT_IN_CITED_LAW", "QUOTE_NOT_IN_AD", "LAW_NOT_IN_FORCE", "UNSUITABLE_WITHOUT_LAW",
-         LAW_VALIDITY_UNKNOWN, *EXTRA_RULES)
+         LAW_VALIDITY_UNKNOWN, *EXTRA_RULES, NUTRIENT_AMOUNT_MISSING, PRESERVATIVE_CLAIM)
 
 # 한 글자 인용('3')도 짝을 맞춰 읽어야 한다. 건너뛰면 그 닫는 따옴표와 다음 여는 따옴표 사이("에 해당하며")를 인용으로 읽는다
 _QUOTED = re.compile(r"[\"“”'‘’「『]([^\"“”'‘’「」『』]{1,80})[\"“”'‘’」』]")
@@ -81,6 +93,14 @@ _FACT_CLAIM = re.compile(r"실제\s*(?:제품의?\s*)?(?:내용량|용량|중량
 
 def _extra_checks_on() -> bool:
     return os.environ.get("AGENT_REVIEW_EXTRA_CHECKS", "off").strip().lower() == "on"
+
+
+def _nutrient_check_on() -> bool:
+    return os.environ.get("AGENT_REVIEW_NUTRIENT_CHECK", "off").strip().lower() == "on"
+
+
+def _preservative_check_on() -> bool:
+    return os.environ.get("AGENT_REVIEW_PRESERVATIVE_CHECK", "off").strip().lower() == "on"
 
 
 def _extra_flags(finding: dict, product_facts: list[str]) -> list[dict]:
@@ -138,6 +158,18 @@ def check_report(completion: dict, evidence: dict, ad_text: str, as_of: str) -> 
                                future))
         if _extra_checks_on():
             flags.extend(_extra_flags(finding, [*(evidence.get("productFacts") or []), *(evidence.get("declaredFacts") or [])]))
+        category = (evidence.get("request") or {}).get("productCategory")
+        if (_nutrient_check_on() and finding.get("decision") == "SUITABLE"
+                and category in ("GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD")
+                and (name := nutrient_without_amount(ad_text))):
+            flags.append(_flag(NUTRIENT_AMOUNT_MISSING,
+                               f"영양성분({name})의 기능을 말했지만 함량이 없습니다. 별표 1 제3호 예외에 해당하는지 확인이 필요합니다."))
+        title = (evidence.get("request") or {}).get("title") or ""
+        if (_preservative_check_on() and finding.get("decision") == "SUITABLE"
+                and (food := banned_preservative_claim(ad_text, title))):
+            flags.append(_flag(PRESERVATIVE_CLAIM,
+                               f"보존료를 쓸 수 없는 식품({food})에 보존료가 없다고 내세웠습니다. "
+                               "「식품등의 부당한 표시 또는 광고의 내용 기준」 제2조제3호나목에 해당하는지 확인이 필요합니다."))
     return flags
 
 
