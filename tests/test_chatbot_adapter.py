@@ -96,7 +96,7 @@ def test_non_suggested_result_keeps_chatbot_contract():
     result = response(SuggestionResult(
         outcome="NEEDS_INFO",
         reason="제품 정보가 필요합니다.",
-        neededInfo=[{"code": "MAIN_INGREDIENT", "label": "주원료", "reason": "주원료를 알려 주세요."}],
+        neededInfo=[{"code": "MAIN_INGREDIENT", "label": "원재료", "reason": "원재료를 알려 주세요."}],
     ))
 
     completion = ChatbotAdapter.to_completion(result, request())

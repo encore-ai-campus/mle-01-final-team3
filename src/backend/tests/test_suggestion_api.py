@@ -10,7 +10,7 @@ from app.models import Review, ReviewRun
 from tests.helpers import API, INPUT_ERROR, INTERNAL, SUGGESTION, complete, detail, fail, finish, new_review, suggest
 
 ITEMS = [{"text": f"추천 문구 {i}", "reason": f"수정 이유 {i}"} for i in (1, 2, 3)]
-NEEDED = [{"code": "MAIN_INGREDIENT", "label": "주원료", "reason": "주원료 정보가 필요합니다."}]
+NEEDED = [{"code": "MAIN_INGREDIENT", "label": "원재료", "reason": "원재료 정보가 필요합니다."}]
 
 
 def suggested(items=ITEMS, **kw) -> dict:

@@ -385,7 +385,7 @@ class ChatbotAgent:
     def _missing_info(request: ChatbotRequest) -> list[dict[str, str]]:
         """강조 내용별로 필요한 제품 정보가 입력되었는지 확인한다."""
         requirements = {
-            "원재료": ("MAIN_INGREDIENT", "주원료", "강조할 주원료 정보가 필요합니다."),
+            "원재료": ("MAIN_INGREDIENT", "원재료", "강조할 원재료 정보가 필요합니다."),
             "맛": ("PRODUCT_FEATURE", "제품 특징", "강조할 맛·제품 특징 정보가 필요합니다."),
             "섭취 편의": ("INTAKE_METHOD", "섭취 방법", "강조할 섭취 방법 정보가 필요합니다."),
             "제조 방식": ("ORIGIN_MANUFACTURING", "원산지·제조", "강조할 원산지·제조 정보가 필요합니다."),
@@ -402,7 +402,7 @@ class ChatbotAgent:
                 code, label, reason = requirement
                 missing.append({"code": code, "label": label, "reason": reason})
         if not missing and not request.emphasis_points and "MAIN_INGREDIENT" not in known:
-            missing.append({"code": "MAIN_INGREDIENT", "label": "주원료", "reason": "추천 문구를 만들려면 주원료 정보가 필요합니다."})
+            missing.append({"code": "MAIN_INGREDIENT", "label": "원재료", "reason": "추천 문구를 만들려면 원재료 정보가 필요합니다."})
         return missing
 
     @staticmethod
