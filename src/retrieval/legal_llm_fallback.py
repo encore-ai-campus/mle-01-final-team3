@@ -68,6 +68,7 @@ from pathlib import Path
 
 from src.guardrail.external_mask import mask_external
 from src.supervisor.model_http import chat_payload, is_openai_api
+from src.supervisor.step_timing import record_usage
 from src.retrieval.legal_candidate_guard import ANNEX1_R012, clause_applicable
 from src.retrieval.legal_query_expansion import LegalQuery
 from src.retrieval.legal_recall_v16 import _RULES as V16_RULES, _affirmed
@@ -269,6 +270,7 @@ class LlmHypothesizer:
 
         def request(client):
             response = client.chat.completions.create(**kwargs)
+            record_usage(self.model, getattr(response, "usage", None))
             choice = response.choices[0]
             return _validated_answer(choice.message.content, getattr(choice, "finish_reason", None))
 
