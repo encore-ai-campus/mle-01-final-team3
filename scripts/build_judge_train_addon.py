@@ -226,7 +226,7 @@ def make_draft():
     print(f"학습 형식 변환 {converted}/{len(rows)}건")
 
 
-def apply_review():
+def apply_review(also_skip=()):
     if APPROVED.exists():
         raise SystemExit(f"멈춤: 이미 있는 파일이라 덮어쓰지 않음 {APPROVED.name}")
     rows = {row["id"]: row for row in B.read_jsonl(DRAFT)}
@@ -234,7 +234,7 @@ def apply_review():
         reviews = list(csv.DictReader(handle))
     if {item["id"] for item in reviews} != set(rows) or len(reviews) != len(rows):
         raise SystemExit("멈춤: 검수표와 초안의 ID가 다름")
-    wrong = [item["id"] for item in reviews if item["검수결과"].strip() not in ("APPROVE", "DROP")]
+    wrong = [item["id"] for item in reviews if item["검수결과"].strip() not in ("APPROVE", "DROP", *also_skip)]
     unsigned = [item["id"] for item in reviews if item["검수결과"].strip() == "APPROVE"
                 and not (item["검수자"].strip() and item["검수일"].strip())]
     if wrong or unsigned:
