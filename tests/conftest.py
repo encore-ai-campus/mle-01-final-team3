@@ -64,3 +64,4 @@ def _default_vector_backend(monkeypatch):
     """.env의 DENSE_VECTOR_BACKEND가 검사에 섞이지 않게 한다(deepeval 플러그인이 .env를 읽는다).
     pgvector 검사는 테스트 안에서 직접 켠다."""
     monkeypatch.delenv("DENSE_VECTOR_BACKEND", raising=False)
+    monkeypatch.delenv("AGENT_DECLARED_FACTS", raising=False)

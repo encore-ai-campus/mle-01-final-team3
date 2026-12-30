@@ -63,7 +63,7 @@ def run_runtime(path, output, index_version, agent_url, agent_model, api_key="",
         import httpx
         try:
             meta = row.get("metadata", {}); facts = meta.get("product_facts") or {}
-            job = ReviewJob.model_validate({"schemaVersion":"1.0", "runId":f"ragas_{meta.get('source_case_id')}", "reviewId":f"ragas_{meta.get('source_case_id')}", "stage":"AI_SCREENING", "title":meta.get("source_case_id", "ragas"), "productCategory":meta.get("product_category", "GENERAL_FOOD"), "channel":"DETAIL_PAGE", "mainIngredients":facts.get("ingredients", []), "recognitionNo":facts.get("recognition_no"), "text":row["user_input"], "attachments":[]})
+            job = ReviewJob.model_validate({"schemaVersion":"1.0", "runId":f"ragas_{meta.get('source_case_id')}", "reviewId":f"ragas_{meta.get('source_case_id')}", "stage":"AI_SCREENING", "title":meta.get("source_case_id", "ragas"), "productCategory":meta.get("product_category", "GENERAL_FOOD"), "channel":"DETAIL_PAGE", "mainIngredients":facts.get("ingredients", []), "recognitionNo":facts.get("recognition_no"), "netWeight":facts.get("net_weight"), "shelfLife":facts.get("shelf_life"), "text":row["user_input"], "attachments":[]})
             request = retrieval_request(job, date.fromisoformat(meta.get("as_of_date", "2026-12-21")))
             # Evaluation runtime follows the same search contract as the review
             # worker: initial search -> R3b annex lookup -> merged payload.

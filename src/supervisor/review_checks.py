@@ -137,7 +137,7 @@ def check_report(completion: dict, evidence: dict, ad_text: str, as_of: str) -> 
             flags.append(_flag("LAW_NOT_IN_FORCE", f"심의 기준일({as_of}) 뒤에 시행되는 법령이 근거로 인용되었습니다.",
                                future))
         if _extra_checks_on():
-            flags.extend(_extra_flags(finding, evidence.get("productFacts") or []))
+            flags.extend(_extra_flags(finding, [*(evidence.get("productFacts") or []), *(evidence.get("declaredFacts") or [])]))
     return flags
 
 

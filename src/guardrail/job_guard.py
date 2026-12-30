@@ -209,6 +209,10 @@ class JobGuard:
             updates["title"] = self._name_copy("title", job.title, checks)
             updates["main_ingredients"] = [self._name_copy(f"mainIngredients[{i}]", v, checks)
                                            for i, v in enumerate(job.main_ingredients)]
+            for name, label in (("net_weight", "netWeight"), ("shelf_life", "shelfLife")):
+                value = getattr(job, name, None)
+                if isinstance(value, str) and value.strip():
+                    updates[name] = self._name_copy(label, value, checks)
 
             # 백엔드에 저장된 제품 정보는 다음 추천마다 다시 실려 온다. 원본은 두고 모델에 넘길 사본만 정제한다
             info = getattr(job, "additional_product_info", None)

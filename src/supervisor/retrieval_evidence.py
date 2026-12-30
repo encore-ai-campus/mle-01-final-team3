@@ -20,6 +20,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from pydantic.alias_generators import to_camel
 
+from .declared_facts import declared_facts
 from .fixed_review import FixedSearchResult, Judge, _attachments_unsupported, _fail, evaluate_search, law_out_of_force
 from .review_jobs import ReviewJob, Text
 from .violation_codes import allowed_codes, load_annex1_codes
@@ -146,6 +147,7 @@ def search_from_retrieval(response: dict, job: ReviewJob, annex1_codes: dict[str
         "request": {"title": job.title, "productCategory": job.product_category, "text": job.text},
         "asOfDate": retrieved.as_of_date.isoformat(),
         "productFacts": product_facts,
+        "declaredFacts": declared_facts(job),
         "status": retrieved.status,
         "targetStatuses": {target: value.status for target, value in retrieved.target_statuses.items()},
         "results": results,
