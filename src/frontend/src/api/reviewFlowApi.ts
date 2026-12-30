@@ -127,6 +127,9 @@ export class RestReviewFlowApi implements ReviewFlowApi {
         title: input.title,
         productCategory: input.productCategory,
         ...(input.recognitionNo ? { recognitionNo: input.recognitionNo } : {}),
+        // 입력하지 않은 칸은 빼고 보낸다. 빈 문자열이면 백엔드가 422로 막는다
+        ...(input.netWeight?.trim() ? { netWeight: input.netWeight.trim() } : {}),
+        ...(input.shelfLife?.trim() ? { shelfLife: input.shelfLife.trim() } : {}),
         text: input.text,
         channel: input.channel,
         mainIngredients: input.mainIngredients ?? [],

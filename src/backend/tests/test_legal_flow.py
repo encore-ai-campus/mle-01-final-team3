@@ -59,7 +59,7 @@ def test_full_legal_flow(mkt, legal, legal_b, agent_http, db):
     assert d["legalStatus"] == "PENDING" and d["reviewer"] is None and d["allowedActions"] == []
     assert d["reportRunId"] == run_id and d["decision"] == "SUITABLE" and d["stage"] == "AI_SCREENING"
     assert d["channel"] == "DETAIL_PAGE" and d["mainIngredients"] == [] and d["sender"]["userId"] == mkt.user_id
-    assert d["recognitionNo"] is None
+    assert d["recognitionNo"] is None and d["netWeight"] is None and d["shelfLife"] is None
     assert d["text"] == d["report"]["reviewedText"] and d["report"]["version"] == 1
     assert "REPORT_VIEWED" in operations(db, legal.user_id)
 
@@ -283,6 +283,7 @@ def test_report_pdf(mkt, mkt_b, legal, agent_http):
     assert r.content.startswith(b"%PDF")
     assert "filename*=UTF-8''" in r.headers["content-disposition"] and "_v1_" in r.headers["content-disposition"]
     assert "면역 <음료> & 광고 검토 보고서" in pdf_text(r.content)  # 특수문자도 그대로
+    assert "내용량" not in pdf_text(r.content) and "소비기한" not in pdf_text(r.content)  # 입력하지 않으면 칸이 없다
 
     sid = auto_submission(rid, run_id)
     legal.post(f"{API}/legal-submissions/{sid}/start")
@@ -290,6 +291,17 @@ def test_report_pdf(mkt, mkt_b, legal, agent_http):
     r = legal.get(f"{API}/legal-submissions/{sid}/report.pdf")
     assert r.status_code == 200 and "표현 근거를 첨부해 주세요." in pdf_text(r.content)
     assert mkt.get(f"{API}/legal-submissions/{sid}/report.pdf").status_code == 403
+
+
+def test_report_pdf_and_legal_detail_show_net_weight_and_shelf_life(mkt, legal, agent_http):
+    rid, run_id = new_review(mkt, netWeight="400g", shelfLife="제조일로부터 6개월")
+    finish(agent_http, run_id, rid, "SUITABLE")
+    text = pdf_text(mkt.get(f"{API}/reviews/{rid}/report.pdf").content)
+    assert "400g" in text and "제조일로부터 6개월" in text
+
+    sid = auto_submission(rid, run_id)
+    d = legal.get(f"{API}/legal-submissions/{sid}").json()
+    assert d["netWeight"] == "400g" and d["shelfLife"] == "제조일로부터 6개월"
 
 
 @pytest.mark.parametrize('conditions', [None, ['유효 여부 미확인']])

@@ -18,6 +18,7 @@ import type {
 } from "../types/domain";
 import type { ArtifactScenarioId } from "../fixtures/artifactScenarios";
 import type { FixtureWorkflowStore } from "./fixtureWorkflowStore";
+import { splitIngredients } from "../utils/ingredients";
 
 const notConfiguredMessage = "검증된 광고 검사 API 연결이 설정되지 않았습니다.";
 
@@ -120,9 +121,11 @@ function toCreateReviewInput(input: CheckInput, attachmentIds: string[] = []) {
     title: input.title,
     productCategory: (input.productType === "health-functional-food" ? "HEALTH_FUNCTIONAL_FOOD" : input.productType === "children-preferred-food" ? "CHILDREN_PREFERRED_FOOD" : "GENERAL_FOOD") as ProductCategory,
     ...(input.productType === "health-functional-food" && input.recognitionNo?.trim() ? { recognitionNo: input.recognitionNo.trim() } : {}),
+    ...(input.netWeight?.trim() ? { netWeight: input.netWeight.trim() } : {}),
+    ...(input.shelfLife?.trim() ? { shelfLife: input.shelfLife.trim() } : {}),
     text: input.copy,
     channel: toReviewChannel(input.channel),
-    mainIngredients: input.ingredient.split(",").map((item) => item.trim()).filter(Boolean),
+    mainIngredients: splitIngredients(input.ingredient),
     attachmentIds,
   };
 }
@@ -154,6 +157,8 @@ function mapDetailToCheckResult(detail: BackendReviewDetail, run: ReviewRun | nu
     productType,
     recognitionNo: detail.recognitionNo ?? undefined,
     ingredient: detail.mainIngredients.join(", "),
+    netWeight: detail.netWeight ?? undefined,
+    shelfLife: detail.shelfLife ?? undefined,
     channel: detail.channel,
     copy: currentReport?.reviewedText ?? detail.reviewingText ?? detail.text,
     attachments: (detail.attachments ?? []).map((item) => ({

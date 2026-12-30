@@ -238,6 +238,8 @@ def detail_view(db: DbSession, state: ReviewState, user: User) -> dict:
         "channel": review.channel,
         "mainIngredients": review.main_ingredients or [],
         "recognitionNo": review.recognition_no,
+        "netWeight": review.net_weight,  # 실제 내용량. 없으면 null
+        "shelfLife": review.shelf_life,  # 실제 소비기한. 없으면 null
         "text": review.text,
         # 지금(또는 마지막으로) 심의하는 문구. 재심의면 추천·직접 수정 문구, 그 외는 원문 (runs.run_input_text와 같은 규칙)
         "reviewingText": run.input_text if run is not None and run.stage == C.RA_RECHECK and run.input_text else review.text,

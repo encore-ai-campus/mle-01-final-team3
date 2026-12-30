@@ -176,7 +176,9 @@ def build_pdf(review: Review, report: Report, author: User | None, legal: LegalS
             ("AI 판정", f"{DECISION.get(report.decision, report.decision)} · {report.version}차 심의 (v{report.version})"),
             ("제품 분류", CATEGORY.get(review.product_category, review.product_category)),
             ("게시 채널", CHANNEL.get(review.channel, review.channel)),
-            ("주요 원료", ", ".join(review.main_ingredients or []) or "-"),
+            ("원재료", ", ".join(review.main_ingredients or []) or "-"),
+            *([("내용량", review.net_weight)] if review.net_weight else []),  # 입력했을 때만
+            *([("소비기한", review.shelf_life)] if review.shelf_life else []),
             ("작성자", author.name if author else "-"),
             ("검토 요청", _when(review.created_at)),
             ("보고서 작성", _when(report.created_at)),

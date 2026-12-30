@@ -35,8 +35,9 @@ RECHECK_TEXT_MAX = 2000  # 재심의할 문구. 화면 입력란의 제한과 �
 ERROR_CODE_MAX = 50  # review_runs.error_code String(50)
 # 가드레일 v3 입력 상한 (Agent 입력 스키마와 같다). 넘으면 잘라내지 않고 422
 AD_TEXT_MAX = 2000  # 최초 광고 원문. 화면 입력란의 제한과 같다
-INGREDIENT_COUNT_MAX = 20  # 주요 원료 개수
-INGREDIENT_MAX = 100  # 주요 원료 한 항목
+INGREDIENT_COUNT_MAX = 50  # 원재료 개수. 제품에 표시된 전체 원재료를 받는다
+INGREDIENT_MAX = 200  # 원재료 한 항목. '혼합제제(정제염, …)'처럼 괄호 안 하위 원료까지
+PRODUCT_FACT_MAX = 100  # 내용량·소비기한. reviews.net_weight·shelf_life String(100)
 REQUEST_CHARS_MAX = 8000  # 한 요청에 들어 있는 문자열 길이 합계
 
 
@@ -48,6 +49,8 @@ def _no_blank(v: str | None) -> str | None:
 
 # null을 허용하는 문자열. 빈 문자열·공백은 받지 않는다.
 OptText = Annotated[str | None, AfterValidator(_no_blank)]
+# 내용량·소비기한. 길이 제한은 문자열에만 건다 (null에 걸면 500)
+FactText = Annotated[Annotated[str, Field(max_length=PRODUCT_FACT_MAX)] | None, AfterValidator(_no_blank)]
 
 
 def _total_chars(value) -> int:
@@ -88,6 +91,8 @@ class ReviewCreate(CamelModel):
         list[Annotated[Text, Field(max_length=INGREDIENT_MAX)]], Field(max_length=INGREDIENT_COUNT_MAX)
     ] = []  # 주요 원료명 (선택). 빈 문자열 원료는 422
     recognition_no: OptText = None  # 기능성원료 인정번호 (선택, 건강기능식품만). 저장·전달은 YYYY-N
+    net_weight: FactText = None  # 실제 내용량 (선택, 예: 400g)
+    shelf_life: FactText = None  # 실제 소비기한 (선택, 예: 제조일로부터 6개월)
     text: Annotated[Text, Field(max_length=AD_TEXT_MAX)]  # 광고 문구 원문
     attachment_ids: list[str] = []  # POST /attachments로 올린 파일 ID
 

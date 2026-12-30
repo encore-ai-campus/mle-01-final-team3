@@ -100,6 +100,8 @@ export class FixtureProvider implements DataProvider {
     const detail: ReviewDetail = {
       ...task,
       copy: override?.copy ?? "하루 한 포로 가볍게, 부담 없이 건강한 에너지를 채워 보세요.",
+      netWeight: "400g",
+      shelfLife: "제조일로부터 6개월",
       attachments: ["저당-에너지바-광고시안.pdf"],
       findings: [{ id: "fixture-finding-1", severity: "violation-suspected", phrase: "효과를 보장합니다", reason: "효과를 단정하는 표현은 확인이 필요합니다.", allowedCopy: "건강한 생활에 도움을 줄 수 있어요", evidence: [{ label: "적용 조항", source: "확인된 API 연결 후 표시됩니다.", href: null }], alternatives: ["건강한 생활에 도움을 줄 수 있어요"] }],
       evidencePath: ["광고 문구", "AI 자동 검사", "적용 조항"],

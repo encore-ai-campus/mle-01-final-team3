@@ -189,6 +189,9 @@ def build_job(db: DbSession, run: ReviewRun) -> dict:
         "channel": review.channel,
         "mainIngredients": review.main_ingredients or [],
         "recognitionNo": review.recognition_no,  # Agent가 개별인정형 제품 사실(PRODUCT_FACT)을 조회하는 키
+        # 실제 내용량·소비기한. 광고에 적힌 값과 비교한다. 없으면 null (빈 문자열이면 Agent가 받지 않는다)
+        "netWeight": review.net_weight or None,
+        "shelfLife": review.shelf_life or None,
         "text": run_input_text(run, review),
         "attachments": [],  # 파일은 검토 건에 보관하고 AI 판정 입력에는 사용하지 않는다.
         "baseReportRunId": base.run_id if base else None,

@@ -170,7 +170,7 @@ describe("ReviewDetailPage", () => {
     const reviewFlow = {
       downloadAttachment,
       getReview: async () => ({
-        reviewId: "revw_001", title: "홍삼 광고", productCategory: "HEALTH_FUNCTIONAL_FOOD", recognitionNo: "2023-40", channel: "DETAIL_PAGE", mainIngredients: ["홍삼"], text: "광고 문구",
+        reviewId: "revw_001", title: "홍삼 광고", productCategory: "HEALTH_FUNCTIONAL_FOOD", recognitionNo: "2023-40", netWeight: "400g", shelfLife: "제조일로부터 6개월", channel: "DETAIL_PAGE", mainIngredients: ["홍삼"], text: "광고 문구",
         author: { userId: "usr_001", name: "마케팅 담당자" }, createdAt: "2026-11-30T10:12:03+09:00", runStatus: "SUCCEEDED", latestRunId: "run_001",
         attachments: [{ attachmentId: "att_001", filename: "근거자료.pdf", size: 123 }],
         report: { runId: "run_001", stage: "AI_SCREENING", version: 3, reviewedText: "광고 문구", decision: "SUITABLE", summary: "적합", improvementNote: null, findings: [{ sentenceId: "s1", text: "광고 문구", decision: "SUITABLE", rationale: "문제 없음", violationCode: null, sources: [], referenceCases: [], alternativeText: null }] },
@@ -182,6 +182,8 @@ describe("ReviewDetailPage", () => {
 
     expect(await screen.findByText("v3")).toBeInTheDocument();
     expect(screen.getByText(/2023-40/)).toBeInTheDocument();
+    expect(screen.getByText("400g")).toBeInTheDocument();
+    expect(screen.getByText("제조일로부터 6개월")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "근거자료.pdf" }));
     expect(downloadAttachment).toHaveBeenCalledWith("att_001");
     expect(await screen.findByRole("alert")).toHaveTextContent("첨부 파일을 조회할 권한이 없습니다.");

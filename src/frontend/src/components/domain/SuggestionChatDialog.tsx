@@ -18,7 +18,7 @@ export interface SuggestionChatReview {
   reviewedText: string;
   findings: { phrase: string; reason: string; basis: string | null }[];
   productInfo: ProductInfo;
-  /** 처음 제출한 주원료. 보완한 주원료가 없을 때 제품 정보에 보여 준다. */
+  /** 처음 제출한 원재료. 보완한 원재료가 없을 때 제품 정보에 보여 준다. */
   mainIngredients?: string[];
 }
 
@@ -185,7 +185,7 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
               <section><h3>검토한 광고 문구</h3><p className="chat__quote">{highlight(review.reviewedText, review.findings.map((finding) => finding.phrase))}</p></section>
               <section><h3>위반 사유</h3>{review.findings.map((finding) => <p key={finding.phrase}>{finding.reason}</p>)}</section>
               <section><h3>법령 근거</h3>{[...new Set(review.findings.flatMap((finding) => finding.basis ? [finding.basis] : []))].map((basis) => <p key={basis}>{basis}</p>)}</section>
-              <section><h3>제품 정보</h3><dl><div><dt>제품 유형</dt><dd>{review.categoryLabel}</dd></div>{!productInfo.MAIN_INGREDIENT && review.mainIngredients?.length ? <div><dt>주원료</dt><dd>{review.mainIngredients.join(", ")}</dd></div> : null}{shownInfo.filter(([code]) => productInfo[code]).map(([code, field]) => <div key={code}><dt>{field.label}</dt><dd>{productInfo[code]}</dd></div>)}</dl></section>
+              <section><h3>제품 정보</h3><dl><div><dt>제품 유형</dt><dd>{review.categoryLabel}</dd></div>{!productInfo.MAIN_INGREDIENT && review.mainIngredients?.length ? <div><dt>원재료</dt><dd>{review.mainIngredients.join(", ")}</dd></div> : null}{shownInfo.filter(([code]) => productInfo[code]).map(([code, field]) => <div key={code}><dt>{field.label}</dt><dd>{productInfo[code]}</dd></div>)}</dl></section>
             </div>
           </aside>
         </div>
