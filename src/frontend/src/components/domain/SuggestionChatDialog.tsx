@@ -166,7 +166,7 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
               </Assistant>
               {turns.map((turn) => <div className="chat__turn" key={turn.id}>
                 <div className="chat__me"><p>{turn.userText}</p>{/* 바탕 문구는 말풍선 문장 안에 (12/24) */}</div>
-                <Assistant><TurnBody turn={turn} request={turn.request} active={turn === last} picked={picked} healthFunctional={review.healthFunctional} onPick={pick}
+                <Assistant mood={moodOf(turn, review.healthFunctional)}><TurnBody turn={turn} request={turn.request} active={turn === last} picked={picked} healthFunctional={review.healthFunctional} onPick={pick}
                   onRetry={(request) => start(turn.userText, request, turn.id)} onAgain={() => setPickerOpen(true)} /></Assistant>
               </div>)}
               {turns.length > 0 && pickerOpen && !running ? <Assistant><EmphasisPicker healthFunctional={review.healthFunctional} again canUseCurrent={picked !== null && !copyError} onSubmit={requestEmphasis} onCancel={() => setPickerOpen(false)} /></Assistant> : null}
@@ -237,8 +237,24 @@ function highlight(text: string, phrases: string[]): ReactNode {
   return <>{text.slice(0, at)}<mark>{phrase}</mark>{text.slice(at + phrase.length)}</>;
 }
 
-function Assistant({ children }: { children: ReactNode }) {
-  return <div className="chat__ai"><span className="chat__ai-mark" aria-hidden="true"><Icon name="check" size={16} /></span><div className="chat__ai-body">{children}</div></div>;
+/** 챗봇 캐릭터(빼꼼) 표정. 12/31: 체크 아이콘 대신 넣음 */
+type Mood = "default" | "thinking" | "happy" | "question" | "no";
+
+/** 답변 상태에 맞는 표정. 만드는 중=thinking, 추천 완료=happy, 정보 부족=question, 막힘·추천 불가=no */
+function moodOf(turn: Turn, healthFunctional: boolean): Mood {
+  if (turn.status === "running") return "thinking";
+  const result = turn.result;
+  if (!result || result.runStatus === "FAILED") return "default";
+  if (result.reply) return "no";
+  const suggestion = result.suggestion;
+  if (!suggestion) return "default";
+  if (suggestion.outcome === "NEEDS_INFO") return "question";
+  if (suggestion.outcome === "SUGGESTION_UNSAFE") return "no";
+  return suggestion.items.some((item) => !generalFoodClaimReason(item.text, healthFunctional)) ? "happy" : "no";
+}
+
+function Assistant({ mood = "default", children }: { mood?: Mood; children: ReactNode }) {
+  return <div className="chat__ai"><span className="chat__ai-mark" aria-hidden="true"><img key={mood} src={`/chatbot/peek-${mood}.svg`} alt="" /></span><div className="chat__ai-body">{children}</div></div>;
 }
 function ErrorText({ id, children }: { id?: string; children: ReactNode }) { return <span id={id} className="chat__error" role="alert"><Icon name="info" size={16} />{children}</span>; }
 

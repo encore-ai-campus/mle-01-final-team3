@@ -15,7 +15,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session as DbSession
 from sqlalchemy.orm import defer
 
-from app.core.deps import Lawyer, get_db
+from app.core.deps import Lawyer, Staff, get_db
 from app.core.errors import ApiError
 from app.library.laws import list_articles, search_provisions
 from app.models import LawProvision
@@ -62,7 +62,8 @@ def row_view(p: LawProvision) -> dict:
 
 @router.get("/laws/find", summary="조문 이름으로 찾기",
             description="ref: '식품 등의 표시·광고에 관한 법률 제8조 제1항 제1호'처럼 법령 이름과 조문 번호. 띄어쓰기와 가운뎃점 모양은 달라도 된다. 없으면 404")  # fmt: skip
-def find_law(user: Lawyer, ref: Annotated[str, Query(min_length=1, max_length=200)], db: DbSession = Depends(get_db)):
+def find_law(user: Staff,  # 12/31: 마케팅 보고서에서도 법령 원문 팝업을 연다 (조문 검색 목록 /laws는 법무만)
+              ref: Annotated[str, Query(min_length=1, max_length=200)], db: DbSession = Depends(get_db)):
     def compact(value):
         return func.regexp_replace(value, r"[\s·ㆍ‧・]", "", "g")
 
@@ -85,7 +86,8 @@ def get_law_children(provisionId: str, user: Lawyer, db: DbSession = Depends(get
 @router.get("/laws/{provisionId}", summary="법령 원문 팝업 (LR-5)",
             description="고른 조문(provision)과 그 조문이 든 법령 문서 전체(rows, 문서 안 순서). "
             "화면은 rows로 같은 조·별표(groupId)와 목차를 만들고, 목차를 눌러도 다시 부르지 않는다 (터널 왕복을 줄이려고 질의 1번)")  # fmt: skip
-def get_law(provisionId: str, user: Lawyer, db: DbSession = Depends(get_db)):
+def get_law(provisionId: str, user: Staff,  # 12/31: 마케팅도 팝업 원문을 본다. 자료실 메뉴(검색·펼치기)는 법무만
+             db: DbSession = Depends(get_db)):
     # 보고서 근거는 별표 전체(부모 청크)일 수도 있다. 사본에는 별표의 행만 있으므로 그 별표의 첫 행을 고른다
     doc = select(LawProvision.document_id).where(or_(LawProvision.id == provisionId, LawProvision.group_id == provisionId)).limit(1).scalar_subquery()
     # 검색용 글(search_text)은 본문과 거의 같은 내용이라 가져오지 않는다 (DB에서 받는 양이 절반 가까이 준다)

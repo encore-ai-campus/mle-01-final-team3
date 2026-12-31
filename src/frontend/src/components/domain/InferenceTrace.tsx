@@ -399,6 +399,8 @@ function MarketingTrace({ events, adCopy, done, failed, blockedCode = null, lega
   const panels: Partial<Record<StepCode, ReactNode>> = {
     QUERY_EXPANDED: expanded.length ? <ul className="trace-panel">{queries.map((item, index) => <li key={index}><b>{item.rule === "original" ? "광고 문구" : "확장 검색어"}</b>{String(item.text ?? "")}</li>)}</ul> : null,
     CANDIDATES_FOUND: found.length ? <div className="trace-panel">
+      {/* 12/31: 건수만 보고 "AI가 본 조항"으로 오해하지 않게 (PDF report_trace.py CANDIDATES_NOTE와 같은 뜻) */}
+      <p className="trace-panel__muted">{legal ? "검색으로 찾은 후보의 문서별 건수입니다. AI가 실제로 검토한 조문은 아래 조문 검토에 있습니다." : "검색으로 찾은 후보의 문서별 건수입니다. AI가 실제로 살펴본 조항은 아래 법령 탐색에 있습니다."}</p>
       {lawCandidates.length ? <PanelGroup title={`법령 ${lawCandidates.length}건`} names={candidateNames(lawCandidates, titles)} /> : null}
       {caseCandidates.length ? <PanelGroup title={`사례 ${caseCandidates.length}건`} names={candidateNames(caseCandidates, titles)} /> : null}
       {outsideFound.length ? <PanelGroup title={`상위 목록 밖 최종 근거 ${outsideFound.length}건`} note={legal ? "관련도 순위는 낮았으나 요건을 충족해 채택" : "점수 순위는 목록 밖이었지만 조건을 통과해 최종 근거가 됨"} names={outsideNames(outsideFound)} /> : null}

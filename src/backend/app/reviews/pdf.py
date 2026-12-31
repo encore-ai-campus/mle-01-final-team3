@@ -31,7 +31,7 @@ from app.core.security import utcnow
 from app.core.times import to_kst
 from app.models import LegalSubmission, Report, Review, ReviewRunEvent, User
 from app.agent.run_events import event_view
-from app.reviews.report_trace import annex_place, clean_law_text, pretty_label, readable_reason, trace_sections
+from app.reviews.report_trace import CANDIDATES_HEADING, CANDIDATES_NOTE, VIOLATION_NAMES, annex_place, clean_law_text, pretty_label, readable_reason, trace_sections
 from app.reviews.state import current_report, get_review_or_404, report_of_version
 
 router = APIRouter()
@@ -105,29 +105,10 @@ def _quote(text: str | None) -> Table:
     return table
 
 
-def _callout(text: str | None) -> Table:
-    """콜아웃: 회색 바탕 상자."""
-    table = Table([[_p(text)]], colWidths=["100%"])
-    table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, -1), BOX),
-        ("ROUNDEDCORNERS", [4, 4, 4, 4]),
-        ("LEFTPADDING", (0, 0), (-1, -1), 12),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 12),
-        ("TOPPADDING", (0, 0), (-1, -1), 9),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 9),
-    ]))  # fmt: skip
-    return table
-
-
 def _bullets(items: list, *, nested: bool = False) -> ListFlowable:
     """글머리표 목록. 항목은 글이나 Flowable(목록 안 목록 등) 묶음."""
     flow = [ListItem(item if not isinstance(item, str) else _p(item), leftIndent=14, value="◦" if nested else "•") for item in items]
     return ListFlowable(flow, bulletType="bullet", start="◦" if nested else "•", leftIndent=14, bulletFontName=FONT, bulletFontSize=8 if nested else 9, bulletColor=INK)
-
-
-def _labeled(label: str, text: str) -> Paragraph:
-    """글머리표 한 줄: "판단 근거: …" (이름은 회색)."""
-    return Paragraph(f'<font color="{MUTED}">{_safe(label)}</font>  ' + _safe(text), BODY)
 
 
 def _divider() -> HRFlowable:
@@ -143,37 +124,85 @@ def _source_lines(s: dict) -> list:
             f"고시 {s['noticeNo']}" if s.get("noticeNo") else "",
             f"시행 {s['effectiveDate']}" if s.get("effectiveDate") else "",
             f"버전 {s['documentVersion']}" if s.get("documentVersion") else ""]  # fmt: skip
-    parts = [_p(s.get("title", "")), _p(" · ".join(m for m in meta if m), SMALL)]
+    # 12/31: 정보는 구분점(·) 대신 쉼표로. 조문 글은 원문 추출 때 생긴 줄바꿈을 이어 붙인다 (좁은 칸에 들여쓰기가 남던 것)
+    parts = [_p(s.get("title", "")), _p(", ".join(m for m in meta if m), SMALL)]
     if s.get("lawText"):
-        parts.append(_p(clean_law_text(s["lawText"]), SMALL))
+        parts.append(_p(_one_line(clean_law_text(s["lawText"])), SMALL))
     return parts
 
 
-def _case_line(c: dict) -> str:
-    # 쪽 번호: 검색이 넘겨준 sourcePage를 먼저, 없으면 사례 번호(caseRef)의 :PG에서 찾는다
-    m = re.search(r":PG(\d+)(?::|$)", c.get("caseRef") or "")
-    page_no = c.get("sourcePage") or (int(m.group(1)) if m else None)
-    where = f" {page_no}쪽" if page_no else ""
-    url = c.get("url") or ""
-    summary = c.get("summary") or ""
-    words = [w for w in summary.split("\n") if w.strip()]
-    # 이미지 쪽을 글자로 읽어 한두 단어씩 끊긴 글은 싣지 않고 원문 위치만 안내 (화면 isBrokenOcr와 같은 기준)
-    if len(words) >= 12 and sum(len(w.strip()) for w in words) / len(words) <= 6:
-        # 팀 결정 12/14: 깨진 글은 싣지 않고 원문 PDF 링크만
-        # 사례집 링크는 식약처 게시글이라 쪽 이동(#page)이 안 된다 → 쪽 번호를 글자로 (화면 "원문 보기 (45쪽)"과 같음)
-        summary = f"원문 보기{f' ({page_no}쪽)' if page_no else ''}: {url}" if url else f"이미지로 된 쪽이라 원문 PDF{where}에서 확인해 주세요."
-    elif url:
-        summary += f"\n원문: {url}"  # 쪽 번호는 제목 옆(where)에 이미 있다
-    return f"{c.get('title', '')}{where}: {summary}"
+_ITEM_START = re.compile(r"^(?:\d+\.|[가-하]\.|[①-⑳]|[-•ㆍ]|\(\d+\))")
+
+
+def _one_line(text: str) -> str:
+    """원문 표 칸에서 단어 중간에 끊긴 줄("광\n  고:")은 붙이고, 다음 줄이 항목 번호(가. 1. ①)로 시작하면 띄운다 (화면 joinWrappedLines와 같음)."""
+    lines = [line.strip() for line in text.split("\n")]
+    out = ""
+    for line in lines:
+        if not line:
+            continue
+        out = line if not out else out + (" " if _ITEM_START.match(line) else "") + line
+    return re.sub(r" {2,}", " ", out).strip()
+
+
+def _without_copy(reason: str, copy: str) -> str:
+    """판단 근거 맨 앞의 「광고 문구 전체」: 는 바로 위 '검토한 광고 문구'와 같아서 뗀다 (화면 withoutCopyPrefix와 같음)."""
+    m = re.match(r"^\s*「([^」]*)」\s*[:：]?\s*", reason)
+    return reason[m.end():] if m and m.group(1).strip() == (copy or "").strip() and reason[m.end():].strip() else reason
+
+
+def _link(label: str, url: str) -> str:
+    return f'<link href="{escape(url, {chr(34): "&quot;"})}" color="#1F4E8C"><u>{escape(label)}</u></link>'
+
+
+def _cases(cases: list[dict]) -> list:
+    """비슷한 사례: 같은 문서는 한 줄로 묶고 쪽마다 [원문 보기] 링크 (긴 주소는 글자로 싣지 않는다, 화면 사례 칸과 같음)."""
+    groups: dict[str, list[dict]] = {}
+    for c in cases:
+        groups.setdefault(c.get("title", "") or "사례", []).append(c)
+    out = []
+    for title, items in groups.items():
+        lines = []
+        for c in items:
+            m = re.search(r":PG(\d+)(?::|$)", c.get("caseRef") or "")
+            page = c.get("sourcePage") or (int(m.group(1)) if m else None)
+            summary = c.get("summary") or ""
+            words = [w for w in summary.split("\n") if w.strip()]
+            broken = len(words) >= 12 and sum(len(w.strip()) for w in words) / len(words) <= 6  # 이미지 쪽을 읽은 깨진 글
+            head = f"{page}쪽" if page else ""
+            body = "" if broken else _one_line(summary)
+            url = c.get("url") or ""
+            tail = _link("원문 보기", url) if url else ("이미지로 된 쪽이라 원문 PDF에서 확인해 주세요." if broken else "")
+            text = escape(" ".join(x for x in (head, body) if x))
+            lines.append(Paragraph(" ".join(x for x in (text, tail) if x), SMALL))
+        out.append([_p(title), *lines])
+    return out
+
+
+def _glance(report: Report) -> list:
+    """마케팅 부적합 보고서의 '한눈에 보기' (12/31 B안, 화면 ReportGlance와 같은 항목). 여러 개는 줄을 나눠 쓴다."""
+    findings = report.findings or []
+    codes = list(dict.fromkeys(f["violationCode"] for f in findings if f.get("violationCode")))
+    laws = list(dict.fromkeys(
+        f"「{s.get('title', '')}」 {annex_place(s.get('chunkId') or '') or pretty_label(s.get('reference') or '')}".strip()
+        for f in findings for s in (f.get("sources") or [])))
+    cases = list(dict.fromkeys(c.get("title", "") for f in findings for c in (f.get("referenceCases") or []) if c.get("title")))
+    flags = [flag.get("message", "") for flag in (report.legal_check_flags or []) if isinstance(flag, dict)]
+    rows = [("위반 유형", "\n".join(f"위반 유형 {code} {VIOLATION_NAMES.get(code, '')}".strip() for code in codes))] if codes else []
+    rows += [("근거 법령", "\n".join(laws))] if laws else []
+    rows += [("비슷한 사례", "\n".join(cases) + "\n(검색으로 찾은 사례로, 판정 근거는 아닙니다)")] if cases else []
+    rows.append(("법무 검토", "필요\n" + "\n".join(flags) if flags else "필요 없음"))
+    return [_p("한눈에 보기", H2), _properties(rows)]
 
 
 def build_pdf(review: Review, report: Report, author: User | None, legal: LegalSubmission | None,
-              trace_events: list[dict] | None = None) -> bytes:
-    """보고서 1개를 PDF로 (노션 문서 모양). legal은 이 보고서로 한 법무 요청(없으면 None)."""
+              trace_events: list[dict] | None = None, *, marketing: bool = False) -> bytes:
+    """보고서 1개를 PDF로 (노션 문서 모양). legal은 이 보고서로 한 법무 요청(없으면 None).
+    12/31: '검토 요약'(판단 근거와 같은 글)은 뺀다. marketing이면 부적합 보고서에 '한눈에 보기'를 넣는다 (화면 B안과 같음)."""
     story = [
         _p(f"{review.title} 검토 보고서", TITLE),
         _properties([
-            ("AI 판정", f"{DECISION.get(report.decision, report.decision)} · {report.version}차 심의 (v{report.version})"),
+            ("AI 판정", f"{DECISION.get(report.decision, report.decision)} ({report.version}차 심의, v{report.version})"),
             ("제품 분류", CATEGORY.get(review.product_category, review.product_category)),
             ("게시 채널", CHANNEL.get(review.channel, review.channel)),
             ("원재료", ", ".join(review.main_ingredients or []) or "-"),
@@ -186,23 +215,28 @@ def build_pdf(review: Review, report: Report, author: User | None, legal: LegalS
         _divider(),
         _p("검토한 광고 문구", H2),
         _quote(report.reviewed_text),
-        _p("검토 요약", H2),
-        _callout(readable_reason(report.summary or "", [s for f in report.findings or [] for s in (f.get("sources") or [])])),
-        _p("문장별 판정", H2),
+        *(_glance(report) if marketing and report.decision == "UNSUITABLE" and report.findings else []),
+        # 12/31: 화면 보고서와 같은 구성. 판정은 맨 위 'AI 판정'에 있고, 문장이 하나면 광고 문구를 다시 쓰지 않는다
+        _p("판단 근거 및 개선 의견", H2),
     ]
-    for i, f in enumerate(report.findings, 1):
-        story.append(_p(f"{i}. {f.get('text', '')}", H3))
-        items: list = [_labeled("판정", DECISION.get(f.get("decision"), f.get("decision") or "-")
-                                + (f" · 위반 유형 별표 1 {f['violationCode']}" if f.get("violationCode") else ""))]
-        items.append(_labeled("판단 근거", readable_reason(f.get("rationale") or "", f.get("sources") or [])))
+    if report.improvement_note:
+        story.append(_p(report.improvement_note))
+    findings = report.findings or []
+    for i, f in enumerate(findings, 1):
+        if len(findings) > 1:
+            story.append(_p(f"{i}. {f.get('text', '')}", H3))
+        if f.get("violationCode") and not (marketing and report.decision == "UNSUITABLE"):  # 마케팅 부적합은 한눈에 보기에 있다
+            code = f["violationCode"]
+            story.append(_p(f"위반 유형 {code} {VIOLATION_NAMES.get(code, '')}".strip(), SMALL))
+        story.append(_p(_without_copy(readable_reason(f.get("rationale") or "", f.get("sources") or []), report.reviewed_text)))
         if f.get("sources"):
-            items.append([_p("근거"), _bullets([_source_lines(s) for s in f["sources"]], nested=True)])
+            story += [_p("근거 법령", H3), _bullets([_source_lines(s) for s in f["sources"]])]
         if f.get("referenceCases"):
-            items.append([_p("비슷한 사례 (검색 · 판정 근거 아님)"), _bullets([_case_line(c) for c in f["referenceCases"]], nested=True)])
+            story += [_p("비슷한 사례", H3), _p("검색으로 찾은 사례로, 판정 근거는 아닙니다.", SMALL), _bullets(_cases(f["referenceCases"]))]
         if f.get("alternativeText"):
-            items.append(_labeled("대안 문구 예시", f["alternativeText"]))
-        story.append(_bullets(items))
-    story += [_p("개선 의견", H2), _p(report.improvement_note)]
+            story += [_p("대안 문구 예시", H3), _p(f["alternativeText"])]
+    if not findings and not report.improvement_note:
+        story.append(_p("연결된 AI 근거가 없습니다.", SMALL))
     if legal is not None:
         story += [
             _divider(),
@@ -224,6 +258,9 @@ def build_pdf(review: Review, report: Report, author: User | None, legal: LegalS
         else:
             for heading, lines in trace_sections(trace_events):
                 story.append(_p(heading, H3))
+                if heading == CANDIDATES_HEADING:
+                    # 12/31: 건수만 있어 "AI가 본 조항"으로 오해하지 않게. 실제로 하나씩 본 조문은 '조문 검토'에 있다
+                    story.append(_p(CANDIDATES_NOTE, SMALL))
                 story.append(_bullets(lines or ["저장된 항목이 없습니다."]))
 
     buf = BytesIO()
@@ -267,7 +304,7 @@ def review_pdf(reviewId: str, user: Marketer, version: int | None = None, db: Db
         raise ApiError(404, "NOT_FOUND", "아직 보고서가 없습니다." if version is None else "그 버전의 보고서를 찾을 수 없습니다.")
     legal = legal_of_report(db, report)
     author = db.get(User, review.author_id) if review.author_id else None
-    content = build_pdf(review, report, author, legal)
+    content = build_pdf(review, report, author, legal, marketing=True)
     return pdf_response(content, report_filename(review.title, report.version))
 
 

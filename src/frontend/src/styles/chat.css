@@ -19,7 +19,8 @@
 .chat__me { display: flex; max-width: 78%; flex-direction: column; align-items: flex-end; align-self: flex-end; gap: 6px; }
 .chat__me p { padding: 11px 16px; border-radius: 14px 14px 4px; background: #E7EFFA; color: var(--color-text); font-size: 15px; white-space: pre-line; }
 .chat__ai { display: flex; align-items: flex-start; gap: 12px; }
-.chat__ai-mark { display: flex; width: 28px; height: 28px; flex: none; align-items: center; justify-content: center; border-radius: 8px; background: var(--color-primary); color: #FFFFFF; }
+.chat__ai-mark { display: flex; width: 56px; height: 43px; flex: none; align-items: center; justify-content: center; }
+.chat__ai-mark img { display: block; width: 100%; height: 100%; }
 .chat__ai-body { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 12px; padding-top: 2px; }
 .chat__ai-body p { color: var(--color-text); font-size: 15px; line-height: 1.65; }
 .chat-card { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; border: 1px solid var(--color-border); border-radius: 12px; background: #FFFFFF; }

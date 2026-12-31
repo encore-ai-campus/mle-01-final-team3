@@ -51,7 +51,7 @@ export const nodeName = (value: unknown, titles?: Map<string, string>, withDoc =
 export const marketingName = (value: unknown, titles?: Map<string, string>): string => {
   const node = asObject(value);
   const raw = nodeLabel(node).trim();
-  // 쪽 단위 자료와, 호·목을 풀 수 없는 별표 행("별표 1 207~208행")은 문서 이름만 → 문서별로 묶인다
+  // 쪽 단위 자료와, 호·목을 풀 수 없는 별표 행("별표 1 / 원본 줄 207-208")은 문서 이름만 → 문서별로 묶인다
   if (PAGE_LABEL.test(raw) || RECORD_LABEL.test(raw) || (ROW_LABEL.test(raw) && !annexClause(String(node.chunkId ?? "")))) {
     const title = typeof node.title === "string" && node.title ? node.title : titles?.get(String(node.chunkId ?? "")) ?? "";
     return title ? `「${title}」` : "문서 자료";

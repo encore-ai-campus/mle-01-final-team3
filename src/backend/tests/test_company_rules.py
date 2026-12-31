@@ -300,7 +300,9 @@ def test_law_is_found_by_name_and_number(legal, mkt, db):
     url = f"{API}/library/laws/find"
     assert legal.get(url, params={"ref": "식품 등의 표시·광고에 관한 법률 제8조 제1항 제1호"}).json() == {"provisionId": "law:x"}
     assert legal.get(url, params={"ref": "약사법 제99조"}).status_code == 404
-    assert mkt.get(url, params={"ref": "약사법 제99조"}).status_code == 403
+    # 12/31: 마케팅도 보고서에서 법령 원문 팝업을 연다 (조문 검색 목록 /laws는 법무만, test_library 참고)
+    assert mkt.get(url, params={"ref": "식품 등의 표시·광고에 관한 법률 제8조 제1항 제1호"}).json() == {"provisionId": "law:x"}
+    assert mkt.get(url, params={"ref": "약사법 제99조"}).status_code == 404
 
 
 # ---------- 승인·고치기·끄기 ----------

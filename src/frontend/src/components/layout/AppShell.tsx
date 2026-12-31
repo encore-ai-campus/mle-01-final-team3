@@ -74,13 +74,13 @@ export function AppShell({ children, currentPath, currentSearch = "", user, onNa
         <button type="button" className="shell__backdrop" aria-label="배경 닫기" onClick={() => setSidebarOpen(false)} />
       ) : null}
       <header className="shell__header">
-        <a className="shell__brand" href={withRouteContext("/", currentSearch)} aria-label="CoSafy 홈으로" onClick={(event) => { event.preventDefault(); onNavigate(withRouteContext("/", currentSearch)); }}><span className="shell__brand-mark" aria-hidden="true"><Icon name="check" size={16} /></span>CoSafy</a>
+        <a className="shell__brand" href={withRouteContext("/", currentSearch)} aria-label="CoSafy 홈으로" onClick={(event) => { event.preventDefault(); onNavigate(withRouteContext("/", currentSearch)); }}><img src="/logo-full-light.svg" alt="" height="33" /><span className="sr-only">CoSafy</span></a>
         <span className="shell__breadcrumb">{user.department} / <b>{locationLabel}</b></span>
         <div className="shell__header-actions">
           {user.role === "admin" ? null : <span ref={bellRef} className="shell__bell">{provider && workDepartment ? <WorkBadge provider={provider} department={workDepartment} currentPath={currentPath} currentSearch={currentSearch} onNavigate={onNavigate} onOpen={openNotifications} /> : <button type="button" className="work-badge" aria-label="알림 열기" onClick={openNotifications}><Icon name="bell" size={20} /></button>}</span>}
           <button type="button" className="shell__home" aria-label="홈" onClick={() => onNavigate(withRouteContext("/", currentSearch))}><Icon name="home" size={20} /></button>
         </div>
-        {notificationsOpen ? <div ref={popoverRef} className="shell__notification-popover"><NotificationPanel state={notificationState} department={workDepartment} recentOnly onMarkAllRead={markNotificationsRead} onClose={() => setNotificationsOpen(false)} onNavigate={(path) => { setNotificationsOpen(false); onNavigate(withRouteContext(path, currentSearch)); }} /></div> : null}
+        {notificationsOpen ? <div ref={popoverRef} className="shell__notification-popover"><NotificationPanel state={notificationState} department={workDepartment} clearKey={user.email ?? user.name} recentOnly onMarkAllRead={markNotificationsRead} onClose={() => setNotificationsOpen(false)} onNavigate={(path) => { setNotificationsOpen(false); onNavigate(withRouteContext(path, currentSearch)); }} /></div> : null}
       </header>
       <Sidebar
         currentPath={currentPath}

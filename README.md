@@ -1,8 +1,9 @@
 <div align="center">
 
-<img src="src/frontend/public/favicon.svg" alt="CoSafy 로고" width="88" />
-
-# CoSafy
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/brand/logo-full-dark.svg" />
+  <img src="docs/images/brand/logo-full-light.svg" alt="CoSafy" width="320" />
+</picture>
 
 ### AI Agent for Food Advertising Review and Publication Checks
 

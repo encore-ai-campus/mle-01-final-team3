@@ -13,7 +13,7 @@ p { color: var(--color-muted); }
 .shell__header { gap: 20px; min-height: 64px; height: 64px; padding: 0 28px; border-bottom: 1px solid var(--color-border); background: #FFFFFF; }
 .shell__brand { display: flex; align-items: center; gap: 10px; color: var(--color-text); font-size: 18px; font-weight: 700; letter-spacing: -0.2px; text-decoration: none; }
 .shell__brand:hover { color: var(--color-text); }
-.shell__brand-mark { display: flex; width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 8px; background: var(--color-primary); color: #FFFFFF; font-size: 0; }
+.shell__brand img { display: block; width: auto; height: 33px; }
 .shell__breadcrumb { font-size: 13px; color: var(--color-muted); }
 .shell__breadcrumb b { color: var(--color-text); font-weight: 500; }
 .shell__header-actions { gap: 8px; margin-left: auto; }
@@ -124,8 +124,8 @@ p { color: var(--color-muted); }
 /* ── 로그인 ── */
 .login-page { padding: 40px 20px; background: var(--color-bg); font-family: "Noto Sans KR", sans-serif; color: var(--color-text); }
 .login-card { width: 440px; max-width: 100%; padding: 40px 36px; border: 1px solid var(--color-border); border-radius: 14px; background: #FFFFFF; box-shadow: none; }
-.login-card__brand { display: flex; width: 44px; height: 44px; align-items: center; justify-content: center; margin: 0 auto 14px; border-radius: 12px; background: var(--color-primary); color: #FFFFFF; }
-.login-card h1 { margin: 0; color: var(--color-text); font-size: 24px; }
+.login-card h1 { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; color: var(--color-text); font-size: 24px; }
+.login-card__logo { display: block; width: auto; height: 57px; }
 .login-card__admin-label { margin: 0 0 10px; padding: 3px 10px; border-radius: 999px; background: #E8EEFB; color: #234A9E; font-size: 12px; font-weight: 500; }
 .login-card__description { margin: 6px 0 28px; color: var(--color-muted); font-size: 14px; }
 .login-card__admin-label + h1 { margin-bottom: 28px; }
@@ -376,6 +376,9 @@ html:has(.dialog-backdrop) { overflow: hidden; }
 .shell__notification-popover .notification-panel.npanel { max-height: min(560px, calc(100vh - 90px)); overflow-y: auto; padding: 0; border: 1px solid #DCE1EA; border-radius: 14px; box-shadow: 0 14px 36px rgba(0, 0, 0, .16); background: #FFFFFF; }
 .npanel__head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; min-height: 56px; padding: 12px 16px 12px 20px; border-bottom: 1px solid #EDF0F5; background: #FFFFFF; }
 .npanel__head h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.npanel__actions { display: flex; align-items: center; gap: 6px; }
+.npanel__icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: #5A6478; cursor: pointer; }
+.npanel__icon:hover, .npanel__icon:focus-visible { background: #EDF0F5; color: #1A2233; }
 /* 알림 탭: 머리 바로 아래 한 줄. 새 알림 수는 작은 숫자 */
 .npanel__tabs { position: sticky; top: 56px; z-index: 1; display: flex; gap: 4px; padding: 8px 12px; overflow-x: auto; border-bottom: 1px solid #EDF0F5; background: #FFFFFF; }
 .npanel__tabs button { display: inline-flex; flex: none; align-items: center; gap: 5px; padding: 5px 10px; border: 0; border-radius: 999px; background: none; color: #5A6478; font: inherit; font-size: 13px; cursor: pointer; }
@@ -630,10 +633,28 @@ button.nitem:hover { background: #F5F7FA; }
   .button:active:not(:disabled) { transform: none; }
 }
 
+/* ── 팝업 등장 모션 (12/31): 배경은 스르르, 창은 아래에서 살짝 떠오르며. 오른쪽 창은 옆에서 미끄러져 들어옴 ── */
+@keyframes fx-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fx-rise { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes fx-side { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
+@keyframes fx-drop { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: none; } }
+.dialog-backdrop { animation: fx-fade .22s ease-out backwards; }
+.dialog, .chat { animation: fx-rise .32s cubic-bezier(.2, .8, .2, 1) backwards; }
+.dialog--side { animation: fx-side .34s cubic-bezier(.2, .8, .2, 1) backwards; }
+.shell__notification-popover { transform-origin: top right; animation: fx-drop .22s cubic-bezier(.2, .8, .2, 1) backwards; }
+/* 챗봇: 말풍선은 아래에서 사르르, 표정이 바뀔 때는 캐릭터가 살짝 튀어오르며 바뀜 */
+@keyframes fx-peek { 0% { opacity: 0; transform: translateY(6px) scale(.9); } 60% { opacity: 1; transform: translateY(-2px) scale(1.04); } 100% { transform: none; } }
+.chat__ai { animation: fx-slide .35s ease-out backwards; }
+.chat__ai-mark img { transform-origin: 50% 100%; animation: fx-peek .42s cubic-bezier(.2, .8, .2, 1) backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .dialog-backdrop, .dialog, .chat, .dialog--side, .shell__notification-popover, .chat__ai, .chat__ai-mark img { animation: none !important; }
+}
+
 /* 로그인 상태 확인 중 (앱 첫 화면) */
 .session-check { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--color-muted); font-size: 14px; }
 .session-check p { margin: 0; }
-.session-check__brand { display: flex; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: 12px; background: var(--color-primary); color: #FFFFFF; }
+.session-check__brand { display: flex; width: 44px; height: 44px; align-items: center; justify-content: center; }
+.session-check__brand img { display: block; width: 100%; height: 100%; }
 .session-check__spinner { width: 22px; height: 22px; border: 2.5px solid var(--color-border); border-top-color: var(--color-primary); border-radius: 50%; animation: session-spin .8s linear infinite; }
 @keyframes session-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .session-check__spinner { animation-duration: 2.4s; } }
@@ -677,3 +698,16 @@ button.nitem:hover { background: #F5F7FA; }
 .trace-glossary > div { display: flex; align-items: center; gap: 8px; }
 .trace-glossary dt { flex: none; display: inline-flex; }
 .trace-glossary dd { margin: 0; color: var(--color-muted); }
+/* 12/31 B안: 마케팅 부적합 보고서 '한눈에 보기', 걸린 표현 칠하기, 법령 원문 팝업 버튼 */
+.report-glance { display: grid; grid-template-columns: 96px 1fr; row-gap: 12px; column-gap: 16px; margin: 0; font-size: 14px; }
+.report-glance dt { color: var(--color-muted); }
+.report-glance dd { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 0; color: var(--color-text); }
+.report-glance__line { line-height: 1.5; }
+.report-glance__note { color: var(--color-muted); font-size: 12px; }
+.report-glance__pill { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--color-fill); color: var(--color-muted); font-size: 12px; font-weight: 700; }
+.report-glance__pill--legal { background: #E9EAFB; color: #3B3F9E; }
+.law-open { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: #1F4E8C; font: inherit; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.law-open:hover, .law-open:focus-visible { color: #163A69; }
+.violation-mark { padding: 0 2px; border-radius: 3px; background: #FDE2E0; color: inherit; font-weight: 700; }
+.ai-report-mark-note { margin: 8px 0 0; color: var(--color-muted); font-size: 12px; }
+.version-report__summary--empty { min-height: 0; }

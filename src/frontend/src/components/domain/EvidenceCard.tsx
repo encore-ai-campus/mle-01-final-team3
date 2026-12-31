@@ -3,7 +3,7 @@ import type { CheckFinding } from "../../types/domain";
 import { prettyLabel } from "../../api/runEvents";
 import { violationNames } from "../../api/annex1Rows";
 import { EvidencePaths } from "./EvidencePaths";
-import { caseFields, casePage, cleanLawText, evidencePlace, hierarchyTrail, isBrokenOcr, recordCaseFields, splitCaseDate } from "./evidenceFormat";
+import { caseFields, casePage, cleanLawText, evidencePlace, hierarchyTrail, isBrokenOcr, joinWrappedLines, recordCaseFields, splitCaseDate } from "./evidenceFormat";
 import { RejectedCandidates } from "./RejectedCandidates";
 import { Icon } from "../ui/Icon";
 import { InfoTip } from "../ui/InfoTip";
@@ -38,14 +38,14 @@ function caseHeading(text: string): string | null {
 }
 /** 지적의 위반 유형과 다른 장의 사례인지. 장 제목이 없거나 유형을 모르면 그대로 둔다
  *  (예: 비방 건에 "5. 소비자를 기만하는 광고" 사례가 붙으면 숨김. 사례집에 비방 사례가 거의 없어 검색이 다른 장을 가져온다, 12/23) */
-function otherTypeCase(summary: string, violationCode: string | null | undefined): boolean {
+export function otherTypeCase(summary: string, violationCode: string | null | undefined): boolean {
   const ho = /^(\d+)(?:-|$)/.exec(violationCode ?? "")?.[1];
   const heading = ho ? caseHeading(summary) : null;
   const type = heading ? HEADING_TYPES.find(([, pattern]) => pattern.test(heading))?.[0] : undefined;
   return Boolean(type && type !== ho);
 }
 type EvidenceItem = CheckFinding["evidence"][number];
-/** 근거 위치 한 줄: 소속 계층이 있으면 "별표 1 › 18~19행"(문서 이름은 제목에 있어 뺀다), 없으면 원문 위치·쪽 */
+/** 근거 위치 한 줄: 소속 계층이 있으면 "시행령 › 별표 1"(문서 이름은 제목에 있어 뺀다), 없으면 원문 위치·쪽 */
 function location(item: EvidenceItem): string {
   if (item.documentId === "48310e25251a7f7a" || item.chunkId?.startsWith("48310e25251a7f7a:")) {
     const number = item.sourcePage ?? Number(/:PG(\d+)/.exec(item.chunkId ?? "")?.[1] ?? 0);
@@ -120,8 +120,9 @@ function groupCases(cases: ReferenceCase[]): { title: string; items: ReferenceCa
   return groups;
 }
 
-/** showPaths: 근거 탐색 경로 상자. 법무 화면에서만 켠다 (마케팅은 추론 과정을 볼 필요 없음, 12/15 결정) */
-export function EvidenceCard({ finding, showPaths = false }: { finding: CheckFinding; showPaths?: boolean }) {
+/** showPaths: 근거 탐색 경로 상자. 법무 화면에서만 켠다 (마케팅은 추론 과정을 볼 필요 없음, 12/15 결정)
+ *  onOpenLaw: 근거 법령 이름을 누르면 법령 원문 팝업을 연다 (12/31 마케팅 보고서). 없으면 기존 링크 */
+export function EvidenceCard({ finding, showPaths = false, onOpenLaw }: { finding: CheckFinding; showPaths?: boolean; onOpenLaw?: (provisionId: string) => void }) {
   const cases = (finding.referenceCases ?? []).filter((item) => !otherTypeCase(item.summary, finding.violationCode));
   const hiddenAll = cases.length === 0 && (finding.referenceCases?.length ?? 0) > 0;
   return (
@@ -136,10 +137,11 @@ export function EvidenceCard({ finding, showPaths = false }: { finding: CheckFin
           <ul className="evidence-card__items">
             {finding.evidence.map((item) => (
               <li className="evidence-card__item" key={item.evidenceId ?? `${item.label}-${item.source}`}>
-                {item.href ? <a href={item.href} target="_blank" rel="noopener noreferrer">{item.label}</a> : <strong>{item.label}</strong>}
+                {onOpenLaw && item.chunkId ? <button type="button" className="law-open" title="법령 원문 보기" onClick={() => onOpenLaw(item.chunkId!)}>{item.label}<Icon name="book" size={14} /></button>
+                  : item.href ? <a href={item.href} target="_blank" rel="noopener noreferrer">{item.label}</a> : <strong>{item.label}</strong>}
                 <ul className="evidence-mini">
                   {location(item) ? <li><b>위치</b><span>{location(item)}</span></li> : null}
-                  {item.lawText ? <li className="evidence-mini__law"><b>내용</b><span>{cleanLawText(item.lawText)}</span></li> : null}
+                  {item.lawText ? <li className="evidence-mini__law"><b>내용</b><span>{joinWrappedLines(cleanLawText(item.lawText))}</span></li> : null}
                   {item.effectiveDate ? <li><b>시행</b><span>{item.effectiveDate}</span></li> : null}
                   {item.conditions?.includes("유효 여부 미확인") ? <li><b>유효 상태</b><span>유효 여부 미확인</span></li> : null}
                   {item.noticeNo ? <li><b>고시</b><span>{item.noticeNo}</span></li> : null}

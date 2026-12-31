@@ -331,3 +331,14 @@ def test_report_preserves_source_location_and_document_version(mkt, agent_http, 
     flat = text.replace("\n", "")
     for part in ("3~5행", "12쪽", "버전 2026-11판"):
         assert part in flat
+
+
+def test_marketing_pdf_shows_glance_instead_of_summary(mkt, agent_http):
+    """12/31 B안: '검토 요약'(판단 근거와 같은 글)은 빼고, 마케팅 부적합 PDF에는 '한눈에 보기'를 넣는다."""
+    rid, run_id = new_review(mkt)
+    assert complete(agent_http, run_id, rid, report=report()).status_code == 200
+    flat = pdf_text(mkt.get(f"{API}/reviews/{rid}/report.pdf").content).replace("\n", "")
+    assert "검토요약" not in flat.replace(" ", "")
+    assert "일반식품에 기능성 표현이 있습니다." not in flat  # summary 글은 싣지 않는다
+    for part in ("한눈에 보기", "근거 법령", "법무 검토"):
+        assert part in flat
