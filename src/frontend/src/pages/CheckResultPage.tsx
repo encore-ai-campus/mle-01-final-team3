@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import type { CheckDataProvider } from "../types/api";
 import type { CheckAttachment, CheckResult } from "../types/domain";
@@ -57,15 +57,26 @@ function LiveTracePage({ result, reviewFlow, search }: { result: CheckResult; re
   const failed = result.runStatus === "FAILED";
   const done = result.reportReady !== false || failed;
   const reportHref = `/reviews/${encodeURIComponent(result.reviewId ?? result.id)}${search}`;
+  // 보고서 버튼은 추론 경로가 판정까지 다 그려진 뒤에 띄운다 (상태 조회 4초와 경로 조회 1초가 따로 돌아 순서가 뒤바뀌던 문제, 12/31)
+  const [traceSettled, setTraceSettled] = useState(false);
+  const settleTrace = useCallback(() => setTraceSettled(true), []);
+  // 경로 조회가 계속 실패해도 버튼이 영영 안 뜨지 않게, 심의가 끝나고 6초 뒤에는 띄운다
+  const reportReady = result.reportReady !== false;
+  useEffect(() => {
+    if (!reportReady) return;
+    const timer = window.setTimeout(settleTrace, 6000);
+    return () => window.clearTimeout(timer);
+  }, [reportReady, settleTrace]);
   const hierarchies = result.findings.flatMap((finding) => finding.evidence.flatMap((item) => item.hierarchy ? [item.hierarchy] : []));
   return <div className="page-stack trace-page">
     <PageHeader title="검사 결과" description="법적 판단이 아닌 위반 의심 사전 점검 결과입니다." actions={<Link className="button button--secondary" to={`/checks/new${search}`}>다시 검사하기</Link>} />
     <section className="card trace-card" aria-live="polite">
       <h2>{result.title}</h2>
-      <InferenceTrace reviewFlow={reviewFlow} runId={result.runId!} mode="marketing" adCopy={result.copy} hierarchies={hierarchies} finished={done} errorCode={result.runError?.code} />
+      <InferenceTrace reviewFlow={reviewFlow} runId={result.runId!} mode="marketing" adCopy={result.copy} hierarchies={hierarchies} finished={done} errorCode={result.runError?.code} onSettled={settleTrace} />
       {failed ? <div className="trace-banner trace-banner--bad" role="alert"><span><strong>AI 심의에 실패했습니다.</strong> {result.runError?.message ?? ""}</span><Link className="button" to={reportHref}>보고서에서 다시 검토</Link></div>
-        : result.reportReady !== false ? <div className="trace-banner" role="status"><span>심의가 끝났습니다. 보고서를 불러옵니다.</span><Link className="button" to={reportHref}>보고서 보기</Link></div>
-        : null /* 상태는 4초마다 자동으로 다시 불러온다 (12/24 새로고침 버튼 제거) */}
+        : result.reportReady !== false && traceSettled ? <div className="trace-banner" role="status"><span>심의가 끝났습니다. 보고서를 불러옵니다.</span><Link className="button" to={reportHref}>보고서 보기</Link></div>
+        : traceSettled ? <div className="trace-banner" role="status"><span style={{ display: "flex", alignItems: "center", gap: 10 }}><span className="run-wait__spinner" style={{ display: "inline-block", width: 18, height: 18, borderWidth: 2 }} aria-hidden="true" />AI 판정이 끝났습니다. 보고서를 만드는 중입니다.</span></div>
+        : null /* 상태는 4초마다 자동으로 다시 불러온다 (12/24 새로고침 버튼 제거). 판정이 끝나고 보고서가 준비되기 전까지는 만드는 중 표시 (12/31) */}
     </section>
   </div>;
 }

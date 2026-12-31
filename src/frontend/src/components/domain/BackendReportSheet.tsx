@@ -92,7 +92,7 @@ export function BackendReportSheet({ detail, reviewFlow, library, workflowRole, 
       </div>
       <div className={suitable ? "ai-report-verdict ai-report-verdict--suitable" : "ai-report-verdict ai-report-verdict--unsuitable"}><span>판정 결과</span><strong>{suitable ? "적합" : "부적합"}</strong></div>
     </header>
-    <section className="ai-report-sheet__section"><h3>검토한 광고 문구</h3><p className="ai-report-copybox report-copy"><MarkedText text={report.reviewedText} marks={phrases} className="violation-mark" /></p>{phrases.length ? <p className="ai-report-mark-note"><mark className="violation-mark">색칠한 표현</mark>이 판단 근거에서 문제가 된 표현입니다.</p> : null}</section>
+    <section className="ai-report-sheet__section"><h3>검토한 광고 문구</h3><p className="ai-report-copybox report-copy"><MarkedText text={report.reviewedText} marks={phrases} className="violation-mark" /></p></section>
     {body}
     {previous || opinionSent ? <section className="ai-report-sheet__section" aria-label="이전 문구와 법무 의견">
       {previous ? <><h3>이전 문구 v{previous.version} ({previous.version}차 {decisionLabel(previous.decision)})</h3><p className="ai-report-copybox ai-report-copybox--previous report-copy">{previous.reviewedText}</p></> : null}

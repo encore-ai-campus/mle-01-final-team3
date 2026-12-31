@@ -1,0 +1,46 @@
+{
+  "firstReview": null,
+  "attempted": 1,
+  "succeeded": 1,
+  "failed": 0,
+  "failures": [],
+  "userSec": {
+    "count": 1,
+    "mean": 17.21,
+    "p50": 17.21,
+    "p95": 17.21,
+    "min": 17.21,
+    "max": 17.21
+  },
+  "serverSec": {
+    "count": 1,
+    "mean": 16.0,
+    "p50": 16.0,
+    "p95": 16.0,
+    "min": 16.0,
+    "max": 16.0
+  },
+  "userSecByExpected": {
+    "SUITABLE": {
+      "count": 1,
+      "mean": 17.21,
+      "p50": 17.21,
+      "p95": 17.21,
+      "min": 17.21,
+      "max": 17.21
+    }
+  },
+  "userSecByCategory": {
+    "CHILDREN_PREFERRED_FOOD": {
+      "count": 1,
+      "mean": 17.21,
+      "p50": 17.21,
+      "p95": 17.21,
+      "min": 17.21,
+      "max": 17.21
+    }
+  },
+  "decisionMatchesLabel": "1/1",
+  "phrases1216": [],
+  "note": "성공 건만 시간 통계에 넣음. 첫 심의는 제외. p95는 가장 가까운 순위 방식(30건이면 두 번째로 느린 값). 12/16 값(로컬, 문구 3개 6건 중간값 19.1초)과는 조건이 다름"
+}

@@ -1,37 +1,58 @@
 // AI 추천 문구 창을 실제 백엔드에 연결한다. 순서는 docs/백엔드/AI추천문구_API_명세.md 1절을 따른다.
 // 1. POST /reviews/{reviewId}/ra-runs → runId
-// 2. GET /review-runs/{runId}를 2초 → 4초 → 5초 간격으로 조회해 끝날 때까지 기다림
+// 2. GET /review-runs/{runId}를 2초 → 4초 → 5초 간격으로 조회해 끝날 때까지 기다림 (진행 단계와 만드는 중인 문구는 SSE로 따로 받음)
 // 3. GET /reviews/{reviewId}의 suggestionHistory에서 같은 runId의 결과를 읽음
 import { toApiError } from "./errors";
 import { createMockSuggestionChat } from "./mockSuggestionChat";
 import type { ReviewFlowApi, SuggestionRequestInput } from "./reviewFlowApi";
 import type { SuggestionHistoryEntry } from "./reviewFlowTypes";
+import type { RunEvent } from "./runEvents";
 import { pollReviewRun, type PollReviewRunOptions } from "./runPolling";
 import { SUGGEST_STEP_INDEX, emphasisLabel, type ChatRequest, type ChatResult, type ChatSendOptions, type Emphasis, type ProductInfo, type RestoredTurn, type SuggestionChatApi } from "./suggestionChat";
 
-type SuggestionFlow = Pick<ReviewFlowApi, "requestSuggestion" | "getRun" | "getReview"> & Partial<Pick<ReviewFlowApi, "getRunEvents">>;
+type SuggestionFlow = Pick<ReviewFlowApi, "requestSuggestion" | "getRun" | "getReview"> & Partial<Pick<ReviewFlowApi, "getRunEvents" | "streamRunEvents">>;
 
 const STEP_POLL_MS = 1000;
 
-/** 실행이 끝날 때까지 진행 기록(SUGGEST_*)을 1초마다 읽어 단계를 알린다. 기록을 못 읽어도 추천은 계속 기다린다 */
-function watchSteps(flow: SuggestionFlow, runId: string, signal: AbortSignal, onStep?: (step: number) => void): () => void {
-  if (!onStep || !flow.getRunEvents) return () => undefined;
-  const getEvents = flow.getRunEvents.bind(flow);
+type Watchers = Pick<ChatSendOptions, "onStep" | "onDraft" | "onCheck">;
+
+/** 진행 기록(SUGGEST_*)을 받아 단계와 만드는 중인 문구를 알린다.
+ * SSE(streamRunEvents)로 생기는 대로 받고, 연결할 수 없으면 1초마다 조회한다. 기록을 못 읽어도 추천은 계속 기다린다 */
+function watchSteps(flow: SuggestionFlow, runId: string, signal: AbortSignal, { onStep, onDraft, onCheck }: Watchers): () => void {
+  if (!onStep && !onDraft && !onCheck) return () => undefined;
   let stopped = false;
   let afterSeq = 0;
   let step = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const tick = async () => {
-    try {
-      const page = await getEvents(runId, afterSeq);
-      afterSeq = Math.max(afterSeq, page.lastSeq);
-      const next = Math.max(step, ...page.items.map((event) => SUGGEST_STEP_INDEX[event.step] ?? 0));
-      if (!stopped && next > step) { step = next; onStep(step); }
-    } catch { /* 진행 표시만 멈춘다 */ }
-    if (!stopped && !signal.aborted) timer = setTimeout(tick, STEP_POLL_MS);
+  let closeStream: (() => void) | undefined;
+  const take = (event: RunEvent) => {
+    if (stopped || event.seq <= afterSeq) return;
+    afterSeq = event.seq;
+    if (event.step === "SUGGEST_DRAFT") {
+      const drafts = event.data?.drafts;
+      if (Array.isArray(drafts) && drafts.every((text) => typeof text === "string")) onDraft?.(drafts as string[]);
+      return;
+    }
+    const check = event.step === "SUGGEST_CHECKING" ? event.data : undefined;
+    if (check && typeof check.text === "string" && (check.result === "CHECKING" || check.result === "PASSED" || check.result === "EXCLUDED")) onCheck?.({ text: check.text, result: check.result });
+    const next = SUGGEST_STEP_INDEX[event.step] ?? 0;
+    if (next > step) { step = next; onStep?.(step); }
   };
-  void tick();
-  return () => { stopped = true; clearTimeout(timer); };
+  const poll = () => {
+    if (!flow.getRunEvents) return;
+    const getEvents = flow.getRunEvents.bind(flow);
+    const tick = async () => {
+      try {
+        const page = await getEvents(runId, afterSeq);
+        page.items.forEach(take);
+      } catch { /* 진행 표시만 멈춘다 */ }
+      if (!stopped && !signal.aborted) timer = setTimeout(tick, STEP_POLL_MS);
+    };
+    void tick();
+  };
+  if (flow.streamRunEvents) closeStream = flow.streamRunEvents(runId, afterSeq, { onEvent: take, onEnd: () => undefined, onError: () => { if (!stopped) poll(); } });
+  else poll();
+  return () => { stopped = true; clearTimeout(timer); closeStream?.(); };
 }
 
 const failed = (code: string, message: string, retryable = true): ChatResult => ({ runStatus: "FAILED", error: { code, message, retryable } });
@@ -85,8 +106,8 @@ function requestError(error: unknown): ChatResult {
 
 export function createRestSuggestionChat(flow: SuggestionFlow, reviewId: string, polling: Omit<PollReviewRunOptions, "signal"> = {}): SuggestionChatApi {
   /** 실행이 끝날 때까지 기다린 뒤 추천 기록에서 결과를 읽는다. 창을 닫아도 서버의 실행은 계속된다. */
-  const waitResult = async (runId: string, { signal, onStep }: ChatSendOptions): Promise<ChatResult> => {
-    const stopSteps = watchSteps(flow, runId, signal, onStep);
+  const waitResult = async (runId: string, { signal, onStep, onDraft, onCheck }: ChatSendOptions): Promise<ChatResult> => {
+    const stopSteps = watchSteps(flow, runId, signal, { onStep, onDraft, onCheck });
     const run = await pollReviewRun((id) => flow.getRun(id), runId, { ...polling, signal }).finally(stopSteps);
     const detail = await flow.getReview(reviewId);
     const entry = detail.suggestionHistory?.find((item) => item.runId === runId);

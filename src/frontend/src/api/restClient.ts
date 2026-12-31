@@ -25,6 +25,11 @@ export class RestClient {
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
   }
 
+  /** fetch를 쓰지 않는 연결(EventSource 등)에 넘길 전체 주소 */
+  public url(path: string): string {
+    return this.buildUrl(path);
+  }
+
   public request<T>(path: string, init: RestRequestInit = {}): Promise<RestResponse<T>> {
     return this.send<T>(path, init, "json");
   }

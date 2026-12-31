@@ -71,6 +71,39 @@ describe("AI 추천 문구 창 서버 연결", () => {
     expect(getRunEvents.mock.calls.length).toBe(calls);
   });
 
+  it("SSE로 받은 만드는 중인 문구(SUGGEST_DRAFT)와 단계를 알리고, 끝나면 연결을 닫는다", async () => {
+    const flow = flowWith([entry({ suggestion: suggested })]);
+    const close = vi.fn();
+    const streamRunEvents = vi.fn((_runId: string, _after: number, handlers: { onEvent: (event: { seq: number; step: string; status: string; occurredAt: string; data?: Record<string, unknown> }) => void }) => {
+      handlers.onEvent({ seq: 1, step: "SUGGEST_WRITING", status: "STARTED", occurredAt: "" });
+      handlers.onEvent({ seq: 2, step: "SUGGEST_DRAFT", status: "STARTED", occurredAt: "", data: { drafts: ["여주로"] } });
+      handlers.onEvent({ seq: 3, step: "SUGGEST_DRAFT", status: "STARTED", occurredAt: "", data: { drafts: ["여주로 만든"] } });
+      handlers.onEvent({ seq: 2, step: "SUGGEST_DRAFT", status: "STARTED", occurredAt: "", data: { drafts: ["여주로"] } });
+      handlers.onEvent({ seq: 4, step: "SUGGEST_CHECKING", status: "STARTED", occurredAt: "", data: { current: 1, total: 3, text: "여주로 만든", result: "CHECKING" } });
+      return close;
+    });
+    const getRunEvents = vi.fn();
+    const onStep = vi.fn(), onDraft = vi.fn(), onCheck = vi.fn();
+    await createRestSuggestionChat({ ...flow, getRunEvents, streamRunEvents }, "revw_001", noWait).send(request, { signal: new AbortController().signal, onStep, onDraft, onCheck });
+    expect(onCheck).toHaveBeenCalledWith({ text: "여주로 만든", result: "CHECKING" });
+    expect(onStep).toHaveBeenLastCalledWith(3);
+    expect(streamRunEvents).toHaveBeenCalledWith("run_004", 0, expect.anything());
+    expect(onStep).toHaveBeenCalledWith(2);
+    expect(onDraft.mock.calls).toEqual([[["여주로"]], [["여주로 만든"]]]);  // 이미 받은 seq는 다시 쓰지 않는다
+    expect(getRunEvents).not.toHaveBeenCalled();
+    expect(close).toHaveBeenCalled();
+  });
+  it("SSE에 연결하지 못하면 1초 조회로 바꿔 계속 받는다", async () => {
+    const flow = flowWith([entry({ suggestion: suggested })]);
+    const streamRunEvents = vi.fn((_runId: string, _after: number, handlers: { onError: () => void }) => { handlers.onError(); return () => undefined; });
+    const getRunEvents = vi.fn().mockResolvedValue({ runId: "run_004", runStatus: "RUNNING", lastSeq: 1, items: [
+      { seq: 1, step: "SUGGEST_DRAFT", status: "STARTED", occurredAt: "", data: { drafts: ["여주"] } },
+    ] });
+    const onDraft = vi.fn();
+    await createRestSuggestionChat({ ...flow, getRunEvents, streamRunEvents }, "revw_001", noWait).send(request, { signal: new AbortController().signal, onDraft });
+    expect(getRunEvents).toHaveBeenCalledWith("run_004", 0);
+    expect(onDraft).toHaveBeenCalledWith(["여주"]);
+  });
   it("추천 기록에 없으면 실행 상태의 오류를 보여준다", async () => {
     const flow = flowWith([], [run("FAILED", { code: "AGENT_UNAVAILABLE", message: "Agent에 연결하지 못했습니다.", retryable: true })]);
     const result = await createRestSuggestionChat(flow, "revw_001", noWait).send(request, { signal: new AbortController().signal });

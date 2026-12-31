@@ -133,3 +133,39 @@ def test_openai_payload_carries_only_report_fields_needed_for_suggestions():
                                      "sources": ["별표 제1호"], "alternativeText": None}
     for hidden in ("candidateAudit", "evidencePaths", "chunkId", "requestId", "lawText", "run_1"):
         assert hidden not in sent[0]
+
+
+def test_openai_generator_streams_drafts_when_listener_is_set(monkeypatch):
+    """streaming_drafts 안에서는 stream=True로 받으며 만드는 중인 문구를 넘기고, 다 받은 뒤 같은 후보를 돌려준다."""
+    from types import SimpleNamespace
+
+    from src.supervisor import chatbot_agent
+    from src.supervisor.chatbot_agent import OpenAIRecommendationGenerator, streaming_drafts
+
+    monkeypatch.setattr(chatbot_agent, "DRAFT_INTERVAL_SECONDS", 0)
+    pieces = ['{"suggestions": [{"text": "여주로', ' 만든 즙", "reason": "효능 삭제"}', ', {"text": "둘째"', ', "reason": "이유"}]}']
+    calls = []
+
+    def create(**kwargs):
+        calls.append(kwargs)
+        chunks = [SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content=p))], usage=None) for p in pieces]
+        return iter(chunks + [SimpleNamespace(choices=[], usage={"prompt_tokens": 10, "completion_tokens": 5})])
+
+    generator = object.__new__(OpenAIRecommendationGenerator)
+    generator.model = "mock"
+    generator.client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    request = SimpleNamespace(emphasis_points=[], base_copy=None, additional_product_info={},
+                              product_category="GENERAL_FOOD", main_ingredients=["여주"], legal_opinion=None)
+    drafts = []
+    with streaming_drafts(drafts.append):
+        result = list(generator(request, SimpleNamespace(original_copy="원문", report=None), ()))
+
+    assert calls[0]["stream"] is True and calls[0]["stream_options"] == {"include_usage": True}
+    assert drafts[0] == ["여주로"] and drafts[-1] == ["여주로 만든 즙", "둘째"]
+    assert [(c.text, c.reason) for c in result] == [("여주로 만든 즙", "효능 삭제"), ("둘째", "이유")]
+
+    calls.clear()
+    generator.client.chat.completions.create = lambda **kw: calls.append(kw) or SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content='{"suggestions": []}'))])
+    list(generator(request, SimpleNamespace(original_copy="원문", report=None), ()))
+    assert "stream" not in calls[0]  # 감싸지 않으면 예전처럼 한 번에 받는다

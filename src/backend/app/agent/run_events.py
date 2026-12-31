@@ -2,20 +2,25 @@
 
 - Agent → 백엔드: POST /internal/v1/review-runs/{runId}/events  (서비스 인증, 기록 1~50건 묶음)
 - 화면 → 백엔드: GET  /api/v1/review-runs/{runId}/events?afterSeq=N  (직원 로그인)
+- 화면 → 백엔드: GET  /api/v1/review-runs/{runId}/events/stream?afterSeq=N  (SSE, 같은 기록을 생기는 대로 밀어 줌. 12/31 챗봇 추천 문구 토큰 스트리밍용)
 
 기록은 심의 결과와 따로 간다. 잘못된 기록은 그 건만 빼고 나머지를 저장한다(200, rejected에 seq).
 같은 seq를 다시 보내면 처음 것을 유지한다(재전송 안전). 실행 상태와 상관없이 받는다(완료 직후 늦게 도착한 기록).
 """
 
 import json
+import time
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Header, Query
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import StreamingResponse
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError, model_validator
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session as DbSession
 
+from app.core.db import SessionLocal
 from app.core.deps import Staff, get_db, verify_agent_token
 from app.core.errors import ApiError
 from app.core.security import utcnow
@@ -28,6 +33,7 @@ Step = Literal[
     "ACCEPTED",
     "QUERY_EXPANDED", "CANDIDATES_FOUND", "LEGAL_TRACE", "EVIDENCE_SELECTED", "JUDGING", "JUDGED",  # 심의·재심의
     "SUGGEST_ANALYZING", "SUGGEST_WRITING", "SUGGEST_CHECKING",  # 추천(RA_SUGGEST): 위반 표현 확인 → 문구 작성 → 문구 검증
+    "SUGGEST_DRAFT",  # 추천 모델이 만드는 중인 문구 (토큰 스트리밍, 재심의 전)
 ]
 Kind = Literal["LOOKING", "FOUND", "HOP", "EXAMINING", "DROPPED", "SELECTED", "VIOLATION_CANDIDATE"]
 Status = Literal["STARTED", "DONE", "SKIPPED", "FAILED"]
@@ -41,6 +47,11 @@ MAX_SEQ = 300
 MAX_DATA_BYTES = 16 * 1024
 MAX_DETAIL = 100
 MAX_SUGGESTIONS = 3
+MAX_DRAFT_CHARS = 1000
+CHECK_RESULTS = frozenset({"CHECKING", "PASSED", "EXCLUDED"})
+STREAM_POLL_SECONDS = 0.3
+STREAM_PING_SECONDS = 15
+STREAM_MAX_SECONDS = 240  # 실행 시간 제한(약 180초)보다 길게. 넘으면 닫고 화면이 다시 연결한다
 NODE_KINDS = {"LOOKING", "EXAMINING", "DROPPED", "SELECTED", "VIOLATION_CANDIDATE"}
 
 internal_router = APIRouter(dependencies=[Depends(verify_agent_token)])
@@ -62,7 +73,17 @@ def _suggest_data_ok(step: str, data: dict) -> bool:
         return isinstance(found, list) and all(isinstance(x, str) and x.strip() for x in found)
     if step == "SUGGEST_WRITING":
         return _count_ok(data.get("count"))
-    return _count_ok(data.get("current")) and _count_ok(data.get("total")) and data["current"] <= data["total"]
+    if step == "SUGGEST_DRAFT":
+        drafts = data.get("drafts")
+        return (isinstance(drafts, list) and 1 <= len(drafts) <= MAX_SUGGESTIONS
+                and all(isinstance(x, str) and x.strip() and len(x) <= MAX_DRAFT_CHARS for x in drafts))
+    counts = _count_ok(data.get("current")) and _count_ok(data.get("total")) and data["current"] <= data["total"]
+    if "result" not in data:
+        return counts
+    # 문구별 검사 진행 (12/31): 검사 중인 문구와 결과
+    text = data.get("text")
+    return (counts and data["result"] in CHECK_RESULTS
+            and isinstance(text, str) and bool(text.strip()) and len(text) <= MAX_DRAFT_CHARS)
 
 
 class RunEventIn(BaseModel):
@@ -163,3 +184,54 @@ def get_events(runId: str, user: Staff, afterSeq: int = Query(0, ge=0), db: DbSe
     return {"runId": runId, "runStatus": run.status, "items": items,
             "lastSeq": items[-1]["seq"] if items else afterSeq}
 
+
+
+def _sse(event: str, data: dict, event_id: int | None = None) -> str:
+    head = f"id: {event_id}\n" if event_id is not None else ""
+    return f"{head}event: {event}\ndata: {json.dumps(jsonable_encoder(data), ensure_ascii=False)}\n\n"
+
+
+@router.get(
+    "/review-runs/{runId}/events/stream",
+    summary="심의 진행 기록 실시간 수신 (SSE)",
+    description="text/event-stream. 기록이 생기면 `event: progress`로 한 건씩(id=seq), 실행이 끝나면 `event: end`(runStatus, lastSeq)를 "
+    "보내고 닫는다. 15초마다 빈 줄(ping). 다시 연결할 때는 Last-Event-ID 또는 afterSeq부터 이어 준다",
+)
+def stream_events(runId: str, user: Staff, afterSeq: int = Query(0, ge=0),
+                  last_event_id: str | None = Header(None, alias="Last-Event-ID"), db: DbSession = Depends(get_db)):
+    if db.get(ReviewRun, runId) is None:
+        raise ApiError(404, "NOT_FOUND", "실행을 찾을 수 없습니다.")
+    start = max(afterSeq, int(last_event_id) if last_event_id and last_event_id.isdigit() else 0)
+
+    def events():
+        last, began, pinged = start, time.monotonic(), time.monotonic()
+        yield "retry: 3000\n\n"
+        while True:
+            # 연결 동안 DB 연결을 붙잡지 않게 조회마다 새로 연다
+            with SessionLocal() as session:
+                run = session.get(ReviewRun, runId)
+                if run is not None and expire_if_timed_out(session, run):
+                    session.commit()
+                status = run.status if run is not None else "FAILED"
+                rows = session.scalars(
+                    select(ReviewRunEvent).where(ReviewRunEvent.run_id == runId, ReviewRunEvent.seq > last)
+                    .order_by(ReviewRunEvent.seq)
+                ).all()
+                views = [event_view(row) for row in rows]
+            for view in views:
+                last = view["seq"]
+                yield _sse("progress", view, last)
+            if status not in ("QUEUED", "RUNNING"):
+                yield _sse("end", {"runStatus": status, "lastSeq": last})
+                return
+            now = time.monotonic()
+            if now - began > STREAM_MAX_SECONDS:
+                return
+            if now - pinged >= STREAM_PING_SECONDS:
+                pinged = now
+                yield ": ping\n\n"
+            time.sleep(STREAM_POLL_SECONDS)
+
+    # X-Accel-Buffering: Nginx가 모았다가 보내지 않게. no-transform: 중간에서 압축하지 않게
+    return StreamingResponse(events(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"})

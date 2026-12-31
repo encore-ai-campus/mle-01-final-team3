@@ -1,0 +1,117 @@
+{
+  "firstReview": {
+    "caseId": "AG-0093",
+    "expected": "SUITABLE",
+    "category": "GENERAL_FOOD",
+    "channel": "DETAIL_PAGE",
+    "title": "우먼 두유",
+    "warmup": true,
+    "requestedAt": "2026-12-31T15:45:15+09:00",
+    "reviewId": "revw_262",
+    "runId": "run_277",
+    "userSec": 23.9,
+    "status": "SUCCEEDED",
+    "serverSec": 23.0,
+    "startedAt": "2026-12-31T15:45:15+09:00",
+    "finishedAt": "2026-12-31T15:45:38+09:00",
+    "decision": "SUITABLE",
+    "legalCheckFlags": 0,
+    "seq": 1
+  },
+  "attempted": 30,
+  "succeeded": 29,
+  "failed": 1,
+  "failures": [
+    {
+      "caseId": "AG-0092",
+      "runId": "run_302",
+      "status": "FAILED",
+      "error": "RUN_TIMEOUT"
+    }
+  ],
+  "userSec": {
+    "count": 29,
+    "mean": 17.52,
+    "p50": 17.43,
+    "p95": 20.53,
+    "min": 13.04,
+    "max": 21.62
+  },
+  "serverSec": {
+    "count": 29,
+    "mean": 16.79,
+    "p50": 17.0,
+    "p95": 21.0,
+    "min": 13.0,
+    "max": 21.0
+  },
+  "userSecByExpected": {
+    "SUITABLE": {
+      "count": 13,
+      "mean": 17.2,
+      "p50": 17.25,
+      "p95": 21.62,
+      "min": 13.04,
+      "max": 21.62
+    },
+    "UNSUITABLE": {
+      "count": 16,
+      "mean": 17.78,
+      "p50": 17.79,
+      "p95": 19.58,
+      "min": 15.19,
+      "max": 19.58
+    }
+  },
+  "userSecByCategory": {
+    "CHILDREN_PREFERRED_FOOD": {
+      "count": 3,
+      "mean": 18.11,
+      "p50": 18.51,
+      "p95": 18.58,
+      "min": 17.25,
+      "max": 18.58
+    },
+    "GENERAL_FOOD": {
+      "count": 20,
+      "mean": 17.6,
+      "p50": 17.37,
+      "p95": 20.53,
+      "min": 13.04,
+      "max": 21.62
+    },
+    "HEALTH_FUNCTIONAL_FOOD": {
+      "count": 6,
+      "mean": 16.94,
+      "p50": 17.32,
+      "p95": 17.86,
+      "min": 15.28,
+      "max": 17.86
+    }
+  },
+  "decisionMatchesLabel": "26/29",
+  "phrases1216": [
+    {
+      "caseId": "1216-1",
+      "userSec": 16.23,
+      "serverSec": 15.0,
+      "decision": "SUITABLE",
+      "runId": "run_279"
+    },
+    {
+      "caseId": "1216-2",
+      "userSec": 17.34,
+      "serverSec": 16.0,
+      "decision": "UNSUITABLE",
+      "runId": "run_281"
+    },
+    {
+      "caseId": "1216-3",
+      "userSec": 16.27,
+      "serverSec": 16.0,
+      "decision": "SUITABLE",
+      "runId": "run_303"
+    }
+  ],
+  "note": "성공 건만 시간 통계에 넣음. 첫 심의는 제외. p95는 가장 가까운 순위 방식(30건이면 두 번째로 느린 값). 12/16 값(로컬, 문구 3개 6건 중간값 19.1초)과는 조건이 다름"
+}

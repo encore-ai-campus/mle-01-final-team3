@@ -62,7 +62,7 @@ describe("InferenceTrace", () => {
       expect(getRunEvents).toHaveBeenNthCalledWith(2, "run_1", 1);
     } finally { vi.useRealTimers(); }
   });
-  it("replays a burst of graph steps one by one while the run is live", async () => {
+  it("draws a burst of graph steps right away while the run is live", async () => {
     vi.useFakeTimers();
     const row = (code: string) => ({ chunkId: `426e03491e10c123:B001:${code}`, label: code });
     const burst: RunEvent[] = [
@@ -75,13 +75,22 @@ describe("InferenceTrace", () => {
       const { container } = render(<InferenceTrace reviewFlow={{ getRunEvents } as unknown as ReviewFlowApi} runId="run_1" mode="marketing" />);
       await act(async () => { await vi.advanceTimersByTimeAsync(0); });
       await act(async () => { await vi.advanceTimersByTimeAsync(0); });
-      expect(container.querySelector(".trace-flow-node--active")).toBeNull();
-      await act(async () => { await vi.advanceTimersByTimeAsync(450); });
-      expect(container.querySelector(".trace-flow-node--active")).not.toBeNull();
-      expect(screen.getByText("지금 보는 곳")).toBeInTheDocument();
-      await act(async () => { await vi.advanceTimersByTimeAsync(450); });
-      expect(container.querySelector(".trace-flow-node--active")).toBeNull();
       expect(container.querySelector(".trace-flow-node--selected")).not.toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
+  it("calls onSettled once the run has ended", async () => {
+    vi.useFakeTimers();
+    const onSettled = vi.fn();
+    const getRunEvents = vi.fn()
+      .mockResolvedValueOnce({ runId: "run_1", runStatus: "RUNNING", items: [events[0]], lastSeq: 1 })
+      .mockResolvedValueOnce({ runId: "run_1", runStatus: "SUCCEEDED", items: [events[1]], lastSeq: 2 });
+    try {
+      render(<InferenceTrace reviewFlow={{ getRunEvents } as unknown as ReviewFlowApi} runId="run_1" mode="marketing" onSettled={onSettled} />);
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+      expect(onSettled).not.toHaveBeenCalled();
+      await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+      expect(onSettled).toHaveBeenCalledTimes(1);
     } finally { vi.useRealTimers(); }
   });
   it("shows only the legend entries that appear in a finished graph", async () => {

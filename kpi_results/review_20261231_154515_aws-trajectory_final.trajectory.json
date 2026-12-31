@@ -1,0 +1,886 @@
+{
+  "summary": {
+    "runs": 30,
+    "steps": [
+      {
+        "step": "ACCEPTED",
+        "label": "심의 작업 접수",
+        "reached": 30,
+        "total": 30,
+        "rate": 1.0
+      },
+      {
+        "step": "QUERY_EXPANDED",
+        "label": "검색어 확장",
+        "reached": 30,
+        "total": 30,
+        "rate": 1.0
+      },
+      {
+        "step": "CANDIDATES_FOUND",
+        "label": "후보 근거 검색",
+        "reached": 30,
+        "total": 30,
+        "rate": 1.0
+      },
+      {
+        "step": "EVIDENCE_SELECTED",
+        "label": "근거 확정",
+        "reached": 30,
+        "total": 30,
+        "rate": 1.0
+      },
+      {
+        "step": "JUDGING",
+        "label": "판정 시작",
+        "reached": 30,
+        "total": 30,
+        "rate": 1.0
+      },
+      {
+        "step": "JUDGED",
+        "label": "판정 완료",
+        "reached": 30,
+        "total": 30,
+        "rate": 1.0
+      }
+    ],
+    "goldenCases": 27,
+    "violationCases": 15,
+    "llmCalledOnViolation": 8,
+    "selection": {
+      "queryLlmCode": {
+        "hit": 8,
+        "total": 8,
+        "rate": 1.0
+      },
+      "evidenceSelected": {
+        "hit": 14,
+        "total": 15,
+        "rate": 0.933
+      },
+      "judgeCited": {
+        "hit": 10,
+        "total": 15,
+        "rate": 0.667
+      },
+      "decision": {
+        "hit": 24,
+        "total": 27,
+        "rate": 0.889
+      },
+      "violationCode": {
+        "hit": 10,
+        "total": 13,
+        "rate": 0.769
+      }
+    }
+  },
+  "rows": [
+    {
+      "caseId": "AG-0028",
+      "runId": "run_278",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [],
+      "selectedCount": 9,
+      "citedCount": 0,
+      "decision": "SUITABLE",
+      "violationCode": null,
+      "gold": {
+        "violation": false,
+        "codes": [],
+        "relevantCount": 0
+      },
+      "decisionCorrect": true
+    },
+    {
+      "caseId": "1216-1",
+      "runId": "run_279",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [],
+      "selectedCount": 9,
+      "citedCount": 0,
+      "decision": "SUITABLE",
+      "violationCode": null
+    },
+    {
+      "caseId": "AG-0082",
+      "runId": "run_280",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [],
+      "selectedCount": 12,
+      "citedCount": 1,
+      "decision": "SUITABLE",
+      "violationCode": null,
+      "gold": {
+        "violation": false,
+        "codes": [],
+        "relevantCount": 0
+      },
+      "decisionCorrect": true
+    },
+    {
+      "caseId": "1216-2",
+      "runId": "run_281",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [],
+      "selectedCount": 13,
+      "citedCount": 1,
+      "decision": "UNSUITABLE",
+      "violationCode": "1-다"
+    },
+    {
+      "caseId": "AG-0089",
+      "runId": "run_282",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [],
+      "selectedCount": 11,
+      "citedCount": 0,
+      "decision": "SUITABLE",
+      "violationCode": null,
+      "gold": {
+        "violation": false,
+        "codes": [],
+        "relevantCount": 0
+      },
+      "decisionCorrect": true
+    },
+    {
+      "caseId": "AG-0095",
+      "runId": "run_283",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [
+        "1-라"
+      ],
+      "selectedCount": 10,
+      "citedCount": 1,
+      "decision": "SUITABLE",
+      "violationCode": null,
+      "gold": {
+        "violation": false,
+        "codes": [],
+        "relevantCount": 0
+      },
+      "decisionCorrect": true
+    },
+    {
+      "caseId": "AG-0048",
+      "runId": "run_284",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [],
+      "selectedCount": 10,
+      "citedCount": 0,
+      "decision": "SUITABLE",
+      "violationCode": null,
+      "gold": {
+        "violation": false,
+        "codes": [],
+        "relevantCount": 0
+      },
+      "decisionCorrect": true
+    },
+    {
+      "caseId": "AG-0040",
+      "runId": "run_285",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [],
+      "selectedCount": 13,
+      "citedCount": 1,
+      "decision": "UNSUITABLE",
+      "violationCode": "4-나",
+      "gold": {
+        "violation": true,
+        "codes": [
+          "4-나",
+          "5-아"
+        ],
+        "relevantCount": 2
+      },
+      "decisionCorrect": true,
+      "selectedHit": true,
+      "citedHit": true,
+      "codeCorrect": true
+    },
+    {
+      "caseId": "AG-0029",
+      "runId": "run_286",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [],
+      "selectedCount": 11,
+      "citedCount": 1,
+      "decision": "UNSUITABLE",
+      "violationCode": "1-가",
+      "gold": {
+        "violation": true,
+        "codes": [
+          "1-가"
+        ],
+        "relevantCount": 2
+      },
+      "decisionCorrect": true,
+      "selectedHit": true,
+      "citedHit": true,
+      "codeCorrect": true
+    },
+    {
+      "caseId": "AG-0085",
+      "runId": "run_287",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [],
+      "selectedCount": 11,
+      "citedCount": 1,
+      "decision": "UNSUITABLE",
+      "violationCode": "3",
+      "gold": {
+        "violation": false,
+        "codes": [],
+        "relevantCount": 0
+      },
+      "decisionCorrect": false
+    },
+    {
+      "caseId": "AG-0063",
+      "runId": "run_288",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [],
+      "selectedCount": 9,
+      "citedCount": 1,
+      "decision": "UNSUITABLE",
+      "violationCode": "1-라",
+      "gold": {
+        "violation": true,
+        "codes": [
+          "1-라"
+        ],
+        "relevantCount": 2
+      },
+      "decisionCorrect": true,
+      "selectedHit": true,
+      "citedHit": true,
+      "codeCorrect": true
+    },
+    {
+      "caseId": "AG-0017",
+      "runId": "run_289",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [],
+      "selectedCount": 10,
+      "citedCount": 1,
+      "decision": "SUITABLE",
+      "violationCode": null,
+      "gold": {
+        "violation": true,
+        "codes": [
+          "5-카"
+        ],
+        "relevantCount": 2
+      },
+      "decisionCorrect": false,
+      "selectedHit": true,
+      "citedHit": false
+    },
+    {
+      "caseId": "AG-0084",
+      "runId": "run_290",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [],
+      "selectedCount": 11,
+      "citedCount": 1,
+      "decision": "SUITABLE",
+      "violationCode": null,
+      "gold": {
+        "violation": false,
+        "codes": [],
+        "relevantCount": 0
+      },
+      "decisionCorrect": true
+    },
+    {
+      "caseId": "AG-0010",
+      "runId": "run_291",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [],
+      "selectedCount": 13,
+      "citedCount": 1,
+      "decision": "UNSUITABLE",
+      "violationCode": "4-나",
+      "gold": {
+        "violation": true,
+        "codes": [
+          "4-나"
+        ],
+        "relevantCount": 2
+      },
+      "decisionCorrect": true,
+      "selectedHit": true,
+      "citedHit": true,
+      "codeCorrect": true
+    },
+    {
+      "caseId": "AG-0062",
+      "runId": "run_292",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [
+        "1-라"
+      ],
+      "selectedCount": 10,
+      "citedCount": 1,
+      "decision": "UNSUITABLE",
+      "violationCode": "1-라",
+      "gold": {
+        "violation": true,
+        "codes": [
+          "1-라"
+        ],
+        "relevantCount": 2
+      },
+      "decisionCorrect": true,
+      "llmCodeHit": true,
+      "selectedHit": true,
+      "citedHit": true,
+      "codeCorrect": true
+    },
+    {
+      "caseId": "AG-0026",
+      "runId": "run_293",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [],
+      "selectedCount": 9,
+      "citedCount": 0,
+      "decision": "SUITABLE",
+      "violationCode": null,
+      "gold": {
+        "violation": false,
+        "codes": [],
+        "relevantCount": 0
+      },
+      "decisionCorrect": true
+    },
+    {
+      "caseId": "AG-0011",
+      "runId": "run_294",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [
+        "5-나"
+      ],
+      "selectedCount": 11,
+      "citedCount": 1,
+      "decision": "UNSUITABLE",
+      "violationCode": "3",
+      "gold": {
+        "violation": true,
+        "codes": [
+          "5-나"
+        ],
+        "relevantCount": 2
+      },
+      "decisionCorrect": true,
+      "llmCodeHit": true,
+      "selectedHit": true,
+      "citedHit": false,
+      "codeCorrect": false
+    },
+    {
+      "caseId": "AG-0097",
+      "runId": "run_295",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [],
+      "selectedCount": 10,
+      "citedCount": 0,
+      "decision": "SUITABLE",
+      "violationCode": null,
+      "gold": {
+        "violation": false,
+        "codes": [],
+        "relevantCount": 0
+      },
+      "decisionCorrect": true
+    },
+    {
+      "caseId": "AG-0035",
+      "runId": "run_296",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [
+        "2-라"
+      ],
+      "selectedCount": 12,
+      "citedCount": 1,
+      "decision": "UNSUITABLE",
+      "violationCode": "2-라",
+      "gold": {
+        "violation": true,
+        "codes": [
+          "2-라"
+        ],
+        "relevantCount": 2
+      },
+      "decisionCorrect": true,
+      "llmCodeHit": true,
+      "selectedHit": true,
+      "citedHit": true,
+      "codeCorrect": true
+    },
+    {
+      "caseId": "AG-0016",
+      "runId": "run_297",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [
+        "7-가"
+      ],
+      "selectedCount": 11,
+      "citedCount": 1,
+      "decision": "UNSUITABLE",
+      "violationCode": "7-가",
+      "gold": {
+        "violation": true,
+        "codes": [
+          "7-가"
+        ],
+        "relevantCount": 2
+      },
+      "decisionCorrect": true,
+      "llmCodeHit": true,
+      "selectedHit": true,
+      "citedHit": true,
+      "codeCorrect": true
+    },
+    {
+      "caseId": "AG-0013",
+      "runId": "run_298",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [
+        "5-다"
+      ],
+      "selectedCount": 10,
+      "citedCount": 1,
+      "decision": "UNSUITABLE",
+      "violationCode": "5-다",
+      "gold": {
+        "violation": true,
+        "codes": [
+          "5-다"
+        ],
+        "relevantCount": 2
+      },
+      "decisionCorrect": true,
+      "llmCodeHit": true,
+      "selectedHit": true,
+      "citedHit": true,
+      "codeCorrect": true
+    },
+    {
+      "caseId": "AG-0104",
+      "runId": "run_299",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [],
+      "selectedCount": 9,
+      "citedCount": 0,
+      "decision": "SUITABLE",
+      "violationCode": null,
+      "gold": {
+        "violation": true,
+        "codes": [
+          "4-다"
+        ],
+        "relevantCount": 2
+      },
+      "decisionCorrect": false,
+      "selectedHit": false,
+      "citedHit": false
+    },
+    {
+      "caseId": "AG-0096",
+      "runId": "run_300",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [],
+      "selectedCount": 10,
+      "citedCount": 0,
+      "decision": "SUITABLE",
+      "violationCode": null,
+      "gold": {
+        "violation": false,
+        "codes": [],
+        "relevantCount": 0
+      },
+      "decisionCorrect": true
+    },
+    {
+      "caseId": "AG-0046",
+      "runId": "run_301",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [
+        "7-가"
+      ],
+      "selectedCount": 11,
+      "citedCount": 1,
+      "decision": "UNSUITABLE",
+      "violationCode": "4-다",
+      "gold": {
+        "violation": true,
+        "codes": [
+          "7-가"
+        ],
+        "relevantCount": 2
+      },
+      "decisionCorrect": true,
+      "llmCodeHit": true,
+      "selectedHit": true,
+      "citedHit": false,
+      "codeCorrect": false
+    },
+    {
+      "caseId": "AG-0092",
+      "runId": "run_308",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [],
+      "selectedCount": 11,
+      "citedCount": 1,
+      "decision": "SUITABLE",
+      "violationCode": null,
+      "gold": {
+        "violation": false,
+        "codes": [],
+        "relevantCount": 0
+      },
+      "decisionCorrect": true
+    },
+    {
+      "caseId": "1216-3",
+      "runId": "run_303",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [
+        "4-나"
+      ],
+      "selectedCount": 10,
+      "citedCount": 0,
+      "decision": "SUITABLE",
+      "violationCode": null
+    },
+    {
+      "caseId": "AG-0098",
+      "runId": "run_304",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [],
+      "selectedCount": 11,
+      "citedCount": 0,
+      "decision": "SUITABLE",
+      "violationCode": null,
+      "gold": {
+        "violation": false,
+        "codes": [],
+        "relevantCount": 0
+      },
+      "decisionCorrect": true
+    },
+    {
+      "caseId": "AG-0079",
+      "runId": "run_305",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [
+        "2-라"
+      ],
+      "selectedCount": 13,
+      "citedCount": 1,
+      "decision": "UNSUITABLE",
+      "violationCode": "2-라",
+      "gold": {
+        "violation": true,
+        "codes": [
+          "2-라"
+        ],
+        "relevantCount": 2
+      },
+      "decisionCorrect": true,
+      "llmCodeHit": true,
+      "selectedHit": true,
+      "citedHit": true,
+      "codeCorrect": true
+    },
+    {
+      "caseId": "AG-0007",
+      "runId": "run_306",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [
+        "3",
+        "4-라"
+      ],
+      "selectedCount": 12,
+      "citedCount": 1,
+      "decision": "UNSUITABLE",
+      "violationCode": "3",
+      "gold": {
+        "violation": true,
+        "codes": [
+          "3"
+        ],
+        "relevantCount": 2
+      },
+      "decisionCorrect": true,
+      "llmCodeHit": true,
+      "selectedHit": true,
+      "citedHit": true,
+      "codeCorrect": true
+    },
+    {
+      "caseId": "AG-0076",
+      "runId": "run_307",
+      "status": "SUCCEEDED",
+      "reached": {
+        "ACCEPTED": true,
+        "QUERY_EXPANDED": true,
+        "CANDIDATES_FOUND": true,
+        "EVIDENCE_SELECTED": true,
+        "JUDGING": true,
+        "JUDGED": true
+      },
+      "llmCodes": [],
+      "selectedCount": 12,
+      "citedCount": 1,
+      "decision": "UNSUITABLE",
+      "violationCode": "4-나",
+      "gold": {
+        "violation": true,
+        "codes": [
+          "5-아"
+        ],
+        "relevantCount": 2
+      },
+      "decisionCorrect": true,
+      "selectedHit": true,
+      "citedHit": false,
+      "codeCorrect": false
+    }
+  ]
+}

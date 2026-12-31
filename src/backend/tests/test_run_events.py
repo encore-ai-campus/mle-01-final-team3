@@ -100,3 +100,21 @@ def test_events_arriving_after_completion_are_kept(mkt, agent, agent_http):
                                                                  "violationCode": "3", "citedIds": []})]).json()["stored"] == 1
     body = mkt.get(f"{API}/review-runs/{run_id}/events").json()
     assert body["runStatus"] == "SUCCEEDED" and body["items"][0]["step"] == "JUDGED"
+
+
+def test_stream_sends_events_then_end_for_a_finished_run(mkt, agent, agent_http):
+    """SSE: 끝난 실행은 남은 기록을 id=seq로 보내고 end로 닫는다 (Last-Event-ID부터 이어 받기)."""
+    from tests.helpers import finish
+
+    review_id, run_id = new_review(mkt)
+    post(agent_http, run_id, [ev(1, "ACCEPTED", None), ev(2, "JUDGING", None, status="STARTED")])
+    finish(agent_http, run_id, review_id)
+    r = mkt.get(f"{API}/review-runs/{run_id}/events/stream")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
+    assert r.headers["x-accel-buffering"] == "no"
+    assert "id: 1\nevent: progress\n" in r.text and "id: 2\nevent: progress\n" in r.text
+    assert r.text.rstrip().endswith('event: end\ndata: {"runStatus": "SUCCEEDED", "lastSeq": 2}')
+
+    resumed = mkt.get(f"{API}/review-runs/{run_id}/events/stream", headers={"Last-Event-ID": "1"})
+    assert "id: 1\n" not in resumed.text and "id: 2\n" in resumed.text
+    assert mkt.get(f"{API}/review-runs/run_none/events/stream").status_code == 404

@@ -35,10 +35,10 @@ describe("NotificationPanel", () => {
     ];
     render(<NotificationPanel state={{ status: "ready", data: { notifications } }} onMarkAllRead={vi.fn()} onClose={vi.fn()} />);
     const tabs = screen.getByRole("tablist", { name: "알림 종류" });
-    // 받은 종류만 탭이 된다 (마케팅이라 '검토 요청' 탭은 없다)
-    expect(within(tabs).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["전체2", "심의·AI 추천1", "법무 의견1", "계정·업무"]);
+    // 받은 종류만 탭이 된다 (마케팅이라 '요청' 탭은 없다)
+    expect(within(tabs).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["전체2", "심의1", "의견1", "계정"]);
     expect(within(tabs).getByRole("tab", { name: /전체/ })).toHaveAttribute("aria-selected", "true");
-    await userEvent.click(within(tabs).getByRole("tab", { name: /법무 의견/ }));
+    await userEvent.click(within(tabs).getByRole("tab", { name: /의견/ }));
     expect(screen.getByText("법무팀 검토 의견이 도착했습니다.")).toBeInTheDocument();
     expect(screen.getByText("지난 의견")).toBeInTheDocument();
     expect(screen.queryByText("재심의 결과 적합입니다.")).not.toBeInTheDocument();
@@ -52,8 +52,8 @@ describe("NotificationPanel", () => {
     ];
     render(<NotificationPanel state={{ status: "ready", data: { notifications } }} onMarkAllRead={vi.fn()} onClose={vi.fn()} />);
     const tabs = screen.getByRole("tablist", { name: "알림 종류" });
-    expect(within(tabs).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["전체2", "검토 요청1", "사내 규칙1"]);
-    await userEvent.click(within(tabs).getByRole("tab", { name: /사내 규칙/ }));
+    expect(within(tabs).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["전체2", "요청1", "규칙1"]);
+    await userEvent.click(within(tabs).getByRole("tab", { name: /규칙/ }));
     expect(screen.getByText(/사내 규칙 초안이 만들어졌습니다/)).toBeInTheDocument();
     expect(screen.queryByText("새봄 녹즙 · 검토 요청")).not.toBeInTheDocument();
   });

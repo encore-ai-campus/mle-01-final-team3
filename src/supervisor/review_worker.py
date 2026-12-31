@@ -36,7 +36,8 @@ from .suggestion import (SUGGEST_SYSTEM_PROMPT, Suggester, SuggestionCheck, _exc
 from .suggestion_info import run_final_check
 
 from .chatbot_adapter import ChatbotAdapter
-from .chatbot_agent import CHATBOT_SYSTEM_PROMPT, DEFAULT_MODEL as CHATBOT_MODEL, ChatbotAgent, Generator, openai_generator
+from .chatbot_agent import (CHATBOT_SYSTEM_PROMPT, DEFAULT_MODEL as CHATBOT_MODEL, ChatbotAgent, Generator, openai_generator,
+                            streaming_drafts)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -224,12 +225,20 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
                     elif step == "SUGGEST_CHECKING":
                         for current in range(1, 4):
                             sink.emit(step, "STARTED", data={"current": current, "total": 3})
+                def send_drafts(drafts):
+                    # 만드는 중인 문구를 화면으로 (SSE 토큰 스트리밍). 재심의 전이라 화면은 "검사 전"으로 보여 준다
+                    sink.emit("SUGGEST_DRAFT", "STARTED", data={"drafts": drafts})
+
+                def send_check(current, text, result):
+                    # 문구 하나를 검사할 때마다: 검사 중 → 통과·제외 (화면의 "검사 전" 상자를 바꿈)
+                    sink.emit("SUGGEST_CHECKING", "STARTED" if result == "CHECKING" else "DONE",
+                              data={"current": current, "total": 3, "text": text, "result": result})
                 try:
-                    completion = adapter.run_job(
-                        job,
-                        run_id=run_id,
-                        send_progress=send_suggest_progress if sink is not None else None,
-                    )
+                    if sink is not None:
+                        with streaming_drafts(send_drafts, send_check):
+                            completion = adapter.run_job(job, run_id=run_id, send_progress=send_suggest_progress)
+                    else:
+                        completion = adapter.run_job(job, run_id=run_id, send_progress=None)
                 finally:
                     if sink is not None:
                         sink.close()

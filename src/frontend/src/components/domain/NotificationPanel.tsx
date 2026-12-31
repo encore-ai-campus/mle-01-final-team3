@@ -22,13 +22,13 @@ function typeColor(title: string): string {
   return /의견|법무|접수|재지정/.test(title) ? "#8A4B06" : "#1F4E8C";
 }
 
-/** 알림 탭 (12/22 멘토링: 알림을 종류별로 나눠 보기). 백엔드 알림 종류 → 탭. 종류가 없는 가짜 데이터는 제목으로 고른다 */
+/** 알림 탭 (12/22 멘토링: 알림을 종류별로 나눠 보기). 창 너비 400px에 한 줄로 들어가게 짧은 이름을 쓴다 (12/31). 백엔드 알림 종류 → 탭. 종류가 없는 가짜 데이터는 제목으로 고른다 */
 const TABS = [
-  { key: "review", label: "심의·AI 추천", types: ["RA_COMPLETED", "RA_SUGGESTED", "RUN_RETRIED", "REVIEW_CLOSED"] },
-  { key: "opinion", label: "법무 의견", types: ["LEGAL_OPINION_SENT"] },
-  { key: "request", label: "검토 요청", types: ["SUBMISSION_RECEIVED", "LEGAL_REASSIGN_NEEDED"] },
-  { key: "rules", label: "사내 규칙", types: ["RULE_DRAFT_READY"] },
-  { key: "account", label: "계정·업무", types: ["WORK_HANDED_OVER", "PASSWORD_CHANGE_REQUIRED"] },
+  { key: "review", label: "심의", types: ["RA_COMPLETED", "RA_SUGGESTED", "RUN_RETRIED", "REVIEW_CLOSED"] },
+  { key: "opinion", label: "의견", types: ["LEGAL_OPINION_SENT"] },
+  { key: "request", label: "요청", types: ["SUBMISSION_RECEIVED", "LEGAL_REASSIGN_NEEDED"] },
+  { key: "rules", label: "규칙", types: ["RULE_DRAFT_READY"] },
+  { key: "account", label: "계정", types: ["WORK_HANDED_OVER", "PASSWORD_CHANGE_REQUIRED"] },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"] | "all";
 function tabOf(item: Notification): TabKey {

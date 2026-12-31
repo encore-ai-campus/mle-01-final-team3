@@ -310,3 +310,17 @@ def test_cp29_copy_format_checks_report_source_fields(report_field, source_field
 
     pasted[source_field] = f"{citation[source_field]} {DIRECTIVE}"
     assert guard.check(job).error_code == "GUARDRAIL_PROMPT_INJECTION"
+
+
+def test_chatbot_reports_each_candidate_check_in_order():
+    """문구 하나를 검사할 때마다 검사 중 → 통과·제외를 알린다 (화면의 "검사 전" 상자용, 12/31)."""
+    from src.supervisor.chatbot_agent import streaming_drafts
+
+    candidates = [Candidate("콩 두부입니다.", "설명"), Candidate("다른 두부", "설명")]
+    agent = ChatbotAgent(lambda *_: candidates, lambda c, *_: (c.text == "콩 두부입니다.", "검증 탈락"), max_rounds=1)
+    request = chatbot_request().model_copy(update={"main_ingredients": ["콩"]})
+    checks = []
+    with streaming_drafts(lambda _drafts: None, lambda *args: checks.append(args)):
+        agent.handle(request, AgentContext(original_copy=COPY, report={}), run_id="cp29")
+    assert checks == [(1, "콩 두부입니다.", "CHECKING"), (1, "콩 두부입니다.", "PASSED"),
+                      (2, "다른 두부", "CHECKING"), (2, "다른 두부", "EXCLUDED")]

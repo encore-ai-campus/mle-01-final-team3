@@ -11,12 +11,14 @@ from __future__ import annotations
 
 import logging
 from src.guardrail.output_privacy import OutputPrivacyError, contains_sensitive_output, protect_report, safe_explanation
+import contextvars
 import threading
 import time
 import json
 import os
 import re
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
+from contextlib import contextmanager
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -93,6 +95,56 @@ CHATBOT_SYSTEM_PROMPT = (
 )
 
 
+# 추천 문구를 만드는 중에 화면으로 보낼 초안 (토큰 스트리밍, 12/31).
+# 워커가 streaming_drafts(받는 함수)로 감싸면 OpenAI를 stream=True로 부르고, 모인 글자를 0.3초마다 넘긴다.
+# 초안은 재심의 전 문구라 화면은 "검사 전"으로 표시한다. 감싸지 않으면 예전처럼 한 번에 받는다.
+DRAFT_INTERVAL_SECONDS = 0.3
+_draft_listener: contextvars.ContextVar[Callable[[list[str]], None] | None] = contextvars.ContextVar(
+    "chatbot_draft_listener", default=None)
+# 문구 하나를 검사할 때마다 (몇 번째, 문구, CHECKING·PASSED·EXCLUDED)를 넘긴다 (12/31). 화면은 "검사 전" 상자를 바꾼다
+CheckListener = Callable[[int, str, str], None]
+_check_listener: contextvars.ContextVar[CheckListener | None] = contextvars.ContextVar("chatbot_check_listener", default=None)
+_DRAFT_TEXT = re.compile(r'"text"\s*:\s*"((?:[^"\\]|\\.)*)')
+
+
+@contextmanager
+def streaming_drafts(listener: Callable[[list[str]], None], on_check: CheckListener | None = None):
+    """이 안에서 부르는 추천 생성기는 만드는 중인 문구(최대 3개)를 listener에, 문구별 검사 진행을 on_check에 넘긴다."""
+    token = _draft_listener.set(listener)
+    check_token = _check_listener.set(on_check)
+    try:
+        yield
+    finally:
+        _check_listener.reset(check_token)
+        _draft_listener.reset(token)
+
+
+def _notify_check(current: int, text: str, result: str) -> None:
+    listener = _check_listener.get()
+    if listener is None:
+        return
+    try:
+        listener(current, text, result)
+    except Exception as exc:  # noqa: BLE001 - 진행 표시 실패는 추천을 멈추지 않는다
+        logger.warning("추천 문구 검사 진행 전송 실패 error_type=%s", type(exc).__name__)
+
+
+def partial_suggestion_texts(raw: str) -> list[str]:
+    """아직 다 오지 않은 JSON({"suggestions": [{"text": ...}]})에서 문구 글자만 뽑는다. 최대 3개."""
+    texts = []
+    for match in _DRAFT_TEXT.finditer(raw):
+        body = re.sub(r'\\(u[0-9a-fA-F]{0,3})?$', "", match.group(1))  # 끝에 걸친 반쪽 이스케이프는 다음 조각에서
+        try:
+            text = json.loads(f'"{body}"')
+        except json.JSONDecodeError:
+            continue
+        if text.strip():
+            texts.append(text)
+        if len(texts) == 3:
+            break
+    return texts
+
+
 class OpenAIRecommendationGenerator:
     """OpenAI Chat Completions 기반 추천 생성기. 기본 모델은 DEFAULT_MODEL."""
 
@@ -129,21 +181,67 @@ class OpenAIRecommendationGenerator:
             payload["skippedInfo"] = [{"code": code, "label": NEEDED_INFO[code][0]}
                                       for code in skipped_info if code in NEEDED_INFO]
             system += SKIPPED_INFO_PROMPT
-        completion = self.client.chat.completions.create(
-            model=self.model,
-            **_sampling(self.model),
-            response_format={"type": "json_object"},
-            messages=[
-                {"role": "system", "content": system},
-                {"role": "user", "content": _masked_for_openai(json.dumps(payload, ensure_ascii=False))},
-            ],
-        )
-        record_usage(self.model, getattr(completion, "usage", None))
-        raw = completion.choices[0].message.content or "{}"
+        messages = [
+            {"role": "system", "content": system},
+            {"role": "user", "content": _masked_for_openai(json.dumps(payload, ensure_ascii=False))},
+        ]
+        listener = _draft_listener.get()
+        if listener is None:
+            completion = self.client.chat.completions.create(
+                model=self.model,
+                **_sampling(self.model),
+                response_format={"type": "json_object"},
+                messages=messages,
+            )
+            record_usage(self.model, getattr(completion, "usage", None))
+            raw = completion.choices[0].message.content or "{}"
+        else:
+            raw = self._stream(messages, listener) or "{}"
         data = json.loads(raw)
         return [Candidate(str(item["text"]), str(item["reason"]))
                 for item in data.get("suggestions", [])[:3]
                 if item.get("text") and item.get("reason")]
+
+
+    def _stream(self, messages: list[dict], listener: Callable[[list[str]], None]) -> str:
+        """stream=True로 받으며 0.3초마다 만드는 중인 문구를 listener에 넘긴다. 다 받은 JSON 글을 돌려준다."""
+        stream = self.client.chat.completions.create(
+            model=self.model,
+            **_sampling(self.model),
+            response_format={"type": "json_object"},
+            messages=messages,
+            stream=True,
+            stream_options={"include_usage": True},  # 마지막 조각에 토큰 수 (Langfuse 비용 계산용)
+        )
+        parts: list[str] = []
+        usage = None
+        sent: list[str] = []
+        last = 0.0
+
+        def send(force: bool = False) -> None:
+            nonlocal sent, last
+            now = time.monotonic()
+            if not force and now - last < DRAFT_INTERVAL_SECONDS:
+                return
+            drafts = partial_suggestion_texts("".join(parts))
+            if drafts and drafts != sent:
+                try:
+                    listener(drafts)
+                except Exception as exc:  # noqa: BLE001 - 초안 전송 실패는 추천을 멈추지 않는다
+                    logger.warning("추천 초안 전송 실패 error_type=%s", type(exc).__name__)
+                sent, last = drafts, now
+
+        for chunk in stream:
+            if getattr(chunk, "usage", None):
+                usage = chunk.usage
+            for choice in getattr(chunk, "choices", None) or []:
+                delta = getattr(choice.delta, "content", None)
+                if delta:
+                    parts.append(delta)
+            send()
+        send(force=True)
+        record_usage(self.model, usage)
+        return "".join(parts)
 
 
 def _masked_for_openai(content: str) -> str:
@@ -305,11 +403,14 @@ class ChatbotAgent:
                     candidate = Candidate(candidate.text, safe_explanation(candidate.reason, prompt=CHATBOT_SYSTEM_PROMPT))
                     if candidate.text in seen:
                         excluded.append({"reason": DUPLICATE_REASON})  # 이미 본 문구: NEEDS_INFO 판단에 넣지 않는다
+                        _notify_check(attempted, candidate.text, "EXCLUDED")
                         continue
                     seen.add(candidate.text)
+                    _notify_check(attempted, candidate.text, "CHECKING")
                     verdict = self.verifier(candidate, request, context)
                     valid, reason = verdict[0], verdict[1]
                     problems = verdict[2] if len(verdict) > 2 else None
+                    _notify_check(attempted, candidate.text, "PASSED" if valid and len(accepted) < 3 else "EXCLUDED")
                     if valid and len(accepted) < 3:
                         accepted.append(candidate)
                     elif problems:
