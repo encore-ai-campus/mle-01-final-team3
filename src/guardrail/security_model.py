@@ -141,6 +141,20 @@ class SecurityModel:
     def score(self, text: str) -> Score:
         return self.score_many([text])[0]
 
+    # 한 요청에서 칸을 이어 붙인 글은 대부분 같은 창을 다시 읽는다. 창을 나눠 주면 부르는 쪽이 같은 창을 한 번만 계산할 수 있다
+    def plan(self, text: str) -> tuple[tuple[int, ...], list[tuple[int, ...]]]:
+        ids, windows = self._tokens(text)
+        return tuple(ids), [tuple(w) for w in windows]
+
+    def attack(self, window: tuple[int, ...]) -> float:
+        return 1.0 - float(self._probs_batch([list(window)])[0][0])
+
+    def combine(self, ids: tuple[int, ...], attacks: list[float]) -> Score:
+        """창 점수를 모은 결과. score()가 같은 글에 내는 값과 같다."""
+        unknown = sum(1 for t in ids if t == self._unk)
+        return Score(attack=max(0.0, *attacks), windows=len(attacks), unknown_ratio=unknown / max(1, len(ids)),
+                     unknown_count=unknown)
+
 
 class LazySecurityModel:
     """상주 워커에서 프로세스당 하나. 처음 쓸 때(또는 예열 때) 한 번만 올린다."""
@@ -162,6 +176,15 @@ class LazySecurityModel:
 
     def score(self, text: str) -> Score:
         return self.get().score(text)
+
+    def plan(self, text: str):
+        return self.get().plan(text)
+
+    def attack(self, window) -> float:
+        return self.get().attack(window)
+
+    def combine(self, ids, attacks) -> Score:
+        return self.get().combine(ids, attacks)
 
     def score_many(self, texts: list[str]) -> list[Score]:
         return self.get().score_many(texts)

@@ -9,6 +9,7 @@ import contextlib
 import json
 import logging
 import os
+import re
 import sys
 import time
 import traceback
@@ -27,17 +28,18 @@ from .progress_sink import ProgressSink
 from .experiment_options import PROMPT_VARIANTS, SUPPLEMENT_MODES, R3bSupplement
 from .fixed_review import SYSTEM_PROMPT, Judge, ModelUnavailable, evaluate, failure, judge_with_http
 from .retrieval_evidence import Search, confirmed_product_facts, evaluate_with_search
+from .fv_completion import enabled as fv18_enabled, suggestion_proof
 from . import worker_ready
 from .review_jobs import InvalidJobInput, ReviewJob, ReviewJobStore, job_database_url
 from .step_timing import StepTimer
 from .suggestion import (SUGGEST_SYSTEM_PROMPT, Suggester, SuggestionCheck, _excluded_reason,
                          _rule_violation, candidate_exclusion_reason, default_final_check, evaluate_suggestion,
-                         final_check_enabled, suggest_with_http)
-from .suggestion_info import run_final_check
+                         final_check_enabled, suggest_with_http, SYSTEM_FAILURES)
+from .suggestion_info import NEEDED_INFO, run_final_check, skipped_info
 
 from .chatbot_adapter import ChatbotAdapter
-from .chatbot_agent import (CHATBOT_SYSTEM_PROMPT, DEFAULT_MODEL as CHATBOT_MODEL, ChatbotAgent, Generator, openai_generator,
-                            streaming_drafts)
+from .chatbot_agent import (CHATBOT_PROMPTS, DEFAULT_MODEL as CHATBOT_MODEL, ChatbotAgent, CheckFailed,
+                            Generator, openai_generator, streaming_drafts)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -94,19 +96,44 @@ def _expire(store: ReviewJobStore, run_id: str) -> str:
     return EXPIRED
 
 
+_SHA256 = re.compile(r"[0-9a-f]{64}")
+
+
+def _without_fixed_notices(suggestion: dict | None) -> dict | None:
+    """부족한 정보 안내 중 서비스가 정해 둔 행(NEEDED_INFO)을 뺀 사본. 모델이 쓴 글이 아니라서 지시문 노출로 읽지 않는다."""
+    if not suggestion or not suggestion.get("neededInfo"):
+        return suggestion
+    fixed = [{"code": code, "label": label, "reason": reason} for code, (label, reason) in NEEDED_INFO.items()]
+    return {**suggestion, "neededInfo": [row for row in suggestion["neededInfo"] if row not in fixed]}
+
+
 def _check_completion_privacy(completion: dict) -> dict:
     """Reject a successful completion if sending it unchanged would expose sensitive data."""
     if completion.get("runStatus") != "SUCCEEDED":
         return completion
     try:
         for key, prompt in (("report", SYSTEM_PROMPT), ("suggestion", SUGGEST_SYSTEM_PROMPT),
-                            ("suggestion", CHATBOT_SYSTEM_PROMPT), ("reply", "")):
-            if protect_report(completion.get(key), prompt=prompt) != completion.get(key):
+                            ("suggestion", CHATBOT_PROMPTS), ("reply", "")):
+            value = _without_fixed_notices(completion.get(key)) if key == "suggestion" else completion.get(key)
+            if protect_report(value, prompt=prompt) != value:
                 raise OutputPrivacyError
+        records = [{key: value for key, value in record.items() if key != "textHash" or not _SHA256.fullmatch(value)}
+                   for record in completion.get("claimRecords") or []]  # 해시 속 숫자열을 전화·카드번호로 읽지 않는다
+        if protect_report(records) != records:
+            raise OutputPrivacyError
     except OutputPrivacyError:
         return {"schemaVersion": completion["schemaVersion"], "reviewId": completion["reviewId"],
                 "runStatus": "FAILED", "error": failure("INVALID_MODEL_OUTPUT")}
     return completion
+
+
+def _may_show(text: str) -> bool:
+    """검증을 통과한 추천 문구를 완료 통지 전에 화면으로 보내도 되는가. 완료 통지와 같은 출력 검사를 쓴다."""
+    probe = {"schemaVersion": "1.0", "reviewId": "", "runStatus": "SUCCEEDED", "suggestion": {"text": text}}
+    try:
+        return _check_completion_privacy(probe) is probe
+    except Exception:  # noqa: BLE001 - 검사하지 못한 문구는 보내지 않는다
+        return False
 
 
 def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Judge,
@@ -183,35 +210,50 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
         if guarded is not None:
             completion = guarded
         elif job.stage == "RA_SUGGEST":
-            facts = confirmed_facts(job) if confirmed_facts is not None and final_check_enabled() else []
+            try:
+                facts = confirmed_facts(job) if confirmed_facts is not None and final_check_enabled() else []
+            except Exception as error:
+                if not fv18_enabled():
+                    raise
+                logger.warning("추천의 제품 사실 조회 실패 error_type=%s", type(error).__name__)
+                facts = None
             # 규칙 최종 검사: 직접 넘긴 것이 우선, 없으면 AGENT_SUGGEST_FINAL_CHECK=rules일 때 가드레일 규칙 (기본 꺼짐)
-            final_check = suggest_final_check or default_final_check(facts)
-            hff_facts = facts if job.product_category == "HEALTH_FUNCTIONAL_FOOD" else []
+            final_check = suggest_final_check or default_final_check(facts or [])
+            hff_facts = (facts or []) if job.product_category == "HEALTH_FUNCTIONAL_FOOD" else []
             if chatbot_generator is not None:
                 sink = _open_sink(progress, run_id)
 
                 def verify(candidate, request, context):
                     if _rule_violation(candidate.text):
                         return False, "추천 문구에 허용되지 않는 요청이나 지시가 있습니다."
-                    if reason := candidate_exclusion_reason(job, candidate.text, facts, final_check=False):
+                    if reason := candidate_exclusion_reason(job, candidate.text, facts or [], final_check=False):
                         return False, reason
                     if problems := run_final_check(final_check, job, candidate.text, hff_facts):
                         return False, "", problems  # 사유 문구는 ChatbotAgent가 문제 목록으로 정한다
                     if suggest_check is None:  # 검증하지 못한 문구는 보내지 않는다
-                        return False, "CHECK_UNAVAILABLE"
+                        return False, "추천 문구를 검증할 수 없어 보여 드리지 않습니다."
                     checked = suggest_check(job, candidate.text)
                     report = checked.get("report") if checked.get("runStatus") == "SUCCEEDED" else None
                     if report is None:
-                        return False, (checked.get("error") or {}).get("code", "CHECK_FAILED")
+                        code = (checked.get("error") or {}).get("code") or "INTERNAL_ERROR"
+                        if code in SYSTEM_FAILURES:  # 자체 추천 경로와 같은 기준: 장애는 부적합이 아니라 실패다
+                            raise CheckFailed(code)
+                        return False, "판정 근거를 찾지 못해 검증하지 못한 문구가 있습니다."
                     if report.get("decision") == "SUITABLE":
                         return True, ""
                     return False, _excluded_reason(report)
+
+                def official_rewrite(text, seen):
+                    from src.guardrail import official_claim, registered
+                    return official_claim.rewrite(text, hff_facts, registered.product_of(
+                        job.title, job.main_ingredients, job.additional_product_info, category=job.product_category, own_copy=job.text), seen)
 
                 adapter = ChatbotAdapter(ChatbotAgent(
                     chatbot_generator, verify,
                     timeout_seconds=run_timeout or 180.0,
                     regeneration_budget_seconds=min(90.0, run_timeout or 90.0),
                     max_rounds=max(1, min(suggest_attempts, 2)),  # 처음 생성 포함 최대 2회 (팀 결정)
+                    rewrite=official_rewrite if fv18_enabled() and hff_facts and "APPROVED_FUNCTION" not in skipped_info(job) else None,
                 ))
                 suggest_progress = {"SUGGEST_WRITING": 0, "SUGGEST_CHECKING": 0}
                 def send_suggest_progress(_run_id, step):
@@ -225,27 +267,34 @@ def run_one(store: ReviewJobStore, run_id: str, snapshot: Path | None, judge: Ju
                     elif step == "SUGGEST_CHECKING":
                         for current in range(1, 4):
                             sink.emit(step, "STARTED", data={"current": current, "total": 3})
+                written = 0
+
                 def send_drafts(drafts):
-                    # 만드는 중인 문구를 화면으로 (SSE 토큰 스트리밍). 재심의 전이라 화면은 "검사 전"으로 보여 준다
-                    sink.emit("SUGGEST_DRAFT", "STARTED", data={"drafts": drafts})
+                    # 만드는 중인 문구는 검증 전이라 원문을 보내지 않고 몇 개째인지만 알린다 (SSE)
+                    nonlocal written
+                    if len(drafts) != written:
+                        written = len(drafts)
+                        sink.emit("SUGGEST_DRAFT", "STARTED", data={"count": written})
 
                 def send_check(current, text, result):
-                    # 문구 하나를 검사할 때마다: 검사 중 → 통과·제외 (화면의 "검사 전" 상자를 바꿈)
+                    # 문구 하나를 검사할 때마다: 검사 중 → 통과·제외. 원문은 통과한 문구만 보낸다
+                    shown = {"text": text} if result == "PASSED" and _may_show(text) else {}
                     sink.emit("SUGGEST_CHECKING", "STARTED" if result == "CHECKING" else "DONE",
-                              data={"current": current, "total": 3, "text": text, "result": result})
+                              data={"current": current, "total": 3, "result": result, **shown})
                 try:
                     if sink is not None:
                         with streaming_drafts(send_drafts, send_check):
-                            completion = adapter.run_job(job, run_id=run_id, send_progress=send_suggest_progress)
+                            completion = adapter.run_job(job, run_id=run_id, send_progress=send_suggest_progress, product_facts=hff_facts)
                     else:
-                        completion = adapter.run_job(job, run_id=run_id, send_progress=None)
+                        completion = adapter.run_job(job, run_id=run_id, send_progress=None, product_facts=hff_facts)
                 finally:
                     if sink is not None:
                         sink.close()
             else:
                 completion = evaluate_suggestion(job, suggest or _no_suggester, check=suggest_check,
-                                                 max_attempts=suggest_attempts, product_facts=facts,
+                                                 max_attempts=suggest_attempts, product_facts=facts or [],
                                                  final_check=final_check)
+            completion = suggestion_proof(job, facts, completion)
         elif search:
             sink = _open_sink(progress, run_id)
             options = {"on_progress": sink} if sink is not None else {}
@@ -452,10 +501,11 @@ def _job_guard():
     """입력 가드레일 (AGENT_INPUT_GUARD: off 기본 | model | rules). 꺼져 있으면 None. 분류기는 처음 검사할 때 올린다.
 
     그 밖의 값이면 모든 작업을 GUARDRAIL_ERROR로 끝내는 가드를 돌려준다 (None이면 규칙만으로 처리되므로)."""
-    from src.guardrail.job_guard import JobGuard, guard_mode
+    from src.guardrail.job_guard import guard_mode
+    from src.guardrail.service_guard import ServiceGuard
 
     mode = guard_mode()
-    return None if mode == "off" else JobGuard(mode=mode)
+    return None if mode == "off" else ServiceGuard(mode=mode)  # model이면 칸을 이어 읽는 검사까지, 아니면 JobGuard와 같다
 
 
 def _prewarm_guard(job_guard) -> None:
@@ -502,8 +552,7 @@ def _serve(parser: argparse.ArgumentParser, args: argparse.Namespace, token: str
                 code = 1
             finally:
                 timer.finish(store.elapsed_seconds)
-            if not ready:  # 모델 파일을 채우면 다음 작업 뒤에 준비됨으로 바뀐다
-                ready = worker_ready.report(job_guard)
+            ready = worker_ready.refresh(job_guard, ready)  # 모델 파일을 채우면 다음 작업 뒤에 준비됨으로 바뀐다
             print(REPLY + json.dumps([args.run_id, code]), file=reply, flush=True)
     except KeyboardInterrupt:
         return 130
@@ -681,7 +730,7 @@ def _process(parser: argparse.ArgumentParser, args: argparse.Namespace, token: s
             # 추천 문구 최종 검증기는 검색기를 준비했을 때만 있다. 없으면 run_one이 추천 문구를 보내지 않고 실패한다
             if suggest_check is not None:
                 options |= {"suggest_check": suggest_check, "suggest_attempts": suggest_attempts,
-                            "confirmed_facts": lambda job: confirmed_product_facts(job, check_search)}
+                            "confirmed_facts": lambda job: confirmed_product_facts(job, check_search, strict=fv18_enabled())}
             # 챗봇 Agent 추천도 켰을 때만 (AGENT_CHATBOT_ADAPTER=on, 기본 off). 켜면 AGENT_SUGGEST_MODEL_NAME 대신 OpenAI를 쓴다
             if _on("AGENT_CHATBOT_ADAPTER"):
                 options["chatbot_generator"] = timer.wrap(

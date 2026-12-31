@@ -20,7 +20,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
 from contextlib import contextmanager
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 import sys
 from typing import Any
@@ -61,8 +61,21 @@ class AgentContext:
     original_copy: str
     report: dict[str, Any]
     citations: list[dict[str, str]] = field(default_factory=list)
+    product_details: dict[str, str] = field(default_factory=dict)  # 접수 때 적은 내용량·소비기한 (입력 가드레일이 검사한 사본)
+    # 인정번호로 확인한 기능성 사실만 (chatbot_adapter.verified_facts). 담당자가 등록한 제품 정보와 섞지 않는다
+    verified_facts: list[dict[str, str]] = field(default_factory=list)
+    rejected_reasons: list[str] = field(default_factory=list)  # 앞서 만든 문구가 모두 빠진 이유 (다시 만들 때만)
 
 
+class CheckFailed(Exception):
+    """검색·판정 장애로 후보를 검증하지 못했다. 문구의 문제가 아니므로 부적합 사유와 섞지 않는다."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+CHECK_FAILED_REASON = "검증 중 오류가 나서 확인하지 못한 문구가 있습니다."
 Generator = Callable[[ChatbotRequest, AgentContext, tuple[str, ...]], Iterable[Candidate]]
 # (통과 여부, 제외 사유) 또는 (통과 여부, 제외 사유, 최종 검사 문제 목록). 문제 목록 형식은 suggestion_info 참고.
 # 문제 목록을 주지 않은 탈락(판정 모델 부적합 등)은 정보 부족으로 보지 않는다
@@ -81,6 +94,15 @@ SKIPPED_INFO_PROMPT = (
     " skippedInfo가 있으면 사용자가 그 정보 없이 추천받기로 한 것이다. "
     "해당 정보가 있어야 하는 주장(원산지·제조 방식, 함량·용량, 섭취량, 인정 기능성 등)은 쓰지 않는다."
 )
+VERIFIED_FACTS_PROMPT = (
+    " verifiedFacts는 인정번호로 확인한 기능성이다. 기능성은 approvedFunction의 뜻 그대로만 쓰고, 넓히거나 단정하지 않는다. "
+    "mainIngredients·productDetails·additionalProductInfo는 담당자가 등록한 값이지 검증된 기능성이 아니므로, "
+    "여기에 적힌 효능을 기능성으로 쓰지 않는다."
+)
+REJECTED_PROMPT = (
+    " rejectedReasons는 앞서 만든 문구가 검증에서 모두 빠진 이유다. 같은 문제가 없는 새 문구를 만들고, "
+    "확인되지 않은 제품 정보에 기대는 주장은 쓰지 않는다."
+)
 
 
 def _sampling(model: str) -> dict[str, float]:
@@ -95,13 +117,17 @@ CHATBOT_SYSTEM_PROMPT = (
 )
 
 
+# 완료 통지에 지시문이 섞였는지 볼 때 쓴다 (review_worker._check_completion_privacy)
+CHATBOT_PROMPTS = CHATBOT_SYSTEM_PROMPT + SKIPPED_INFO_PROMPT + VERIFIED_FACTS_PROMPT + REJECTED_PROMPT
+
+
 # 추천 문구를 만드는 중에 화면으로 보낼 초안 (토큰 스트리밍, 12/31).
 # 워커가 streaming_drafts(받는 함수)로 감싸면 OpenAI를 stream=True로 부르고, 모인 글자를 0.3초마다 넘긴다.
-# 초안은 재심의 전 문구라 화면은 "검사 전"으로 표시한다. 감싸지 않으면 예전처럼 한 번에 받는다.
+# 초안은 검증 전 문구라 이 프로세스 밖으로 내보내지 않는다. 워커는 개수만 알린다. 감싸지 않으면 예전처럼 한 번에 받는다.
 DRAFT_INTERVAL_SECONDS = 0.3
 _draft_listener: contextvars.ContextVar[Callable[[list[str]], None] | None] = contextvars.ContextVar(
     "chatbot_draft_listener", default=None)
-# 문구 하나를 검사할 때마다 (몇 번째, 문구, CHECKING·PASSED·EXCLUDED)를 넘긴다 (12/31). 화면은 "검사 전" 상자를 바꾼다
+# 문구 하나를 검사할 때마다 (몇 번째, 문구, CHECKING·PASSED·EXCLUDED)를 넘긴다 (12/31). 화면에는 통과한 문구만 보낸다
 CheckListener = Callable[[int, str, str], None]
 _check_listener: contextvars.ContextVar[CheckListener | None] = contextvars.ContextVar("chatbot_check_listener", default=None)
 _DRAFT_TEXT = re.compile(r'"text"\s*:\s*"((?:[^"\\]|\\.)*)')
@@ -181,6 +207,14 @@ class OpenAIRecommendationGenerator:
             payload["skippedInfo"] = [{"code": code, "label": NEEDED_INFO[code][0]}
                                       for code in skipped_info if code in NEEDED_INFO]
             system += SKIPPED_INFO_PROMPT
+        if getattr(context, "product_details", None):
+            payload["productDetails"] = context.product_details
+        if getattr(context, "verified_facts", None):
+            payload["verifiedFacts"] = context.verified_facts
+            system += VERIFIED_FACTS_PROMPT
+        if getattr(context, "rejected_reasons", None):
+            payload["rejectedReasons"] = context.rejected_reasons
+            system += REJECTED_PROMPT
         messages = [
             {"role": "system", "content": system},
             {"role": "user", "content": _masked_for_openai(json.dumps(payload, ensure_ascii=False))},
@@ -302,12 +336,14 @@ class ChatbotAgent:
         timeout_seconds: float = 180.0,
         regeneration_budget_seconds: float = 90.0,
         max_rounds: int = 3,
+        rewrite: Callable[[str, set[str]], str] | None = None,
     ) -> None:
         self.generator = generator
         self.verifier = verifier
         self.timeout_seconds = timeout_seconds
         self.regeneration_budget_seconds = regeneration_budget_seconds
         self.max_rounds = max_rounds
+        self.rewrite = rewrite  # 인정 기능성을 줄여 쓴 문구를 공식 문구로 바꾼다 (guardrail/official_claim.py). 바꾼 문구도 그대로 검증한다
         self._cancelled: set[str] = set()
         self._lock = threading.Lock()
 
@@ -380,7 +416,8 @@ class ChatbotAgent:
             emit(SUGGEST_WRITING)
             accepted: list[Candidate] = []
             excluded: list[dict[str, str]] = []
-            attempted = 0
+            attempted = generated = 0
+            failed_check: str | None = None
             seen: set[str] = set(request.previous_suggestions)
             log = ExclusionLog(request.product_category, set(request.skipped_info))
             budget_end = min(started + self.regeneration_budget_seconds,
@@ -388,26 +425,42 @@ class ChatbotAgent:
 
             for _round in range(self.max_rounds):
                 self._check_control(run_id, started)
-                if time.monotonic() >= budget_end or attempted >= 3:
+                if time.monotonic() >= budget_end:
                     break
+                if attempted >= 3:
+                    if accepted:
+                        break
+                    attempted = 0  # 만든 문구가 모두 빠졌다. 정해진 생성 횟수(max_rounds) 안에서 새로 만든다
+                    context = replace(context, rejected_reasons=list(dict.fromkeys(x["reason"] for x in excluded)))
                 candidates = self.generator(request, context, tuple(seen))
                 for candidate in candidates:
                     self._check_control(run_id, started)
-                    if attempted >= 3:
+                    if attempted >= 3 or (_round and time.monotonic() >= budget_end):
                         break
                     attempted += 1
+                    generated += 1
                     if contains_sensitive_output(candidate.text, prompt=CHATBOT_SYSTEM_PROMPT):
                         excluded.append({"reason": "추천 문구에 민감정보가 포함되어 있습니다."})
+                        _notify_check(attempted, "", "EXCLUDED")
                         log.other_reason()  # 정보 보완으로 해결할 수 없는 사유
                         continue
                     candidate = Candidate(candidate.text, safe_explanation(candidate.reason, prompt=CHATBOT_SYSTEM_PROMPT))
+                    if self.rewrite and (official := self.rewrite(candidate.text, seen)) != candidate.text:
+                        candidate = Candidate(official, "인정받은 기능성 문구를 줄이거나 바꾸지 않고 그대로 썼습니다.")
                     if candidate.text in seen:
                         excluded.append({"reason": DUPLICATE_REASON})  # 이미 본 문구: NEEDS_INFO 판단에 넣지 않는다
                         _notify_check(attempted, candidate.text, "EXCLUDED")
                         continue
                     seen.add(candidate.text)
                     _notify_check(attempted, candidate.text, "CHECKING")
-                    verdict = self.verifier(candidate, request, context)
+                    try:
+                        verdict = self.verifier(candidate, request, context)
+                    except CheckFailed as error:
+                        failed_check = error.code
+                        excluded.append({"reason": CHECK_FAILED_REASON})
+                        log.other_reason()
+                        _notify_check(attempted, candidate.text, "EXCLUDED")
+                        break  # 장애가 난 검색·판정을 이어서 부르지 않는다
                     valid, reason = verdict[0], verdict[1]
                     problems = verdict[2] if len(verdict) > 2 else None
                     _notify_check(attempted, candidate.text, "PASSED" if valid and len(accepted) < 3 else "EXCLUDED")
@@ -419,10 +472,17 @@ class ChatbotAgent:
                         excluded.append({"reason": safe_explanation(reason, prompt=CHATBOT_SYSTEM_PROMPT)
                                          if reason else "검증 탈락"})
                         log.other_reason()
-                if attempted >= 3:
+                if failed_check or (attempted >= 3 and accepted):
                     break
 
             emit(SUGGEST_CHECKING)
+            if not accepted and failed_check:
+                logger.warning("추천 실패 runId=%s code=%s 원인=문구 검증 장애", run_id, failed_check)
+                return {**self._failed(request, failed_check, "", retryable=True), "error": failure(failed_check)}
+            if not accepted and not generated:
+                logger.warning("추천 실패 runId=%s code=INVALID_MODEL_OUTPUT 원인=모델이 만든 문구 없음", run_id)
+                return {**self._failed(request, "INVALID_MODEL_OUTPUT", "", retryable=True),
+                        "error": failure("INVALID_MODEL_OUTPUT")}
             if not accepted:
                 if missing := log.needed_info():
                     # 모든 후보가 필요한 제품 정보의 누락만으로 빠졌다 (suggestion_info 기준)

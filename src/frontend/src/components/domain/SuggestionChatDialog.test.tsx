@@ -57,11 +57,11 @@ describe("missingInfo", () => {
 
 describe("live suggestion progress", () => {
   it("shows drafts with their check state and the phrases being avoided", async () => {
-    const resume = vi.fn((_runId: string, options: { onDraft?: (d: string[]) => void; onCheck?: (c: { text: string; result: "CHECKING" | "PASSED" | "EXCLUDED" }) => void }) => {
-      options.onDraft?.(["여주로 만든 여주즙", "혈당 걱정 끝", "매일 한 잔"]);
-      options.onCheck?.({ text: "여주로 만든 여주즙", result: "PASSED" });
-      options.onCheck?.({ text: "혈당 걱정 끝", result: "EXCLUDED" });
-      options.onCheck?.({ text: "매일 한 잔", result: "CHECKING" });
+    const resume = vi.fn((_runId: string, options: { onDraft?: (d: number) => void; onCheck?: (c: { current: number; text?: string; result: "CHECKING" | "PASSED" | "EXCLUDED" }) => void }) => {
+      options.onDraft?.(3);
+      options.onCheck?.({ current: 1, text: "여주로 만든 여주즙", result: "PASSED" });
+      options.onCheck?.({ current: 2, result: "EXCLUDED" });
+      options.onCheck?.({ current: 3, result: "CHECKING" });
       return new Promise<never>(() => undefined);
     });
     render(<SuggestionChatDialog open review={{
@@ -76,6 +76,7 @@ describe("live suggestion progress", () => {
     const items = within(drafts).getAllByRole("listitem");
     expect(items.map((item) => item.getAttribute("data-check"))).toEqual(["PASSED", "EXCLUDED", "CHECKING"]);
     expect(within(items[0]).getByText("통과")).toBeInTheDocument();
+    expect(within(items[0]).getByText("여주로 만든 여주즙")).toBeInTheDocument();
     expect(within(items[1]).getByText("제외")).toBeInTheDocument();
     expect(within(items[2]).getByText("검사 중")).toBeInTheDocument();
     expect(screen.getByText("이 내용은 빼고 만드는 중...")).toBeInTheDocument();

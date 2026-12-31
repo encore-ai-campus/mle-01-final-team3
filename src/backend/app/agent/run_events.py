@@ -21,11 +21,12 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session as DbSession
 
 from app.core.db import SessionLocal
-from app.core.deps import Staff, get_db, verify_agent_token
+from app.core.deps import Auth, Staff, get_auth, get_db, verify_agent_token
 from app.core.errors import ApiError
 from app.core.security import utcnow
 from app.core.times import to_kst
-from app.models import ReviewRun, ReviewRunEvent
+from app.models import Review, ReviewRun, ReviewRunEvent
+from app.models import Session as LoginSession
 from app.reviews.runs import expire_if_timed_out
 
 # Agent(src/retrieval/progress.py)와 같은 값. 바꿀 때는 두 곳을 함께 고친다.
@@ -33,7 +34,7 @@ Step = Literal[
     "ACCEPTED",
     "QUERY_EXPANDED", "CANDIDATES_FOUND", "LEGAL_TRACE", "EVIDENCE_SELECTED", "JUDGING", "JUDGED",  # 심의·재심의
     "SUGGEST_ANALYZING", "SUGGEST_WRITING", "SUGGEST_CHECKING",  # 추천(RA_SUGGEST): 위반 표현 확인 → 문구 작성 → 문구 검증
-    "SUGGEST_DRAFT",  # 추천 모델이 만드는 중인 문구 (토큰 스트리밍, 재심의 전)
+    "SUGGEST_DRAFT",  # 추천 모델이 만드는 중 (몇 개째인지만. 검증 전 문구는 저장하지도 보여 주지도 않는다)
 ]
 Kind = Literal["LOOKING", "FOUND", "HOP", "EXAMINING", "DROPPED", "SELECTED", "VIOLATION_CANDIDATE"]
 Status = Literal["STARTED", "DONE", "SKIPPED", "FAILED"]
@@ -73,6 +74,8 @@ def _suggest_data_ok(step: str, data: dict) -> bool:
         return isinstance(found, list) and all(isinstance(x, str) and x.strip() for x in found)
     if step == "SUGGEST_WRITING":
         return _count_ok(data.get("count"))
+    if step == "SUGGEST_DRAFT" and "drafts" not in data:
+        return _count_ok(data.get("count"))
     if step == "SUGGEST_DRAFT":
         drafts = data.get("drafts")
         return (isinstance(drafts, list) and 1 <= len(drafts) <= MAX_SUGGESTIONS
@@ -80,10 +83,24 @@ def _suggest_data_ok(step: str, data: dict) -> bool:
     counts = _count_ok(data.get("current")) and _count_ok(data.get("total")) and data["current"] <= data["total"]
     if "result" not in data:
         return counts
-    # 문구별 검사 진행 (12/31): 검사 중인 문구와 결과
+    # 문구별 검사 진행 (12/31): 결과와, 통과했을 때만 그 문구
     text = data.get("text")
     return (counts and data["result"] in CHECK_RESULTS
-            and isinstance(text, str) and bool(text.strip()) and len(text) <= MAX_DRAFT_CHARS)
+            and ("text" not in data or isinstance(text, str) and bool(text.strip()) and len(text) <= MAX_DRAFT_CHARS))
+
+
+def _verified_only(step: str, data: dict | None, author: bool = True) -> dict | None:
+    """검증을 통과하지 않은 추천 문구를 뺀다. 저장할 때와 보여 줄 때 모두 쓴다 (예전 Agent가 보냈거나 이미 저장된 초안 포함).
+
+    추천 기록은 작성자에게만 보이므로(reviews/state.py suggestionHistory) 다른 사람에게는 통과한 문구도 뺀다.
+    """
+    if data is None:
+        return None
+    if step == "SUGGEST_DRAFT":
+        return {"count": len(data["drafts"])} if isinstance(data.get("drafts"), list) else {k: v for k, v in data.items() if k == "count"}
+    if step == "SUGGEST_CHECKING" and not (author and data.get("result") == "PASSED"):
+        return {k: v for k, v in data.items() if k in ("current", "total", "result")}
+    return data
 
 
 class RunEventIn(BaseModel):
@@ -125,14 +142,19 @@ class RunEventsIn(BaseModel):
     events: list[dict[str, Any]] = Field(min_length=1, max_length=50)
 
 
-def event_view(event: ReviewRunEvent) -> dict:
+def event_view(event: ReviewRunEvent, author: bool = False) -> dict:
     view = {"seq": event.seq, "step": event.step}
     if event.kind is not None:
         view["kind"] = event.kind
     view |= {"status": event.status, "occurredAt": to_kst(event.occurred_at)}
     if event.data is not None:
-        view["data"] = event.data
+        view["data"] = _verified_only(event.step, event.data, author)
     return view
+
+
+def is_author(db: DbSession, run: ReviewRun, user) -> bool:
+    review = db.get(Review, run.review_id)
+    return review is not None and review.author_id == user.id
 
 
 @internal_router.post(
@@ -155,7 +177,7 @@ def post_events(runId: str, body: RunEventsIn, db: DbSession = Depends(get_db)):
             rejected.append({"seq": seq, "code": "INVALID", "fields": fields})
             continue
         rows.append({"run_id": runId, "seq": event.seq, "step": event.step, "kind": event.kind,
-                     "status": event.status, "occurred_at": event.occurred_at, "data": event.data,
+                     "status": event.status, "occurred_at": event.occurred_at, "data": _verified_only(event.step, event.data),
                      "received_at": now})
     stored = 0
     if rows:
@@ -180,7 +202,8 @@ def get_events(runId: str, user: Staff, afterSeq: int = Query(0, ge=0), db: DbSe
         select(ReviewRunEvent).where(ReviewRunEvent.run_id == runId, ReviewRunEvent.seq > afterSeq)
         .order_by(ReviewRunEvent.seq)
     ).all()
-    items = [event_view(e) for e in events]
+    author = is_author(db, run, user)
+    items = [event_view(e, author) for e in events]
     return {"runId": runId, "runStatus": run.status, "items": items,
             "lastSeq": items[-1]["seq"] if items else afterSeq}
 
@@ -198,9 +221,12 @@ def _sse(event: str, data: dict, event_id: int | None = None) -> str:
     "보내고 닫는다. 15초마다 빈 줄(ping). 다시 연결할 때는 Last-Event-ID 또는 afterSeq부터 이어 준다",
 )
 def stream_events(runId: str, user: Staff, afterSeq: int = Query(0, ge=0),
-                  last_event_id: str | None = Header(None, alias="Last-Event-ID"), db: DbSession = Depends(get_db)):
-    if db.get(ReviewRun, runId) is None:
+                  last_event_id: str | None = Header(None, alias="Last-Event-ID"), auth: Auth = Depends(get_auth), db: DbSession = Depends(get_db)):
+    opened = db.get(ReviewRun, runId)
+    if opened is None:
         raise ApiError(404, "NOT_FOUND", "실행을 찾을 수 없습니다.")
+    author = is_author(db, opened, user)
+    login = auth.session.token_hash
     start = max(afterSeq, int(last_event_id) if last_event_id and last_event_id.isdigit() else 0)
 
     def events():
@@ -209,6 +235,8 @@ def stream_events(runId: str, user: Staff, afterSeq: int = Query(0, ge=0),
         while True:
             # 연결 동안 DB 연결을 붙잡지 않게 조회마다 새로 연다
             with SessionLocal() as session:
+                if session.scalar(select(LoginSession.token_hash).where(LoginSession.token_hash == login)) is None:
+                    return      # 연결 중에 로그아웃·역할 변경·정지된 사용자에게는 더 보내지 않는다
                 run = session.get(ReviewRun, runId)
                 if run is not None and expire_if_timed_out(session, run):
                     session.commit()
@@ -217,7 +245,7 @@ def stream_events(runId: str, user: Staff, afterSeq: int = Query(0, ge=0),
                     select(ReviewRunEvent).where(ReviewRunEvent.run_id == runId, ReviewRunEvent.seq > last)
                     .order_by(ReviewRunEvent.seq)
                 ).all()
-                views = [event_view(row) for row in rows]
+                views = [event_view(row, author) for row in rows]
             for view in views:
                 last = view["seq"]
                 yield _sse("progress", view, last)

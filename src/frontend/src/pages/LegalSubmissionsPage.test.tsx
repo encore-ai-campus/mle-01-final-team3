@@ -192,6 +192,31 @@ describe("LegalSubmissionsPage", () => {
     expect(listLegalSubmissions).toHaveBeenCalledWith(expect.objectContaining({ limit: 100 }));
   });
 
+  it("sends the evidence the lawyer checked, and warns when some is missing", async () => {
+    const item = (text: string) => ({ text, registered: "1포 80ml, 30포 구성", needed: "품목제조보고서나 표시사항", evidence: null });
+    const detail = {
+      submissionId: "sub_001", reviewId: "revw_001", title: "여주즙", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "여주즙 80ml 30포",
+      attachments: [], sender: null, sentAt: "2026-12-04T10:00:00+09:00", reportRunId: "run_001", stage: "RA_RECHECK", decision: "SUITABLE",
+      report: { runId: "run_001", stage: "RA_RECHECK", version: 2, reviewedText: "여주즙 80ml 30포", decision: "SUITABLE", summary: "AI 요약", improvementNote: null, findings: [] },
+      factEvidence: { confirmed: false, items: [item("80ml"), item("30포")] },
+      legalStatus: "IN_REVIEW", reviewer: null, startedAt: null, decidedAt: null, reason: null, allowedActions: ["SEND_OPINION"],
+    };
+    const sendLegalOpinion = vi.fn().mockResolvedValue({});
+    const provider = new ApiProvider({ reviewFlow: { getLegalSubmission: vi.fn().mockResolvedValue(detail), sendLegalOpinion } as unknown as ReviewFlowApi });
+    render(<ReviewToastProvider><MemoryRouter initialEntries={["/legal-submissions/sub_001"]}><Routes><Route path="/legal-submissions/:submissionId" element={<LegalSubmissionsPage provider={provider} />} /></Routes></MemoryRouter></ReviewToastProvider>);
+    const user = userEvent.setup();
+    await user.type(await screen.findByRole("textbox", { name: "80ml 증빙" }), "품목제조보고서");
+    await user.type(screen.getByRole("textbox", { name: "검토 의견" }), "의견");
+    await user.click(screen.getByRole("button", { name: "의견 전송" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("1건");
+    await user.click(screen.getByRole("button", { name: "취소" }));
+    await user.type(screen.getByRole("textbox", { name: "30포 증빙" }), "제품 표시사항");
+    await user.click(screen.getByRole("button", { name: "의견 전송" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "전송" }));
+    await waitFor(() => expect(sendLegalOpinion).toHaveBeenCalledWith("sub_001", "의견", undefined, [{ text: "80ml", evidence: "품목제조보고서" }, { text: "30포", evidence: "제품 표시사항" }]));
+  });
+
   it("sends a legal opinion after confirmation without claiming a legal verdict", async () => {
     const detail = {
       submissionId: "sub_001", reviewId: "revw_001", title: "홍삼 광고", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "광고 문구",

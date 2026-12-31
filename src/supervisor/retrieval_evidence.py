@@ -109,18 +109,49 @@ class RetrievalResponse(_Model):
     candidate_audit: OptionalCandidateAudit = None
 
 
+def sourced_fact(item):
+    # Internal only. Native records sometimes have no documentVersion.
+    return {"factText": item.fact_text, "conditions": item.conditions,
+            "_source": [item.document_id, item.chunk_id, item.document_version,
+                        item.source.model_dump(mode="json"), item.supporting_sources]}
+
+def fact_version(facts):
+    import hashlib
+    import json
+    rows = sorted(json.dumps(f, ensure_ascii=False, sort_keys=True) for f in facts)
+    return hashlib.sha256(json.dumps(rows).encode()).hexdigest()
+
+def matched_fact(job, fact):
+    from src.retrieval.product_fact_lookup import canonical_recognition_no, same_ingredient
+
+    if not job.recognition_no or job.product_category != "HEALTH_FUNCTIONAL_FOOD":
+        return False
+    number = canonical_recognition_no(job.recognition_no)
+    numbers = [canonical_recognition_no(c.removeprefix("인정번호 ")) for c in fact.get("conditions", [])
+               if c.startswith("인정번호 ")]
+    if not number or numbers != [number]:
+        return False
+    names = [c.removeprefix("원료명 ") for c in fact.get("conditions", []) if c.startswith("원료명 ")]
+    return bool(fact.get("factText") and names and all(
+        any(same_ingredient(n, i) for i in job.main_ingredients if i) for n in names))
+
+
 def search_from_retrieval(response: dict, job: ReviewJob, annex1_codes: dict[str, list[str]] | None = None) -> FixedSearchResult:
     """검색기 응답 dict → FixedSearchResult. 형식이 맞지 않으면 pydantic ValidationError."""
     retrieved = RetrievalResponse.model_validate(response)
     codes = load_annex1_codes() if annex1_codes is None else annex1_codes
     results = []
     product_facts = []
+    fact_records = []
     for item in retrieved.results:
         if item.evidence_type == "PRODUCT_FACT" and item.applicability != "CONFIRMED":
             continue
         usable = item.evidence_type == "LEGAL_PROVISION" and item.temporal_status not in NOT_APPLICABLE
         if item.evidence_type == "PRODUCT_FACT":
             product_facts.append(item.fact_text or item.quote)
+            fact = {"factText": item.fact_text, "conditions": item.conditions}
+            if matched_fact(job, fact):
+                fact_records.append(sourced_fact(item))
         results.append({
             "resultId": f"{ID_PREFIX[item.evidence_type]}:{item.chunk_id}",
             "evidenceType": item.evidence_type,
@@ -147,6 +178,9 @@ def search_from_retrieval(response: dict, job: ReviewJob, annex1_codes: dict[str
         "request": {"title": job.title, "productCategory": job.product_category, "text": job.text},
         "asOfDate": retrieved.as_of_date.isoformat(),
         "productFacts": product_facts,
+        "factRecords": fact_records if retrieved.status != "FAILED" and (
+            (status := retrieved.target_statuses.get("PRODUCT_FACT")) is None or status.status != "FAILED"
+        ) else None,
         "declaredFacts": declared_facts(job),
         "status": retrieved.status,
         "targetStatuses": {target: value.status for target, value in retrieved.target_statuses.items()},
@@ -205,7 +239,7 @@ def _emit_judged(progress, completion: dict, prediction, started: bool) -> None:
         logger.warning("progress JUDGED skipped error_type=%s", type(exc).__name__)
 
 
-def confirmed_product_facts(job: ReviewJob, search: Search, as_of: date | None = None) -> list[dict]:
+def _legacy_confirmed_product_facts(job: ReviewJob, search: Search, as_of: date | None = None) -> list[dict]:
     """추천 최종 검사에 쓸 CONFIRMED 제품 사실 {factText, conditions}. 판정과 같은 검색기에 PRODUCT_FACT만 요청한다.
 
     법령·사례 검색과 LLM 호출이 없다. 건강기능식품에 인정번호가 있고, 사실의 원료명이 이 제품의 주원료와 같을 때만 돌려준다
@@ -230,6 +264,41 @@ def confirmed_product_facts(job: ReviewJob, search: Search, as_of: date | None =
         names = [c.removeprefix("원료명 ") for c in item.conditions if c.startswith("원료명 ")]
         if any(same_ingredient(name, ingredient) for name in names for ingredient in ingredients if ingredient):
             facts.append({"factText": item.fact_text, "conditions": item.conditions})
+    return facts
+
+
+
+def confirmed_product_facts(job: ReviewJob, search: Search, as_of: date | None = None, *, strict=False) -> list[dict]:
+    """추천 최종 검사에 쓸 CONFIRMED 제품 사실 {factText, conditions}. 판정과 같은 검색기에 PRODUCT_FACT만 요청한다.
+
+    법령·사례 검색과 LLM 호출이 없다. 건강기능식품에 인정번호가 있고, 사실의 원료명이 이 제품의 주원료와 같을 때만 돌려준다
+    (인정번호는 제품이 아니라 원료를 가리키고 접수자가 적는 값이다). 조회 실패·불일치면 빈 목록이라 효능을 허용하지 않는다.
+    """
+    if not strict:
+        return _legacy_confirmed_product_facts(job, search, as_of)
+    request = retrieval_request(job, as_of or datetime.now(KST).date())
+    if "PRODUCT_FACT" not in request["searchTargets"]:
+        return []
+    request |= {"searchTargets": ["PRODUCT_FACT"], "topK": {"PRODUCT_FACT": request["topK"]["PRODUCT_FACT"]}}
+    try:
+        retrieved = RetrievalResponse.model_validate(review_search_payload(search(request), request))
+        status = retrieved.target_statuses.get("PRODUCT_FACT")
+        if retrieved.status == "FAILED" or not status or status.status == "FAILED":
+            raise ValueError("PRODUCT_FACT lookup failed")
+        if status.status == "NO_MATCH":
+            return []
+    except Exception as exc:  # noqa: BLE001 - 확인하지 못하면 근거 없음으로 둔다
+        logger.warning("제품 사실 확인 실패 runId=%s error_type=%s", job.run_id, type(exc).__name__)
+        if strict:
+            raise
+        return []
+    facts = []
+    for item in retrieved.results:
+        if item.evidence_type != "PRODUCT_FACT" or item.applicability != "CONFIRMED" or not item.fact_text:
+            continue
+        fact = {"factText": item.fact_text, "conditions": item.conditions}
+        if matched_fact(job, fact):
+            facts.append(sourced_fact(item) if strict else fact)
     return facts
 
 

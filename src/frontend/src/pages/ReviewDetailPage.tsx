@@ -5,6 +5,7 @@ import { AuthContext } from "../auth/context";
 import type { DataProvider } from "../types/api";
 import type { AllowedAction } from "../api/reviewFlowTypes";
 import { pollReviewRun } from "../api/runPolling";
+import { toApiError } from "../api/errors";
 import type { DataState, DecisionInput, ReviewDetail, ReviewTask, ReviewUpdateInput, ReviewWorkflowAction, ReviewWorkflowRole } from "../types/domain";
 import { PageHeader } from "../components/layout/PageHeader";
 import { Button } from "../components/ui/Button";
@@ -43,6 +44,9 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
   const [backendPending, setBackendPending] = useState(false);
   const [pendingAction, setPendingAction] = useState<AllowedAction | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [publishOpen, setPublishOpen] = useState(false);
+  const [publishedText, setPublishedText] = useState("");
+  const [publishError, setPublishError] = useState("");
   const [suggestionOpen, setSuggestionOpen] = useState(false);
   const [chatStatus, setChatStatus] = useState({ running: false, hasSuggestion: false });
   const startRequested = useRef(false);
@@ -109,8 +113,15 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
   }, [provider, reviewId, showToast, state]);
   const submitDecision = (input: DecisionInput) => { setMutation({ status: "loading" }); void provider.submitDecision(input).then((result) => { setMutation(result); if (result.status === "ready") { setState(result); showToast("success", "검토 결과를 저장했습니다."); } else if (result.status === "error") showToast("error", result.error.message); else if (result.status === "not-configured") showToast("error", result.message); }); };
   const performAction = (action: ReviewWorkflowAction, legalOpinion?: string) => { setMutation({ status: "loading" }); void provider.performReviewAction({ reviewId, action, role: workflowRole, legalOpinion }).then((result) => { setMutation(result); if (result.status === "ready") { showToast("success", "검토 처리가 완료되었습니다."); if (action === "delete-review" || action === "complete-legal-approved" || action === "complete-legal-rejected" || action === "complete-legal-needs-revision" || action === "complete-legal-continuable" || action === "close-review") navigate(`/reviews${search}`); else setState(result); } else if (result.status === "error") showToast("error", result.error.message); else if (result.status === "not-configured") showToast("error", result.message); }); };
-  const performBackendAction = useCallback(async (action: AllowedAction, legalOpinion?: string) => {
+  const performBackendAction = useCallback(async (action: AllowedAction, legalOpinion?: string, copy?: string) => {
     if (!provider.reviewFlow || state.status !== "ready") return;
+    if (action === "PUBLISH" && copy === undefined) {
+      setPublishedText("");
+      setPublishError("");
+      setPublishOpen(true);
+      return;
+    }
+    if (action === "PUBLISH") setPublishError("");
     setBackendPending(true);
     setPendingAction(action);
     try {
@@ -139,7 +150,8 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
         return;
       }
       if (action === "CANCEL" || action === "PUBLISH") {
-        await provider.reviewFlow.closeReview(reviewId, action === "PUBLISH" ? "PUBLISHED" : "CANCELED");
+        if (action === "PUBLISH") await provider.reviewFlow.closeReview(reviewId, "PUBLISHED", undefined, copy);
+        else await provider.reviewFlow.closeReview(reviewId, "CANCELED");
         showToast("success", action === "CANCEL" ? "심의를 취소했습니다." : "게시 및 완료 처리했습니다.");
         navigate(`/reviews${search}`);
         return;
@@ -164,6 +176,10 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
       }
       await refreshAfterRun(accepted.runId, action);
     } catch (error) {
+      if (action === "PUBLISH") {
+        setPublishError(toApiError(error).message);
+        return;
+      }
       const message = error instanceof Error ? error.message : "검토 작업을 처리하지 못했습니다.";
       showToast("error", action === "RUN_RA" ? `추천 문구 생성 중 문제가 발생했습니다. 다시 시도해 주세요. ${message}` : message);
     } finally {
@@ -219,6 +235,12 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
       <Dialog open={cancelOpen} title="심의를 취소하시겠습니까?" description="취소한 심의는 검토함에 '취소됨'으로 남고, 다시 진행할 수 없습니다." onClose={() => { if (!backendPending) setCancelOpen(false); }}>
         <p className="marketing-dialog-summary"><span>{detail.title}</span><b>{decisionLabel(detail.backendReport?.decision)}</b></p>
         <div className="actions"><Button variant="secondary" onClick={() => setCancelOpen(false)} disabled={backendPending}>닫기</Button><Button variant="danger" onClick={() => void performBackendAction("CANCEL")} disabled={backendPending}>{pendingAction === "CANCEL" ? "심의 취소 중..." : "심의 취소"}</Button></div>
+      </Dialog>
+      <Dialog open={publishOpen && canPublish} title="게시 문구 확인" description="실제로 게시할 광고 문구를 붙여 넣어 승인본과 비교해 주세요." onClose={() => { if (!backendPending) setPublishOpen(false); }}>
+        <label htmlFor="published-copy">실제 게시 문구</label>
+        <textarea id="published-copy" rows={5} value={publishedText} onChange={(event) => { setPublishedText(event.target.value); setPublishError(""); }} disabled={backendPending} />
+        {publishError ? <p role="alert">{publishError}</p> : null}
+        <div className="actions"><Button variant="secondary" onClick={() => setPublishOpen(false)} disabled={backendPending}>닫기</Button><Button onClick={() => void performBackendAction("PUBLISH", undefined, publishedText)} disabled={backendPending || !publishedText.trim()}>문구 확인 및 게시 완료</Button></div>
       </Dialog>
       {chatReview ? <SuggestionChatDialog key={`${reviewId}-${chatReview.version}`} open={suggestionOpen} review={chatReview} api={chatApi}
         history={toRestoredTurns(detail.suggestionHistory ?? [], detail.additionalProductInfo ?? {})}

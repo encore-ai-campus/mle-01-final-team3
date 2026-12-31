@@ -106,9 +106,9 @@ export interface ReviewFlowApi {
   /** text: 사용자가 고르거나 고친 문구. 비우면 백엔드가 첫 번째 추천 문구로 재심의한다. */
   recheckSuggestion(reviewId: string, runId: string, idempotencyKey?: string, text?: string): Promise<ReviewAccepted>;
   dismissSuggestion(reviewId: string, runId: string): Promise<BackendReviewDetail>;
-  closeReview(reviewId: string, closeType: ReviewCloseType, idempotencyKey?: string): Promise<ReviewClosed>;
+  closeReview(reviewId: string, closeType: ReviewCloseType, idempotencyKey?: string, publishedText?: string): Promise<ReviewClosed>;
   startLegalReview(submissionId: string): Promise<LegalActionResult>;
-  sendLegalOpinion(submissionId: string, reason: string, idempotencyKey?: string): Promise<LegalOpinionResult>;
+  sendLegalOpinion(submissionId: string, reason: string, idempotencyKey?: string, factEvidence?: { text: string; evidence: string }[]): Promise<LegalOpinionResult>;
 }
 
 export class RestReviewFlowApi implements ReviewFlowApi {
@@ -285,10 +285,10 @@ export class RestReviewFlowApi implements ReviewFlowApi {
     return parseBackendReviewDetail((await this.client.request<unknown>(`reviews/${encodeURIComponent(reviewId)}/ra-runs/${encodeURIComponent(runId)}/dismiss`, { method: "POST" })).data);
   }
 
-  public async closeReview(reviewId: string, closeType: ReviewCloseType, idempotencyKey = createIdempotencyKey()): Promise<ReviewClosed> {
+  public async closeReview(reviewId: string, closeType: ReviewCloseType, idempotencyKey = createIdempotencyKey(), publishedText?: string): Promise<ReviewClosed> {
     const payload = requireRecord((await this.client.request<unknown>(`reviews/${encodeURIComponent(reviewId)}/close`, {
       method: "POST",
-      body: { closeType },
+      body: publishedText === undefined ? { closeType } : { closeType, publishedText },
       headers: { "Idempotency-Key": idempotencyKey },
     })).data);
     if (!isString(payload.reviewId) || payload.closeType !== closeType || !isString(payload.closedAt)) throw invalidPayload(payload);
@@ -299,10 +299,10 @@ export class RestReviewFlowApi implements ReviewFlowApi {
     return parseLegalActionResult((await this.client.request<unknown>(`legal-submissions/${encodeURIComponent(submissionId)}/start`, { method: "POST" })).data);
   }
 
-  public async sendLegalOpinion(submissionId: string, reason: string, idempotencyKey = createIdempotencyKey()): Promise<LegalOpinionResult> {
+  public async sendLegalOpinion(submissionId: string, reason: string, idempotencyKey = createIdempotencyKey(), factEvidence: { text: string; evidence: string }[] = []): Promise<LegalOpinionResult> {
     const response = await this.client.request<unknown>(`legal-submissions/${encodeURIComponent(submissionId)}/opinion`, {
       method: "POST",
-      body: { reason },
+      body: factEvidence.length ? { reason, factEvidence } : { reason },
       headers: { "Idempotency-Key": idempotencyKey },
     });
     return parseLegalOpinionResult(response.data);

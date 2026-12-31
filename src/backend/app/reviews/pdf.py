@@ -155,6 +155,25 @@ def _link(label: str, url: str) -> str:
     return f'<link href="{escape(url, {chr(34): "&quot;"})}" color="#1F4E8C"><u>{escape(label)}</u></link>'
 
 
+# 사례집 장 제목 → 위반 유형 (화면 EvidenceCard.tsx HEADING_TYPES와 같은 목록·순서)
+_HEADING_TYPES = [("6", "비방"), ("1", "질병"), ("2", "의약품"), ("3", "건강기능식품"), ("5", "기만"), ("4", "거짓|과장"), ("7", "비교"), ("8", "사행|음란")]
+
+
+def _same_type_cases(finding: dict) -> list[dict]:
+    """위반 유형이 다른 장의 사례는 뺀다 (화면 otherTypeCase와 같음). 장 제목이 없거나 유형을 모르면 그대로 둔다."""
+    ho = re.match(r"(\d+)(?:-|$)", finding.get("violationCode") or "")
+
+    def other(case: dict) -> bool:
+        text = re.sub(r"\s*-\s*\d+\s*-\s*$", "", case.get("summary") or "").strip()
+        first = next((part.strip() for part in re.split(r"[○◯●•]", text) if part.strip()), "")
+        if not ho or not re.match(r"\d+\.\s", first):
+            return False
+        kind = next((code for code, words in _HEADING_TYPES if re.search(words, first)), None)
+        return kind is not None and kind != ho[1]
+
+    return [case for case in finding.get("referenceCases") or [] if not other(case)]
+
+
 def _cases(cases: list[dict]) -> list:
     """비슷한 사례: 같은 문서는 한 줄로 묶고 쪽마다 [원문 보기] 링크 (긴 주소는 글자로 싣지 않는다, 화면 사례 칸과 같음)."""
     groups: dict[str, list[dict]] = {}
@@ -186,7 +205,7 @@ def _glance(report: Report) -> list:
     laws = list(dict.fromkeys(
         f"「{s.get('title', '')}」 {annex_place(s.get('chunkId') or '') or pretty_label(s.get('reference') or '')}".strip()
         for f in findings for s in (f.get("sources") or [])))
-    cases = list(dict.fromkeys(c.get("title", "") for f in findings for c in (f.get("referenceCases") or []) if c.get("title")))
+    cases = list(dict.fromkeys(c.get("title", "") for f in findings for c in _same_type_cases(f) if c.get("title")))
     flags = [flag.get("message", "") for flag in (report.legal_check_flags or []) if isinstance(flag, dict)]
     rows = [("위반 유형", "\n".join(f"위반 유형 {code} {VIOLATION_NAMES.get(code, '')}".strip() for code in codes))] if codes else []
     rows += [("근거 법령", "\n".join(laws))] if laws else []
@@ -232,7 +251,9 @@ def build_pdf(review: Review, report: Report, author: User | None, legal: LegalS
         if f.get("sources"):
             story += [_p("근거 법령", H3), _bullets([_source_lines(s) for s in f["sources"]])]
         if f.get("referenceCases"):
-            story += [_p("비슷한 사례", H3), _p("검색으로 찾은 사례로, 판정 근거는 아닙니다.", SMALL), _bullets(_cases(f["referenceCases"]))]
+            cases = _same_type_cases(f)
+            story += [_p("비슷한 사례", H3), *([_p("검색으로 찾은 사례로, 판정 근거는 아닙니다.", SMALL), _bullets(_cases(cases))]
+                                          if cases else [_p("같은 위반 유형의 사례가 없습니다.", SMALL)])]
         if f.get("alternativeText"):
             story += [_p("대안 문구 예시", H3), _p(f["alternativeText"])]
     if not findings and not report.improvement_note:
