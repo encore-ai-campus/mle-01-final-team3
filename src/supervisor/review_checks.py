@@ -27,7 +27,7 @@
 9. NUTRIENT_AMOUNT_MISSING: 건강기능식품이 아닌 제품을 적합으로 판정했는데, 광고가 영양성분의 기능을 말하면서 함량을 적지 않았다
    (별표 1 제3호 단서 가목은 기능과 함량을 함께 나타낼 때의 예외다. 찾는 규칙은 nutrient_amount.py)
 
-보존료 규칙 (AGENT_REVIEW_PRESERVATIVE_CHECK=on일 때만, 기본 off)
+보존료 규칙 (AGENT_REVIEW_PRESERVATIVE_CHECK, 기본 on — 2026-12-31 운영 결정. 끄려면 off)
 10. PRESERVATIVE_CLAIM_ON_BANNED_FOOD: 적합으로 판정했는데, 보존료를 쓸 수 없는 식품(면류·김치·만두피·양념육류·포장육)이
     보존료가 없다고 내세웠다 (부당 표시 고시 제2조제3호나목. 찾는 규칙은 preservative_claim.py)
 
@@ -100,7 +100,8 @@ def _nutrient_check_on() -> bool:
 
 
 def _preservative_check_on() -> bool:
-    return os.environ.get("AGENT_REVIEW_PRESERVATIVE_CHECK", "off").strip().lower() == "on"
+    """설정하지 않으면 켠다(2026-12-31 운영 결정). off면 끈다."""
+    return (os.environ.get("AGENT_REVIEW_PRESERVATIVE_CHECK") or "on").strip().lower() not in {"off", "0", "false", "no"}
 
 
 def _extra_flags(finding: dict, product_facts: list[str]) -> list[dict]:

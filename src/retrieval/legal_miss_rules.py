@@ -1,7 +1,8 @@
-"""규칙·LLM이 고르지 못한 별표 1 행을 결과 뒤에 덧붙이는 옵션 (둘 다 기본 켜짐, 2026-12-29 운영 결정). 끄려면 off.
+"""규칙·LLM이 고르지 못한 법령 근거를 결과 뒤에 덧붙이는 옵션. 앞의 둘은 기본 켜짐(2026-12-29 운영 결정, 끄려면 off), 셋째는 기본 꺼짐.
 
   - SEARCH_SINGLE_INGREDIENT    "원재료는 오직 사과 한 가지"인데 제품 원재료가 더 있다 → 제4호 다목(R020)
   - SEARCH_MEDICINE_INCLUSION   "의약품 등급", "생약 제제"처럼 의약품에 든다고 말한다 → 제2호 나목(R009)
+  - SEARCH_PRESERVATIVE_EXCEPTION  보존료를 말한다 → 부당한 표시·광고 고시 제2조제5호가목(쓸 수 있는 첨가물을 쓰지 않았다는 표시는 예외)
 
 검색 후보로 올릴 뿐 위반 판단이 아니다. 예약 자리(3개)를 두고 겨루지 않으므로 기존 근거를 밀어내지 않고,
 LLM 호출 여부도 바꾸지 않는다. 광고 문구와 제품 원재료 목록만 보며 제품 사실을 지어내지 않는다.
@@ -13,6 +14,7 @@ from src.retrieval.legal_recall_v16 import _affirmed
 
 ANNEX1_R009 = "426e03491e10c123:B001:R009"
 ANNEX1_R020 = "426e03491e10c123:B001:R020"
+UNUSED_ADDITIVE_EXCEPTION = "bc579008458506dd:A002:I005:M001"
 _OFF = {"off", "0", "false", "no"}
 
 
@@ -29,6 +31,12 @@ def single_ingredient_enabled(env=None) -> bool:
 def medicine_inclusion_enabled(env=None) -> bool:
     """SEARCH_MEDICINE_INCLUSION. 설정하지 않으면 켠다(2026-12-29 운영 결정). off면 끈다."""
     return _enabled("SEARCH_MEDICINE_INCLUSION", env)
+
+
+def preservative_exception_enabled(env=None) -> bool:
+    """SEARCH_PRESERVATIVE_EXCEPTION. 설정하지 않으면 끈다. on이면 켠다."""
+    env = os.environ if env is None else env
+    return (env.get("SEARCH_PRESERVATIVE_EXCEPTION") or "off").strip().lower() in {"on", "1", "true", "yes"}
 
 
 def _compact(text) -> str:
@@ -90,6 +98,19 @@ _MEDICINE_INCLUSION = re.compile(
 def medicine_inclusion_claim(text: str) -> bool:
     """제품이 의약품에 든다고 말한다('일반의약품 등급', '생약 제제'). 바로 뒤가 부정이면 켜지 않는다."""
     return _affirmed("medicine_inclusion", _MEDICINE_INCLUSION, _compact(text))
+
+
+# ---- 보존료를 말하는 광고 ----------------------------------------------------------------------
+# 이름은 고시 제2조제3호나목이 보존료로 정한 성분(데히드로초산, 소브산, 안식향산, 파라옥시안식향산, 프로피온산)과 흔한 다른 이름.
+_PRESERVATIVE = re.compile(r"보존료|방부제|preservative|데히드로초산|소브산|소르빈산|소르브산|안식향산|벤조산|프로피온산", re.I)
+
+
+def mentions_preservative(text: str) -> bool:
+    """광고가 보존료를 말한다. 광고에서 보존료는 거의 '쓰지 않았다'는 뜻으로 나오므로 부정 표현까지 따지지 않는다.
+
+    식품에 그 보존료를 쓸 수 있는지는 보지 않는다. 금지 조항과 예외 조항 중 무엇을 적용할지는 판정 단계가 정한다.
+    """
+    return bool(_PRESERVATIVE.search(_compact(text)))
 
 
 def missed_rows(text: str, ingredients, *, single_ingredient: bool, medicine_inclusion: bool) -> list[str]:

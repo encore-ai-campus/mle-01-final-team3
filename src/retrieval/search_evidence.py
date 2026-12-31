@@ -42,7 +42,10 @@ from src.retrieval.evidence_paths import EvidencePath, PathStep, seed_path, pair
 from src.retrieval.evidence_hierarchy import build_hierarchy
 from src.retrieval.evidence_notes import evidence_notes, evidence_notes_enabled
 from src.retrieval.candidate_audit import CandidateAuditCollector
-from src.retrieval.legal_miss_rules import medicine_inclusion_enabled, missed_rows, single_ingredient_enabled
+from src.retrieval.legal_miss_rules import (
+    UNUSED_ADDITIVE_EXCEPTION, medicine_inclusion_enabled, mentions_preservative, missed_rows,
+    preservative_exception_enabled, single_ingredient_enabled,
+)
 from src.retrieval.audit_safety import audit_failure, optional_audit
 from src.retrieval.progress import CANDIDATE_KINDS, ProgressReporter
 from src.retrieval.source_links import source_url
@@ -187,6 +190,8 @@ EVIDENCE_NOTES = evidence_notes_enabled()
 # 기본 켜짐: 원재료 개수 불일치 → 4-다(R020), 의약품에 든다는 표현 → 2-나(R009) (src/retrieval/legal_miss_rules.py)
 SINGLE_INGREDIENT = single_ingredient_enabled()
 MEDICINE_INCLUSION = medicine_inclusion_enabled()
+# 기본 꺼짐: 보존료를 말하는 광고에 고시 제2조제5호가목(쓰지 않은 첨가물 표시의 예외)을 덧붙인다 (같은 파일)
+PRESERVATIVE_EXCEPTION = preservative_exception_enabled()
 ANNEX1_R021 = "426e03491e10c123:B001:R021"
 _LLM_SUSPECTS = ("guarded_v17_llm", "guarded_v18_vllm")  # 의심 조항을 LLM에게 묻는 전략. guarded_v18은 같은 규칙에서 이 질문만 뺐다
 _TEAM_LLM = ("guarded_v18_vllm",)  # 그 질문을 OpenAI가 아니라 팀 모델 서버(vLLM)에 하는 전략
@@ -780,6 +785,12 @@ class EvidenceSearchService:
                 if is_llm_exception(name):
                     selected = attach_exception_rows(selected, ranking,
                                                      lambda hit: usable_codes_for_hit(hit, self._annex1_codes), limit=1)
+            if (PRESERVATIVE_EXCEPTION and mentions_preservative(parsed.claim.text)
+                    and UNUSED_ADDITIVE_EXCEPTION not in {hit.chunk_id for hit in selected}):
+                # 별표 1 판정 행이 아니라 고시 항목이라 판정 후보 순위에 없다. 날짜·범위 정책을 거쳐 ID로 가져온다.
+                exception = self._structural_hit(bundle, parsed, UNUSED_ADDITIVE_EXCEPTION, len(selected) + 1)
+                if exception is not None:
+                    selected = [*selected, exception]
         if target == "LEGAL_PROVISION" and self.legal_strategy in _GUARDED:
             # 덧붙이기 단계(조항 인용·항목 제목 등)가 다시 들여온 행도 거른다.
             before_guard = selected
@@ -1494,6 +1505,8 @@ def strategy_version(legal_strategy: str) -> str:
             version += "+single-ingredient-v1"
         if MEDICINE_INCLUSION:
             version += "+medicine-inclusion-v1"
+        if PRESERVATIVE_EXCEPTION:
+            version += "+preservative-exception-v1"
     if EVIDENCE_NOTES:
         version += "+evidence-notes-v1"
     return version
