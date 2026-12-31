@@ -30,6 +30,8 @@
 보존료 규칙 (AGENT_REVIEW_PRESERVATIVE_CHECK, 기본 on — 2026-12-31 운영 결정. 끄려면 off)
 10. PRESERVATIVE_CLAIM_ON_BANNED_FOOD: 적합으로 판정했는데, 보존료를 쓸 수 없는 식품(면류·김치·만두피·양념육류·포장육)이
     보존료가 없다고 내세웠다 (부당 표시 고시 제2조제3호나목. 찾는 규칙은 preservative_claim.py)
+11. PRESERVATIVE_TERM: 적합으로 판정했는데, 광고가 "방부제"라는 말을 썼다 ("무방부제", "방부제 무첨가" 등.
+    부당 표시 고시 제2조제3호사목: 「식품첨가물의 기준 및 규격」에 없는 명칭을 쓴 표시·광고. 식품 종류와 관계없다 — checks-v6)
 
 표시 한 건: {"rule": 규칙 이름, "message": 법무팀이 읽을 문장, "evidenceIds": 관련 근거}
 """
@@ -38,18 +40,19 @@ import re
 from difflib import SequenceMatcher
 
 from .nutrient_amount import nutrient_without_amount
-from .preservative_claim import banned_preservative_claim
+from .preservative_claim import banned_preservative_claim, preservative_term
 from .review_jobs import ReviewJob
 from .suggestion_info import skipped_info
 
-CHECKS_VERSION = "checks-v5"
+CHECKS_VERSION = "checks-v6"
 FLAG_RATE_LIMIT = 0.2
 LAW_VALIDITY_UNKNOWN = "LAW_VALIDITY_UNKNOWN"
 NUTRIENT_AMOUNT_MISSING = "NUTRIENT_AMOUNT_MISSING"
 PRESERVATIVE_CLAIM = "PRESERVATIVE_CLAIM_ON_BANNED_FOOD"
+PRESERVATIVE_TERM = "PRESERVATIVE_TERM"
 EXTRA_RULES = ("RATIONALE_AGAINST_DECISION", "RATIONALE_CODE_MISMATCH", "FACT_NOT_PROVIDED")
 RULES = ("CODE_NOT_IN_CITED_LAW", "QUOTE_NOT_IN_AD", "LAW_NOT_IN_FORCE", "UNSUITABLE_WITHOUT_LAW",
-         LAW_VALIDITY_UNKNOWN, *EXTRA_RULES, NUTRIENT_AMOUNT_MISSING, PRESERVATIVE_CLAIM)
+         LAW_VALIDITY_UNKNOWN, *EXTRA_RULES, NUTRIENT_AMOUNT_MISSING, PRESERVATIVE_CLAIM, PRESERVATIVE_TERM)
 
 # 한 글자 인용('3')도 짝을 맞춰 읽어야 한다. 건너뛰면 그 닫는 따옴표와 다음 여는 따옴표 사이("에 해당하며")를 인용으로 읽는다
 _QUOTED = re.compile(r"[\"“”'‘’「『]([^\"“”'‘’「」『』]{1,80})[\"“”'‘’」』]")
@@ -171,6 +174,10 @@ def check_report(completion: dict, evidence: dict, ad_text: str, as_of: str) -> 
             flags.append(_flag(PRESERVATIVE_CLAIM,
                                f"보존료를 쓸 수 없는 식품({food})에 보존료가 없다고 내세웠습니다. "
                                "「식품등의 부당한 표시 또는 광고의 내용 기준」 제2조제3호나목에 해당하는지 확인이 필요합니다."))
+        if _preservative_check_on() and finding.get("decision") == "SUITABLE" and preservative_term(ad_text):
+            flags.append(_flag(PRESERVATIVE_TERM,
+                               "광고에 '방부제'라는 말을 썼습니다. 「식품첨가물의 기준 및 규격」에 없는 명칭이라 "
+                               "「식품등의 부당한 표시 또는 광고의 내용 기준」 제2조제3호사목에 해당하는지 확인이 필요합니다."))
     return flags
 
 

@@ -8,7 +8,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from scripts.review_flag_rate import summarize
 from src.retrieval.evidence_contract import SearchResult
 from src.supervisor.nutrient_amount import nutrient_without_amount
-from src.supervisor.preservative_claim import banned_preservative_claim
+from src.supervisor.preservative_claim import banned_preservative_claim, preservative_term
 from src.supervisor.review_checks import RULES, check_report
 from src.supervisor.review_graph import evaluate_with_graph, thread_config
 from test_agent_retrieval_evidence import ADAPTER_RECORD, law_judge, make_job
@@ -225,6 +225,18 @@ def test_banned_preservative_claim_foods():
         ("보존료 10% 줄인 김치", None),  # 없다는 표현이 아니다
     ]:
         assert banned_preservative_claim(ad) == food, ad
+
+
+def test_preservative_term(monkeypatch):
+    monkeypatch.delenv("AGENT_REVIEW_PRESERVATIVE_CHECK", raising=False)
+    for ad in ("무방부제 된장", "방부제 무첨가 간장", "방부제를 넣지 않은 딸기잼", "방 부 제 걱정 없는 식빵"):  # 식품 종류와 관계없다
+        assert preservative_term(ad) and preservative_flags(ad) == ["PRESERVATIVE_TERM"], ad
+    assert preservative_flags("방부제 무첨가 배추김치") == ["PRESERVATIVE_CLAIM_ON_BANNED_FOOD", "PRESERVATIVE_TERM"]
+    assert preservative_flags("방부제 무첨가 간장", decision="UNSUITABLE") == []  # 이미 부적합이면 더 표시하지 않는다
+    for ad in ("보존료 무첨가 간장", "방부 제거 공정", ""):
+        assert not preservative_term(ad), ad
+    monkeypatch.setenv("AGENT_REVIEW_PRESERVATIVE_CHECK", "off")
+    assert preservative_flags("방부제 무첨가 간장") == []
 
 
 def test_flag_rate_summary():
