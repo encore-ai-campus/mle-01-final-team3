@@ -5,8 +5,8 @@ from types import SimpleNamespace
 import pytest
 
 from src.retrieval.legal_miss_rules import (
-    ANNEX1_R009, ANNEX1_R020, medicine_inclusion_claim, medicine_inclusion_enabled, missed_rows,
-    single_ingredient_enabled, single_ingredient_mismatch,
+    ANNEX1_R009, ANNEX1_R020, UNUSED_ADDITIVE_EXCEPTION, medicine_inclusion_claim, medicine_inclusion_enabled,
+    mentions_preservative, missed_rows, preservative_exception_enabled, single_ingredient_enabled, single_ingredient_mismatch,
 )
 
 APPLE = ["사과", "비타민C(산화방지제)", "정제수"]
@@ -82,6 +82,7 @@ def test_strategy_version_records_options(monkeypatch):
     monkeypatch.setattr(module, "EVIDENCE_NOTES", False)  # 맨 뒤에 붙는 다른 옵션의 표시가 섞이지 않게 끈다
     monkeypatch.setattr(module, "SINGLE_INGREDIENT", False)
     monkeypatch.setattr(module, "MEDICINE_INCLUSION", False)
+    monkeypatch.setattr(module, "PRESERVATIVE_EXCEPTION", False)
     base = module.strategy_version("guarded_v17_llm")
     plain = module.strategy_version("guarded_v17")
     monkeypatch.setattr(module, "SINGLE_INGREDIENT", True)
@@ -121,3 +122,71 @@ def test_search_appends_row_after_existing_results(monkeypatch):
     after = [row.chunk_id for row in service._search_target(bundle, parsed, "LEGAL_PROVISION", text)]
     assert before and ANNEX1_R020 not in before
     assert after == [*before, ANNEX1_R020]
+
+
+# ---- 보존료 예외 조항 (SEARCH_PRESERVATIVE_EXCEPTION, 기본 꺼짐) --------------------------------------
+def test_preservative_exception_is_off_by_default():
+    assert not preservative_exception_enabled({})
+    for value in ("", "off", "0", "아무거나"):
+        assert not preservative_exception_enabled({"SEARCH_PRESERVATIVE_EXCEPTION": value}), value
+    for value in ("on", "1", "TRUE", " yes "):
+        assert preservative_exception_enabled({"SEARCH_PRESERVATIVE_EXCEPTION": value}), value
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("보존료를 넣지 않은 살구잼", True),
+    ("방 부 제 없는 간장", True),
+    ("Preservative-Free 머스터드", True),
+    ("안식향산나트륨 무첨가 음료", True),
+    ("색소를 넣지 않은 살구잼", False),
+    ("오래 보존하려면 냉장 보관하세요", False),
+    ("", False),
+])
+def test_mentions_preservative(text, expected):
+    assert mentions_preservative(text) is expected
+
+
+def test_strategy_version_records_preservative_exception(monkeypatch):
+    from src.retrieval import search_evidence as module
+    monkeypatch.setattr(module, "EVIDENCE_NOTES", False)
+    monkeypatch.setattr(module, "PRESERVATIVE_EXCEPTION", False)
+    base, plain = module.strategy_version("guarded_v17_llm"), module.strategy_version("guarded_v17")
+    monkeypatch.setattr(module, "PRESERVATIVE_EXCEPTION", True)
+    assert module.strategy_version("guarded_v17_llm") == base + "+preservative-exception-v1"
+    assert module.strategy_version("guarded_v17") == plain
+
+
+@pytest.mark.parametrize("text, attached", [("보존료를 넣지 않은 살구잼", True), ("새콤달콤한 살구잼", False)])
+def test_search_appends_preservative_exception(monkeypatch, text, attached):
+    """기존 근거와 순서는 그대로 두고, 보존료를 말한 광고에만 예외 조항 하나를 맨 뒤에 붙인다."""
+    from src.retrieval import search_evidence as module
+    from src.retrieval.bm25_retriever import SearchHit
+
+    rows = [SearchHit(rank, 1.0 / rank, f"426e03491e10c123:B001:{name}", "law", "law", name, "law.json", None, name)
+            for rank, name in enumerate(("R038", "R025", "R006", "R033", "R035", "R020"), 1)]
+
+    class Retriever:
+        def search(self, _query, **options):
+            return rows if options.get("allowed_chunk_ids") else rows[:5]
+
+    service = module.EvidenceSearchService.__new__(module.EvidenceSearchService)
+    service.legal_strategy, service.noise_filter = "guarded_v18", frozenset()
+    service._recognized_functions = lambda _parsed: []
+    service._notice_functions = lambda _bundle, _parsed: None
+    service._product_conflict = lambda _hit, _parsed: False
+    service._annex1_codes, service.graph = {}, None
+    service._derived_ranking = lambda *_args, **_kwargs: []
+    bundle = SimpleNamespace(retriever=Retriever(), encoder_lock=threading.RLock(),
+                             judgment_ids={row.chunk_id for row in rows}, nutrients={}, herbal={}, item_headings={})
+    found = SearchHit(9, 0.0, UNUSED_ADDITIVE_EXCEPTION, "law", "law", "I005", "law.json", None, "I005")
+    service._structural_hit = lambda _bundle, _parsed, chunk_id, _rank: (
+        found if chunk_id == UNUSED_ADDITIVE_EXCEPTION else None)
+    parsed = SimpleNamespace(topK={"LEGAL_PROVISION": 5}, asOfDate="2026-12-31", datePolicy="IN_FORCE", filters={},
+                             requestId="test", claim=SimpleNamespace(text=text),
+                             product=SimpleNamespace(productCategory="GENERAL_FOOD", mainIngredients=[], title=""))
+    monkeypatch.setattr(module, "PRESERVATIVE_EXCEPTION", False)
+    before = [row.chunk_id for row in service._search_target(bundle, parsed, "LEGAL_PROVISION", text)]
+    monkeypatch.setattr(module, "PRESERVATIVE_EXCEPTION", True)
+    after = [row.chunk_id for row in service._search_target(bundle, parsed, "LEGAL_PROVISION", text)]
+    assert before and UNUSED_ADDITIVE_EXCEPTION not in before
+    assert after == before + ([UNUSED_ADDITIVE_EXCEPTION] if attached else [])

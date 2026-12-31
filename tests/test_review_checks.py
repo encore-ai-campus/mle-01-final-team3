@@ -197,9 +197,13 @@ def preservative_flags(ad, decision="SUITABLE", title="제목"):
 def test_preservative_claim_on_banned_food(monkeypatch):
     ad = "보존료 무첨가라 믿고 먹는 배추김치"
     monkeypatch.delenv("AGENT_REVIEW_PRESERVATIVE_CHECK", raising=False)
-    assert preservative_flags(ad) == []  # 기본은 꺼짐
-    monkeypatch.setenv("AGENT_REVIEW_PRESERVATIVE_CHECK", "on")
-    assert preservative_flags(ad) == ["PRESERVATIVE_CLAIM_ON_BANNED_FOOD"]
+    assert preservative_flags(ad) == ["PRESERVATIVE_CLAIM_ON_BANNED_FOOD"]  # 기본은 켜짐
+    for value in ("off", "0", "False", " no "):
+        monkeypatch.setenv("AGENT_REVIEW_PRESERVATIVE_CHECK", value)
+        assert preservative_flags(ad) == [], value
+    for value in ("on", ""):  # 빈 값은 설정하지 않은 것과 같다
+        monkeypatch.setenv("AGENT_REVIEW_PRESERVATIVE_CHECK", value)
+        assert preservative_flags(ad) == ["PRESERVATIVE_CLAIM_ON_BANNED_FOOD"], value
     assert preservative_flags(ad, decision="UNSUITABLE") == []  # 이미 부적합이면 더 표시하지 않는다
     assert preservative_flags("보존료 무첨가", title="생칼국수 상세페이지") == ["PRESERVATIVE_CLAIM_ON_BANNED_FOOD"]
     assert preservative_flags("보존료 무첨가", title="딸기잼 상세페이지") == []
