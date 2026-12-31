@@ -59,6 +59,10 @@ export interface MarketingWorkflowActionInput {
 
 export interface ReviewDetail extends ReviewTask {
   recognitionNo?: string | null;
+  /** 실제 내용량 (예: 400g). 없으면 null */
+  netWeight?: string | null;
+  /** 실제 소비기한 (예: 제조일로부터 6개월). 없으면 null */
+  shelfLife?: string | null;
   copy: string;
   attachments: string[];
   attachmentFiles?: { id: string; name: string; size: number }[];
@@ -148,6 +152,8 @@ export interface DashboardRecentReport {
 
 export interface Notification {
   id: string;
+  /** 백엔드 알림 종류 (SUBMISSION_RECEIVED 등). 알림 패널 탭을 나눌 때 쓴다. 가짜 데이터에는 없을 수 있다 */
+  type?: string;
   title: string;
   message: string;
   createdAt: string;
@@ -195,6 +201,10 @@ export interface CheckInput {
   productType: CheckProductType;
   recognitionNo?: string;
   ingredient: string;
+  /** 실제 내용량 (선택, 예: 400g) */
+  netWeight?: string;
+  /** 실제 소비기한 (선택, 예: 제조일로부터 6개월) */
+  shelfLife?: string;
   channel: string;
   copy: string;
   attachments: CheckAttachment[];

@@ -223,6 +223,8 @@ def citation_key(cit: dict) -> str | None:
     if not law or cit.get("article") is None:
         return None
     values = dict(cit, subitem=subitem_number(cit.get("subitem")))
+    if values.get("item") is not None and values.get("item_sub") is not None:
+        values["item"] = f"{values['item']}의{values['item_sub']}"
     parts = [law] + ["" if values.get(k) is None else str(values[k])
                      for k in ("article", "article_sub", "paragraph", "item", "subitem")]
     return "|".join(parts)

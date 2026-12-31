@@ -1,5 +1,5 @@
 import { createApiError } from "./errors";
-import type { CaseList, CaseListItem, CaseQuery, CompanyRule, LawDetail, LawKind, LawProvision, LawSearchResult, LegalCase, LibraryApi, RuleContent, RuleDetail, RuleHit, RuleList } from "./libraryApi";
+import type { CaseList, CaseListItem, CaseQuery, CompanyRule, LawDetail, LawKind, LawProvision, LawSearchResult, LegalCase, LibraryApi, RuleContent, RuleDetail, RuleHit, RuleInUse, RuleList } from "./libraryApi";
 
 /** 데모(fixture) 모드·테스트용 자료실. 백엔드 규칙(app/library/router.py)을 메모리에서 흉내 낸다. 문구는 시안 LR-1~5, RC-1, RR-1. */
 
@@ -110,6 +110,12 @@ export class FixtureLibraryApi implements LibraryApi {
     this.guard("listRules");
     const items = this.seeds.map((seed) => ({ ...this.view(seed), hitCount: seed.hits.length, caseTitles: CASES.filter((item) => seed.caseIds.includes(item.submissionId)).map((item) => item.title) }));
     return { drafts: items.filter((item) => !item.code), rules: items.filter((item) => item.code) };
+  }
+  async listRulesInUse(): Promise<RuleInUse[]> {
+    this.guard("listRulesInUse");
+    return this.seeds.filter((seed) => seed.status === "ACTIVE").map((seed) => this.view(seed))
+      .sort((a, b) => Number(a.code?.slice(2)) - Number(b.code?.slice(2)))
+      .map(({ ruleId, code, rule, productCategory, phrases, lawRefs, reason, approvedAt }) => ({ ruleId, code, rule, productCategory, phrases, lawRefs, reason, approvedAt }));
   }
   async getRule(ruleId: string): Promise<RuleDetail> {
     this.guard("getRule");

@@ -50,8 +50,10 @@ def test_judges_the_fixed_snapshot_with_the_production_request(monkeypatch, tmp_
     assert seen[0]["model"] == "qwen25-base" and seen[0]["response_format"]["type"] == "json_schema"  # 운영 judge_with_http 요청
     saved = json.loads(out.read_text(encoding="utf-8"))
     assert saved["succeeded"] == 2 and saved["sameResultEveryCall"] and saved["auth"].startswith("적용됨")
-    assert saved["results"][0] == {"runStatus": "SUCCEEDED", "decision": "UNSUITABLE", "violationCode": "3",
-                                   "sources": [saved["results"][0]["sources"][0]], "referenceCases": []}
+    first = saved["results"][0]
+    assert first == {"runStatus": "SUCCEEDED", "decision": "UNSUITABLE", "violationCode": "3",
+                     "sources": [first["sources"][0]], "referenceCases": first["referenceCases"]}
+    assert 1 <= len(first["referenceCases"]) <= 2  # 모델이 사례를 고르지 않아도 Agent가 검색된 사례를 붙인다
     assert "pod-key" not in printed and "pod-key" not in out.read_text(encoding="utf-8")  # 키 값은 남기지 않는다
 
 

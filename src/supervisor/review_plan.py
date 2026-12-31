@@ -71,8 +71,8 @@ def plan_review(job, configured_strategy: str, supplement_available: bool, plann
     try:
         plan = planner(job, configured_strategy, supplement_available)
     except Exception as exc:  # noqa: BLE001 - 계획 실패는 기본 계획으로 진행
-        logger.warning("계획을 세우지 못해 기본 계획으로 진행합니다 runId=%s error=%s: %s",
-                       job.run_id, type(exc).__name__, exc)
+        logger.warning("계획을 세우지 못해 기본 계획으로 진행합니다 runId=%s error=%s",
+                       job.run_id, type(exc).__name__)
         return default_plan(configured_strategy, supplement_available, fallback=True, reason="계획 실패: 기본 계획")
     if clock() - started > PLAN_SECONDS:
         logger.warning("계획이 %.0f초를 넘겨 기본 계획으로 진행합니다 runId=%s", PLAN_SECONDS, job.run_id)

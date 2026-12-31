@@ -54,6 +54,9 @@ def login(body: LoginRequest, response: Response, db: DbSession = Depends(get_db
         raise ApiError(401, "INVALID_PASSWORD", "비밀번호가 올바르지 않습니다.")
     if body.login_type == "ADMIN" and user.role != "ADMIN":
         raise ApiError(403, "ADMIN_ROLE_REQUIRED", "관리자 권한이 없는 계정입니다. 담당자 로그인을 이용해 주세요.")
+    # 관리자는 관리자 전용 로그인(/login/admin)에서만 들어온다
+    if body.login_type == "STAFF" and user.role == "ADMIN":
+        raise ApiError(403, "ADMIN_LOGIN_REQUIRED", "관리자 계정입니다. 관리자 로그인을 이용해 주세요.")
     if user.status != "ACTIVE":
         who = "다른 관리자" if body.login_type == "ADMIN" else "관리자"
         raise ApiError(403, "ACCOUNT_INACTIVE", f"비활성화된 계정입니다. {who}에게 문의해 주세요.")

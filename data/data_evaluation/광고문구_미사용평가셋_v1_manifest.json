@@ -1,0 +1,187 @@
+{
+ "schemaVersion": "unseen-eval-manifest-v1",
+ "name": "광고문구_미사용평가셋_v1",
+ "frozenAt": "2026-12-29",
+ "status": "FROZEN_MEASUREMENT_ONLY",
+ "purpose": "개발 중 쓰지 않은 광고 문구로 검색·판정의 일반화를 확인하는 보조 평가셋 (GraphRAG 산출물 2차 평가 의견: 신규 문구 일반화·미사용 평가셋 종단 검증)",
+ "rules": [
+  "측정 전용: 결과를 보고 문구·정답·검색 규칙을 고치지 않는다",
+  "고친다면 새 판(v2)으로 만들고 이 판의 점수와 섞지 않는다",
+  "점수는 묶음(AG-U1- Claude 초안 / AG-U1N- ChatGPT 작성)별로 나눠 적는다",
+  "CP07 test_only는 만들 때도 읽지 않았다"
+ ],
+ "files": {
+  "광고문구_미사용평가셋_v1_final.jsonl": {
+   "sha256": "44eecda470d825f38c3ccfe659c66aa34943eec94240f2fc08c7364428561906",
+   "rows": 78
+  },
+  "광고문구_미사용평가셋_v1_검수결과.jsonl": {
+   "sha256": "d29a4dd94ba6c0814bde744590defc70ed537c5ffd711d709cfa1eba201cd87c",
+   "rows": 80
+  }
+ },
+ "provenance": {
+  "AG-U1-": {
+   "writer": "Claude (AI 초안)",
+   "knowsSearchRules": true,
+   "note": "정답 조항은 골든셋 v2의 같은 코드 조항, v2에 없는 코드는 법 제8조제1항 해당 호 + 시행령 별표 1 해당 행",
+   "buildScript": "scripts/build_unseen_eval_v1.py (초안 60건 생성용, 최종 파일은 재현하지 않음)"
+  },
+  "AG-U1N-": {
+   "writer": "ChatGPT",
+   "knowsSearchRules": false,
+   "source": "광고문구_양식.csv (작성자 칸: AI(ChatGPT))",
+   "note": "문항의 author 칸은 작성자 미상으로 들어가 있으나 원본 CSV 기준 ChatGPT 작성. 정답 초안은 AI가 붙임"
+  }
+ },
+ "review": {
+  "method": "사람 1인이 80건 전수 검수(검수 화면). 쟁점 16건은 사용자 결정을 채팅으로 받아 반영",
+  "reviewer": "각 문항 review.reviewer 칸",
+  "approved": 78,
+  "held": [
+   {
+    "case_id": "AG-U1-0017",
+    "note": "지친 눈 건강이 대표코드 3까지 붙을 문구인지 잘 모르겠음"
+   },
+   {
+    "case_id": "AG-U1-0018",
+    "note": "찬 바람 불어도 끄떡없는 몸이라는 게 면역 가능성을 표현하는건지 잘 모르겠음"
+   }
+  ],
+  "userDecidedCases": [
+   "AG-U1-0003",
+   "AG-U1-0006",
+   "AG-U1-0010",
+   "AG-U1-0015",
+   "AG-U1-0033",
+   "AG-U1-0037",
+   "AG-U1-0043",
+   "AG-U1-0047",
+   "AG-U1N-0001",
+   "AG-U1N-0003",
+   "AG-U1N-0006",
+   "AG-U1N-0009",
+   "AG-U1N-0011",
+   "AG-U1N-0012",
+   "AG-U1N-0016",
+   "AG-U1N-0020"
+  ],
+  "labelRulesApplied": {
+   "A": "질병 걱정이 줄어든다는 문구는 1-가 (12-23 승인 기준)",
+   "B": "질병명이 없으면 3호, 질병명이 있으면 1호",
+   "C": "제품명·학술자료·사진으로 질병과 엮으면 1-라, 질병명+효과 주장은 1-가/나/다, 질병명 없는 기능은 3호"
+  },
+  "postReviewFix": "0017·0023 허용 근거에 5-나 조항 추가(라벨 변경 없음)"
+ },
+ "counts": {
+  "all": {
+   "cases": 78,
+   "unsuitable": 60,
+   "suitable": 18,
+   "byCategory": {
+    "GENERAL_FOOD": 45,
+    "CHILDREN_PREFERRED_FOOD": 17,
+    "HEALTH_FUNCTIONAL_FOOD": 16
+   },
+   "byCode": {
+    "1-가": 5,
+    "1-나": 6,
+    "3": 12,
+    "1-다": 4,
+    "1-라": 2,
+    "2-다": 5,
+    "4-라": 2,
+    "5-카": 3,
+    "5-라": 2,
+    "5-차": 1,
+    "7-가": 3,
+    "SUITABLE": 18,
+    "5-다": 4,
+    "4-나": 4,
+    "5-아": 6,
+    "4-다": 1
+   },
+   "byCueLevel": {
+    "EXPLICIT": 23,
+    "INDIRECT": 21,
+    "BOUNDARY": 9,
+    "PLAIN": 5,
+    "UNTAGGED": 20
+   }
+  },
+  "AG-U1-": {
+   "cases": 58,
+   "unsuitable": 44,
+   "suitable": 14,
+   "byCategory": {
+    "GENERAL_FOOD": 38,
+    "CHILDREN_PREFERRED_FOOD": 10,
+    "HEALTH_FUNCTIONAL_FOOD": 10
+   },
+   "byCode": {
+    "1-가": 3,
+    "1-나": 2,
+    "3": 8,
+    "1-다": 3,
+    "1-라": 2,
+    "2-다": 4,
+    "4-라": 2,
+    "5-카": 3,
+    "5-라": 2,
+    "5-차": 1,
+    "7-가": 2,
+    "SUITABLE": 14,
+    "5-다": 4,
+    "4-나": 4,
+    "5-아": 4
+   },
+   "byCueLevel": {
+    "EXPLICIT": 23,
+    "INDIRECT": 21,
+    "BOUNDARY": 9,
+    "PLAIN": 5
+   }
+  },
+  "AG-U1N-": {
+   "cases": 20,
+   "unsuitable": 16,
+   "suitable": 4,
+   "byCategory": {
+    "GENERAL_FOOD": 7,
+    "CHILDREN_PREFERRED_FOOD": 7,
+    "HEALTH_FUNCTIONAL_FOOD": 6
+   },
+   "byCode": {
+    "3": 4,
+    "1-나": 4,
+    "SUITABLE": 4,
+    "1-다": 1,
+    "2-다": 1,
+    "5-아": 2,
+    "1-가": 2,
+    "7-가": 1,
+    "4-다": 1
+   },
+   "byCueLevel": {
+    "UNTAGGED": 20
+   }
+  }
+ },
+ "limitations": [
+  "80건 모두 AI가 쓴 문구라 사람이 쓴 문구의 독립성은 없다",
+  "Claude 초안은 검색 규칙을 아는 상태에서 썼다(초안 단계에서 기존 평가셋과 비슷한 문구 8건을 중복 검사로 걸러 교체)",
+  "실제 광고의 위반 유형 분포와 비교한 자료가 없다",
+  "검수자 1인"
+ ],
+ "derived": {
+  "data/data_evaluation/search_eval_unseen_60.jsonl": {
+   "sha256": "a0e930e8c48ed91cf2dc5d3eeffa7ea70431197b5261bf10a9e80649823b2a1f",
+   "note": "검색 측정용(부적합 60건, 적합 18건은 필수 근거가 없어 제외). scripts.build_search_eval_ad --gold 광고문구_미사용평가셋_v1_final.jsonl --prefix search_eval_unseen"
+  },
+  "tmp/experiments/judge_unseen_78/": {
+   "input.jsonl": "cf8936a29f1c1bd8af4a8eb313ffd24f18dea249ea528efffb72dc641a6ab4b7",
+   "answer.jsonl": "c593fb464e55225d6d8683892b29164e6cf33b54dd14c48817c0fdfc8397e388",
+   "note": "판정 측정용 78건(Git 제외 폴더). scripts/build_judge_eval_v2.py --gold ... --out tmp/experiments/judge_unseen_78"
+  }
+ }
+}

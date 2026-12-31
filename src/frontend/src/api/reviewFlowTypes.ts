@@ -94,6 +94,9 @@ export interface CandidateAudit {
     scoreType: "RETRIEVAL" | "RRF" | "INHERITED" | "NOT_SCORED";
     originChunkId: string | null;
     returned: boolean;
+    /** 문서 이름·조문(쪽) 위치. 검색 쪽이 12/24부터 기록 (예전 기록엔 없음) */
+    title?: string | null;
+    label?: string | null;
   }[];
   totalRejected: number;
   truncated: boolean;
@@ -147,6 +150,8 @@ export interface LegalInfo {
   legalStatus: Exclude<LegalStatus, "NOT_SENT">;
   reviewer: ReviewAuthor | null;
   sentAt: string;
+  /** 담당자가 처음 열어 검토가 시작된 시각 (법무 보고서에서만 채운다) */
+  startedAt?: string | null;
   decidedAt: string | null;
   reason: string | null;
 }
@@ -171,6 +176,9 @@ export interface ReportVersions {
 export interface BackendReviewDetail {
   reviewId: string;
   recognitionNo?: string | null;
+  /** 실제 내용량·소비기한. 없으면 null. 예전 백엔드 응답에는 없을 수 있다. */
+  netWeight?: string | null;
+  shelfLife?: string | null;
   title: string;
   productCategory: ProductCategory;
   channel: ReviewChannel;
@@ -201,6 +209,8 @@ export interface SuggestionHistoryEntry {
   runStatus: RunStatus;
   emphasisPoints: string[];
   baseCopy: string | null;
+  /** [이 내용 빼고 추천받기]로 뺀 정보 */
+  skippedInfo?: NeededInfo[];
   suggestion: SuggestionResult | null;
   reply: GuardrailReply | null;
   canRecheck: boolean;
@@ -286,6 +296,8 @@ export interface RuleCheck { status: "DONE" | "FAILED"; results: RuleCheckResult
 export interface LegalSubmissionDetail {
   submissionId: string;
   recognitionNo?: string | null;
+  netWeight?: string | null;
+  shelfLife?: string | null;
   reviewId: string;
   title: string;
   productCategory: ProductCategory;
@@ -303,6 +315,8 @@ export interface LegalSubmissionDetail {
   previousReport: PreviousReport | null;
   /** null이면 대조한 적이 없는 건, undefined면 예전 백엔드 응답 */
   ruleCheck?: RuleCheck | null;
+  /** 이 건으로 만든 사내 규칙 초안·규칙. 없으면 null, undefined면 예전 백엔드 응답 */
+  ruleDraft?: { ruleId: string; code: string | null; status: string } | null;
   legalStatus: Exclude<LegalStatus, "NOT_SENT">;
   reviewer: ReviewAuthor | null;
   startedAt: string | null;
@@ -365,6 +379,9 @@ export interface ReviewClosed {
 export interface CreateReviewInput {
   title: string;
   recognitionNo?: string;
+  /** 입력하지 않으면 요청에서 뺀다 (빈 문자열을 보내지 않는다) */
+  netWeight?: string;
+  shelfLife?: string;
   productCategory: ProductCategory;
   text: string;
   channel: ReviewChannel;
@@ -502,7 +519,7 @@ function parseDashboardTasks(value: unknown, parent: unknown, role: BackendDashb
   const record = requireRecord(value, "tasks");
   if (role === "MARKETING") {
     return {
-      // 예전 서버에는 없을 수 있다. 없으면 '검토 요청 대기' 카드를 숨긴다
+      // 예전 서버에는 없을 수 있다. 없으면 '법무 검토 대기' 카드를 숨긴다
       ...(record.legalWaiting === undefined ? {} : { legalWaiting: readNumber(record.legalWaiting, "tasks.legalWaiting", parent) }),
       unsuitableToAct: readNumber(record.unsuitableToAct, "tasks.unsuitableToAct", parent),
       opinionToCheck: readNumber(record.opinionToCheck, "tasks.opinionToCheck", parent),
@@ -521,6 +538,8 @@ export function parseLegalSubmissionDetail(payload: unknown): LegalSubmissionDet
   return {
     submissionId: readString(record.submissionId, "submissionId", payload),
     recognitionNo: readNullableString(record.recognitionNo ?? null, "recognitionNo", payload),
+    netWeight: readNullableString(record.netWeight ?? null, "netWeight", payload),
+    shelfLife: readNullableString(record.shelfLife ?? null, "shelfLife", payload),
     reviewId: readString(record.reviewId, "reviewId", payload),
     title: readString(record.title, "title", payload),
     productCategory: readEnum(record.productCategory, ["HEALTH_FUNCTIONAL_FOOD", "GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD"], "productCategory", payload),
@@ -536,6 +555,7 @@ export function parseLegalSubmissionDetail(payload: unknown): LegalSubmissionDet
     report: parseReport(record.report, payload),
     previousReport: record.previousReport === null || record.previousReport === undefined ? null : parsePreviousReport(record.previousReport, payload),
     ruleCheck: record.ruleCheck === null || record.ruleCheck === undefined ? record.ruleCheck : parseRuleCheck(record.ruleCheck, payload),
+    ruleDraft: record.ruleDraft === null || record.ruleDraft === undefined ? record.ruleDraft : parseRuleDraft(record.ruleDraft, payload),
     legalStatus: readEnum(record.legalStatus, ["PENDING", "IN_REVIEW", "OPINION_SENT"], "legalStatus", payload),
     reviewer: record.reviewer === null ? null : parseAuthor(record.reviewer, payload),
     startedAt: readNullableString(record.startedAt, "startedAt", payload),
@@ -545,6 +565,10 @@ export function parseLegalSubmissionDetail(payload: unknown): LegalSubmissionDet
   };
 }
 
+function parseRuleDraft(value: unknown, payload: unknown): NonNullable<LegalSubmissionDetail["ruleDraft"]> {
+  const record = requireRecord(value, "ruleDraft");
+  return { ruleId: readString(record.ruleId, "ruleDraft.ruleId", payload), code: readNullableString(record.code, "ruleDraft.code", payload), status: readString(record.status, "ruleDraft.status", payload) };
+}
 export function parseRuleCheck(value: unknown, payload: unknown): RuleCheck {
   const record = requireRecord(value, "사내 규칙 확인");
   return {
@@ -659,6 +683,8 @@ export function parseBackendReviewDetail(payload: unknown): BackendReviewDetail 
   return {
     reviewId: readString(record.reviewId, "reviewId", payload),
     recognitionNo: readNullableString(record.recognitionNo ?? null, "recognitionNo", payload),
+    netWeight: readNullableString(record.netWeight ?? null, "netWeight", payload),
+    shelfLife: readNullableString(record.shelfLife ?? null, "shelfLife", payload),
     title: readString(record.title, "title", payload),
     productCategory: readEnum(record.productCategory, ["HEALTH_FUNCTIONAL_FOOD", "GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD"], "productCategory", payload),
     channel: readEnum(record.channel, ["DETAIL_PAGE", "SNS", "BANNER"], "channel", payload),
@@ -691,6 +717,7 @@ function parseSuggestionHistoryEntry(value: unknown, parent: unknown): Suggestio
     runStatus: readEnum(record.runStatus, ["QUEUED", "RUNNING", "SUCCEEDED", "FAILED"], "suggestionHistory[].runStatus", parent),
     emphasisPoints: record.emphasisPoints === undefined ? [] : readStringArray(record.emphasisPoints, "suggestionHistory[].emphasisPoints", parent),
     baseCopy: readNullableString(record.baseCopy ?? null, "suggestionHistory[].baseCopy", parent),
+    skippedInfo: record.skippedInfo === undefined ? [] : readStringArray(record.skippedInfo, "suggestionHistory[].skippedInfo", parent).filter((code): code is NeededInfo => (NEEDED_INFO_CODES as readonly string[]).includes(code)),
     suggestion: record.suggestion === null || record.suggestion === undefined ? null : parseSuggestionResult(record.suggestion, parent),
     reply: record.reply === null || record.reply === undefined ? null : parseGuardrailReply(record.reply, parent),
     canRecheck: record.canRecheck === true,
@@ -848,6 +875,8 @@ function parseCandidateAudit(value: unknown, parent: unknown): CandidateAudit {
         scoreType: readEnum(c.scoreType,["RETRIEVAL","RRF","INHERITED","NOT_SCORED"],"scoreType",parent),
         originChunkId: readNullableString(c.originChunkId ?? null,"originChunkId",parent),
         returned: boolean(c.returned,"returned"),
+        title: readNullableString(c.title ?? null,"title",parent),
+        label: readNullableString(c.label ?? null,"label",parent),
       };
     }),
   };

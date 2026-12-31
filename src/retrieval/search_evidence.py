@@ -12,11 +12,13 @@ from functools import partial
 from datetime import datetime
 import json
 import logging
+import os
 from pathlib import Path
 import re
 from types import SimpleNamespace
 import threading
 import time
+import traceback
 
 import numpy as np
 
@@ -32,10 +34,15 @@ from src.retrieval.evidence_contract import (
     TargetStatus,
 )
 from src.retrieval.fusion import FusedRetriever, rrf_fuse
-from src.retrieval.graph_expansion import GraphExpander, GraphLink, graph_expander_from_env
+from src.retrieval import continued_chunks, figure_attachments
+from src.retrieval.graph_expansion import (
+    GraphExpander, GraphLink, graph_expander_from_env, pair_next_to_origin_enabled, place_pairs_after_origins,
+)
 from src.retrieval.evidence_paths import EvidencePath, PathStep, seed_path, pair_path, reference_path
 from src.retrieval.evidence_hierarchy import build_hierarchy
+from src.retrieval.evidence_notes import evidence_notes, evidence_notes_enabled
 from src.retrieval.candidate_audit import CandidateAuditCollector
+from src.retrieval.legal_miss_rules import medicine_inclusion_enabled, missed_rows, single_ingredient_enabled
 from src.retrieval.audit_safety import audit_failure, optional_audit
 from src.retrieval.progress import CANDIDATE_KINDS, ProgressReporter
 from src.retrieval.source_links import source_url
@@ -61,7 +68,7 @@ from src.retrieval.legal_recall_v16 import (
     herbal_names, medical_queries_v16,
 )
 from src.retrieval.legal_llm_fallback import (
-    STRATEGY_VERSION as LLM_STRATEGY_VERSION, LlmHypothesizer, chunk_for, is_llm_exception, is_llm_rule,
+    BODY_GATE, NON_HFF, STRATEGY_VERSION as LLM_STRATEGY_VERSION, LlmHypothesizer, TeamHypothesizer, body_change_claim, chunk_for, is_llm_exception, is_llm_rule,
     DIRECT_RULE_CHUNKS, FUNCTIONAL_RULES, disease_context, forced_rule_names, LLM_FUNCTIONAL_RULE, LLM_HEAD_COUNTS, RULE_NAMES, direct_chunk, r012_eligible_llm, llm_fallback_queries, rule_queries,
 )
 from src.retrieval.legal_recall_v17 import (
@@ -148,14 +155,44 @@ def _hop_scope_list_ids(links, chunks):
 _FUSED_PREFIX = f"bm25-{TOKENIZER_VERSION}+"
 JUDGMENT_SLOTS = 3
 LEGAL_STRATEGIES = ("v7.1", "guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14",
-                    "guarded_v16", "guarded_v17", "guarded_v17_llm")
-_GUARDED = ("guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm")  # 가설 질의·R012 검사·예외 보존을 쓰는 전략
-_V9_SELECTION = ("guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm")  # 공전 선택 조정을 쓰는 전략
-_V10_QUERIES = ("guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm")  # 4·7호 가설 질의를 쓰는 전략
-_V11_REFERENCES = ("guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm")  # 그래프 조항 인용 확장을 쓰는 전략
-_V12_NUTRIENTS = ("guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm")  # 공전 영양성분 규칙을 쓰는 전략
-_V17 = ("guarded_v17", "guarded_v17_llm")  # v17 규칙을 쓰는 전략 (_llm은 규칙이 못 잡을 때 LLM 의심 목 질의를 더하는 실험)
-_V16_RULES = ("guarded_v16", "guarded_v17", "guarded_v17_llm")  # 한약 처방명·질병 증상 가설과 replace_broader를 쓰는 전략
+                    "guarded_v16", "guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")
+_GUARDED = ("guarded_v8", "guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # 가설 질의·R012 검사·예외 보존을 쓰는 전략
+_V9_SELECTION = ("guarded_v9", "guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # 공전 선택 조정을 쓰는 전략
+_V10_QUERIES = ("guarded_v10", "guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # 4·7호 가설 질의를 쓰는 전략
+_V11_REFERENCES = ("guarded_v11", "guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # 그래프 조항 인용 확장을 쓰는 전략
+_V12_NUTRIENTS = ("guarded_v12", "guarded_v13", "guarded_v14", "guarded_v16", "guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # 공전 영양성분 규칙을 쓰는 전략
+_V17 = ("guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # v17 규칙을 쓰는 전략 (_llm은 규칙이 못 잡을 때 LLM 의심 목 질의를 더하는 실험)
+_MEANING_RULES = ("guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # v17 뒤에 더한 규칙(legal_llm_fallback.rule_queries 등)을 쓰는 전략
+FUNCTIONAL_FIRST = os.getenv("SEARCH_FUNCTIONAL_FIRST", "off").strip().lower() in {"on", "1", "true", "yes"}
+
+
+def rule_misread_enabled(env=None) -> bool:
+    """SEARCH_RULE_MISREAD_FIX. 질병 걱정·원재료 효능 문구 규칙 보완. 설정하지 않으면 켠다(2026-12-24 운영 결정). off면 끈다."""
+    env = os.environ if env is None else env
+    return (env.get("SEARCH_RULE_MISREAD_FIX") or "on").strip().lower() not in {"off", "0", "false", "no"}
+
+
+RULE_MISREAD_FIX = rule_misread_enabled()
+
+
+def ingredient_functional_enabled(env=None) -> bool:
+    """SEARCH_INGREDIENT_FUNCTIONAL. 원재료 효능 문구에 제3호(R012) 추가. 설정하지 않으면 켠다(2026-12-24 운영 결정). off면 끈다."""
+    env = os.environ if env is None else env
+    return (env.get("SEARCH_INGREDIENT_FUNCTIONAL") or "on").strip().lower() not in {"off", "0", "false", "no"}
+
+
+INGREDIENT_FUNCTIONAL = ingredient_functional_enabled()
+# 기본 켜짐: 조각만 봐서는 금지인지 예외인지 모르는 법령 근거에 설명을 붙인다 (src/retrieval/evidence_notes.py)
+EVIDENCE_NOTES = evidence_notes_enabled()
+# 기본 켜짐: 원재료 개수 불일치 → 4-다(R020), 의약품에 든다는 표현 → 2-나(R009) (src/retrieval/legal_miss_rules.py)
+SINGLE_INGREDIENT = single_ingredient_enabled()
+MEDICINE_INCLUSION = medicine_inclusion_enabled()
+ANNEX1_R021 = "426e03491e10c123:B001:R021"
+_LLM_SUSPECTS = ("guarded_v17_llm", "guarded_v18_vllm")  # 의심 조항을 LLM에게 묻는 전략. guarded_v18은 같은 규칙에서 이 질문만 뺐다
+_TEAM_LLM = ("guarded_v18_vllm",)  # 그 질문을 OpenAI가 아니라 팀 모델 서버(vLLM)에 하는 전략
+_V16_RULES = ("guarded_v16", "guarded_v17", "guarded_v17_llm", "guarded_v18", "guarded_v18_vllm")  # 한약 처방명·질병 증상 가설과 replace_broader를 쓰는 전략
+# guarded_v18: guarded_v17_llm의 규칙은 그대로, 외부 LLM 질문만 뺀 전략 (광고 문구를 밖으로 보내지 않는다)
+V18_STRATEGY_VERSION = "ad-copy-legal-v18-meaning-rules-no-llm" + ("-bodygate" if BODY_GATE else "")
 EXAMPLE_THRESHOLD = 0.6495708227157593  # 안내서 문구 1~8호, 호간 최댓값의 95분위수
 
 
@@ -177,6 +214,21 @@ def example_ranking(bundle, query: str, original: list, threshold: float = EXAMP
     return ([eligible[cid] for cid, _ in ordered],
             [{"chunk_id": cid, "phrase": item["phrase"], "source_chunk_id": item["source_chunk_id"],
               "score": score} for cid, (score, item) in ordered])
+
+
+def functional_first(items: list, claim_text: str, product_category: str) -> list:
+    """R012를 R021 바로 앞으로 옮기되, 다른 근거의 상대 순서는 유지한다."""
+    ids = [item.chunk_id for item in items]
+    if (product_category not in NON_HFF or body_change_claim(claim_text, extended=True)
+            or ANNEX1_R012 not in ids or ANNEX1_R021 not in ids):
+        return items
+    r012_index, r021_index = ids.index(ANNEX1_R012), ids.index(ANNEX1_R021)
+    if r012_index < r021_index:
+        return items
+    result = list(items)
+    r012 = result.pop(r012_index)
+    result.insert(result.index(next(item for item in result if item.chunk_id == ANNEX1_R021)), r012)
+    return result
 
 
 def usable_codes_for_hit(hit, annex1_codes):
@@ -320,6 +372,8 @@ class EvidenceSearchService:
     Index publication does not change a previously resolved default version.
     """
 
+    pair_next_to_origin = False
+
     def __init__(self, *, index_root: Path = INDEX_ROOT, chunk_path: Path = CS.TEXT_PATH,
                  source_root: Path = ROOT, retriever: str = "fused", graph: GraphExpander | None = None,
                  use_examples: bool = True, legal_strategy: str = "v7.1"):
@@ -343,6 +397,13 @@ class EvidenceSearchService:
         self.legal_strategy = legal_strategy
         # SEARCH_NOISE_FILTER(기본 category,organic, off면 끔): 관련성 낮은 법령 근거 거르기 (src/retrieval/noise_filter.py)
         self.noise_filter = noise_options()
+        # SEARCH_PAIR_NEXT_TO_ORIGIN=on(기본 꺼짐): 그래프 짝 조항을 맨 뒤가 아니라 출발 조항 바로 뒤에 놓는다
+        self.pair_next_to_origin = pair_next_to_origin_enabled()
+        # SEARCH_ATTACH_FIGURES=1(기본 꺼짐): 본문 근거 뒤에 딸린 그림 표를 붙인다 (src/retrieval/figure_attachments.py)
+        self.attach_figures = figure_attachments.enabled()
+        # SEARCH_ATTACH_CONTINUATION=1(기본 꺼짐): 쪽 경계에서 이어지는 이웃 청크를 붙인다 (src/retrieval/continued_chunks.py)
+        self.attach_continuation = continued_chunks.enabled()
+        self._figures: dict[str, dict[str, list[dict]]] = {}
         self._llm = None  # guarded_v17_llm: 첫 요청 때 만든다
         # DENSE_VECTOR_BACKEND=pgvector면 로컬 색인 폴더 없이 Agent DB 적재본으로 검색한다.
         self.use_pgvector = backend_name() == "pgvector"
@@ -353,6 +414,15 @@ class EvidenceSearchService:
             bundle = self._bundle(index_version)
             self._default_version = bundle.dense.meta["index_version"]
         return self
+
+    @property
+    def active_index_version(self) -> str | None:
+        """Return the response version of the already-loaded default bundle."""
+        with self._lock:
+            if self._default_version is None:
+                return None
+            bundle = self._bundles.get(self._default_version)
+            return bundle.version if bundle is not None else None
 
     def _resolve_version(self, version):
         if version is None:
@@ -446,12 +516,13 @@ class EvidenceSearchService:
                                  item_headings(dense.chunks) if self.legal_strategy in _V9_SELECTION else {},
                                  nutrient_requirements(dense.chunks) if self.legal_strategy in _V12_NUTRIENTS else {},
                                  herbal_names(dense.chunks) if self.legal_strategy in _V16_RULES else {},
-                                 build_notice_table(dense.chunks) if self.legal_strategy == "guarded_v17_llm" else {},
+                                 build_notice_table(dense.chunks) if self.legal_strategy in _MEANING_RULES else {},
                                  {c["chunk_id"]: c for c in CS.iter_chunks(source=self.chunk_path)})
             except SearchFailure:
                 raise
             except Exception as exc:
-                logger.exception("evidence index initialization failed", extra={"index_version": version})
+                logger.warning("evidence index initialization failed\n%s", "".join(traceback.format_tb(exc.__traceback__)),
+                               extra={"index_version": version})
                 raise SearchFailure("INDEX_INVALID", f"Cannot initialize index {version}: {exc}") from exc
             # Publish only a complete bundle. Failures are never cached.
             self._encoders[model_key] = (dense.embedder, encoder_lock)
@@ -471,6 +542,13 @@ class EvidenceSearchService:
         if (not isinstance(types, list)
                 or any(not isinstance(t, str) or t not in CS.RETRIEVAL_CHUNK_TYPES for t in types)):
             raise SearchFailure("INVALID_REQUEST", "filters.chunkTypes must be a list of supported chunk type strings")
+
+    def _figure_index(self, bundle):
+        """본문 청크 ID → 딸린 그림 표 청크. 색인 버전마다 한 번만 만든다."""
+        if bundle.version not in self._figures:
+            self._figures[bundle.version] = figure_attachments.figure_index(
+                (bundle.ownership_chunks or bundle.chunks).values())
+        return self._figures[bundle.version]
 
     def _evidence(self, hit, target, bundle):
         try:
@@ -502,7 +580,9 @@ class EvidenceSearchService:
                 effectiveFrom=hit.effective_from, effectiveTo=hit.effective_to,
                 temporalStatus=hit.temporal_status, applicability="UNVERIFIED",
                 conditions=scope_conditions(path) + (["유효 여부 미확인"]
-                    if target == "LEGAL_PROVISION" and hit.temporal_status == "UNKNOWN" else []),
+                    if target == "LEGAL_PROVISION" and hit.temporal_status == "UNKNOWN" else [])
+                    + (evidence_notes(hit.chunk_id)
+                       if target == "LEGAL_PROVISION" and EVIDENCE_NOTES else []),
                 score={"retrieval": float(hit.score), "rerank": None},
                 evidencePaths=([EvidencePath.model_validate(p) for p in hit.observed_paths] or
                                [seed_path(hit, registry.get("title") or hit.document_title, citation,
@@ -551,19 +631,24 @@ class EvidenceSearchService:
         if v17 and legal:
             recognized = self._recognized_functions(parsed)
             notice = None
-            if self.legal_strategy == "guarded_v17_llm" and not recognized:
+            if self.legal_strategy in _MEANING_RULES and not recognized:
                 notice = self._notice_functions(bundle, parsed)
             expansions = queries_v17(parsed.claim.text, parsed.product.productCategory, expansions,
                                      nutrient_claim=nutrient_target is not None,
                                      recognized=recognized or (notice.firm if notice else ()), herbal=bundle.herbal)
-            if self.legal_strategy == "guarded_v17_llm":
+            if self.legal_strategy in _MEANING_RULES:
                 expansions = rule_queries(parsed.claim.text, expansions, parsed.product.productCategory,
                                           recognized or (notice.firm if notice else ()),
-                                          conditional=notice.conditional if notice else ())
-                narrow = frozenset(narrow) | RULE_NAMES
-                expansions = llm_fallback_queries(parsed.claim.text, parsed.product.productCategory, expansions,
-                                                  narrow, self._llm_hypothesizer(),
-                                                  recognized=self._recognized_functions(parsed))
+                                          conditional=notice.conditional if notice else (),
+                                          main_ingredients=parsed.product.mainIngredients or (),
+                                          product_name=parsed.product.title or "",
+                                          misread_fix=RULE_MISREAD_FIX)
+                added_rule_names = RULE_NAMES if RULE_MISREAD_FIX else RULE_NAMES - {"ingredient_efficacy_confusion"}
+                narrow = frozenset(narrow) | added_rule_names
+                if self.legal_strategy in _LLM_SUSPECTS:
+                    expansions = llm_fallback_queries(parsed.claim.text, parsed.product.productCategory, expansions,
+                                                      narrow, self._llm_hypothesizer(),
+                                                      recognized=self._recognized_functions(parsed))
                 narrow = frozenset(narrow) | {q.rule for q in expansions
                                               if is_llm_rule(q.rule) or q.rule == LLM_FUNCTIONAL_RULE}
         elif v14 and target == "LEGAL_PROVISION":
@@ -588,7 +673,7 @@ class EvidenceSearchService:
                 ranked, example_hits = example_ranking(bundle, query, subset_rankings["original"])
                 if ranked:
                     subset_rankings["examples"] = ranked
-                if self.legal_strategy == "guarded_v17_llm":
+                if self.legal_strategy in _MEANING_RULES:
                     dropped, llm_base_top = self._drop_covered_llm(subset_rankings, bundle, narrow)
                     if dropped:
                         expansions = [q for q in expansions if q.rule not in dropped]
@@ -604,7 +689,7 @@ class EvidenceSearchService:
             hits = sorted(hits, key=lambda hit: _legal_citation(hit.source_span) is None)
             if self.legal_strategy in _GUARDED:
                 said = any(q.rule == LLM_FUNCTIONAL_RULE for q in expansions)  # LLM이 효능을 말한다고 답함
-                gate = (partial(r012_eligible_llm, llm_functional=said) if self.legal_strategy == "guarded_v17_llm"
+                gate = (partial(r012_eligible_llm, llm_functional=said) if self.legal_strategy in _MEANING_RULES
                         else r012_eligible_v17 if v17 else r012_eligible)
                 def eligible(hit, source="original"):
                     if progress is not None:
@@ -651,7 +736,7 @@ class EvidenceSearchService:
                                               progress=progress)
         if target == "LEGAL_PROVISION" and self.legal_strategy in _V12_NUTRIENTS:
             selected = self._attach_nutrient_standard(bundle, parsed, selected)
-        if target == "LEGAL_PROVISION" and self.legal_strategy == "guarded_v17_llm":
+        if target == "LEGAL_PROVISION" and self.legal_strategy in _MEANING_RULES:
             selected = self._attach_notice_standard(bundle, parsed, selected)
         if target == "LEGAL_PROVISION" and v14:
             selected = self._attach_hff_term(bundle, parsed, options, selected)
@@ -661,7 +746,7 @@ class EvidenceSearchService:
             # 식당 예외(별표 1 비고)는 위반 코드가 없어 예약되지 않으므로 질의 상위 예외 행을 덧붙인다.
             selected = attach_exception_rows(selected, subset_rankings.get(RESTAURANT_RULE[0], []),
                                              lambda hit: usable_codes_for_hit(hit, self._annex1_codes))
-        if target == "LEGAL_PROVISION" and self.legal_strategy == "guarded_v17_llm":
+        if target == "LEGAL_PROVISION" and self.legal_strategy in _MEANING_RULES:
             # 규칙이 켜졌는데 그 행이 예약에서 밀렸으면 덧붙인다(7차 요청). 3호 가설 → R012(T35-01 등, 문지기 통과 때만),
             # 4-라·성 기능 5-자·5-아 규칙 → 그 행, '인정받은 + 질병' 5-자 → R032(1호 뒤, 팀 결정 2026-12-14).
             forced = forced_rule_names(parsed.claim.text, subset_rankings)
@@ -676,6 +761,20 @@ class EvidenceSearchService:
                     if hit.chunk_id in must and hit.chunk_id not in present:
                         selected = [*selected, hit]
                         present.add(hit.chunk_id)
+            if (INGREDIENT_FUNCTIONAL and parsed.product.productCategory in NON_HFF
+                    and "ingredient_efficacy_confusion" in subset_rankings
+                    and ANNEX1_R012 not in present):
+                r012 = next((hit for hit in subset_rankings.get("original", [])
+                             if hit.chunk_id == ANNEX1_R012), None)
+                if r012 is not None:
+                    selected = [*selected, r012]
+                    present.add(ANNEX1_R012)
+            for chunk_id in missed_rows(parsed.claim.text, parsed.product.mainIngredients,
+                                        single_ingredient=SINGLE_INGREDIENT, medicine_inclusion=MEDICINE_INCLUSION):
+                row = next((hit for hit in subset_rankings.get("original", []) if hit.chunk_id == chunk_id), None)
+                if row is not None and chunk_id not in present:
+                    selected = [*selected, row]
+                    present.add(chunk_id)
             # LLM이 고른 예외 행(위반 코드 없음)은 예약되지 않으므로 질의 1위 예외 행을 덧붙인다.
             for name, ranking in subset_rankings.items():
                 if is_llm_exception(name):
@@ -697,9 +796,12 @@ class EvidenceSearchService:
         if audit is not None:
             audit.removed(hits,selected,target,"FINAL_SELECTION","SELECTION_NOT_RETAINED")
             audit.removed(judgment,selected,target,"FINAL_SELECTION","SELECTION_NOT_RETAINED","judgment")
+        if (FUNCTIONAL_FIRST and target == "LEGAL_PROVISION" and self.legal_strategy in _MEANING_RULES
+                and parsed.product.productCategory in NON_HFF):
+            selected = functional_first(selected, parsed.claim.text, parsed.product.productCategory)
         logger.info("evidence search queries", extra={"request_id": parsed.requestId, "target": target,
-                    "search_strategy": strategy_version(self.legal_strategy), "original_query": query,
-                    "derived_queries": [{"rule": q.rule, "text": q.text} for q in expansions],
+                    "search_strategy": strategy_version(self.legal_strategy),
+                    "derived_query_rules": [q.rule for q in expansions],
                     "candidate_count": len(hits), "judgment_candidates": len(judgment),
                     "judgment_search_ms": subset_ms, "reserved_chunk_ids": reserved,
                     "example_hits": example_hits, "examples_sha256": examples_sha256(),
@@ -709,7 +811,7 @@ class EvidenceSearchService:
 
     def _derived_ranking(self, bundle, derived, subset_options) -> list:
         """가설 질의 하나의 판정 행 순위. guarded_v17_llm의 LLM 목 가설은 그 목의 별표 1 행을 바로 넣는다(6차 '나')."""
-        if self.legal_strategy == "guarded_v17_llm" and (is_llm_rule(derived.rule) or derived.rule in RULE_NAMES):
+        if self.legal_strategy in _MEANING_RULES and (is_llm_rule(derived.rule) or derived.rule in RULE_NAMES):
             chunk = direct_chunk(derived.rule, self._llm_hypothesizer().chunks)
             if chunk is not None and chunk in bundle.judgment_ids:
                 direct = bundle.retriever.search(derived.text, **(subset_options | {"allowed_chunk_ids": {chunk}}))
@@ -738,11 +840,11 @@ class EvidenceSearchService:
         return dropped, (heads[0] if heads else None)
 
     def _head_counts(self) -> dict[str, int] | None:
-        return LLM_HEAD_COUNTS if self.legal_strategy == "guarded_v17_llm" else None
+        return LLM_HEAD_COUNTS if self.legal_strategy in _MEANING_RULES else None
 
     def _llm_hypothesizer(self) -> LlmHypothesizer:
         if self._llm is None:
-            self._llm = LlmHypothesizer()
+            self._llm = TeamHypothesizer() if self.legal_strategy in _TEAM_LLM else LlmHypothesizer()
         return self._llm
 
     def _recognized_functions(self, parsed) -> list[str]:
@@ -849,8 +951,9 @@ class EvidenceSearchService:
             return selected
         try:
             links = lookup([hit.chunk_id for hit in selected])
-        except Exception:  # noqa: BLE001 - graph trouble must not fail evidence search
-            logger.exception("graph reference expansion failed", extra={"request_id": parsed.requestId})
+        except Exception as exc:  # noqa: BLE001 - graph trouble must not fail evidence search
+            logger.warning("graph reference expansion failed\n%s", "".join(traceback.format_tb(exc.__traceback__)),
+                           extra={"request_id": parsed.requestId})
             return selected
         present = {hit.chunk_id for hit in selected}
         if progress is not None:
@@ -1010,7 +1113,8 @@ class EvidenceSearchService:
     def _graph_pairs(self, bundle, parsed, hits, mapped, audit=None, progress=None) -> list[Evidence]:
         """Append provisions linked to retrieved ones by one violation type in the graph.
 
-        Graph results never replace or reorder vector results. Each pair keeps the
+        Graph results never replace vector results or change their relative order. The caller
+        puts pairs last, or right after their origin with SEARCH_PAIR_NEXT_TO_ORIGIN=on. Each pair keeps the
         same date/scope/filter policy and source verification, inherits its origin's
         retrieval score, and names the origin in supportingSources. Any graph or
         verification problem drops only that pair.
@@ -1027,8 +1131,9 @@ class EvidenceSearchService:
             pending = [h.chunk_id for h in hits if "neo4j-vector-cypher" not in h.retrieval_methods]
             if self.graph is not None and pending:
                 links.extend(self.graph.paired_provisions(pending))
-        except Exception:  # noqa: BLE001 - graph trouble must not fail evidence search
-            logger.exception("graph expansion failed", extra={"request_id": parsed.requestId})
+        except Exception as exc:  # noqa: BLE001 - graph trouble must not fail evidence search
+            logger.warning("graph expansion failed\n%s", "".join(traceback.format_tb(exc.__traceback__)),
+                           extra={"request_id": parsed.requestId})
         origin_hits = {hit.chunk_id: hit for hit in hits}
         origins = {item.chunkId: item for item in mapped}
         order = {hit.chunk_id: i for i, hit in enumerate(hits)}
@@ -1063,9 +1168,10 @@ class EvidenceSearchService:
                 rejected("SOURCE_UNVERIFIABLE")
                 logger.warning("graph pair source unverifiable", extra={"chunk_id": link.chunk_id})
                 continue
-            except Exception:  # noqa: BLE001 - 짝 하나의 문제로 법령 검색 전체를 실패시키지 않는다
+            except Exception as exc:  # noqa: BLE001 - 짝 하나의 문제로 법령 검색 전체를 실패시키지 않는다
                 rejected("GRAPH_CANDIDATE_ERROR")
-                logger.exception("graph pair skipped", extra={"chunk_id": link.chunk_id})
+                logger.warning("graph pair skipped\n%s", "".join(traceback.format_tb(exc.__traceback__)),
+                               extra={"chunk_id": link.chunk_id})
                 continue
             origin = origins[link.origin_chunk_id]
             seen.add(link.chunk_id)
@@ -1175,8 +1281,9 @@ class EvidenceSearchService:
             return empty()
         try:
             links = lookup(base)  # 그래프 확장기가 장애 시 빈 목록을 돌려준다 (예외 아님)
-        except Exception:  # noqa: BLE001 - 그래프 장애는 검색을 막지 않는다
-            logger.exception("hop reference expansion failed", extra={"request_id": parsed.requestId})
+        except Exception as exc:  # noqa: BLE001 - 그래프 장애는 검색을 막지 않는다
+            logger.warning("hop reference expansion failed\n%s", "".join(traceback.format_tb(exc.__traceback__)),
+                           extra={"request_id": parsed.requestId})
             return empty()
         r = bundle.retriever
         filtered = _hop_scope_list_ids(links, bundle.chunks) if filter_hubs else set()
@@ -1247,7 +1354,7 @@ class EvidenceSearchService:
         except SearchFailure as exc:
             return _failed(raw, exc.error)
         logger.info("evidence search request", extra={"run_id": parsed.runId, "request_id": parsed.requestId,
-                    "stage": parsed.stage, "search_request": parsed.model_dump(mode="json")})
+                    "stage": parsed.stage, "as_of_date": parsed.asOfDate})
         bundle = None
         if any(target in _SCOPES for target in parsed.searchTargets):
             try:
@@ -1256,7 +1363,8 @@ class EvidenceSearchService:
                 return _failed(raw, exc.error)
             progress.describe = self._describer(bundle)
         statuses, results, failures = {}, [], []
-        audit = CandidateAuditCollector(parsed.requestId, listener=progress.dropped if progress.enabled else None)
+        audit = CandidateAuditCollector(parsed.requestId, listener=progress.dropped if progress.enabled else None,
+                                        describe=self._describer(bundle) if bundle is not None else None)
         query = parsed.claim.text + ("\n" + parsed.claim.context if parsed.claim.context else "")
         for target in parsed.searchTargets:
             try:
@@ -1288,20 +1396,32 @@ class EvidenceSearchService:
                         raise
                 if target == "LEGAL_PROVISION":
                     mapped = _merge_verified_notice_duplicates(mapped)
+                    # 검색기가 topK 위에 일부러 덧붙인 필수 근거(R012·R032·인용 조항 등)는 자르지 않는다.
+                    # topK는 판 중복을 합쳐 모자란 만큼 더 넓게 찾아 채울 때의 상한으로만 쓴다.
                     requested = parsed.topK[target]
-                    fetch = requested
-                    while len(mapped) < requested and len(hits) >= fetch:
+                    fetch, latest = requested, hits
+                    seen_hits = {hit.chunk_id: hit for hit in hits}
+                    while len(mapped) < requested and len(latest) >= fetch:
                         fetch *= 2
                         expanded = parsed.model_copy(update={"topK": {**parsed.topK, target: fetch}})
-                        hits = self._search_target(bundle, expanded, target, query, audit=audit, progress=progress)
-                        expanded_items = [self._evidence(hit, target, bundle) for hit in hits]
-                        mapped = _merge_verified_notice_duplicates(expanded_items)
-                    mapped = mapped[:requested]
+                        latest = self._search_target(bundle, expanded, target, query, audit=audit, progress=progress)
+                        known = {item.chunkId for item in mapped} | {
+                            source.chunkId for item in mapped for source in item.supportingSources}
+                        added = [self._evidence(hit, target, bundle) for hit in latest if hit.chunk_id not in known]
+                        for hit in latest:
+                            seen_hits.setdefault(hit.chunk_id, hit)
+                        # 이미 고른 근거가 앞에 있으므로 새로 채운 것만 잘린다.
+                        mapped = _merge_verified_notice_duplicates([*mapped, *added])[:requested]
+                    hits = list(seen_hits.values())
                     selected_ids = {item.chunkId for item in mapped}
                     selected_hits = [hit for hit in hits if hit.chunk_id in selected_ids]
-                    mapped.extend(self._graph_pairs(bundle, parsed, selected_hits, mapped,
-                                                    audit=audit, progress=progress))
+                    pairs = self._graph_pairs(bundle, parsed, selected_hits, mapped, audit=audit, progress=progress)
+                    mapped = place_pairs_after_origins(mapped, pairs) if self.pair_next_to_origin else [*mapped, *pairs]
                     mapped = _merge_verified_notice_duplicates(mapped)
+                if self.attach_figures:
+                    mapped = figure_attachments.attach(mapped, self._figure_index(bundle))
+                if self.attach_continuation:
+                    mapped = continued_chunks.attach(mapped, bundle.ownership_chunks or bundle.chunks)
                 for item in mapped:
                     progress.selected(item)
                 statuses[target] = TargetStatus(status="FOUND" if mapped else "NO_MATCH", count=len(mapped), failure=None)
@@ -1312,8 +1432,9 @@ class EvidenceSearchService:
             except TimeoutError as exc:
                 error = SearchError(code="TIMEOUT", message=str(exc) or "Search timed out", retryable=True)
             except Exception as exc:
-                logger.exception("evidence target search failed", extra={"target": target, "request_id": parsed.requestId})
-                error = SearchError(code="SEARCH_ERROR", message=str(exc) or type(exc).__name__, retryable=True)
+                logger.warning("evidence target search failed\n%s", "".join(traceback.format_tb(exc.__traceback__)),
+                               extra={"target": target, "request_id": parsed.requestId})
+                error = SearchError(code="SEARCH_ERROR", message=type(exc).__name__, retryable=True)
             statuses[target] = TargetStatus(status="FAILED", count=0, failure=error)
             failures.append(TargetFailure(target=target, **error.model_dump()))
             progress.emit("CANDIDATES_FOUND", "FAILED",
@@ -1339,7 +1460,7 @@ class EvidenceSearchService:
 
 def strategy_version(legal_strategy: str) -> str:
     """법령 검색 전략 이름 → 기록용 전략 버전 문자열."""
-    return {"guarded_v8": V8_STRATEGY_VERSION, "guarded_v9": V9_STRATEGY_VERSION,
+    version = {"guarded_v8": V8_STRATEGY_VERSION, "guarded_v9": V9_STRATEGY_VERSION,
             "guarded_v10": f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}",
             "guarded_v11": f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}+graph-references-v1",
             "guarded_v12": f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}+graph-references-v1+{V12_STRATEGY_VERSION}",
@@ -1355,7 +1476,27 @@ def strategy_version(legal_strategy: str) -> str:
             "guarded_v17_llm": (f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}+graph-references-v1+{V12_STRATEGY_VERSION}"
                                 f"+{V13_STRATEGY_VERSION}+{V14_STRATEGY_VERSION}+{V16_STRATEGY_VERSION}"
                                 f"+{V17_STRATEGY_VERSION}+{LLM_STRATEGY_VERSION}"),
+            "guarded_v18": (f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}+graph-references-v1+{V12_STRATEGY_VERSION}"
+                            f"+{V13_STRATEGY_VERSION}+{V14_STRATEGY_VERSION}+{V16_STRATEGY_VERSION}"
+                            f"+{V17_STRATEGY_VERSION}+{V18_STRATEGY_VERSION}"),
+            "guarded_v18_vllm": (f"{V9_STRATEGY_VERSION}+{V10_STRATEGY_VERSION}+graph-references-v1"
+                                 f"+{V12_STRATEGY_VERSION}+{V13_STRATEGY_VERSION}+{V14_STRATEGY_VERSION}"
+                                 f"+{V16_STRATEGY_VERSION}+{V17_STRATEGY_VERSION}+{LLM_STRATEGY_VERSION}-team-model"),
             }.get(legal_strategy, STRATEGY_VERSION)
+    if legal_strategy in _MEANING_RULES:
+        if FUNCTIONAL_FIRST:
+            version += "+functional-first-v1"
+        if RULE_MISREAD_FIX:
+            version += "+rule-misread-v1"
+        if INGREDIENT_FUNCTIONAL:
+            version += "+ingredient-functional-v1"
+        if SINGLE_INGREDIENT:
+            version += "+single-ingredient-v1"
+        if MEDICINE_INCLUSION:
+            version += "+medicine-inclusion-v1"
+    if EVIDENCE_NOTES:
+        version += "+evidence-notes-v1"
+    return version
 
 
 def llm_first_heads(rankings: dict, base_top, heads: list, limit: int = 2) -> list:

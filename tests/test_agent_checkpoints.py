@@ -1,7 +1,10 @@
 """심의 그래프 체크포인터: Agent DB 전용 스키마에 저장하고, 재시도가 이어 쓰고, 보관 기간이 지나면 지운다 (PostgreSQL 필요)."""
 
+
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
+from threading import Barrier
 
 import psycopg2
 import pytest
@@ -12,6 +15,7 @@ from src.supervisor.review_graph import evaluate_with_graph, thread_config
 from src.supervisor.review_jobs import ReviewJobStore
 from test_agent_retrieval_evidence import ADAPTER_RECORD, law_judge, make_job, unused_judge
 from test_agent_review_jobs import agent_test_url  # noqa: F401 - pytest 픽스처
+
 
 AS_OF = date(2026, 12, 1)
 
@@ -59,6 +63,27 @@ def test_checkpointer_creates_its_own_schema_and_saves_under_run_id(agent_db):
     with open_checkpointer(agent_db) as saver:  # 두 번째 연결: 이미 있는 표를 그대로 쓴다
         assert saver.get_tuple(thread_config(job)) is not None
 
+def test_first_open_is_safe_when_many_connections_start_together(agent_db):
+    """표가 없는 DB를 여러 워커가 동시에 처음 열어도 교착 없이 모두 열린다 (2026-12-22 발견)."""
+    workers = 4
+    barrier = Barrier(workers)
+
+    def open_once(_):
+        barrier.wait(timeout=30)
+        with open_checkpointer(agent_db) as saver:
+            return saver.conn.execute("SELECT max(v) AS v FROM checkpoint_migrations").fetchone()["v"]
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        versions = list(pool.map(open_once, range(workers)))
+    assert len(set(versions)) == 1 and versions[0] is not None
+
+    conn = psycopg2.connect(ReviewJobStore(agent_db).dsn)
+    with conn, conn.cursor() as cur:
+        cur.execute("SELECT count(*) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid "
+                    "JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = %s AND NOT i.indisvalid", (SCHEMA,))
+        invalid = cur.fetchone()[0]
+    conn.close()
+    assert invalid == 0  # 교착으로 만들다 만 색인이 남지 않는다
 
 def test_retry_reuses_saved_search_across_connections(agent_db):
     first, retry = make_job(), make_job(runId="run_ret_002")
@@ -66,7 +91,8 @@ def test_retry_reuses_saved_search_across_connections(agent_db):
         evaluate_with_graph(first, lambda request: recorded(), law_judge, AS_OF, checkpointer=saver)
     with open_checkpointer(agent_db) as saver:  # 재시도는 다른 워커 프로세스에서 돈다
         completion = evaluate_with_graph(retry, lambda request: pytest.fail("검색하면 안 됩니다."), law_judge, AS_OF,
-                                         checkpointer=saver, previous_run_id=first.run_id)
+                                         checkpointer=saver, previous_run_id=first.run_id,
+                                         active_index_version=recorded().indexVersion)
     assert completion["runStatus"] == "SUCCEEDED"
 
 
@@ -94,19 +120,24 @@ def test_isolated_agent_worker_reuses_search_after_model_failure(agent_db, caplo
     def fail_judge(job, evidence):
         raise ModelUnavailable
 
+    def search_today(request):
+        # 워커는 오늘을 심의 기준일로 요청한다. 실제 검색기처럼 요청한 기준일을 그대로 돌려준다.
+        return recorded().model_copy(update={"asOfDate": request["asOfDate"]})
+
     assert client.post("/internal/v1/review-jobs", headers=headers,
                        json=first.model_dump(mode="json", by_alias=True)).status_code == 202
     assert production.next_actionable_run_id() is None
     with open_checkpointer(agent_db) as saver:
         assert run_one(isolated, first.run_id, None, fail_judge, lambda rid, value: sent.append(value),
-                       search=lambda request: recorded(), use_graph=True, checkpointer=saver)
+                       search=search_today, use_graph=True, checkpointer=saver,
+                       active_index_version=recorded().indexVersion)
         assert sent[-1]["error"]["code"] == "MODEL_FAILED"
         assert client.post("/internal/v1/review-jobs", headers=headers,
                            json=retry.model_dump(mode="json", by_alias=True)).status_code == 202
         with caplog.at_level(logging.INFO, logger="src.supervisor.review_graph"):
             assert run_one(isolated, retry.run_id, None, law_judge, lambda rid, value: sent.append(value),
                            search=lambda request: pytest.fail("재시도에서 검색하면 안 됩니다"),
-                           use_graph=True, checkpointer=saver)
+                           use_graph=True, checkpointer=saver, active_index_version=recorded().indexVersion)
     assert sent[-1]["runStatus"] == "SUCCEEDED"
     assert "runId=run_ret_002 이전 runId=run_ret_001" in caplog.text
     assert production.next_actionable_run_id() is None
@@ -150,5 +181,5 @@ def test_failed_search_is_not_reused(agent_db):
             return recorded()
 
         evaluate_with_graph(retry, search, law_judge, AS_OF, checkpointer=saver,
-                            previous_run_id=first.run_id)
+                            previous_run_id=first.run_id, active_index_version=recorded().indexVersion)
     assert len(calls) == 1  # 실패한 검색은 이어 쓰지 않고 다시 찾는다

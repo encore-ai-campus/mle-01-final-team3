@@ -106,7 +106,7 @@ export function buildTraceGraph(events: RunEvent[], running = false, relationLab
   const at = (id: string, data: TraceNodeData, column: number, row: number) => {
     nodes.push({ id, position: { x: column * COLUMN_GAP, y: row * ROW_GAP }, data, type: "trace", draggable: false, sourcePosition: Position.Right, targetPosition: Position.Left });
   };
-  const edge = (source: string, target: string, kind: "hop" | "hierarchy" | "violation", label?: string) => {
+  const edge = (source: string, target: string, kind: "hop" | "hierarchy" | "violation" | "suitable", label?: string) => {
     const id = `${kind}:${source}:${target}`;
     if (!edges.some((item) => item.id === id)) edges.push({ id, source, target, type: "smoothstep", label, className: `trace-flow-edge--${kind}`, animated: false });
   };
@@ -174,7 +174,8 @@ export function buildTraceGraph(events: RunEvent[], running = false, relationLab
     const column = Math.round(Math.max(...nodes.map((node) => node.position.x)) / COLUMN_GAP) + 1;
     if (decided.decision === "UNSUITABLE") at("violation", { label: decided.code ? `위반 유형 ${decided.code}` : "위반 의심", sub: violationName(decided.code), state: "violation" }, column, r);
     else at("violation", { label: "위반 유형 없음", sub: "판정: 적합", state: "suitable" }, column, r);
-    sources.forEach((id) => edge(id, "violation", "violation", decided.decision === "UNSUITABLE" ? "위반 유형" : undefined));
+    // 적합이면 초록 선 (위반 선과 같은 빨간색이면 위반으로 오해할 수 있다)
+    sources.forEach((id) => decided.decision === "UNSUITABLE" ? edge(id, "violation", "violation", "위반 유형") : edge(id, "violation", "suitable"));
   }
   const maxRow = nodes.reduce((max, node) => Math.max(max, node.position.y / ROW_GAP), 0);
   return { nodes, edges, rows: nodes.length ? Math.ceil(maxRow) + 1 : 0, hidden };

@@ -28,6 +28,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { PrivacyPolicyPage } from "./pages/PrivacyPolicyPage";
 import { LegalSubmissionsPage } from "./pages/LegalSubmissionsPage";
 import { LibraryPage } from "./pages/LibraryPage";
+import { RulesPage } from "./pages/RulesPage";
 import type { ReviewWorkflowRole } from "./types/domain";
 
 function AppRoutes() {
@@ -46,7 +47,7 @@ function AppRoutes() {
   const provider = useMemo(() => createDataProvider(scenario, useFixtures, workflowStore), [scenario, useFixtures, workflowStore]);
   const checkProvider = useMemo(() => createCheckProvider(scenario, useFixtures, workflowStore), [scenario, useFixtures, workflowStore]);
 
-  if (authLoading) return <main className="session-check" role="status" aria-live="polite"><span className="session-check__brand" aria-hidden="true"><Icon name="check" size={20} /></span><span className="session-check__spinner" aria-hidden="true" /><p>로그인 상태를 확인하는 중…</p></main>;
+  if (authLoading) return <main className="session-check" role="status" aria-live="polite"><span className="session-check__brand" aria-hidden="true"><img src="/logo-mark.svg" alt="" /></span><span className="session-check__spinner" aria-hidden="true" /><p>로그인 상태를 확인하는 중…</p></main>;
   if (!isAuthenticated) {
     const from = `${location.pathname}${location.search}${location.hash}`;
     return <Routes><Route path="/login" element={<LoginPage />} /><Route path="/login/admin" element={<LoginPage />} /><Route path="*" element={<Navigate to="/login" replace state={{ from }} />} /></Routes>;
@@ -64,7 +65,7 @@ function AppRoutes() {
     provider={provider} workDepartment={workDepartment ?? undefined} apiMode={!useFixtures}>
     <Routes>
       <Route path="/" element={!useFixtures && isAdmin ? <Navigate to="/employees" replace /> : <DashboardPage provider={provider} />} />
-      <Route path="/checks/new" element={canUseMarketingRoutes ? <CheckFormPage provider={checkProvider} /> : accessDenied} />
+      <Route path="/checks/new" element={canUseMarketingRoutes ? <CheckFormPage provider={checkProvider} library={provider.library} /> : accessDenied} />
       <Route path="/checks/:checkId" element={canUseMarketingRoutes ? <CheckResultPage provider={checkProvider} /> : accessDenied} />
       <Route path="/progress" element={canUseMarketingRoutes ? <ProgressPage provider={checkProvider} /> : accessDenied} />
       <Route path="/progress/:checkId" element={canUseMarketingRoutes ? <ProgressPage provider={checkProvider} /> : accessDenied} />
@@ -74,22 +75,28 @@ function AppRoutes() {
       <Route path="/legal-submissions" element={canUseLegalSubmissions ? <LegalSubmissionsPage provider={provider} /> : accessDenied} />
       <Route path="/legal-submissions/:submissionId" element={canUseLegalSubmissions ? <LegalSubmissionsPage provider={provider} /> : accessDenied} />
       <Route path="/library" element={canUseLegalSubmissions && provider.library ? <LibraryPage api={provider.library} /> : accessDenied} />
+      <Route path="/rules" element={!provider.library ? accessDenied : canUseLegalSubmissions ? <RulesPage api={provider.library} /> : canUseMarketingRoutes ? <RulesPage api={provider.library} readOnly /> : accessDenied} />
       <Route path="/employees" element={isAdmin ? provider.adminUsers ? <AdminEmployeesPage api={provider.adminUsers} /> : <EmployeesPage provider={provider} /> : accessDenied} />
       <Route path="/employees/new" element={isAdmin ? provider.adminUsers ? <AdminEmployeeFormPage api={provider.adminUsers} /> : <EmployeeFormPage provider={provider} /> : accessDenied} />
       <Route path="/employees/:employeeId" element={isAdmin ? provider.adminUsers ? <AdminEmployeeDetailPage api={provider.adminUsers} /> : <EmployeeDetailPage provider={provider} canDelete /> : accessDenied} />
       <Route path="/account" element={<AccountPage provider={provider} />} />
       <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
-      <Route path="/notifications" element={<NotificationsPage provider={provider} />} />
+      <Route path="/notifications" element={<NotificationsPage provider={provider} clearKey={user?.email ?? user?.name} />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   </AppShell>;
 }
 
 function AccessDeniedPage({ apiMode = false }: { apiMode?: boolean }) {
-  if (apiMode) return <section className="state-panel"><span className="eyebrow">403</span><h1>이 화면을 사용할 권한이 없습니다</h1><p>계정의 업무 권한을 확인해 주세요.</p></section>;
-  return <section className="state-panel"><span className="eyebrow">ADMIN</span><h1>관리자 권한이 필요합니다</h1><p>직원 관리는 관리자 계정으로 확인할 수 있습니다.</p></section>;
+  if (apiMode) return <StatePanel icon="shield" code="403" title="이 화면을 사용할 권한이 없습니다" text="계정의 업무 권한을 확인해 주세요." />;
+  return <StatePanel icon="shield" code="ADMIN" title="관리자 권한이 필요합니다" text="직원 관리는 관리자 계정으로 확인할 수 있습니다." />;
 }
-function NotFoundPage() { return <section className="state-panel"><span className="eyebrow">404</span><h1>페이지를 찾을 수 없습니다</h1><p>요청한 화면이 존재하지 않습니다.</p></section>; }
+function NotFoundPage() { return <StatePanel icon="search" code="404" title="페이지를 찾을 수 없습니다" text="요청한 화면이 존재하지 않습니다." />; }
+
+/** 권한 없음·페이지 없음 안내 (12/24): 화면 가운데, 위에 아이콘 */
+function StatePanel({ icon, code, title, text }: { icon: "shield" | "search"; code: string; title: string; text: string }) {
+  return <div className="state-panel-wrap"><section className="state-panel"><span className="state-panel__icon" aria-hidden="true"><Icon name={icon} size={28} /></span><span className="eyebrow">{code}</span><h1>{title}</h1><p>{text}</p></section></div>;
+}
 function AppEntry() {
   const { pathname } = useLocation();
   if (import.meta.env.DEV && pathname === "/chat-preview") return <ChatPreviewPage />;

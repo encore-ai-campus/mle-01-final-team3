@@ -1,0 +1,23 @@
+{
+  "createdAt": "2026-12-22T16:22:16",
+  "setName": "CP12 dev78 (측정 전용)",
+  "input": "tmp/experiments/llm_fallback/dev78_input.jsonl",
+  "answers": "tmp/experiments/llm_fallback/dev78_answer.jsonl",
+  "caseCount": 78,
+  "conditions": [
+    "loop_off",
+    "loop_on"
+  ],
+  "strategy": "guarded_v17_llm",
+  "retriever": "neo4j_fused",
+  "indexVersion": "dense-kure-v1-8b418a58-34d7a18eeaa1-ctx-v2-annex-heading-noparent-meta-2fabec2a9b96-cfg-903c9969b549",
+  "retryLimit": 2,
+  "retryRules": "retry-v2",
+  "model": {
+    "name": "adguard-judge-v2",
+    "frequencyPenalty": 0.5,
+    "configured": true
+  },
+  "graphAvailable": true,
+  "openaiKey": true
+}

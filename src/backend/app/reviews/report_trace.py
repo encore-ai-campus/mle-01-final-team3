@@ -27,10 +27,12 @@ REASON_LABELS = {
 }
 # DEFINED_BY: 같은 위반 유형을 정한 법 제8조제1항 호 ↔ 시행령 별표 1 행 (src/retrieval/graph_expansion.py)
 RELATION_LABELS = {'DEFINED_BY': '대응 조문', 'REFERENCES': '인용 조문', 'PART_OF': '상위 조문'}
+CANDIDATES_HEADING = '관련 법령·사례 조사'
+CANDIDATES_NOTE = '검색으로 찾은 후보의 문서별 건수입니다. AI가 실제로 검토한 조문은 아래 조문 검토에 있습니다.'
 # (진행 기록 step, 화면 단계 이름) — 화면 순서와 같다
 STEPS = [
     ('ACCEPTED', '검토 접수'), ('QUERY_EXPANDED', '검색어 정리'),
-    ('CANDIDATES_FOUND', '관련 법령·사례 조사'), ('LEGAL_TRACE', '조문 검토'),
+    ('CANDIDATES_FOUND', CANDIDATES_HEADING), ('LEGAL_TRACE', '조문 검토'),
     ('EVIDENCE_SELECTED', '적용 법조 확정'), ('JUDGED', '판단'),
 ]
 # 위반 유형 이름 (data/ontology_validation/law_violation_mapping.json)
@@ -90,7 +92,15 @@ GROUP_MIN = 3
 
 
 # 원문 추출 때 생긴 것으로 확인된 띄어쓰기 오류만 고친다 (화면 evidenceFormat.ts cleanLawText와 같은 목록)
-_SPACING_FIXES = [(re.compile(r'표 시(\s*[ㆍ·]\s*광고)'), r'표시\1')]
+# 화면 evidenceFormat.ts의 SPACING_FIXES와 같은 목록 (12/23 새 청킹 자료에서 확인해 넓힘). 확인된 끊김만 붙인다
+_SPACING_FIXES = [
+    (re.compile(r'표 시 (된|량)'), r'표시\1'),
+    (re.compile(r'표 시(?=\s*(?:[ㆍ·:]|대상))'), '표시'),
+    (re.compile(r'광 고(?=\s*[ㆍ·:]|물)'), '광고'),
+    (re.compile(r'([ㆍ·]\s*)광 고 가'), r'\1광고가'),
+    (re.compile(r'공 정(?=거래위원회|하고)'), '공정'),
+    (re.compile(r'공정거래위원회 는'), '공정거래위원회는'),
+]
 
 
 def clean_law_text(text: str) -> str:
@@ -122,7 +132,7 @@ def annex_place(chunk_id: str, *, topic: bool = False) -> str:
 
 
 def readable_reason(reason: str, sources: list[dict]) -> str:
-    """AI 판단 문장의 검색 이름표('별표 1 / 원본 줄 18-19')를 근거 칸과 같은 이름(「시행령」 별표 1 18~19행)으로 (화면 readableReason과 같음)."""
+    """AI 판단 문장의 검색 이름표('별표 1 / 원본 줄 18-19')를 근거 칸과 같은 이름(「시행령」 별표 1)으로 (화면 readableReason과 같음)."""
     for source in sources:
         ref, title = source.get('reference') or '', source.get('title') or ''
         if ref and title:
@@ -131,23 +141,22 @@ def readable_reason(reason: str, sources: list[dict]) -> str:
     return _pretty_text(reason)
 
 
-def _span(a: str, b: str) -> str:
-    return a if a == b else f'{a}~{b}'
-
-
 def pretty_label(label: str) -> str:
-    """검색 색인 위치 표시를 읽기 쉽게: 'page 203, lines 19-21' → '203쪽', '별표 1 / 원본 줄 7-16' → '별표 1 7~16행'."""
+    """검색 색인 위치 표시를 읽기 쉽게: 'page 203, lines 19-21' → '203쪽', '별표 2 / 원본 줄 88-92' → '별표 2'.
+
+    12/31: 원본 파일의 줄 번호(행)는 사람이 봐도 뜻이 없어 뺀다 (화면 runEvents.ts prettyLabel과 같음, 12/29 화면만 고쳐 PDF에 남아 있었음).
+    시행령 별표 1은 annex_place가 호·목 이름으로 바꾼다."""
     text = label.strip()
     if page := _PAGE.match(text):
         return f'{page.group(1)}쪽'
     if row := _ROW.match(text):
-        return f'{row.group(1)} {_span(row.group(2), row.group(3))}행'
+        return row.group(1) or text
     return text
 
 
 def _pretty_text(text: str) -> str:
     text = re.sub(r'page (\d+), lines? [\d-]+', r'\1쪽', text, flags=re.I)
-    return re.sub(r'\s*/\s*원본 줄 (\d+)-(\d+)', lambda m: f' {_span(m.group(1), m.group(2))}행', text)
+    return re.sub(r'\s*/\s*원본 줄 \d+-\d+', '', text)  # 줄 번호는 뺀다 (pretty_label과 같음)
 
 
 def _titles(events: list[dict]) -> dict[str, str]:

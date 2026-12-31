@@ -1,0 +1,93 @@
+{
+  "evaluated_rows": 78,
+  "decision_only_rows": 74,
+  "skipped_rows": 0,
+  "diagnostics": {
+    "input_rows": 152,
+    "retrieval_rows": 78,
+    "decision_only_rows": 74,
+    "reference_context_rows": 78,
+    "response_missing": 0,
+    "retrieved_contexts_missing": 0,
+    "retrieval_failed": 0,
+    "answer_failed": 0,
+    "encoding_issue_rows": 0,
+    "shared_context_contract_rows": 78,
+    "context_count_mismatch_rows": 0
+  },
+  "evaluation_model": "gpt-5.6-luna",
+  "context_selection": "input_retrieved_contexts_unchanged",
+  "context_precision_question": "rubric_question_with_ad_copy",
+  "reference_for_retrieval_metrics": "reference_contexts",
+  "answer_correctness_reference": "gold_decision_violation_code_and_rationale_from_golden_file",
+  "faithfulness_context_rows": {
+    "judge_input": 78
+  },
+  "retrieval_metrics": [
+    "context_precision",
+    "context_recall",
+    "context_relevance"
+  ],
+  "answer_metrics": [
+    "faithfulness",
+    "answer_relevancy",
+    "answer_correctness"
+  ],
+  "failure_type_counts": {
+    "retrieval_overfetch": 2,
+    "answer_ungrounded": 5,
+    "retrieval_miss": 1
+  },
+  "targets": {
+    "faithfulness": 0.9,
+    "answer_relevancy": 0.9,
+    "context_precision": 0.85,
+    "context_recall": 0.9,
+    "context_relevance": 0.8,
+    "answer_correctness": 0.8
+  },
+  "metrics": {
+    "faithfulness": {
+      "mean": 0.8888888888888888,
+      "target": 0.9,
+      "met": false,
+      "valid_rows": 78,
+      "error_rows": 0
+    },
+    "answer_relevancy": {
+      "mean": 0.6222494330492545,
+      "target": 0.9,
+      "met": false,
+      "valid_rows": 78,
+      "error_rows": 0
+    },
+    "context_precision": {
+      "mean": 0.6437440569978565,
+      "target": 0.85,
+      "met": false,
+      "valid_rows": 78,
+      "error_rows": 0
+    },
+    "context_recall": {
+      "mean": 0.9871794871794872,
+      "target": 0.9,
+      "met": true,
+      "valid_rows": 78,
+      "error_rows": 0
+    },
+    "context_relevance": {
+      "mean": 0.907051282051282,
+      "target": 0.8,
+      "met": true,
+      "valid_rows": 78,
+      "error_rows": 0
+    },
+    "answer_correctness": {
+      "mean": 0.6448622439541072,
+      "target": 0.8,
+      "met": false,
+      "valid_rows": 78,
+      "error_rows": 0
+    }
+  }
+}

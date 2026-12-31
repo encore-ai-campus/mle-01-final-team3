@@ -28,6 +28,7 @@ class ChatbotRequest(SchemaModel):
     emphasis_points: list[str] = Field(default_factory=list)
     base_copy: str | None = None
     previous_suggestions: list[str] = Field(default_factory=list)
+    skipped_info: list[str] = Field(default_factory=list)  # [이 내용 빼고 추천받기]로 뺀 정보 코드
     additional_product_info: dict[str, str] = Field(default_factory=dict)
     product_category: str | None = None
     main_ingredients: list[str] = Field(default_factory=list)

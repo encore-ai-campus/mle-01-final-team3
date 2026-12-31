@@ -105,6 +105,13 @@ def test_admin_login_with_non_admin(client, db):
     assert_error(login(client, loginType="ADMIN"), 403, "ADMIN_ROLE_REQUIRED")
 
 
+def test_staff_login_with_admin(client, db):
+    # 관리자는 관리자 전용 로그인에서만 들어온다. loginType을 빼면 STAFF로 본다
+    make_user(db, email="a@test.com", role="ADMIN")
+    assert_error(login(client, email="a@test.com", loginType="STAFF"), 403, "ADMIN_LOGIN_REQUIRED")
+    assert_error(login(client, email="a@test.com"), 403, "ADMIN_LOGIN_REQUIRED")
+
+
 def test_login_missing_field(client):
     res = client.post("/api/v1/auth/login", json={"email": "m@test.com"})
     assert_error(res, 422, "VALIDATION_ERROR")

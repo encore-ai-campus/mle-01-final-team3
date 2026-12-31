@@ -20,6 +20,7 @@ from typing import Protocol
 
 from dotenv import load_dotenv
 
+from . import worker_ready
 from .review_jobs import ReviewJobStore, job_database_url
 
 
@@ -48,6 +49,8 @@ class ResidentWorker:
     별도 프로세스라 심의 중 죽어도 큐 워커는 살아 있다. 쉬는 사이 죽었거나 .env가 바뀌었으면 다음 작업 전에 새로 띄운다.
     """
 
+    env: dict[str, str] | None = None  # 심의 프로세스에 넘길 환경. None이면 이 프로세스의 환경을 그대로 물려준다
+
     def __init__(self, command: list[str], env_file: Path):
         self.command, self.env_file = command, env_file
         self._process: subprocess.Popen | None = None
@@ -59,7 +62,7 @@ class ResidentWorker:
     def start(self) -> None:
         self._env_stamp = self._stamp()
         self._process = subprocess.Popen(self.command, cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                         text=True, encoding="utf-8", errors="replace")
+                                         text=True, encoding="utf-8", errors="replace", env=self.env)
 
     def __call__(self, run_id: str) -> int:
         if self._process is not None:
@@ -128,6 +131,9 @@ def main() -> int:
     if args.poll_seconds <= 0:
         parser.error("--poll-seconds는 0보다 커야 합니다.")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    worker_ready.clear()  # 이전 실행의 상태로 준비됨이 보이지 않게 한다
+    # 심의 프로세스에는 .env를 읽기 전의 환경을 넘긴다. 여기서 읽은 값을 물려주면 .env를 바꿔도 옛 값이 앞선다
+    process_env = dict(os.environ)
     load_dotenv(args.env_file)
     store = ReviewJobStore(job_database_url())
     tidy = daily_cleanup(store)
@@ -144,10 +150,11 @@ def main() -> int:
         return command
 
     def run(run_id: str) -> int:
-        return subprocess.run(command(run_id), cwd=ROOT, check=False).returncode
+        return subprocess.run(command(run_id), cwd=ROOT, check=False, env=process_env).returncode
 
     resident = ResidentWorker(command("--serve"), args.env_file) if args.resident and not args.once else None
     if resident is not None:
+        resident.env = process_env
         resident.start()  # 첫 작업이 오기 전에 준비를 시작한다
         run = resident
 

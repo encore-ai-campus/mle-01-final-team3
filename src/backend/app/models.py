@@ -58,6 +58,8 @@ class Review(Base):
     channel: Mapped[str] = mapped_column(CODE)  # 게시 채널: DETAIL_PAGE, SNS, BANNER
     main_ingredients: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))  # 주요 원료명
     recognition_no: Mapped[str | None] = mapped_column(String(20))  # 기능성원료 인정번호 YYYY-N. 건강기능식품만, 없으면 null
+    net_weight: Mapped[str | None] = mapped_column(String(100))  # 실제 내용량 (예: 400g). 없으면 null
+    shelf_life: Mapped[str | None] = mapped_column(String(100))  # 실제 소비기한 (예: 제조일로부터 6개월). 없으면 null
     # 추천받을 때 사용자가 보완한 제품 정보 {neededInfo 코드: 내용}. 처음 제출한 값(main_ingredients·text)은 바꾸지 않는다
     additional_product_info: Mapped[dict[str, str]] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
     text: Mapped[str] = mapped_column(Text)  # 처음 입력한 원문

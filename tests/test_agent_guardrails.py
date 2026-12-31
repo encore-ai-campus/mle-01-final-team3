@@ -57,6 +57,7 @@ def run(items=FULL, status="FOUND", targets=None, **p):
     pytest.param({"caseIds": ["case:" + CASE, "case:없는사례"]}, id="진짜+가짜 판례"),
     pytest.param({"evidenceIds": ["fact:" + FACT]}, id="상품 사실을 법령으로 인용"),
     pytest.param({"evidenceIds": ["law:" + FUTURE], "violationCode": "1-나"}, id="시행 전 조항으로 부적합"),
+    pytest.param({"evidenceIds": ["law:" + A, "law:" + FUTURE]}, id="두 번째 근거가 시행 전 조항"),
     pytest.param({"evidenceIds": ["law:" + B]}, id="다른 조항의 코드"),
     pytest.param({"violationCode": "1-가, 3", "evidenceIds": ["law:" + A, "law:" + B]}, id="코드 두 개를 한 칸에"),
     pytest.param({"decision": "SUITABLE", "violationCode": None, "evidenceIds": ["law:없는근거"]}, id="적합인데 가짜 법령"),
@@ -83,7 +84,6 @@ def test_judges_with_laws_when_only_case_search_failed():
 @pytest.mark.parametrize("p", [
     pytest.param({"rationale": "식품위생법 제999조에 따라 위반이다"}, id="이유에 없는 법 조항"),
     pytest.param({"rationale": "위반 사항이 없어 적합하다"}, id="판정과 반대되는 이유"),
-    pytest.param({"evidenceIds": ["law:" + A, "law:" + FUTURE]}, id="두 번째 근거가 시행 전 조항"),
     pytest.param({"violationCode": "3", "evidenceIds": ["law:" + B]}, id="문구와 덜 맞는 조항 선택"),
 ])
 def test_known_limit_accepted(p):

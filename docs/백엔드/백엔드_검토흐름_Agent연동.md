@@ -160,8 +160,9 @@ uv run python -m src.supervisor.review_worker <runId> --index-version <색인 �
 | `schemaVersion`, `runId`, `reviewId`, `stage` | 실행 정보. stage는 AI_SCREENING·RA_SUGGEST·RA_RECHECK |
 | `title`, `productCategory` | 제품명, 제품 분류 (HEALTH_FUNCTIONAL_FOOD·GENERAL_FOOD·CHILDREN_PREFERRED_FOOD) |
 | `channel` | 게시 채널: DETAIL_PAGE·SNS·BANNER (필수) |
-| `mainIngredients` | 주요 원료명 배열. 없으면 `[]` |
+| `mainIngredients` | 원재료 배열 (제품에 표시된 전체 원재료). 50개, 한 항목 200자까지. 없으면 `[]` |
 | `recognitionNo` | 기능성원료 인정번호(선택, 건강기능식품만). 백엔드가 `YYYY-N`(예: `2023-40`)으로 정규화해 보낸다. 없으면 `null`. Agent는 이 값으로 개별인정형 상품 사실을 조회한다 (아래 '검색기로 판정') |
+| `netWeight`, `shelfLife` | 실제 내용량(예: `400g`), 실제 소비기한(예: `제조일로부터 6개월`). 둘 다 선택, 100자까지. 없으면 `null` (빈 문자열은 보내지 않는다). 세 단계 모두 같은 값 |
 | `text` | 이번에 심의할 문구. AI 심의·AI 추천은 원문, 재심의는 [재작성]한 추천 문구 |
 | `attachments[]` | 현재 항상 빈 배열 `[]`. 파일은 검토 건에만 보관하며 Agent에 전달하지 않는다. |
 | `baseReportRunId`, `baseReport` | RA_SUGGEST·RA_RECHECK: 최신 보고서 (응답의 `report`와 같은 형식). AI 심의는 null |
@@ -181,6 +182,8 @@ uv run python -m src.supervisor.review_worker <runId> --index-version <색인 �
   "channel": "DETAIL_PAGE",
   "mainIngredients": ["홍삼", "비타민C"],
   "recognitionNo": null,
+  "netWeight": "400g",
+  "shelfLife": "제조일로부터 6개월",
   "text": "하루 한 포로 면역력 개선에 도움을 줄 수 있습니다.",
   "attachments": [
     {"attachmentId": "att_001", "filename": "근거자료.pdf",
@@ -215,16 +218,18 @@ uv run python -m src.supervisor.review_worker <runId> --index-version <색인 �
   "emphasisPoints": ["원재료", "맛"],
   "baseCopy": null,
   "previousSuggestions": ["앞에서 추천한 문구"],
-  "additionalProductInfo": {"MAIN_INGREDIENT": "여주 추출액 100%"}
+  "additionalProductInfo": {"MAIN_INGREDIENT": "여주 추출액 100%"},
+  "skippedInfo": ["ORIGIN_MANUFACTURING"]
 }
 ```
 
-아래 네 필드는 `RA_SUGGEST`에만 있고, 값이 없어도 항상 보낸다.
+아래 다섯 필드는 `RA_SUGGEST`에만 있고, 값이 없어도 항상 보낸다.
 
 - `emphasisPoints`: `원재료`, `맛`, `섭취 편의`, `제조 방식`, `제품 특징`, `인정 기능성`(건강기능식품만). 고르지 않으면 `[]`
 - `baseCopy`: 바탕 문구. 새로 추천받으면 `null`
 - `previousSuggestions`: 이 검토 건에서 앞서 추천한 문구 전부
 - `additionalProductInfo`: 키는 `neededInfo` 코드 5개. 지금까지 저장한 값과 이번에 입력한 값을 합쳐 보낸다
+- `skippedInfo`: 사용자가 [이 내용 빼고 추천받기]로 뺀 `neededInfo` 코드. 광고 원문에 있는 주장이라도 이 정보에 기대는 주장은 빼고 만들고, 같은 코드로 다시 `NEEDS_INFO`를 보내지 않는다. `additionalProductInfo`에 값이 있는 코드는 넣지 않는다. 없으면 `[]`
 
 ### RA_RECHECK
 
@@ -588,6 +593,9 @@ uv run python -m app.maintenance --dry-run  # 지우지 않고 지울 개수만 
   "productCategory": "GENERAL_FOOD",
   "channel": "DETAIL_PAGE",
   "mainIngredients": ["홍삼", "비타민C"],
+  "recognitionNo": null,
+  "netWeight": "400g",
+  "shelfLife": null,
   "text": "하루 한 포로 면역력 개선에 도움을 줄 수 있습니다.",
   "reviewingText": "하루 한 포로 면역력 개선에 도움을 줄 수 있습니다.",
   "author": {"userId": "usr_002", "name": "마케팅 담당자"},

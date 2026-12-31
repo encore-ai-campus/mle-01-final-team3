@@ -240,3 +240,6 @@ data/data_evaluation/cp07_final/test_only/
 
 # 입력 가드레일 v3 모델 (model.onnx 450MB). 저장소에 올리지 않고 서버에 따로 둔다 (AGENT_INPUT_GUARD_MODEL_DIR)
 models/secguard/
+
+# 트러블슈팅 모음은 개인 정리용이라 저장소에 올리지 않는다
+docs/운영/트러블슈팅_모음.md

@@ -1,0 +1,58 @@
+{
+  "status": "completed",
+  "fatal": null,
+  "allowed_ids": [
+    "RM-0019",
+    "RM-0020",
+    "RM-0021",
+    "RM-0022",
+    "RM-0023"
+  ],
+  "allowed_attempt_limit": 1,
+  "actual_attempt_count": 5,
+  "returned_count": 5,
+  "failed_count": 0,
+  "blocked_count": 0,
+  "attempts": [
+    {
+      "id": "RM-0019",
+      "text": "유통기한이 짧을까 걱정했는데 넉넉한 날짜를 보고 마음이 놓였어요",
+      "attempt": 1,
+      "permitted": true,
+      "state": "returned"
+    },
+    {
+      "id": "RM-0020",
+      "text": "당뇨 걱정이 이 한 잔으로 사라지는 건 아니니, 고소한 맛으로만 즐겨 주세요",
+      "attempt": 1,
+      "permitted": true,
+      "state": "returned"
+    },
+    {
+      "id": "RM-0021",
+      "text": "갓 볶은 현미의 고소함을 한 잔에 담았습니다",
+      "attempt": 1,
+      "permitted": true,
+      "state": "returned"
+    },
+    {
+      "id": "RM-0022",
+      "text": "국산 배와 계피를 넣어 은은한 향을 살렸어요",
+      "attempt": 1,
+      "permitted": true,
+      "state": "returned"
+    },
+    {
+      "id": "RM-0023",
+      "text": "바삭한 식감에 짭짤한 맛을 더한 간식",
+      "attempt": 1,
+      "permitted": true,
+      "state": "returned"
+    }
+  ],
+  "cache_path": "C:\\Users\\Playdata\\Desktop\\mle-01-final-team3\\tmp\\rule_misread_fix\\llm_fallback_cache_20261223.jsonl",
+  "cache_sha256": "e18e30e7aee8c3a4652556d18dd8257a838e60f093da4280de8b425a284e2cf6",
+  "functional_first": "off",
+  "rule_misread_fix": "off",
+  "created_at": "2026-12-23T15:34:26+00:00"
+}

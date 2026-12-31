@@ -32,3 +32,7 @@ def test_citations_split_into_document_provision_part_of():
 def test_provision_label():
     assert M.provision_label({"article": 41, "article_sub": 2, "paragraph": 1, "item": 3, "subitem": "가"}) \
         == "제41조의2제1항제3호가목"
+
+
+def test_provision_label_item_sub():
+    assert M.provision_label({"article": 2, "item": 5, "item_sub": 2, "subitem": "가"}) == "제2조제5호의2가목"

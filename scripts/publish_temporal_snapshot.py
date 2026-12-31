@@ -1,5 +1,7 @@
 """Clone a verified pgvector/Neo4j snapshot with updated status metadata.
 
+예전 file-v0 색인 전용이다. body-v1 색인(청킹 규칙 합의서 13절)은 날짜가 바뀌어도 그대로 쓰므로 필요 없다.
+
 Dry run by default. --apply creates a new version without deleting old data.
 The source corpus, registry, selection and vector fingerprints must match.
 """
@@ -41,6 +43,8 @@ def main():
             if not r:
                 raise ValueError('source pgvector snapshot missing')
             old = r[0] if isinstance(r[0], dict) else json.loads(r[0])
+            if D._identity(old) == D.IDENTITY_BODY:
+                raise ValueError('body-v1 색인은 날짜 파일을 불러올 때마다 읽으므로 새 판을 복제할 필요가 없다')
             cur.execute('SELECT chunk_id FROM chunk_embeddings WHERE index_version=%s', (args.source_version,))
             pg_ids = [x[0] for x in cur.fetchall()]
         chunks = load_index_chunks(TEXT_PATH)

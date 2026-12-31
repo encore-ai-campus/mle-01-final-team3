@@ -59,7 +59,7 @@ def test_full_legal_flow(mkt, legal, legal_b, agent_http, db):
     assert d["legalStatus"] == "PENDING" and d["reviewer"] is None and d["allowedActions"] == []
     assert d["reportRunId"] == run_id and d["decision"] == "SUITABLE" and d["stage"] == "AI_SCREENING"
     assert d["channel"] == "DETAIL_PAGE" and d["mainIngredients"] == [] and d["sender"]["userId"] == mkt.user_id
-    assert d["recognitionNo"] is None
+    assert d["recognitionNo"] is None and d["netWeight"] is None and d["shelfLife"] is None
     assert d["text"] == d["report"]["reviewedText"] and d["report"]["version"] == 1
     assert "REPORT_VIEWED" in operations(db, legal.user_id)
 
@@ -258,7 +258,7 @@ def test_notifications_newest_first_with_cursor(mkt, agent_http):
     assert len(first["items"]) == 2 and first["nextCursor"]
     second = mkt.get(f"{API}/notifications", params={"limit": 2, "cursor": first["nextCursor"]}).json()
     msgs = [n["message"] for n in first["items"] + second["items"]]
-    assert [m.split(" · ")[0] for m in msgs] == ["광고2", "광고1", "광고0"]
+    assert [m[1:].split("]")[0] for m in msgs] == ["광고2", "광고1", "광고0"]
     assert second["nextCursor"] is None
 
 
@@ -281,8 +281,9 @@ def test_report_pdf(mkt, mkt_b, legal, agent_http):
     r = mkt_b.get(f"{API}/reviews/{rid}/report.pdf")  # 팀 공유: 다른 작성자도 받는다
     assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
     assert r.content.startswith(b"%PDF")
-    assert "filename*=UTF-8''" in r.headers["content-disposition"] and "v1.pdf" in r.headers["content-disposition"]
+    assert "filename*=UTF-8''" in r.headers["content-disposition"] and "_v1_" in r.headers["content-disposition"]
     assert "면역 <음료> & 광고 검토 보고서" in pdf_text(r.content)  # 특수문자도 그대로
+    assert "내용량" not in pdf_text(r.content) and "소비기한" not in pdf_text(r.content)  # 입력하지 않으면 칸이 없다
 
     sid = auto_submission(rid, run_id)
     legal.post(f"{API}/legal-submissions/{sid}/start")
@@ -290,6 +291,17 @@ def test_report_pdf(mkt, mkt_b, legal, agent_http):
     r = legal.get(f"{API}/legal-submissions/{sid}/report.pdf")
     assert r.status_code == 200 and "표현 근거를 첨부해 주세요." in pdf_text(r.content)
     assert mkt.get(f"{API}/legal-submissions/{sid}/report.pdf").status_code == 403
+
+
+def test_report_pdf_and_legal_detail_show_net_weight_and_shelf_life(mkt, legal, agent_http):
+    rid, run_id = new_review(mkt, netWeight="400g", shelfLife="제조일로부터 6개월")
+    finish(agent_http, run_id, rid, "SUITABLE")
+    text = pdf_text(mkt.get(f"{API}/reviews/{rid}/report.pdf").content)
+    assert "400g" in text and "제조일로부터 6개월" in text
+
+    sid = auto_submission(rid, run_id)
+    d = legal.get(f"{API}/legal-submissions/{sid}").json()
+    assert d["netWeight"] == "400g" and d["shelfLife"] == "제조일로부터 6개월"
 
 
 @pytest.mark.parametrize('conditions', [None, ['유효 여부 미확인']])
@@ -318,4 +330,15 @@ def test_report_preserves_source_location_and_document_version(mkt, agent_http, 
     # 화면 근거 칸과 같은 한 줄 표기 (PDF 줄바꿈이 끼어들 수 있어 공백을 지우고 비교)
     flat = text.replace("\n", "")
     for part in ("3~5행", "12쪽", "버전 2026-11판"):
+        assert part in flat
+
+
+def test_marketing_pdf_shows_glance_instead_of_summary(mkt, agent_http):
+    """12/31 B안: '검토 요약'(판단 근거와 같은 글)은 빼고, 마케팅 부적합 PDF에는 '한눈에 보기'를 넣는다."""
+    rid, run_id = new_review(mkt)
+    assert complete(agent_http, run_id, rid, report=report()).status_code == 200
+    flat = pdf_text(mkt.get(f"{API}/reviews/{rid}/report.pdf").content).replace("\n", "")
+    assert "검토요약" not in flat.replace(" ", "")
+    assert "일반식품에 기능성 표현이 있습니다." not in flat  # summary 글은 싣지 않는다
+    for part in ("한눈에 보기", "근거 법령", "법무 검토"):
         assert part in flat

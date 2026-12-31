@@ -136,7 +136,8 @@ def test_retry_reuse_skips_plan_too():
     evaluate_with_graph(first, lambda request: recorded(), law_judge, AS_OF, planner=planner_for(), checkpointer=saver)
     completion = evaluate_with_graph(retry, lambda request: pytest.fail("검색하면 안 됩니다."), law_judge, AS_OF,
                                      planner=lambda job: pytest.fail("계획도 다시 세우지 않습니다."),
-                                     checkpointer=saver, previous_run_id=first.run_id)
+                                     checkpointer=saver, previous_run_id=first.run_id,
+                                     active_index_version=recorded().indexVersion)
     assert completion["runStatus"] == "SUCCEEDED"
 
 

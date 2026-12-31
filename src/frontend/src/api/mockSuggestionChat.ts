@@ -28,9 +28,11 @@ export function createMockSuggestionChat(getScenario: () => MockScenario = () =>
   let runs = 0;
   let used = 0; // 백엔드가 이전 추천 문구를 기억해 겹치지 않게 하는 것을 흉내 낸다
   return {
-    async send(request, { signal }) {
+    async send(request, { signal, onStep }) {
       const runId = `mock_run_${++runs}`;
-      return { ...(await respond(request, signal)), runId };
+      // 실제 Agent처럼 위반 표현 확인 → 문구 작성 → 문구 검증 단계를 차례로 알린다
+      const timers = [1, 2, 3].map((step) => setTimeout(() => { if (!signal.aborted) onStep?.(step); }, (waitMs * step) / 4));
+      try { return { ...(await respond(request, signal)), runId }; } finally { timers.forEach(clearTimeout); }
     },
   };
   async function respond(request: ChatRequest, signal: AbortSignal): Promise<ChatResult> {
@@ -42,8 +44,9 @@ export function createMockSuggestionChat(getScenario: () => MockScenario = () =>
     if (scenario === "unsafe") return { runStatus: "SUCCEEDED", suggestion: { outcome: "SUGGESTION_UNSAFE", reason: "작성한 문구에 모두 효능으로 읽힐 수 있는 표현이 남아 추천에서 제외했습니다.", items: [], neededInfo: [], excluded: [{ reason: unsafeReason }, { reason: unsafeReason }, { reason: "확인되지 않은 제품 정보가 있습니다." }] } };
     const missing = request.emphasis.flatMap((item) => {
       const code = emphasisInfo[item];
-      return code && !request.productInfo[code]?.trim() ? [code] : [];
+      return code && !request.productInfo[code]?.trim() && !request.skipped?.includes(code) ? [code] : [];
     });
+    // needs-info: 뺀 정보와 상관없이 정보 부족을 돌려준다 (Agent 최종 검사 뒤 정보 부족과 같은 경우)
     const codes = scenario === "needs-info" && missing.length === 0 ? ["PRODUCT_FEATURE" as const] : missing;
     if (codes.length > 0 && scenario !== "suggested" && scenario !== "partial") {
       return { runStatus: "SUCCEEDED", suggestion: { outcome: "NEEDS_INFO", reason: "요청한 내용으로 문구를 만들려면 제품 정보가 더 필요합니다.", items: [], excluded: [], neededInfo: codes.map(needed) } };

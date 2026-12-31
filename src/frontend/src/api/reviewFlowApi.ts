@@ -1,7 +1,7 @@
 import { createApiError } from "./errors";
 import type { RunEventsResponse } from "./runEvents";
 import type { RestClient } from "./restClient";
-import type { ProductInfo } from "./suggestionChat";
+import type { NeededInfo, ProductInfo } from "./suggestionChat";
 import {
   parseBackendReviewDetail,
   parseBackendDashboard,
@@ -61,6 +61,7 @@ export interface SuggestionRequestInput {
   emphasisPoints: string[];
   baseCopy: string | null;
   additionalProductInfo: ProductInfo;
+  skippedInfo: NeededInfo[];
 }
 
 export interface ReviewFlowApi {
@@ -126,6 +127,9 @@ export class RestReviewFlowApi implements ReviewFlowApi {
         title: input.title,
         productCategory: input.productCategory,
         ...(input.recognitionNo ? { recognitionNo: input.recognitionNo } : {}),
+        // 입력하지 않은 칸은 빼고 보낸다. 빈 문자열이면 백엔드가 422로 막는다
+        ...(input.netWeight?.trim() ? { netWeight: input.netWeight.trim() } : {}),
+        ...(input.shelfLife?.trim() ? { shelfLife: input.shelfLife.trim() } : {}),
         text: input.text,
         channel: input.channel,
         mainIngredients: input.mainIngredients ?? [],
@@ -232,6 +236,7 @@ export class RestReviewFlowApi implements ReviewFlowApi {
       emphasisPoints: input.emphasisPoints,
       baseCopy: input.baseCopy,
       additionalProductInfo: input.additionalProductInfo,
+      skippedInfo: input.skippedInfo, // 12/29: 빠져 있어서 Agent가 늘 정보 부족으로 멈췄다
     });
   }
 

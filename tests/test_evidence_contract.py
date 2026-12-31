@@ -235,6 +235,19 @@ def test_public_function_and_repeated_startup_share_runtime(adapter, monkeypatch
     assert api.initialize_search(out.name, **kw) is first
     result = api.search_evidence(SearchRequest.model_validate(request()))
     assert result.status == "FOUND" and len(loads) == 1
+    assert first.active_index_version == result.indexVersion == out.name
+
+
+def test_fused_active_version_uses_response_prefix_without_loading_again(adapter):
+    service, out, _, loads = adapter
+    service.retriever_name = "fused"
+    assert service.active_index_version is None
+    service.initialize(out.name)
+    loaded = len(loads)
+    result = service.search_evidence(request())
+    assert service.active_index_version == result.indexVersion
+    assert service.active_index_version.endswith("+" + out.name)
+    assert len(loads) == loaded
 
 
 def test_quote_mismatch_fails_entire_target(adapter, monkeypatch):
@@ -368,7 +381,8 @@ def test_ad_copy_expansion_does_not_search_outside_judgment_set(adapter, monkeyp
         assert kw["date_policy"] == req["datePolicy"]
         assert kw["filters"] == req["filters"]
     assert sum(kw["scope"] == "reference" for _, kw in calls) == 1
-    assert any(getattr(record, "derived_queries", None) for record in caplog.records)
+    assert any(getattr(record, "derived_query_rules", None) for record in caplog.records)
+    assert not any(text in repr(record.__dict__) for record in caplog.records)
     assert {r.chunkId for r in result.results} == {"book:1"}
 
 

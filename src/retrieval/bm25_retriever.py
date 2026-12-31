@@ -28,6 +28,7 @@ CACHE_DIR = ROOT / "tmp" / "retrieval"
 KEEP_TAG_PREFIXES = ("NN", "VV", "VA", "XR", "SL", "SH", "SN")
 TOKENIZER_VERSION = "kiwi-0.23.2:" + ",".join(KEEP_TAG_PREFIXES) + ":ctx-v2-annex-heading:noparent"
 SNIPPET_CHARS = 200
+MAX_SAVED_CANDIDATES = 8
 
 _ARTICLE_ID = re.compile(r"^(?P<doc>[^:]+):(?P<art>A\d+)")
 _ANNEX_ROW_ID = re.compile(r":R(\d+)$")
@@ -58,6 +59,7 @@ def in_scope(chunk: dict, scope: str) -> bool:
 def candidate_indices(chunks, statuses, scope, current_only=False, *, temporal_metadata=None,
                       as_of_date=None, date_policy=None, filters=None) -> list[int]:
     from src.retrieval.document_status import FILTERED_OUT_BY_CURRENT, parse_date, temporal_status
+    from src.retrieval.index_exclusions import excluded_ids
 
     if scope not in SCOPES:
         raise ValueError(f"알 수 없는 scope: {scope}")
@@ -83,14 +85,17 @@ def candidate_indices(chunks, statuses, scope, current_only=False, *, temporal_m
     allowed = {"IN_FORCE", "UNKNOWN"}
     if date_policy == "FUTURE_PRECHECK":
         allowed.add("SCHEDULED")
+    dropped_documents = excluded_ids()
     out = []
     for i, c in enumerate(chunks):
         if not in_scope(c, scope) or (types and c.get("chunk_type") not in types):
             continue
         doc_id = c.get("document_id", "")
+        if doc_id in dropped_documents:  # 원문이 깨져 근거로 쓸 수 없는 문서
+            continue
         if current_only and statuses.get(doc_id) in FILTERED_OUT_BY_CURRENT:
             continue
-        if dated:
+        if dated and is_law_chunk(c):
             metadata = temporal_metadata.get(doc_id, {})
             # Explicit chunk periods/conflicts override a document-wide period.
             if any(key in c for key in ("effective_from", "effective_to", "temporal_conflict")):
@@ -100,6 +105,21 @@ def candidate_indices(chunks, statuses, scope, current_only=False, *, temporal_m
                 continue
         out.append(i)
     return out
+
+
+def cached_candidate_indices(saved: dict, chunks, statuses, scope, current_only=False, *, temporal_metadata=None,
+                             **kw) -> list[int]:
+    """같은 조건의 candidate_indices 결과를 saved에 두고 다시 쓴다. 자료가 바뀌지 않는 검색기 하나가 saved 하나를 쓴다."""
+    from src.retrieval.index_exclusions import excluded_ids
+
+    key = (scope, current_only, repr(sorted(kw.items())), excluded_ids())
+    found = saved.get(key)
+    if found is None:
+        found = candidate_indices(chunks, statuses, scope, current_only, temporal_metadata=temporal_metadata, **kw)
+        if len(saved) >= MAX_SAVED_CANDIDATES:  # 기준일이 날마다 바뀌어도 쌓이지 않게 비운다
+            saved.clear()
+        saved[key] = found
+    return list(found)  # 받는 쪽이 목록을 고쳐도 저장한 값은 그대로 둔다
 
 
 def validate_k(k: int) -> None:
@@ -198,6 +218,11 @@ def context_header(chunk: dict, titles: dict[str, str], article_headings: dict[s
     annex_heading = (annex_headings or {}).get(chunk["chunk_id"])
     if annex_heading:
         parts.append(annex_heading)
+    # 상위 항목명(원료명·품목 제목, 청킹 규칙 합의서 4절). 본문에 없는 제목을 본문 대신 검색 문맥에만 넣는다.
+    # 문서 제목에 이미 있는 이름은 다시 넣지 않는다. heading_path 가 없는 청크는 예전과 같다.
+    for heading in chunk.get("heading_path") or ():
+        if heading and heading not in (parts[0] or ""):
+            parts.append(heading)
     if chunk.get("article") is not None and chunk.get("source_span"):
         parts.append(chunk["source_span"])
     return " | ".join(p for p in parts if p)
@@ -272,6 +297,7 @@ class BM25Retriever:
         self.statuses = statuses or {}
         self.temporal_metadata = temporal_metadata
         self._current_idx: dict[str, list[int]] = {}
+        self._saved_candidates: dict = {}
         self.bm25 = BM25Okapi(tokens)
 
     # ---- 생성
@@ -292,10 +318,16 @@ class BM25Retriever:
     @classmethod
     def from_store(cls, *, chunk_path: Path = CS.TEXT_PATH, use_cache: bool = True,
                    cache_dir: Path = CACHE_DIR) -> "BM25Retriever":
-        """text_chunks.jsonl 전체로 색인. 토큰은 (파일 sha256, 토크나이저 설정) 기준으로 캐시."""
+        """text_chunks.jsonl 전체로 색인. 토큰은 (날짜를 뺀 본문 지문, 토크나이저 설정) 기준으로 캐시.
+
+        날짜는 load_index_chunks 가 날짜 파일에서 매번 덧씌우므로 날짜만 바뀌면 캐시를 그대로 쓴다(합의서 13절).
+        """
         sha = file_sha256(chunk_path)
-        from src.retrieval.corpus import load_index_chunks
+        from src.retrieval.corpus import corpus_body_sha256, load_index_chunks
+        from src.retrieval import chunk_validity
+        body_sha = corpus_body_sha256(chunk_path)
         chunks = load_index_chunks(chunk_path)
+        dates_path = chunk_validity.dates_path_for(chunk_path)
         from src.retrieval.document_status import STATUS_PATH, TEMPORAL_FIELDS, load_status, load_temporal_metadata
 
         titles = load_titles()
@@ -306,7 +338,10 @@ class BM25Retriever:
                 if set(TEMPORAL_FIELDS).issubset(csv.DictReader(fh).fieldnames or []):
                     temporal_metadata = load_temporal_metadata()
         tokenizer = KiwiTokenizer()
-        meta = {"chunk_path": _rel(chunk_path), "chunk_sha256": sha, "chunk_count": len(chunks),
+        meta = {"chunk_path": _rel(chunk_path), "chunk_sha256": sha, "body_sha256": body_sha,
+                "chunk_dates": {"path": _rel(dates_path), "sha256": chunk_validity.dates_sha256(dates_path)}
+                if dates_path else None,
+                "chunk_count": len(chunks),
                 "tokenizer": TOKENIZER_VERSION, "cache_hit": False,
                 "document_status": {"path": _rel(STATUS_PATH), "sha256": file_sha256(STATUS_PATH)}
                 if STATUS_PATH.exists() else None}
@@ -314,7 +349,7 @@ class BM25Retriever:
         registry_sha = file_sha256(REGISTRY_PATH) if REGISTRY_PATH.exists() else ""
         meta["registry_sha256"] = registry_sha
         cache_key = hashlib.sha256((TOKENIZER_VERSION + registry_sha).encode()).hexdigest()[:12]
-        cache = cache_dir / f"bm25_tokens_{sha[:16]}_{cache_key}.pkl"
+        cache = cache_dir / f"bm25_tokens_body{body_sha[:16]}_{cache_key}.pkl"
         if use_cache and cache.exists():
             with cache.open("rb") as fh:
                 saved = pickle.load(fh)
@@ -337,8 +372,8 @@ class BM25Retriever:
 
     # ---- 검색
     def _candidates(self, scope: str, current_only: bool, **kw) -> list[int]:
-        return candidate_indices(self.chunks, self.statuses, scope, current_only,
-                                 temporal_metadata=self.temporal_metadata, **kw)
+        return cached_candidate_indices(self._saved_candidates, self.chunks, self.statuses, scope, current_only,
+                                        temporal_metadata=self.temporal_metadata, **kw)
 
     def _ranked(self, scores, scope: str, current_only: bool = False, **kw) -> list[int]:
         return sorted(self._candidates(scope, current_only, **kw),

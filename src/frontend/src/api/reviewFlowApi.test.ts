@@ -115,6 +115,21 @@ describe("backend review flow contract", () => {
     expect(body.recognitionNo).toBe("제2023-40호");
   });
 
+  it("sends net weight and shelf life only when they are filled in", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () => new Response(JSON.stringify(accepted), { status: 202, headers: { "Content-Type": "application/json" } }));
+    const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl }));
+
+    await api.createReview({ title: "두부", productCategory: "GENERAL_FOOD", netWeight: " 400g ", shelfLife: "제조일로부터 6개월", text: "문구", channel: "SNS" });
+    const filled = JSON.parse(fetchImpl.mock.calls[0][1]?.body as string);
+    expect(filled.netWeight).toBe("400g");
+    expect(filled.shelfLife).toBe("제조일로부터 6개월");
+
+    await api.createReview({ title: "두부", productCategory: "GENERAL_FOOD", netWeight: "", shelfLife: " ", text: "문구", channel: "SNS" });
+    const blank = JSON.parse(fetchImpl.mock.calls[1][1]?.body as string);
+    expect(blank).not.toHaveProperty("netWeight");
+    expect(blank).not.toHaveProperty("shelfLife");
+  });
+
   it("uses the run endpoints and keeps uppercase statuses and structured errors", async () => {
     const run = {
       reviewId: "revw_001",
@@ -162,6 +177,13 @@ describe("backend review flow contract", () => {
     expect(fetchImpl.mock.calls[0][1]).toMatchObject({ headers: expect.objectContaining({ "Idempotency-Key": "idem-ra" }) });
     expect(fetchImpl.mock.calls[1][1]).toMatchObject({ headers: expect.objectContaining({ "Idempotency-Key": "idem-recheck" }) });
     expect(fetchImpl.mock.calls[2][1]).not.toMatchObject({ headers: expect.objectContaining({ "Idempotency-Key": expect.anything() }) });
+  });
+
+  it("sends skipped info in the suggestion body so the Agent does not stop for missing info", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(JSON.stringify(accepted), { status: 202, headers: { "Content-Type": "application/json" } }));
+    const api = new RestReviewFlowApi(new RestClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl }));
+    await api.requestSuggestion("revw_001", { emphasisPoints: ["섭취 편의"], baseCopy: null, additionalProductInfo: {}, skippedInfo: ["MAIN_INGREDIENT", "INTAKE_METHOD"] }, "idem-suggest");
+    expect(JSON.parse(String(fetchImpl.mock.calls[0][1]?.body))).toEqual({ emphasisPoints: ["섭취 편의"], baseCopy: null, additionalProductInfo: {}, skippedInfo: ["MAIN_INGREDIENT", "INTAKE_METHOD"] });
   });
 
   it("rejects a v5.3 review detail with an unsupported allowed action", async () => {

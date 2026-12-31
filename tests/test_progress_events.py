@@ -391,7 +391,7 @@ def test_run_one_sends_accepted_first_and_closes_before_notify():
 
     def search(request, on_progress=None):
         on_progress(make_event("QUERY_EXPANDED", data={"queries": []}))
-        return recorded
+        return recorded.model_copy(update={"asOfDate": request["asOfDate"]})
 
     assert run_one(Store(), job.run_id, None, law_judge, notify, search, progress=progress)
     assert order[0] == ("notify", ["ACCEPTED", "QUERY_EXPANDED", "JUDGING", "JUDGED"])
@@ -410,6 +410,7 @@ def test_run_one_without_progress_is_unchanged():
     store = SimpleNamespace(pending_completion=lambda r: None, claim_review=lambda r: job,
                             mark_completed=lambda *a: True, mark_delivered=lambda r: None)
     payloads = []
-    assert run_one(store, job.run_id, None, law_judge, lambda r, p: payloads.append(p), lambda request: recorded)
+    assert run_one(store, job.run_id, None, law_judge, lambda r, p: payloads.append(p),
+                   lambda request: recorded.model_copy(update={"asOfDate": request["asOfDate"]}))
     assert payloads[0]["runStatus"] == "SUCCEEDED"
 

@@ -5,12 +5,19 @@ describe("evidence text", () => {
   it("names the evidence in the AI reason the same way as the evidence card", () => {
     const evidence = [{ label: "식품 등의 표시ㆍ광고에 관한 법률 시행령", source: "별표 1 / 원본 줄 18-19" }];
     expect(readableReason("이는 법령 '별표 1 / 원본 줄 18-19'에 따라 불법적입니다.", evidence))
-      .toBe("이는 법령 「식품 등의 표시ㆍ광고에 관한 법률 시행령」 별표 1 18~19행에 따라 불법적입니다.");
-    expect(readableReason("근거는 별표 1 / 원본 줄 7-16", [])).toBe("근거는 별표 1 7~16행");
+      .toBe("이는 법령 「식품 등의 표시ㆍ광고에 관한 법률 시행령」 별표 1에 따라 불법적입니다.");
+    expect(readableReason("근거는 별표 1 / 원본 줄 7-16", [])).toBe("근거는 별표 1");
   });
   it("fixes only known spacing errors", () => {
     expect(cleanLawText("내용의 표 시ㆍ광고")).toBe("내용의 표시ㆍ광고");
     expect(cleanLawText("제7조 및 제9조에 따라 할 수 있다")).toBe("제7조 및 제9조에 따라 할 수 있다");
+    // 12/23 새 청킹 자료에서 찾은 것
+    expect(cleanLawText("품 목 표 시 된 양")).toBe("품 목 표시된 양");
+    expect(cleanLawText("1. 표 시 대상 알레르기")).toBe("1. 표시 대상 알레르기");
+    expect(cleanLawText("• 표 시 : 식품, • 광 고 : 라디오")).toBe("• 표시 : 식품, • 광고 : 라디오");
+    expect(cleanLawText("⑤ 공 정거래위원회 는 표 시ㆍ광 고 가")).toBe("⑤ 공정거래위원회는 표시ㆍ광고가");
+    expect(cleanLawText("1. 광 고물ㆍ광고시설물")).toBe("1. 광고물ㆍ광고시설물");
+    expect(cleanLawText("좋은 광 고 문구")).toBe("좋은 광 고 문구"); // 확인 안 된 곳은 그대로
   });
 });
 

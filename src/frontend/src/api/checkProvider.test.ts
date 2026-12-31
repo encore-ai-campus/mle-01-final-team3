@@ -60,6 +60,19 @@ describe("CheckDataProvider", () => {
     expect(createReview).toHaveBeenLastCalledWith(expect.not.objectContaining({ recognitionNo: expect.any(String) }));
   });
 
+  it("sends net weight and shelf life only when they are filled in", async () => {
+    const createReview = vi.fn().mockResolvedValue({ reviewId: "review-1", runId: "run-1", stage: "AI_SCREENING", runStatus: "QUEUED", location: null });
+    const provider = new ApiCheckProvider(null, { uploadAttachment: vi.fn(), createReview } as never);
+    const input = { title: "두부", productType: "general-food" as const, ingredient: "대두(국산), 혼합제제(정제염, 탄산칼슘)", netWeight: " 400g ", shelfLife: "제조일로부터 6개월", channel: "SNS", copy: "문구", attachments: [] };
+
+    await provider.startCheck(input);
+    expect(createReview).toHaveBeenCalledWith(expect.objectContaining({ netWeight: "400g", shelfLife: "제조일로부터 6개월", mainIngredients: ["대두(국산)", "혼합제제(정제염, 탄산칼슘)"] }));
+    await provider.startCheck({ ...input, netWeight: "", shelfLife: "  " });
+    const last = createReview.mock.calls.at(-1)?.[0];
+    expect(last).not.toHaveProperty("netWeight");
+    expect(last).not.toHaveProperty("shelfLife");
+  });
+
   it("maps children's preferred food to the backend category", async () => {
     const createReview = vi.fn().mockResolvedValue({ reviewId: "review-1", runId: "run-1", stage: "AI_SCREENING", runStatus: "QUEUED", location: null });
     const provider = new ApiCheckProvider(null, { createReview } as never);
@@ -119,6 +132,15 @@ describe("CheckDataProvider", () => {
     const provider = new ApiCheckProvider(null, { getReview, getRun } as never);
     expect(await provider.getResult("review-1")).toMatchObject({ status: "ready", data: { reportReady: false, reportVersion: null, copy: "추천 문구", marketingJudgment: undefined } });
     expect(await provider.getResult("review-1")).toMatchObject({ status: "ready", data: { reportReady: true, reportVersion: 2, copy: "추천 문구", marketingJudgment: "approved" } });
+  });
+
+  it("shows the screening run's trace when the latest run is an AI suggestion", async () => {
+    const report = { runId: "run-1", stage: "AI_SCREENING", version: 1, reviewedText: "광고", decision: "UNSUITABLE", summary: "근거", improvementNote: null, findings: [] };
+    const getReview = vi.fn().mockResolvedValue({ reviewId: "review-1", title: "광고", productCategory: "GENERAL_FOOD", channel: "SNS", mainIngredients: [], text: "광고", createdAt: "2026-12-09", runStatus: "SUCCEEDED", latestRunId: "run-suggest", report, suggestion: null, legal: null, closeType: null, closedAt: null, allowedActions: [] });
+    const getRun = vi.fn((runId: string) => Promise.resolve({ runId, stage: runId === "run-suggest" ? "RA_SUGGEST" : "AI_SCREENING", runStatus: "SUCCEEDED", error: null }));
+    const provider = new ApiCheckProvider(null, { getReview, getRun } as never);
+    expect(await provider.getResult("review-1")).toMatchObject({ status: "ready", data: { runId: "run-1", reportReady: true, reportVersion: 1 } });
+    expect(getRun).toHaveBeenLastCalledWith("run-1");
   });
 
   it("uses the backend run stage for RA progress", async () => {

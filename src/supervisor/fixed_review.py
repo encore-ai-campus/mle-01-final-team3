@@ -10,10 +10,14 @@ from typing import Literal
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from pydantic.alias_generators import to_camel
+from src.guardrail.output_privacy import OutputPrivacyError, protect_report
+from src.retrieval.document_status import parse_date
 
 from .experiment_options import apply_prompt_variant
 from .model_http import chat_payload, is_openai_api
+from .review_checks import LAW_VALIDITY_UNKNOWN, needed_info
 from .review_jobs import ReviewJob, Text
+from .step_timing import record_usage
 from src.retrieval.evidence_paths import EvidencePath
 from src.retrieval.evidence_hierarchy import EvidenceHierarchy
 from src.retrieval.candidate_audit import OptionalCandidateAudit, dump_audit
@@ -48,6 +52,8 @@ class FixedEvidence(BaseModel):
     source: SourceLocation
     notice_no: Text | None = None
     effective_from: Text | None = None
+    effective_to: Text | None = None
+    temporal_status: Literal["IN_FORCE", "SCHEDULED", "EXPIRED", "UNKNOWN"] | None = None
     case_date: Text | None = None
     allowed_codes: list[Text] = Field(default_factory=list)
     conditions: list[Text] = Field(default_factory=list)
@@ -71,7 +77,9 @@ class FixedSearchResult(BaseModel):
     schema_version: Literal["1.0"]
     request: FixedRequest
     as_of_date: date
-    product_facts: list[Text] = Field(default_factory=list)
+    product_facts: list[Text] = Field(default_factory=list)  # 인정번호로 확인한 사실
+    # 접수자가 적은 제품 정보 (declared_facts.py). 확인한 사실이 아니므로 따로 둔다. 없으면 저장 형식에 넣지 않는다
+    declared_facts: list[Text] = Field(default_factory=list, exclude_if=lambda value: not value)
     status: Literal["FOUND", "NO_MATCH", "PARTIAL", "FAILED"]
     target_statuses: dict[str, Literal["FOUND", "NO_MATCH", "FAILED"]]
     results: list[FixedEvidence]
@@ -132,7 +140,7 @@ def model_messages(text: str, product_category: str, search: FixedSearchResult) 
         "context": "",
         "productCategory": product_category,
         "asOfDate": search.as_of_date.isoformat(),
-        "productFacts": search.product_facts,
+        "productFacts": [*search.product_facts, *search.declared_facts],
         "evidence": [
             {"id": item.result_id, "kind": MODEL_KINDS[item.evidence_type], "reference": item.citation,
              "excerpt": item.fact_text or item.quote, "conditions": item.conditions, "allowedCodes": item.allowed_codes}
@@ -197,6 +205,7 @@ def relax_text_pattern(node):
 
 
 MAX_CITATIONS = 2  # 한 응답에서 인용할 수 있는 법령·사례 수. 정답 라벨은 법령 최대 2개, 사례 0개다
+FALLBACK_CASES = 2  # 모델이 사례를 고르지 않은 부적합 보고서에 Agent가 붙이는 참고 사례 수
 
 
 def narrow_schema(schema: dict, evidence: list[dict]) -> dict:
@@ -264,12 +273,37 @@ def judge_with_http(
     )
     response.raise_for_status()
     try:
-        choice = response.json()["choices"][0]
+        body = response.json()
+        record_usage(model, body.get("usage") if isinstance(body, dict) else None)
+        choice = body["choices"][0]
         if choice["finish_reason"] != "stop":
             raise InvalidModelOutput
         return Prediction.model_validate_json(choice["message"]["content"])
     except (KeyError, IndexError, TypeError, ValueError) as exc:
         raise InvalidModelOutput from exc
+
+
+AD_CASE_WORDS = ("광고", "표시")  # 식품안전나라 처분 기록 중 광고·표시 위반만 참고 사례로 쓴다
+ENFORCEMENT_FIELDS = ("LAWORD_CD_NM", "VILTCN", "DSPSCN")  # 위반 법령, 위반 내용, 처분 내용
+
+
+def ad_related_case(item: FixedEvidence) -> bool:
+    """Agent가 대신 붙일 참고 사례가 광고 위반 사례인지.
+
+    식품안전나라 위반사례는 영업 신고·위생·시설 같은 모든 행정처분 기록이라 광고와 무관한 것이 대부분이다
+    (5,060건 중 광고·표시 관련 63건). 이 기록은 위반 법령·위반 내용·처분 내용에 '광고'나 '표시'가 있을 때만 쓴다.
+    부당광고 사례집 같은 그 밖의 참고 자료는 광고 사례이므로 그대로 쓴다."""
+    record = None
+    try:
+        parsed = json.loads(item.quote)
+        if isinstance(parsed, dict) and any(key in parsed for key in ENFORCEMENT_FIELDS):
+            record = parsed
+    except ValueError:
+        pass
+    if record is None and "administMeasureDetail" not in (item.source.url or ""):
+        return True
+    text = " ".join(str(record.get(key, "")) for key in ENFORCEMENT_FIELDS) if record else item.quote
+    return any(word in text for word in AD_CASE_WORDS)
 
 
 def _report(job: ReviewJob, prediction: Prediction, evidence: list[FixedEvidence]) -> dict:
@@ -283,6 +317,10 @@ def _report(job: ReviewJob, prediction: Prediction, evidence: list[FixedEvidence
     if prediction.decision == "UNSUITABLE":
         if not any(prediction.violation_code in item.allowed_codes for item in cited_laws):
             raise InvalidModelOutput
+        if not cited_cases:
+            # 판정 모델은 사례를 고르지 않도록 학습됐다(정답 라벨의 사례가 0개). 부적합 보고서의 사례칸이
+            # 비지 않게, 검색이 찾은 참고 사례 중 광고 관련 사례만 검색 순위대로 최대 FALLBACK_CASES건 붙인다
+            cited_cases = [item for item in cases.values() if ad_related_case(item)][:FALLBACK_CASES]
     elif prediction.violation_code is not None:
         raise InvalidModelOutput
 
@@ -311,7 +349,24 @@ def _report(job: ReviewJob, prediction: Prediction, evidence: list[FixedEvidence
              if p.targetChunkId == item.chunk_id]
     if paths:
         finding["evidencePaths"] = paths
-    return {"decision": prediction.decision, "summary": prediction.rationale, "improvementNote": None, "findings": [finding]}
+    report = {"decision": prediction.decision, "summary": prediction.rationale,
+              "improvementNote": None, "findings": [finding]}
+    unknown_laws = [item.result_id for item in cited_laws if item.temporal_status in (None, "UNKNOWN")]
+    if unknown_laws:
+        report["legalCheckFlags"] = [{
+            "rule": LAW_VALIDITY_UNKNOWN,
+            "message": "인용한 법령의 시행 상태를 확인할 수 없어 법무 검토가 필요합니다.",
+            "evidenceIds": unknown_laws,
+        }]
+    return report
+
+
+def law_out_of_force(status: str | None, start: str | None, end: str | None, as_of: date) -> bool:
+    if status in {"SCHEDULED", "EXPIRED"}:
+        return True
+    if status == "UNKNOWN":  # main의 기간 충돌은 UNKNOWN으로 분류한다.
+        return False
+    return bool((start and parse_date(start) > as_of) or (end and parse_date(end) <= as_of))
 
 
 def _fail(job: ReviewJob, code: str, reason: str) -> dict:
@@ -350,7 +405,15 @@ def evaluate_search(job: ReviewJob, search: FixedSearchResult, judge: Judge) -> 
     legal_status = search.target_statuses.get("LEGAL_PROVISION")
     if search.status == "FAILED" or legal_status == "FAILED":
         return fail("SEARCH_FAILED", f"검색 실패 status={search.status} LEGAL_PROVISION={legal_status}")
-    evidence = [item for item in search.results if search.target_statuses.get(item.evidence_type) == "FOUND"]
+    try:
+        evidence = [
+            item for item in search.results
+            if search.target_statuses.get(item.evidence_type) == "FOUND"
+            and (item.evidence_type != "LEGAL_PROVISION" or not law_out_of_force(
+                item.temporal_status, item.effective_from, item.effective_to, search.as_of_date))
+        ]
+    except ValueError:
+        return fail("SEARCH_FAILED", "법령 시행 기간 형식 오류")
     if search.status == "NO_MATCH" or legal_status != "FOUND" or not any(
         item.evidence_type == "LEGAL_PROVISION" and item.citation for item in evidence
     ):
@@ -360,13 +423,23 @@ def evaluate_search(job: ReviewJob, search: FixedSearchResult, judge: Judge) -> 
 
     try:
         report = _report(job, judge(job, search.model_copy(update={"results": evidence})), evidence)
+        if report["decision"] == "SUITABLE":
+            missing = [item["label"] for item in needed_info(job)]
+            if (job.product_category == "HEALTH_FUNCTIONAL_FOOD" and job.recognition_no
+                    and not search.product_facts):
+                missing.append("개별인정형 원료의 인정번호에 해당하는 증빙")
+            if missing:
+                report["improvementNote"] = "확인 필요 정보 — " + ", ".join(dict.fromkeys(missing))
         audit = dump_audit(search.candidate_audit)
         if audit is not None:
             report["findings"][0]["candidateAudit"] = audit
+        report = protect_report(report, prompt=SYSTEM_PROMPT)
     except ModelUnavailable:
         return fail("MODEL_FAILED", "판정 모델 주소·이름이 설정되지 않음 (AGENT_MODEL_BASE_URL, AGENT_MODEL_NAME)")
     except (httpx.HTTPError, httpx.InvalidURL) as exc:
-        return fail("MODEL_FAILED", f"판정 모델 호출 실패: {type(exc).__name__}: {exc}")
+        return fail("MODEL_FAILED", f"판정 모델 호출 실패: {type(exc).__name__}")
+    except OutputPrivacyError:
+        return fail("INVALID_MODEL_OUTPUT", "판정 응답 개인정보 보호 검사 실패")
     except InvalidModelOutput:
         return fail("INVALID_MODEL_OUTPUT", "판정 결과를 읽을 수 없거나 인용 근거·위반 코드와 맞지 않음")
     return {**identity, "runStatus": "SUCCEEDED", "report": report}

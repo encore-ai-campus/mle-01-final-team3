@@ -45,3 +45,12 @@ describe("stored suggestion display", () => {
     expect(screen.getByText("효능으로 읽힐 수 있는 표현이 있어 검증에서 제외했습니다. (2개)")).toBeInTheDocument();
   });
 });
+
+describe("missingInfo", () => {
+  it("sends every info code without a value as skipped, keeping main ingredients the review already has", async () => {
+    const { missingInfo } = await import("../../api/suggestionChat");
+    expect(missingInfo({}, [])).toEqual(["MAIN_INGREDIENT", "APPROVED_FUNCTION", "PRODUCT_FEATURE", "INTAKE_METHOD", "ORIGIN_MANUFACTURING"]);
+    expect(missingInfo({ PRODUCT_FEATURE: "바삭함" }, ["여주"])).toEqual(["APPROVED_FUNCTION", "INTAKE_METHOD", "ORIGIN_MANUFACTURING"]);
+    expect(missingInfo({}, ["  "])).toContain("MAIN_INGREDIENT");
+  });
+});

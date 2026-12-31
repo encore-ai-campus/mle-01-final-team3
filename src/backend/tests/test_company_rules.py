@@ -212,6 +212,20 @@ def test_draft_appears_only_when_similar_opinions_gather(mkt, legal, agent_http,
     assert [(d["status"], sorted(d["caseTitles"])) for d in drafts(legal)] == [("DRAFT", ["골드 스틱", "새봄 녹즙"])]
 
 
+def test_draft_shows_on_the_report_and_notifies_legal(mkt, legal, agent_http, gpt):
+    first = make_case(mkt, legal, agent_http)
+    assert legal.get(f"{API}/legal-submissions/{first}").json()["ruleDraft"] is None  # 한 건으로는 안 만든다
+    second = make_case(mkt, legal, agent_http, "면역력 강화에 좋은 스틱", "골드 홍삼", "면역력 강화는 쓸 수 없습니다.")
+    [made] = drafts(legal)
+    for sid in (first, second):  # 초안에 쓴 두 건 보고서에 모두 보인다
+        assert legal.get(f"{API}/legal-submissions/{sid}").json()["ruleDraft"] == {"ruleId": made["ruleId"], "code": None, "status": "DRAFT"}
+    notes = [n for n in legal.get(f"{API}/notifications").json()["items"] if n["type"] == "RULE_DRAFT_READY"]
+    assert len(notes) == 1 and notes[0]["target"] == second and "골드 홍삼" in notes[0]["message"]
+    assert not [n for n in mkt.get(f"{API}/notifications").json()["items"] if n["type"] == "RULE_DRAFT_READY"]
+    approved(legal)
+    assert legal.get(f"{API}/legal-submissions/{first}").json()["ruleDraft"]["code"] == "R-1"
+
+
 def test_no_draft_without_api_key(two_cases, legal, gpt, monkeypatch, db):
     monkeypatch.setattr(settings, "openai_api_key", "")
     before = len(gpt.sent)
@@ -286,7 +300,9 @@ def test_law_is_found_by_name_and_number(legal, mkt, db):
     url = f"{API}/library/laws/find"
     assert legal.get(url, params={"ref": "식품 등의 표시·광고에 관한 법률 제8조 제1항 제1호"}).json() == {"provisionId": "law:x"}
     assert legal.get(url, params={"ref": "약사법 제99조"}).status_code == 404
-    assert mkt.get(url, params={"ref": "약사법 제99조"}).status_code == 403
+    # 12/31: 마케팅도 보고서에서 법령 원문 팝업을 연다 (조문 검색 목록 /laws는 법무만, test_library 참고)
+    assert mkt.get(url, params={"ref": "식품 등의 표시·광고에 관한 법률 제8조 제1항 제1호"}).json() == {"provisionId": "law:x"}
+    assert mkt.get(url, params={"ref": "약사법 제99조"}).status_code == 404
 
 
 # ---------- 승인·고치기·끄기 ----------
@@ -304,6 +320,19 @@ def test_approve_with_edits_then_edit_and_turn_off(two_cases, legal, gpt):
     assert legal.post(f"{url}/enabled", json={"enabled": False}).json()["status"] == "OFF"
     assert [r["status"] for r in legal.get(f"{API}/library/rules").json()["rules"]] == ["OFF"]
     assert legal.get(url).json()["approvedBy"]["name"] == "법무A"
+
+
+def test_rules_in_use_are_readable_by_marketing_too(two_cases, mkt, legal, admin, client, gpt):
+    url = f"{API}/library/rules-in-use"
+    assert mkt.get(url).json() == {"rules": []}  # 승인 전 초안은 안 보인다
+    rule = approved(legal, rule="면역 표현 금지")
+    [seen] = mkt.get(url).json()["rules"]
+    assert (seen["code"], seen["rule"]) == ("R-1", "면역 표현 금지")
+    assert "caseTitles" not in seen and "hitCount" not in seen and "status" not in seen
+    assert legal.get(url).json()["rules"] == [seen]
+    legal.post(f"{API}/library/rules/{rule['ruleId']}/enabled", json={"enabled": False})
+    assert mkt.get(url).json() == {"rules": []}  # 꺼진 규칙은 빠진다
+    assert admin.get(url).status_code == 403 and client.get(url).status_code == 401
 
 
 # ---------- 보고서 대조 ----------

@@ -36,6 +36,7 @@ main 병합 → CI 통과 → deploy.yml → OIDC 임시 권한 → SSM 문서 C
 
 **5. 배포 역할 만들기**
 - IAM → 역할 → 역할 생성 → 사용자 지정 신뢰 정책: [github-deploy-trust-policy.json](../../docker/aws/github-deploy-trust-policy.json)
+- 이 조직은 GitHub가 보내는 `sub`에 조직·저장소 고유 번호를 붙인다(`encore-ai-campus@292992870/mle-01-final-team3@1464814693`). 번호 없이 적으면 `AssumeRoleWithWebIdentity`가 거절된다. 실제 값은 CloudTrail의 거절 기록(`AssumeRoleWithWebIdentity`) `principalId`에서 확인한다.
 - 권한은 AWS 관리형 정책을 붙이지 않는다. 인라인 정책으로 [github-deploy-permissions.json](../../docker/aws/github-deploy-permissions.json)만 넣는다.
 - 역할 이름 예: `cosafy-github-deploy`. 만든 뒤 역할 ARN을 복사한다.
 

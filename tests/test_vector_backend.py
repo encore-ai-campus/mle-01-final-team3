@@ -180,6 +180,8 @@ def test_pgvector_without_local_index_files(retrieval_corpus, pg_url):
     for options in ({}, {"scope": "law"}, {"allowed_chunk_ids": {"z:1"}}):
         a, b = numpy_r.search("광고 표시", **options), pg_r.search("광고 표시", **options)
         assert [h.chunk_id for h in a] == [h.chunk_id for h in b]
+    # body-v1 색인은 문서 상태 파일을 불러올 때 현재 파일로 읽는다(청킹 규칙 합의서 13절).
+    # 상태가 바뀐 것만으로는 거부하지 않고, 형식이 깨진 파일은 읽을 때 거부한다.
     f["status_path"].write_text("changed", encoding="utf-8")
-    with pytest.raises(ValueError, match="metadata snapshot"):
+    with pytest.raises(ValueError, match="temporal metadata requires"):
         DenseRetriever.from_pgvector(out.name, embedder=FakeEmbedder(), url=pg_url, **paths)

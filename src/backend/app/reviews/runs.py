@@ -189,6 +189,9 @@ def build_job(db: DbSession, run: ReviewRun) -> dict:
         "channel": review.channel,
         "mainIngredients": review.main_ingredients or [],
         "recognitionNo": review.recognition_no,  # Agent가 개별인정형 제품 사실(PRODUCT_FACT)을 조회하는 키
+        # 실제 내용량·소비기한. 광고에 적힌 값과 비교한다. 없으면 null (빈 문자열이면 Agent가 받지 않는다)
+        "netWeight": review.net_weight or None,
+        "shelfLife": review.shelf_life or None,
         "text": run_input_text(run, review),
         "attachments": [],  # 파일은 검토 건에 보관하고 AI 판정 입력에는 사용하지 않는다.
         "baseReportRunId": base.run_id if base else None,
@@ -198,11 +201,14 @@ def build_job(db: DbSession, run: ReviewRun) -> dict:
     }
     if run.stage == C.RA_SUGGEST:
         request = run.suggest_request or {}
+        info = {**review.additional_product_info, **request.get("additionalProductInfo", {})}
         job |= {
             "emphasisPoints": request.get("emphasisPoints", []),
             "baseCopy": request.get("baseCopy"),
             "previousSuggestions": suggestions.previous_texts(db, run),
             # 검토 건에 저장된 정보에 이번에 입력한 것을 더해 보낸다 (같은 항목은 이번 값)
-            "additionalProductInfo": {**review.additional_product_info, **request.get("additionalProductInfo", {})},
+            "additionalProductInfo": info,
+            # [이 내용 빼고 추천받기]로 뺀 정보. Agent는 이 정보에 기대는 주장을 빼고 만든다. 값을 입력한 항목은 빼지 않는다
+            "skippedInfo": [code for code in request.get("skippedInfo", []) if code not in info],
         }
     return job

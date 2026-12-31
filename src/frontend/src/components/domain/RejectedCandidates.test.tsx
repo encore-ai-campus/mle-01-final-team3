@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { CandidateAudit } from "../../api/reviewFlowTypes";
 import { RejectedCandidates } from "./RejectedCandidates";
@@ -30,7 +30,11 @@ describe("rejected candidates", () => {
     const rows = screen.getAllByRole("row").slice(1);
     expect(rows).toHaveLength(3);
     expect(rows[0]).toHaveTextContent("1");
-    expect(rows[0]).toHaveTextContent("다른 경로로 최종 근거에 포함됨");
+    // 순위 칸의 🔗 아이콘에 마우스를 올리면 설명 (후보 이름 옆엔 글이 없다)
+    const mark = within(rows[0]).getByRole("img", { name: "연결 조항으로 최종 근거에 들어감" });
+    expect(mark.closest("td")).toBe(rows[0].querySelector("td"));
+    expect(mark).toHaveAttribute("data-tip", "검색 순위에선 빠졌지만 연결 조항으로 최종 근거에 들어감");
+    expect(within(rows[1]).queryByRole("img")).not.toBeInTheDocument();
     expect(screen.queryByText(/제외되었습니다/)).not.toBeInTheDocument();
   });
   it("names candidates from the run trace and falls back to the article number", () => {
@@ -51,5 +55,48 @@ describe("rejected candidates", () => {
     render(<ChunkNamesContext.Provider value={known}><RejectedCandidates audit={{ ...audit, totalRejected: 1, rejectedCandidates: [row("kfs:PG203:S1", 1)] }} /></ChunkNamesContext.Provider>);
     expect(screen.getAllByRole("row")[1].textContent).toContain("「건강기능식품의 기준 및 규격」");
     expect(screen.getAllByRole("row")[1].textContent).not.toContain("203쪽");
+  });
+  it("uses the title and label recorded in the audit when the run trace has no name", () => {
+    const row = { ...audit.rejectedCandidates[0], chunkId: "fffc:PG033:S0033", stage: "NARROWING" as const, rank: 1,
+      title: "식품 등의 부당한 표시 또는 광고의 내용 기준 해설서", label: "page 33" };
+    render(<ChunkNamesContext.Provider value={{ ...chunkNames([]), showPages: true }}><RejectedCandidates audit={{ ...audit, rejectedCandidates: [row] }} /></ChunkNamesContext.Provider>);
+    const cell = screen.getAllByRole("row")[1].textContent ?? "";
+    expect(cell).toContain("「식품 등의 부당한 표시 또는 광고의 내용 기준 해설서」");
+    expect(cell).toContain("33쪽");
+  });
+
+  it("puts out-of-scope (LEGAL_GUARD) candidates after the others and marks them", () => {
+    const row = (chunkId: string, rank: number, stage: CandidateAudit["rejectedCandidates"][number]["stage"]) =>
+      ({ ...audit.rejectedCandidates[0], chunkId, rank, stage, title: `문서 ${chunkId}`, label: "제1조" });
+    render(<RejectedCandidates audit={{ ...audit, totalRejected: 4, rejectedCandidates: [
+      row("g1", 1, "LEGAL_GUARD"), row("g2", 2, "LEGAL_GUARD"), row("n1", 5, "NARROWING"), row("n2", 7, "FINAL_SELECTION")] }} />);
+    const rows = screen.getAllByRole("row").slice(1).map((r) => r.textContent ?? "");
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toContain("문서 n1");
+    expect(rows[1]).toContain("문서 n2");
+    expect(rows[2]).toContain("문서 g1");
+    expect(rows[2]).toContain("적용 대상 아님");
+    expect(rows[0]).not.toContain("적용 대상 아님");
+  });
+
+  it("shows the same document name once when pages are hidden and fills the gap with the next candidate", () => {
+    const title = "건강기능식품의 기준 및 규격";
+    const page = (n: number, rank: number) => ({ ...audit.rejectedCandidates[0], chunkId: `hff:PG0${n}:S00${n}`, stage: "NARROWING" as const, rank, title, label: `page ${n}` });
+    const other = { ...audit.rejectedCandidates[0], chunkId: "case:1", target: "REFERENCE_CASE" as const, stage: "NARROWING" as const, rank: 1, title: "아연 사례", label: "page 1" };
+    const last = { ...audit.rejectedCandidates[0], chunkId: "law:A008", stage: "NARROWING" as const, rank: 4 };
+    render(<RejectedCandidates audit={{ ...audit, rejectedCandidates: [other, page(33, 2), page(34, 3), last] }} />);
+    const rows = screen.getAllByRole("row").slice(1).map((row) => row.textContent ?? "");
+    expect(rows).toHaveLength(3);
+    expect(rows.filter((row) => row.includes(`「${title}」`))).toHaveLength(1);
+    expect(rows[2]).toContain("4");
+  });
+
+  it("hides case numbers of the case collection when pages are hidden", () => {
+    const rec = (n: number, rank: number) => ({ ...audit.rejectedCandidates[0], chunkId: `rec:R${n}`, target: "REFERENCE_CASE" as const, stage: "NARROWING" as const, rank, title: "식품관련법 위반사례", label: `record ${n}` });
+    render(<RejectedCandidates audit={{ ...audit, rejectedCandidates: [rec(639, 1), rec(4318, 2)] }} />);
+    const rows = screen.getAllByRole("row").slice(1).map((row) => row.textContent ?? "");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toContain("「식품관련법 위반사례」");
+    expect(rows[0]).not.toMatch(/번 사례/);
   });
 });

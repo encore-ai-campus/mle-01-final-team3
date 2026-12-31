@@ -5,19 +5,16 @@ import type { AuthDepartment } from "../auth/context";
 import { Button } from "../components/ui/Button";
 import { TextField } from "../components/ui/TextField";
 import { withRouteContext } from "../utils/routeContext";
-import { Icon } from "../components/ui/Icon";
 import { useReviewToast } from "../components/ui/reviewToastContext";
 
 interface LoginLocationState {
   from?: string;
 }
 
-type LoginRole = AuthDepartment | "admin";
-
-const roleOptions: Array<{ value: LoginRole; label: string }> = [
+// 관리자는 관리자 전용 로그인(/login/admin)에서만 들어온다
+const roleOptions: Array<{ value: AuthDepartment; label: string }> = [
   { value: "marketing", label: "마케팅 담당자" },
   { value: "legal", label: "법무 담당자" },
-  { value: "admin", label: "관리자" },
 ];
 
 export function LoginPage() {
@@ -28,7 +25,7 @@ export function LoginPage() {
   const isAdminLogin = location.pathname === "/login/admin";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<LoginRole | "">("");
+  const [role, setRole] = useState<AuthDepartment | "">("");
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const { showToast } = useReviewToast();
@@ -37,7 +34,7 @@ export function LoginPage() {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (useFixtures && !role && !isAdminLogin) {
-      setError("담당자 유형 또는 관리자 유형을 선택해 주세요.");
+      setError("담당자 유형을 선택해 주세요.");
       return;
     }
 
@@ -52,8 +49,8 @@ export function LoginPage() {
       await login({
         email,
         password,
-        loginType: isAdminLogin || role === "admin" ? "ADMIN" : "STAFF",
-        department: isAdminLogin || role === "admin" ? undefined : role || undefined,
+        loginType: isAdminLogin ? "ADMIN" : "STAFF",
+        department: isAdminLogin ? undefined : role || undefined,
       });
       navigate(withRouteContext(state?.from ?? "/", location.search), { replace: true });
     } catch (loginError) {
@@ -71,9 +68,8 @@ export function LoginPage() {
   return (
     <main className="login-page">
       <section className="login-card" aria-labelledby="login-title">
-        <div className="login-card__brand" aria-hidden="true"><Icon name="check" size={22} /></div>
         {isAdminLogin ? <p className="login-card__admin-label">관리자 전용</p> : null}
-        <h1 id="login-title">CoSafy{isAdminLogin ? " 관리자" : ""}</h1>
+        <h1 id="login-title"><img className="login-card__logo" src="/logo-full-light.svg" alt="" height="57" /><span className="sr-only">CoSafy</span>{isAdminLogin ? " 관리자" : ""}</h1>
         {!isAdminLogin ? <p className="login-card__description">광고 문구 AI 심의 및 법무 검토 시스템</p> : null}
         <form className="login-form" noValidate onSubmit={submit} aria-busy={isLoggingIn}>
           <TextField label="아이디 (이메일)" type="email" autoComplete="username" placeholder={isAdminLogin ? "admin@company.com" : "name@company.com"} value={email} onChange={(event) => setEmail(event.target.value)} error={fieldErrors.email} />

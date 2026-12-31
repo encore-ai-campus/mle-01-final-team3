@@ -264,7 +264,7 @@ def handover(
                 title = db.scalar(select(Review.title).where(Review.id == s.review_id))
                 for lid in legal_ids:
                     notify(
-                        db, lid, "LEGAL_REASSIGN_NEEDED", f"{title} · 담당자 재지정이 필요합니다.",
+                        db, lid, "LEGAL_REASSIGN_NEEDED", f"[{title}] 담당자 재지정이 필요합니다.",
                         review_id=s.review_id, submission_id=s.id, menu="INBOX",
                     )  # fmt: skip
 

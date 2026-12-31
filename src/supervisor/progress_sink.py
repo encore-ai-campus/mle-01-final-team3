@@ -12,6 +12,7 @@ import time
 from collections.abc import Callable
 
 from src.retrieval.progress import MAX_EVENTS, make_event
+from src.guardrail.output_privacy import protect_report
 
 logger = logging.getLogger(__name__)
 SendEvents = Callable[[str, list[dict]], None]  # (runId, [기록]) → 백엔드 전송. 실패면 예외
@@ -35,6 +36,8 @@ class ProgressSink:
     def __call__(self, event: dict) -> None:
         """on_progress. 검색기가 만든 기록 한 건을 받는다."""
         try:
+            if protect_report(event) != event:
+                return
             with self._lock:
                 if self._disabled:
                     return

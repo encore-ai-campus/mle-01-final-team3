@@ -18,6 +18,7 @@ import type {
 } from "../types/domain";
 import type { ArtifactScenarioId } from "../fixtures/artifactScenarios";
 import type { FixtureWorkflowStore } from "./fixtureWorkflowStore";
+import { splitIngredients } from "../utils/ingredients";
 
 const notConfiguredMessage = "검증된 광고 검사 API 연결이 설정되지 않았습니다.";
 
@@ -98,7 +99,9 @@ export class ApiCheckProvider implements CheckDataProvider {
   private async loadResult(reviewId: string): Promise<DataState<CheckResult>> {
     try {
       const detail = await this.reviewFlow!.getReview(reviewId);
-      const run = detail.latestRunId ? await this.reviewFlow!.getRun(detail.latestRunId) : null;
+      let run = detail.latestRunId ? await this.reviewFlow!.getRun(detail.latestRunId) : null;
+      // 12/29: AI 추천은 검색 기록을 남기지 않아, 마지막 작업이 추천이면 추론 경로가 비었다. 보고서를 만든 심의(재심의 포함) 기록을 보여 준다
+      if (run?.stage === "RA_SUGGEST" && detail.report?.runId && detail.report.runId !== run.runId) run = await this.reviewFlow!.getRun(detail.report.runId);
       return { status: "ready", data: mapDetailToCheckResult(detail, run) };
     }
     catch (error) { return { status: "error", error: toProviderError(error) }; }
@@ -118,9 +121,11 @@ function toCreateReviewInput(input: CheckInput, attachmentIds: string[] = []) {
     title: input.title,
     productCategory: (input.productType === "health-functional-food" ? "HEALTH_FUNCTIONAL_FOOD" : input.productType === "children-preferred-food" ? "CHILDREN_PREFERRED_FOOD" : "GENERAL_FOOD") as ProductCategory,
     ...(input.productType === "health-functional-food" && input.recognitionNo?.trim() ? { recognitionNo: input.recognitionNo.trim() } : {}),
+    ...(input.netWeight?.trim() ? { netWeight: input.netWeight.trim() } : {}),
+    ...(input.shelfLife?.trim() ? { shelfLife: input.shelfLife.trim() } : {}),
     text: input.copy,
     channel: toReviewChannel(input.channel),
-    mainIngredients: input.ingredient.split(",").map((item) => item.trim()).filter(Boolean),
+    mainIngredients: splitIngredients(input.ingredient),
     attachmentIds,
   };
 }
@@ -141,7 +146,7 @@ function mapDetailToCheckResult(detail: BackendReviewDetail, run: ReviewRun | nu
   return {
     id: detail.reviewId,
     reportVersion: currentReport?.version ?? null,
-    runId: detail.latestRunId,
+    runId: run?.runId ?? detail.latestRunId, // 마지막 작업이 AI 추천이면 loadResult가 고른 심의 기록
     authorName: detail.author?.name ?? null,
     allowedActions: detail.allowedActions,
     closeType: detail.closeType,
@@ -152,6 +157,8 @@ function mapDetailToCheckResult(detail: BackendReviewDetail, run: ReviewRun | nu
     productType,
     recognitionNo: detail.recognitionNo ?? undefined,
     ingredient: detail.mainIngredients.join(", "),
+    netWeight: detail.netWeight ?? undefined,
+    shelfLife: detail.shelfLife ?? undefined,
     channel: detail.channel,
     copy: currentReport?.reviewedText ?? detail.reviewingText ?? detail.text,
     attachments: (detail.attachments ?? []).map((item) => ({

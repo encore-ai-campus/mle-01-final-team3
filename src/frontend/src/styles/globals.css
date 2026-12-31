@@ -45,19 +45,6 @@ textarea {
   box-shadow: var(--shadow-card);
 }
 
-.login-card__brand {
-  display: grid;
-  width: 3rem;
-  height: 3rem;
-  place-items: center;
-  margin: 0 auto var(--space-4);
-  border-radius: 0.875rem;
-  background: var(--color-primary);
-  color: white;
-  font-size: 1.5rem;
-  font-weight: 800;
-}
-
 .login-card { text-align: center; }
 .login-card .field { text-align: left; }
 .login-card h1 { margin: var(--space-3) 0; color: #1e2947; }
@@ -76,7 +63,31 @@ textarea {
 .login-role-option { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
 .login-role-option input { accent-color: var(--color-primary); }
 
+/* 12/24: 화면 가운데에, 아이콘은 위 가운데 */
+.state-panel-wrap {
+  display: flex;
+  width: 100%;
+  min-height: calc(100vh - 220px);
+  align-items: center;
+  justify-content: center;
+}
+.state-panel-wrap > .state-panel { margin: 0 auto; }
+.state-panel > .eyebrow { display: block; margin-bottom: 8px; }
+.state-panel > h1 { margin: 0 0 12px; }
+.state-panel > p { margin: 0; }
+.state-panel__icon {
+  display: flex;
+  width: 56px;
+  height: 56px;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: #EEF3FC;
+  color: #27428a;
+}
 .state-panel {
+  text-align: center;
   width: min(100%, 32rem);
   padding: var(--space-8);
   background: var(--color-surface);
@@ -112,7 +123,6 @@ p {
 .shell__content { grid-column: 2; grid-row: 2; min-width: 0; font-size: 0.9375rem; }
 .shell__header { position: sticky; top: 0; z-index: 20; grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; gap: var(--space-5); min-height: 4rem; padding: 0 clamp(var(--space-4), 4vw, var(--space-8)); border-bottom: 1px solid var(--color-border); background: white; }
 .shell__brand { display: inline-flex; align-items: center; gap: 0.625rem; color: #1e2947; font-size: 1.3rem; white-space: nowrap; }
-.shell__brand-mark { display: grid; width: 2rem; height: 2rem; place-items: center; border-radius: 0.5rem; background: #1e2947; color: white; font-size: 1rem; }
 .shell__breadcrumb { color: var(--color-muted); font-size: 0.875rem; }
 .shell__header-actions { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; }
 .shell__home { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--color-border); border-radius: 50%; background: white; cursor: pointer; font-size: 1.35rem; }
@@ -438,6 +448,19 @@ p {
 .dashboard-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-4); }
 .dashboard-task-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); padding: 0; margin: 0; list-style: none; }
 /* 대시보드: 윗칸 숫자 카드 · 색 할 일 카드 · 최근 결과 표의 알약 표시 */
+/* 위쪽 숫자 카드: 왼쪽 연한 색 네모 안 아이콘 + 오른쪽 글자·숫자 (12/24) */
+.card.dashboard-stat { display: flex; align-items: center; gap: 16px; padding: 18px 20px; }
+.dashboard-stat__icon { display: grid; flex: none; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--stat-soft); color: var(--stat-ink); }
+.dashboard-stat__body { display: grid; gap: 6px; min-width: 0; }
+.dashboard-stat__body .dashboard-stat__label::before { display: none; }
+.dashboard-stat__body .dashboard-stat__value strong { font-size: 1.75rem; }
+.dashboard-stat--dark { --stat-soft: #eef1f7; --stat-ink: #1e2b4a; }
+.dashboard-stat--purple { --stat-soft: #f1edfd; --stat-ink: #5b3fd0; }
+.dashboard-stat--green { --stat-soft: #e9f6ee; --stat-ink: #15803d; }
+/* 최근 결과 표: [결과 보기]는 연한 파랑, 마지막 칸은 버튼 폭만큼만 써서 좌우 여백을 맞춘다 */
+.dashboard-recent .data-table th:last-child, .dashboard-recent .data-table td:last-child { width: 1%; text-align: right; }
+.button.dashboard-open { height: 34px; min-height: 34px; padding: 0 14px; border-color: #d6e1f6; border-radius: 8px; background: #fff; color: #27428a; font-size: 13px; font-weight: 600; }
+.button.dashboard-open:hover { border-color: #b9cdef; background: #f5f8fe; color: #1e3a7b; }
 .dashboard-stat { display: grid; gap: var(--space-3); padding: var(--space-5, 1.25rem) var(--space-5, 1.25rem); border-radius: var(--radius-md); }
 .dashboard-stat__label { display: inline-flex; align-items: center; gap: var(--space-2); color: #475569; font-size: 0.85rem; font-weight: 600; }
 .dashboard-stat__label::before { content: ""; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: currentColor; }
@@ -445,7 +468,7 @@ p {
 .dashboard-stat--purple .dashboard-stat__label::before { background: #5b3fd0; }
 .dashboard-stat--green .dashboard-stat__label::before { background: #15803d; }
 .dashboard-stat__value { display: flex; align-items: baseline; gap: 0.3rem; margin: 0; }
-.dashboard-stat__value strong { color: #0f172a; font-size: 2rem; line-height: 1; }
+.dashboard-stat__value strong { color: #0f172a; font-size: 2rem; font-weight: 500; line-height: 1; }
 .dashboard-stat__value > span { color: #475569; font-size: 0.85rem; }
 .dashboard-task-card { display: grid; gap: var(--space-2); min-height: 7rem; padding: var(--space-4) var(--space-4); border: 1px solid; border-radius: var(--radius-md); color: var(--color-text); text-decoration: none; transition: box-shadow .15s ease; }
 .dashboard-task-card:hover { box-shadow: 0 2px 8px rgb(15 23 42 / 8%); }
@@ -503,7 +526,8 @@ p {
 .report-meta span { color: var(--color-muted); font-size: 0.8125rem; }
 .report-copy { white-space: pre-wrap; }
 .decision-form__actions, .dialog-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
-.read-only-notice, .notice-banner, .success-banner, .inline-error { padding: var(--space-4); border-radius: var(--radius-sm); }
+/* 안내 상자 4종류(.banner·.trace-banner 포함)는 글자 14px로 통일. 종류는 색으로만 구분한다 */
+.read-only-notice, .notice-banner, .success-banner, .inline-error { padding: var(--space-4); border-radius: var(--radius-sm); font-size: 14px; line-height: 1.55; }
 .read-only-notice, .notice-banner { background: #fff7ed; color: #9a3412; }
 .success-banner { background: #f0fdf4; color: #166534; }
 .inline-error { background: #fef2f2; color: var(--color-danger); }
@@ -659,6 +683,16 @@ p {
 .inbox-mark--done { background: #dcf1e4; color: #2e8a57; box-shadow: inset 0 0 0 1px #b8e0c7; }
 .inbox-mark--canceled { background: #fbe3e3; color: #c75454; box-shadow: inset 0 0 0 1px #efc4c4; }
 .inbox-mark[data-tip]:hover::after { content: attr(data-tip); position: absolute; top: 50%; left: calc(100% + 8px); z-index: 5; transform: translateY(-50%); padding: 5px 9px; border-radius: 6px; background: #1f2a44; color: #fff; font-size: 12px; font-weight: 500; line-height: 1.4; white-space: nowrap; pointer-events: none; }
+/* 마케팅 검토함 제품명 앞 판정 점 */
+.inbox-decision-dot { width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; vertical-align: 1px; }
+.inbox-decision-dot--ok { background: #2e8a57; }
+.inbox-decision-dot--bad { background: #d14343; }
+/* 표 제목 옆 ⓘ: 올리면 아래로 설명이 뜬다 */
+.info-tip { position: relative; display: inline-flex; margin-left: 4px; color: #94a3b8; vertical-align: -2px; cursor: help; }
+.info-tip:hover, .info-tip:focus-visible { color: #475569; outline: none; }
+.info-tip:hover::after, .info-tip:focus-visible::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); left: -8px; z-index: 5; width: max-content; max-width: 260px; padding: 7px 10px; border-radius: 6px; background: #1f2a44; color: #fff; font-size: 12px; font-weight: 500; line-height: 1.5; white-space: normal; text-align: left; pointer-events: none; }
+.info-tip--mark { margin-left: 6px; color: #3B5BA5; }
+.info-tip--right:hover::after, .info-tip--right:focus-visible::after { top: 50%; left: calc(100% + 8px); transform: translateY(-50%); }
 .inbox-card td:last-child, .inbox-card th:last-child { text-align: right; }
 .legal-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-4) 0; }
 .legal-filters input, .legal-filters select { min-height: 2.5rem; padding: 0.5rem 0.625rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: white; color: var(--color-text); font: inherit; }
@@ -714,6 +748,10 @@ p {
 .evidence-card > .rejected-candidates, .evidence-card > .retrieval-paths { grid-column: 1 / -1; margin-block: 0; }
 .evidence-card .evidence-card__items { padding-left: 0; list-style: none; gap: var(--space-3); }
 .evidence-card .evidence-card__item { gap: 6px; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 8px; background: #fff; }
+/* 12/29: 근거와 비슷한 사례 칸의 흰 상자 아래 끝을 맞춘다. 짧은 쪽의 마지막 상자가 남은 높이를 채운다 (내용은 위에 그대로) */
+.evidence-card > div:not(.retrieval-paths) { display: flex; flex-direction: column; }
+.evidence-card > div:not(.retrieval-paths) > .evidence-card__items { display: flex; flex: 1; flex-direction: column; }
+.evidence-card > div:not(.retrieval-paths) > .evidence-card__items > .evidence-card__item:last-child { flex: 1; align-content: start; }
 .evidence-card .evidence-card__text { margin: 2px 0; padding: 8px 12px; border-left: 3px solid #c7d4ea; background: #f8fafc; border-radius: 0 6px 6px 0; }
 .evidence-case__text { display: grid; gap: 6px; color: var(--color-text); font-size: 0.875rem; line-height: 1.6; }
 .evidence-card .evidence-case__items { list-style: disc; padding-left: 1.1rem; gap: 6px; }
@@ -748,10 +786,18 @@ p {
 .evidence-case__fields .link-button { font-size: 0.85rem; display: inline-flex; align-items: center; gap: 4px; }
 @media (max-width: 640px) { .evidence-case__fields > div { grid-template-columns: 1fr; gap: 2px; } }
 .evidence-case__date { color: #94a3b8; font-size: 0.8rem; }
+/* 사례집 한 쪽(사례 여러 건)은 한 줄로 접어 둔다: 소제목 · 사례 N건 ⌄ */
+.evidence-case__toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; padding: 6px 0; border: 0; background: none; color: var(--color-text); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; }
+.evidence-case__heading { color: #334155; }
+.trace-lines__badge { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; background: #EEF3FC; color: #1E3A6E; font-size: 0.75rem; font-weight: 700; line-height: 20px; white-space: nowrap; vertical-align: middle; }
+.evidence-case__count { padding: 0 8px; border-radius: 999px; background: #EEF3FC; color: #1E3A6E; font-size: 0.75rem; font-weight: 700; line-height: 20px; white-space: nowrap; }
+.evidence-case__toggle:hover .evidence-case__heading { text-decoration: underline; text-underline-offset: 3px; }
 
 /* 참고 사례: 같은 문서는 한 상자, 사례마다 쪽 표시. 이미지 OCR로 깨진 글은 안내 문구로 */
 .evidence-case { display: grid; gap: 6px; }
 .evidence-case + .evidence-case { margin-top: 6px; padding-top: 10px; border-top: 1px solid #e6ecf4; }
 .evidence-case__page { justify-self: start; font-size: 0.75rem; font-weight: 700; color: #1e3a6e; background: #eef3fa; border-radius: 6px; padding: 1px 8px; }
 .evidence-case__broken { margin: 0; color: #5b6b84; }
+.evidence-case__empty { margin: 0; color: #94a3b8; font-size: 13px; }
 .evidence-case__raw { margin: 0; font-size: 0.8rem; color: #94a3b8; }
+.rejected-candidates__scope { margin-left: 6px; color: var(--color-muted); font-size: 0.75rem; }

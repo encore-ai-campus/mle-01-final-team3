@@ -25,3 +25,5 @@ services:
     volumes:
       # compose 파일이 docker/로 옮겨져 최상위 .env의 HF_HUB_DIR을 자동으로 못 읽는다. EC2 모델 폴더를 직접 적는다.
       - ${HF_HUB_DIR:-/opt/cosafy/hf/hub}:/home/app/.cache/huggingface/hub:ro
+      # 입력 가드레일 분류기. 자동 배포가 코드 폴더를 갱신하므로 모델은 코드 폴더 밖에 둔다
+      - ${SECGUARD_MODELS_DIR:-/opt/cosafy/models/secguard}:/app/models/secguard:ro

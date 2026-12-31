@@ -1,0 +1,5509 @@
+{
+  "artifact": "search_method_comparison",
+  "createdAt": "2026-12-28T22:57:04+00:00",
+  "indexVersion": "dense-kure-v1-8b418a58-e967a98b9b17-ctx-v2-annex-heading-noparent-body-72a31c9ddb27-cfg-903c9969b549",
+  "asOfDate": "2026-12-22",
+  "options": {
+    "DENSE_VECTOR_BACKEND": "pgvector",
+    "SEARCH_RETRIEVER": "neo4j_fused",
+    "SEARCH_LEGAL_STRATEGY": "guarded_v17_llm",
+    "SEARCH_RULE_MISREAD_FIX": "on",
+    "SEARCH_INGREDIENT_FUNCTIONAL": "on",
+    "SEARCH_PAIR_NEXT_TO_ORIGIN": "off",
+    "SEARCH_SINGLE_INGREDIENT": "off",
+    "SEARCH_MEDICINE_INCLUSION": "off",
+    "SEARCH_EVIDENCE_NOTES": "off",
+    "SEARCH_FUNCTIONAL_FIRST": "off",
+    "SEARCH_NOISE_FILTER": "category,organic",
+    "SEARCH_NEO4J_FALLBACK": "on",
+    "SEARCH_GRAPH_EXPANSION": "on",
+    "SEARCH_LLM_FALLBACK": "v3",
+    "SEARCH_LLM_MODEL": "gpt-6-luna",
+    "SEARCH_LLM_BODY_GATE": "off",
+    "SEARCH_ATTACH_FIGURES": "0",
+    "SEARCH_ATTACH_CONTINUATION": "0",
+    "INDEX_EXCLUDE_DOCUMENTS": "1",
+    "EXCLUDE_LAW_HEADINGS": "0",
+    "HF_HUB_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1"
+  },
+  "allChecksPassed": true,
+  "checks": [
+    {
+      "check": "ad78: 모든 조건 78건, 빠진 문항 0건",
+      "ok": true,
+      "detail": {
+        "1": 78,
+        "2": 78,
+        "3": 78
+      }
+    },
+    {
+      "check": "ad78 r1: E 운영 응답 Hit@5가 12/24 기록과 같음",
+      "ok": true,
+      "detail": {
+        "now": 73,
+        "recorded": 73,
+        "ids": [],
+        "top10Different": []
+      }
+    },
+    {
+      "check": "ad78 r2: E 운영 응답 Hit@5가 12/24 기록과 같음",
+      "ok": true,
+      "detail": {
+        "now": 74,
+        "recorded": 74,
+        "ids": [],
+        "top10Different": []
+      }
+    },
+    {
+      "check": "ad78 r3: E 운영 응답 Hit@5가 12/24 기록과 같음",
+      "ok": true,
+      "detail": {
+        "now": 73,
+        "recorded": 73,
+        "ids": [],
+        "top10Different": []
+      }
+    },
+    {
+      "check": "ad78: C = A와 B의 RRF",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "ad78: A·B 상위 10개가 RRF 입력의 앞 10개와 같음",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "ad78: C2가 C 상위 30개 안에 있음",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "ad78: E2는 E와 순서만 다름",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "ad78: F의 앞부분이 E와 같음",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "new51: 모든 조건 51건, 빠진 문항 0건",
+      "ok": true,
+      "detail": {
+        "1": 51,
+        "2": 51,
+        "3": 51
+      }
+    },
+    {
+      "check": "new51: 측정 당시 평가셋과 문구·제품 정보가 같음",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "new51 r1: E 운영 응답 Hit@5가 12/24 기록과 같음",
+      "ok": true,
+      "detail": {
+        "now": 42,
+        "recorded": 42,
+        "ids": [],
+        "top10Different": []
+      }
+    },
+    {
+      "check": "new51 r2: E 운영 응답 Hit@5가 12/24 기록과 같음",
+      "ok": true,
+      "detail": {
+        "now": 41,
+        "recorded": 41,
+        "ids": [],
+        "top10Different": []
+      }
+    },
+    {
+      "check": "new51 r3: E 운영 응답 Hit@5가 12/24 기록과 같음",
+      "ok": true,
+      "detail": {
+        "now": 43,
+        "recorded": 43,
+        "ids": [],
+        "top10Different": []
+      }
+    },
+    {
+      "check": "new51: C = A와 B의 RRF",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "new51: A·B 상위 10개가 RRF 입력의 앞 10개와 같음",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "new51: C2가 C 상위 30개 안에 있음",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "new51: E2는 E와 순서만 다름",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "new51: F의 앞부분이 E와 같음",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "truncation": {
+    "pairs": 4763,
+    "pairsOver512": 614,
+    "chunks": 1133,
+    "chunksOver512": 64
+  },
+  "bootstrap": {
+    "resamples": 10000,
+    "seed": 20261229
+  },
+  "sets": {
+    "ad78": {
+      "evalSet": "data/data_evaluation/search_eval_ad_78_v4.jsonl",
+      "evalSha256": "43c041b9d6ffa66f0b2d4c14551c8064007ea4ebb89697ee64197e08a9bd37a9",
+      "strict": {
+        "A": {
+          "n": 78,
+          "reps": 1,
+          "Hit@1": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.0256,
+            "sum": 2.0,
+            "perRepSum": [
+              2
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.0256,
+            "sum": 2.0,
+            "perRepSum": [
+              2
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.0256,
+            "sum": 2.0,
+            "perRepSum": [
+              2
+            ]
+          },
+          "MRR": {
+            "rate": 0.0192,
+            "sum": 1.5,
+            "perRepSum": [
+              1.5
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1.0
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1.0
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1.0
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          }
+        },
+        "B": {
+          "n": 78,
+          "reps": 1,
+          "Hit@1": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "MRR": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          }
+        },
+        "C": {
+          "n": 78,
+          "reps": 1,
+          "Hit@1": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.0256,
+            "sum": 2.0,
+            "perRepSum": [
+              2
+            ]
+          },
+          "MRR": {
+            "rate": 0.0064,
+            "sum": 0.5,
+            "perRepSum": [
+              0.5
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.0064,
+            "sum": 0.5,
+            "perRepSum": [
+              0.5
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1.0
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1.0
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          }
+        },
+        "C2": {
+          "n": 78,
+          "reps": 1,
+          "Hit@1": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1
+            ]
+          },
+          "MRR": {
+            "rate": 0.0043,
+            "sum": 0.3333,
+            "perRepSum": [
+              0.3333
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.0064,
+            "sum": 0.5,
+            "perRepSum": [
+              0.5
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.0064,
+            "sum": 0.5,
+            "perRepSum": [
+              0.5
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.0064,
+            "sum": 0.5,
+            "perRepSum": [
+              0.5
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          }
+        },
+        "D": {
+          "n": 78,
+          "reps": 3,
+          "Hit@1": {
+            "rate": 0.6368,
+            "sum": 49.6667,
+            "perRepSum": [
+              49,
+              51,
+              49
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.9017,
+            "sum": 70.3333,
+            "perRepSum": [
+              70,
+              71,
+              70
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.9402,
+            "sum": 73.3333,
+            "perRepSum": [
+              73,
+              74,
+              73
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.9402,
+            "sum": 73.3333,
+            "perRepSum": [
+              73,
+              74,
+              73
+            ]
+          },
+          "MRR": {
+            "rate": 0.7667,
+            "sum": 59.8054,
+            "perRepSum": [
+              59.2498,
+              60.9165,
+              59.2498
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.4701,
+            "sum": 36.6667,
+            "perRepSum": [
+              36.5,
+              37.0,
+              36.5
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.4701,
+            "sum": 36.6667,
+            "perRepSum": [
+              36.5,
+              37.0,
+              36.5
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0,
+              0,
+              0
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.4701,
+            "sum": 36.6667,
+            "perRepSum": [
+              36.5,
+              37.0,
+              36.5
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "E": {
+          "n": 78,
+          "reps": 3,
+          "Hit@1": {
+            "rate": 0.6368,
+            "sum": 49.6667,
+            "perRepSum": [
+              49,
+              51,
+              49
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.9017,
+            "sum": 70.3333,
+            "perRepSum": [
+              70,
+              71,
+              70
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.9402,
+            "sum": 73.3333,
+            "perRepSum": [
+              73,
+              74,
+              73
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.9744,
+            "sum": 76.0,
+            "perRepSum": [
+              76,
+              76,
+              76
+            ]
+          },
+          "MRR": {
+            "rate": 0.7716,
+            "sum": 60.1844,
+            "perRepSum": [
+              59.6844,
+              61.2261,
+              59.6427
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.4701,
+            "sum": 36.6667,
+            "perRepSum": [
+              36.5,
+              37.0,
+              36.5
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.9573,
+            "sum": 74.6667,
+            "perRepSum": [
+              74.5,
+              75.0,
+              74.5
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.9402,
+            "sum": 73.3333,
+            "perRepSum": [
+              73,
+              74,
+              73
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.9573,
+            "sum": 74.6667,
+            "perRepSum": [
+              74.5,
+              75.0,
+              74.5
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.9402,
+            "sum": 73.3333,
+            "perRepSum": [
+              73,
+              74,
+              73
+            ]
+          }
+        },
+        "E2": {
+          "n": 78,
+          "reps": 3,
+          "Hit@1": {
+            "rate": 0.2009,
+            "sum": 15.6667,
+            "perRepSum": [
+              15,
+              16,
+              16
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.5726,
+            "sum": 44.6667,
+            "perRepSum": [
+              44,
+              45,
+              45
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.8462,
+            "sum": 66.0,
+            "perRepSum": [
+              65,
+              66,
+              67
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.9744,
+            "sum": 76.0,
+            "perRepSum": [
+              76,
+              76,
+              76
+            ]
+          },
+          "MRR": {
+            "rate": 0.4297,
+            "sum": 33.518,
+            "perRepSum": [
+              32.9188,
+              33.7759,
+              33.8592
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.5577,
+            "sum": 43.5,
+            "perRepSum": [
+              43.0,
+              43.5,
+              44.0
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.9509,
+            "sum": 74.1667,
+            "perRepSum": [
+              74.0,
+              74.5,
+              74.0
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.9274,
+            "sum": 72.3333,
+            "perRepSum": [
+              72,
+              73,
+              72
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.9573,
+            "sum": 74.6667,
+            "perRepSum": [
+              74.5,
+              75.0,
+              74.5
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.9402,
+            "sum": 73.3333,
+            "perRepSum": [
+              73,
+              74,
+              73
+            ]
+          }
+        },
+        "F": {
+          "n": 78,
+          "reps": 3,
+          "Hit@1": {
+            "rate": 0.6368,
+            "sum": 49.6667,
+            "perRepSum": [
+              49,
+              51,
+              49
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.9017,
+            "sum": 70.3333,
+            "perRepSum": [
+              70,
+              71,
+              70
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.9402,
+            "sum": 73.3333,
+            "perRepSum": [
+              73,
+              74,
+              73
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.9744,
+            "sum": 76.0,
+            "perRepSum": [
+              76,
+              76,
+              76
+            ]
+          },
+          "MRR": {
+            "rate": 0.7716,
+            "sum": 60.1844,
+            "perRepSum": [
+              59.6844,
+              61.2261,
+              59.6427
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.4701,
+            "sum": 36.6667,
+            "perRepSum": [
+              36.5,
+              37.0,
+              36.5
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.9573,
+            "sum": 74.6667,
+            "perRepSum": [
+              74.5,
+              75.0,
+              74.5
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.9402,
+            "sum": 73.3333,
+            "perRepSum": [
+              73,
+              74,
+              73
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.9573,
+            "sum": 74.6667,
+            "perRepSum": [
+              74.5,
+              75.0,
+              74.5
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.9402,
+            "sum": 73.3333,
+            "perRepSum": [
+              73,
+              74,
+              73
+            ]
+          }
+        }
+      },
+      "lenient": {
+        "A": {
+          "n": 78,
+          "reps": 1,
+          "Hit@1": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.0256,
+            "sum": 2.0,
+            "perRepSum": [
+              2
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.0256,
+            "sum": 2.0,
+            "perRepSum": [
+              2
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.0256,
+            "sum": 2.0,
+            "perRepSum": [
+              2
+            ]
+          },
+          "MRR": {
+            "rate": 0.0192,
+            "sum": 1.5,
+            "perRepSum": [
+              1.5
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1.0
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1.0
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1.0
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          }
+        },
+        "B": {
+          "n": 78,
+          "reps": 1,
+          "Hit@1": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "MRR": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          }
+        },
+        "C": {
+          "n": 78,
+          "reps": 1,
+          "Hit@1": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.0256,
+            "sum": 2.0,
+            "perRepSum": [
+              2
+            ]
+          },
+          "MRR": {
+            "rate": 0.0064,
+            "sum": 0.5,
+            "perRepSum": [
+              0.5
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.0064,
+            "sum": 0.5,
+            "perRepSum": [
+              0.5
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1.0
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1.0
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          }
+        },
+        "C2": {
+          "n": 78,
+          "reps": 1,
+          "Hit@1": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.0128,
+            "sum": 1.0,
+            "perRepSum": [
+              1
+            ]
+          },
+          "MRR": {
+            "rate": 0.0043,
+            "sum": 0.3333,
+            "perRepSum": [
+              0.3333
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.0064,
+            "sum": 0.5,
+            "perRepSum": [
+              0.5
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.0064,
+            "sum": 0.5,
+            "perRepSum": [
+              0.5
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.0064,
+            "sum": 0.5,
+            "perRepSum": [
+              0.5
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          }
+        },
+        "D": {
+          "n": 78,
+          "reps": 3,
+          "Hit@1": {
+            "rate": 0.6368,
+            "sum": 49.6667,
+            "perRepSum": [
+              49,
+              51,
+              49
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.9017,
+            "sum": 70.3333,
+            "perRepSum": [
+              70,
+              71,
+              70
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.9402,
+            "sum": 73.3333,
+            "perRepSum": [
+              73,
+              74,
+              73
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.9402,
+            "sum": 73.3333,
+            "perRepSum": [
+              73,
+              74,
+              73
+            ]
+          },
+          "MRR": {
+            "rate": 0.7667,
+            "sum": 59.8054,
+            "perRepSum": [
+              59.2498,
+              60.9165,
+              59.2498
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.4701,
+            "sum": 36.6667,
+            "perRepSum": [
+              36.5,
+              37.0,
+              36.5
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.4701,
+            "sum": 36.6667,
+            "perRepSum": [
+              36.5,
+              37.0,
+              36.5
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0,
+              0,
+              0
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.4701,
+            "sum": 36.6667,
+            "perRepSum": [
+              36.5,
+              37.0,
+              36.5
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "E": {
+          "n": 78,
+          "reps": 3,
+          "Hit@1": {
+            "rate": 0.6368,
+            "sum": 49.6667,
+            "perRepSum": [
+              49,
+              51,
+              49
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.9017,
+            "sum": 70.3333,
+            "perRepSum": [
+              70,
+              71,
+              70
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.9402,
+            "sum": 73.3333,
+            "perRepSum": [
+              73,
+              74,
+              73
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.9744,
+            "sum": 76.0,
+            "perRepSum": [
+              76,
+              76,
+              76
+            ]
+          },
+          "MRR": {
+            "rate": 0.7716,
+            "sum": 60.1844,
+            "perRepSum": [
+              59.6844,
+              61.2261,
+              59.6427
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.4701,
+            "sum": 36.6667,
+            "perRepSum": [
+              36.5,
+              37.0,
+              36.5
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.9573,
+            "sum": 74.6667,
+            "perRepSum": [
+              74.5,
+              75.0,
+              74.5
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.9402,
+            "sum": 73.3333,
+            "perRepSum": [
+              73,
+              74,
+              73
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.9573,
+            "sum": 74.6667,
+            "perRepSum": [
+              74.5,
+              75.0,
+              74.5
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.9402,
+            "sum": 73.3333,
+            "perRepSum": [
+              73,
+              74,
+              73
+            ]
+          }
+        },
+        "E2": {
+          "n": 78,
+          "reps": 3,
+          "Hit@1": {
+            "rate": 0.2009,
+            "sum": 15.6667,
+            "perRepSum": [
+              15,
+              16,
+              16
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.5726,
+            "sum": 44.6667,
+            "perRepSum": [
+              44,
+              45,
+              45
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.8462,
+            "sum": 66.0,
+            "perRepSum": [
+              65,
+              66,
+              67
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.9744,
+            "sum": 76.0,
+            "perRepSum": [
+              76,
+              76,
+              76
+            ]
+          },
+          "MRR": {
+            "rate": 0.4297,
+            "sum": 33.518,
+            "perRepSum": [
+              32.9188,
+              33.7759,
+              33.8592
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.5577,
+            "sum": 43.5,
+            "perRepSum": [
+              43.0,
+              43.5,
+              44.0
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.9509,
+            "sum": 74.1667,
+            "perRepSum": [
+              74.0,
+              74.5,
+              74.0
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.9274,
+            "sum": 72.3333,
+            "perRepSum": [
+              72,
+              73,
+              72
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.9573,
+            "sum": 74.6667,
+            "perRepSum": [
+              74.5,
+              75.0,
+              74.5
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.9402,
+            "sum": 73.3333,
+            "perRepSum": [
+              73,
+              74,
+              73
+            ]
+          }
+        },
+        "F": {
+          "n": 78,
+          "reps": 3,
+          "Hit@1": {
+            "rate": 0.6368,
+            "sum": 49.6667,
+            "perRepSum": [
+              49,
+              51,
+              49
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.9017,
+            "sum": 70.3333,
+            "perRepSum": [
+              70,
+              71,
+              70
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.9402,
+            "sum": 73.3333,
+            "perRepSum": [
+              73,
+              74,
+              73
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.9744,
+            "sum": 76.0,
+            "perRepSum": [
+              76,
+              76,
+              76
+            ]
+          },
+          "MRR": {
+            "rate": 0.7716,
+            "sum": 60.1844,
+            "perRepSum": [
+              59.6844,
+              61.2261,
+              59.6427
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.4701,
+            "sum": 36.6667,
+            "perRepSum": [
+              36.5,
+              37.0,
+              36.5
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.9573,
+            "sum": 74.6667,
+            "perRepSum": [
+              74.5,
+              75.0,
+              74.5
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.9402,
+            "sum": 73.3333,
+            "perRepSum": [
+              73,
+              74,
+              73
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.9573,
+            "sum": 74.6667,
+            "perRepSum": [
+              74.5,
+              75.0,
+              74.5
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.9402,
+            "sum": 73.3333,
+            "perRepSum": [
+              73,
+              74,
+              73
+            ]
+          }
+        }
+      },
+      "latency": {
+        "A": {
+          "meanMs": 43.3,
+          "p50Ms": 40.7,
+          "p95Ms": 69.3,
+          "perRepMeanMs": [
+            43.3
+          ]
+        },
+        "B": {
+          "meanMs": 1016.3,
+          "p50Ms": 1008.0,
+          "p95Ms": 1080.4,
+          "perRepMeanMs": [
+            1016.3
+          ]
+        },
+        "C": {
+          "meanMs": 1077.2,
+          "p50Ms": 1056.7,
+          "p95Ms": 1167.3,
+          "perRepMeanMs": [
+            1077.2
+          ]
+        },
+        "C2": {
+          "meanMs": 20373.5,
+          "p50Ms": 18493.8,
+          "p95Ms": 31028.7,
+          "perRepMeanMs": [
+            20373.5
+          ]
+        },
+        "D": {
+          "meanMs": 2676.9,
+          "p50Ms": 2645.6,
+          "p95Ms": 3280.3,
+          "perRepMeanMs": [
+            2742.6,
+            2647.5,
+            2640.7
+          ]
+        },
+        "E": {
+          "meanMs": 3029.2,
+          "p50Ms": 2994.9,
+          "p95Ms": 3767.1,
+          "perRepMeanMs": [
+            3109.1,
+            2972.0,
+            3006.7
+          ]
+        },
+        "E2": {
+          "meanMs": 6224.2,
+          "p50Ms": 5960.2,
+          "p95Ms": 11114.0,
+          "perRepMeanMs": [
+            6304.0,
+            6167.0,
+            6201.6
+          ]
+        },
+        "F": {
+          "meanMs": 3153.1,
+          "p50Ms": 3100.8,
+          "p95Ms": 3937.5,
+          "perRepMeanMs": [
+            3230.5,
+            3093.2,
+            3135.7
+          ]
+        }
+      },
+      "addedLatency": {
+        "C2": {
+          "meanMs": 19296.3,
+          "p50Ms": 17421.9,
+          "p95Ms": 29925.1,
+          "perRepMeanMs": [
+            19296.3
+          ]
+        },
+        "E2": {
+          "meanMs": 3195.0,
+          "p50Ms": 2889.0,
+          "p95Ms": 7837.1,
+          "perRepMeanMs": [
+            3195.0
+          ]
+        },
+        "F": {
+          "meanMs": 123.9,
+          "p50Ms": 92.4,
+          "p95Ms": 198.5,
+          "perRepMeanMs": [
+            121.5,
+            121.2,
+            129.0
+          ]
+        }
+      },
+      "comparisons": {
+        "A→C": {
+          "Hit@5": {
+            "better": 0,
+            "worse": 1,
+            "betterIds": [],
+            "worseIds": [
+              "AG-0073"
+            ],
+            "bootstrap95": {
+              "diff": -0.0128,
+              "low": -0.0385,
+              "high": 0.0
+            }
+          },
+          "MRR": {
+            "better": 0,
+            "worse": 2,
+            "betterIds": [],
+            "worseIds": [
+              "AG-0073",
+              "AG-0078"
+            ],
+            "bootstrap95": {
+              "diff": -0.0128,
+              "low": -0.0342,
+              "high": 0.0
+            }
+          },
+          "allRequiredFound": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          },
+          "allRequiredFoundAll": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          }
+        },
+        "B→C": {
+          "Hit@5": {
+            "better": 1,
+            "worse": 0,
+            "betterIds": [
+              "AG-0078"
+            ],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0128,
+              "low": 0.0,
+              "high": 0.0385
+            }
+          },
+          "MRR": {
+            "better": 2,
+            "worse": 0,
+            "betterIds": [
+              "AG-0073",
+              "AG-0078"
+            ],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0064,
+              "low": 0.0,
+              "high": 0.0171
+            }
+          },
+          "allRequiredFound": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          },
+          "allRequiredFoundAll": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          }
+        },
+        "C→C2": {
+          "Hit@5": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          },
+          "MRR": {
+            "better": 0,
+            "worse": 1,
+            "betterIds": [],
+            "worseIds": [
+              "AG-0073"
+            ],
+            "bootstrap95": {
+              "diff": -0.0021,
+              "low": -0.0064,
+              "high": 0.0
+            }
+          },
+          "allRequiredFound": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          },
+          "allRequiredFoundAll": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          }
+        },
+        "C→D": {
+          "Hit@5": {
+            "better": 73,
+            "worse": 0,
+            "betterIds": [
+              "AG-0001",
+              "AG-0002",
+              "AG-0003",
+              "AG-0004",
+              "AG-0005",
+              "AG-0006",
+              "AG-0007",
+              "AG-0008",
+              "AG-0009",
+              "AG-0010",
+              "AG-0011",
+              "AG-0012",
+              "AG-0013",
+              "AG-0014",
+              "AG-0015",
+              "AG-0016",
+              "AG-0017",
+              "AG-0021",
+              "AG-0022",
+              "AG-0023",
+              "AG-0024",
+              "AG-0025",
+              "AG-0029",
+              "AG-0030",
+              "AG-0031",
+              "AG-0032",
+              "AG-0033",
+              "AG-0034",
+              "AG-0035",
+              "AG-0036",
+              "AG-0037",
+              "AG-0038",
+              "AG-0039",
+              "AG-0040",
+              "AG-0041",
+              "AG-0042",
+              "AG-0043",
+              "AG-0044",
+              "AG-0045",
+              "AG-0046",
+              "AG-0047",
+              "AG-0051",
+              "AG-0052",
+              "AG-0053",
+              "AG-0054",
+              "AG-0058",
+              "AG-0059",
+              "AG-0060",
+              "AG-0061",
+              "AG-0062",
+              "AG-0063",
+              "AG-0064",
+              "AG-0065",
+              "AG-0066",
+              "AG-0068",
+              "AG-0070",
+              "AG-0071",
+              "AG-0072",
+              "AG-0073",
+              "AG-0074",
+              "AG-0075",
+              "AG-0076",
+              "AG-0077",
+              "AG-0079",
+              "AG-0080",
+              "AG-0101",
+              "AG-0102",
+              "AG-0103",
+              "AG-0106",
+              "AG-0107",
+              "AG-0108",
+              "AG-0109",
+              "AG-0110"
+            ],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.9274,
+              "low": 0.8675,
+              "high": 0.9786
+            }
+          },
+          "MRR": {
+            "better": 73,
+            "worse": 0,
+            "betterIds": [
+              "AG-0001",
+              "AG-0002",
+              "AG-0003",
+              "AG-0004",
+              "AG-0005",
+              "AG-0006",
+              "AG-0007",
+              "AG-0008",
+              "AG-0009",
+              "AG-0010",
+              "AG-0011",
+              "AG-0012",
+              "AG-0013",
+              "AG-0014",
+              "AG-0015",
+              "AG-0016",
+              "AG-0017",
+              "AG-0021",
+              "AG-0022",
+              "AG-0023",
+              "AG-0024",
+              "AG-0025",
+              "AG-0029",
+              "AG-0030",
+              "AG-0031",
+              "AG-0032",
+              "AG-0033",
+              "AG-0034",
+              "AG-0035",
+              "AG-0036",
+              "AG-0037",
+              "AG-0038",
+              "AG-0039",
+              "AG-0040",
+              "AG-0041",
+              "AG-0042",
+              "AG-0043",
+              "AG-0044",
+              "AG-0045",
+              "AG-0046",
+              "AG-0047",
+              "AG-0051",
+              "AG-0052",
+              "AG-0053",
+              "AG-0054",
+              "AG-0058",
+              "AG-0059",
+              "AG-0060",
+              "AG-0061",
+              "AG-0062",
+              "AG-0063",
+              "AG-0064",
+              "AG-0065",
+              "AG-0066",
+              "AG-0068",
+              "AG-0070",
+              "AG-0071",
+              "AG-0072",
+              "AG-0073",
+              "AG-0074",
+              "AG-0075",
+              "AG-0076",
+              "AG-0077",
+              "AG-0079",
+              "AG-0080",
+              "AG-0101",
+              "AG-0102",
+              "AG-0103",
+              "AG-0106",
+              "AG-0107",
+              "AG-0108",
+              "AG-0109",
+              "AG-0110"
+            ],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.7603,
+              "low": 0.6841,
+              "high": 0.8319
+            }
+          },
+          "allRequiredFound": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          },
+          "allRequiredFoundAll": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          }
+        },
+        "C2→D": {
+          "Hit@5": {
+            "better": 73,
+            "worse": 0,
+            "betterIds": [
+              "AG-0001",
+              "AG-0002",
+              "AG-0003",
+              "AG-0004",
+              "AG-0005",
+              "AG-0006",
+              "AG-0007",
+              "AG-0008",
+              "AG-0009",
+              "AG-0010",
+              "AG-0011",
+              "AG-0012",
+              "AG-0013",
+              "AG-0014",
+              "AG-0015",
+              "AG-0016",
+              "AG-0017",
+              "AG-0021",
+              "AG-0022",
+              "AG-0023",
+              "AG-0024",
+              "AG-0025",
+              "AG-0029",
+              "AG-0030",
+              "AG-0031",
+              "AG-0032",
+              "AG-0033",
+              "AG-0034",
+              "AG-0035",
+              "AG-0036",
+              "AG-0037",
+              "AG-0038",
+              "AG-0039",
+              "AG-0040",
+              "AG-0041",
+              "AG-0042",
+              "AG-0043",
+              "AG-0044",
+              "AG-0045",
+              "AG-0046",
+              "AG-0047",
+              "AG-0051",
+              "AG-0052",
+              "AG-0053",
+              "AG-0054",
+              "AG-0058",
+              "AG-0059",
+              "AG-0060",
+              "AG-0061",
+              "AG-0062",
+              "AG-0063",
+              "AG-0064",
+              "AG-0065",
+              "AG-0066",
+              "AG-0068",
+              "AG-0070",
+              "AG-0071",
+              "AG-0072",
+              "AG-0073",
+              "AG-0074",
+              "AG-0075",
+              "AG-0076",
+              "AG-0077",
+              "AG-0079",
+              "AG-0080",
+              "AG-0101",
+              "AG-0102",
+              "AG-0103",
+              "AG-0106",
+              "AG-0107",
+              "AG-0108",
+              "AG-0109",
+              "AG-0110"
+            ],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.9274,
+              "low": 0.8675,
+              "high": 0.9786
+            }
+          },
+          "MRR": {
+            "better": 73,
+            "worse": 0,
+            "betterIds": [
+              "AG-0001",
+              "AG-0002",
+              "AG-0003",
+              "AG-0004",
+              "AG-0005",
+              "AG-0006",
+              "AG-0007",
+              "AG-0008",
+              "AG-0009",
+              "AG-0010",
+              "AG-0011",
+              "AG-0012",
+              "AG-0013",
+              "AG-0014",
+              "AG-0015",
+              "AG-0016",
+              "AG-0017",
+              "AG-0021",
+              "AG-0022",
+              "AG-0023",
+              "AG-0024",
+              "AG-0025",
+              "AG-0029",
+              "AG-0030",
+              "AG-0031",
+              "AG-0032",
+              "AG-0033",
+              "AG-0034",
+              "AG-0035",
+              "AG-0036",
+              "AG-0037",
+              "AG-0038",
+              "AG-0039",
+              "AG-0040",
+              "AG-0041",
+              "AG-0042",
+              "AG-0043",
+              "AG-0044",
+              "AG-0045",
+              "AG-0046",
+              "AG-0047",
+              "AG-0051",
+              "AG-0052",
+              "AG-0053",
+              "AG-0054",
+              "AG-0058",
+              "AG-0059",
+              "AG-0060",
+              "AG-0061",
+              "AG-0062",
+              "AG-0063",
+              "AG-0064",
+              "AG-0065",
+              "AG-0066",
+              "AG-0068",
+              "AG-0070",
+              "AG-0071",
+              "AG-0072",
+              "AG-0073",
+              "AG-0074",
+              "AG-0075",
+              "AG-0076",
+              "AG-0077",
+              "AG-0079",
+              "AG-0080",
+              "AG-0101",
+              "AG-0102",
+              "AG-0103",
+              "AG-0106",
+              "AG-0107",
+              "AG-0108",
+              "AG-0109",
+              "AG-0110"
+            ],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.7625,
+              "low": 0.6877,
+              "high": 0.8326
+            }
+          },
+          "allRequiredFound": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          },
+          "allRequiredFoundAll": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          }
+        },
+        "D→E": {
+          "Hit@5": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          },
+          "MRR": {
+            "better": 4,
+            "worse": 0,
+            "betterIds": [
+              "AG-0053",
+              "AG-0054",
+              "AG-0067",
+              "AG-0069"
+            ],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0049,
+              "low": 0.0005,
+              "high": 0.0109
+            }
+          },
+          "allRequiredFound": {
+            "better": 74,
+            "worse": 0,
+            "betterIds": [
+              "AG-0001",
+              "AG-0002",
+              "AG-0003",
+              "AG-0004",
+              "AG-0005",
+              "AG-0006",
+              "AG-0007",
+              "AG-0008",
+              "AG-0009",
+              "AG-0010",
+              "AG-0011",
+              "AG-0012",
+              "AG-0013",
+              "AG-0014",
+              "AG-0015",
+              "AG-0016",
+              "AG-0017",
+              "AG-0021",
+              "AG-0022",
+              "AG-0023",
+              "AG-0024",
+              "AG-0025",
+              "AG-0029",
+              "AG-0030",
+              "AG-0031",
+              "AG-0032",
+              "AG-0033",
+              "AG-0034",
+              "AG-0035",
+              "AG-0036",
+              "AG-0037",
+              "AG-0038",
+              "AG-0039",
+              "AG-0040",
+              "AG-0041",
+              "AG-0042",
+              "AG-0043",
+              "AG-0044",
+              "AG-0045",
+              "AG-0046",
+              "AG-0047",
+              "AG-0051",
+              "AG-0052",
+              "AG-0053",
+              "AG-0054",
+              "AG-0058",
+              "AG-0059",
+              "AG-0060",
+              "AG-0061",
+              "AG-0062",
+              "AG-0063",
+              "AG-0064",
+              "AG-0065",
+              "AG-0066",
+              "AG-0068",
+              "AG-0070",
+              "AG-0071",
+              "AG-0072",
+              "AG-0073",
+              "AG-0074",
+              "AG-0075",
+              "AG-0076",
+              "AG-0077",
+              "AG-0078",
+              "AG-0079",
+              "AG-0080",
+              "AG-0101",
+              "AG-0102",
+              "AG-0103",
+              "AG-0106",
+              "AG-0107",
+              "AG-0108",
+              "AG-0109",
+              "AG-0110"
+            ],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.9402,
+              "low": 0.8846,
+              "high": 0.9829
+            }
+          },
+          "allRequiredFoundAll": {
+            "better": 74,
+            "worse": 0,
+            "betterIds": [
+              "AG-0001",
+              "AG-0002",
+              "AG-0003",
+              "AG-0004",
+              "AG-0005",
+              "AG-0006",
+              "AG-0007",
+              "AG-0008",
+              "AG-0009",
+              "AG-0010",
+              "AG-0011",
+              "AG-0012",
+              "AG-0013",
+              "AG-0014",
+              "AG-0015",
+              "AG-0016",
+              "AG-0017",
+              "AG-0021",
+              "AG-0022",
+              "AG-0023",
+              "AG-0024",
+              "AG-0025",
+              "AG-0029",
+              "AG-0030",
+              "AG-0031",
+              "AG-0032",
+              "AG-0033",
+              "AG-0034",
+              "AG-0035",
+              "AG-0036",
+              "AG-0037",
+              "AG-0038",
+              "AG-0039",
+              "AG-0040",
+              "AG-0041",
+              "AG-0042",
+              "AG-0043",
+              "AG-0044",
+              "AG-0045",
+              "AG-0046",
+              "AG-0047",
+              "AG-0051",
+              "AG-0052",
+              "AG-0053",
+              "AG-0054",
+              "AG-0058",
+              "AG-0059",
+              "AG-0060",
+              "AG-0061",
+              "AG-0062",
+              "AG-0063",
+              "AG-0064",
+              "AG-0065",
+              "AG-0066",
+              "AG-0068",
+              "AG-0070",
+              "AG-0071",
+              "AG-0072",
+              "AG-0073",
+              "AG-0074",
+              "AG-0075",
+              "AG-0076",
+              "AG-0077",
+              "AG-0078",
+              "AG-0079",
+              "AG-0080",
+              "AG-0101",
+              "AG-0102",
+              "AG-0103",
+              "AG-0106",
+              "AG-0107",
+              "AG-0108",
+              "AG-0109",
+              "AG-0110"
+            ],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.9402,
+              "low": 0.8846,
+              "high": 0.9829
+            }
+          }
+        },
+        "E→E2": {
+          "Hit@5": {
+            "better": 2,
+            "worse": 9,
+            "betterIds": [
+              "AG-0053",
+              "AG-0067"
+            ],
+            "worseIds": [
+              "AG-0003",
+              "AG-0009",
+              "AG-0011",
+              "AG-0013",
+              "AG-0015",
+              "AG-0030",
+              "AG-0039",
+              "AG-0045",
+              "AG-0101"
+            ],
+            "bootstrap95": {
+              "diff": -0.094,
+              "low": -0.1709,
+              "high": -0.0214
+            }
+          },
+          "MRR": {
+            "better": 12,
+            "worse": 56,
+            "betterIds": [
+              "AG-0007",
+              "AG-0014",
+              "AG-0037",
+              "AG-0038",
+              "AG-0043",
+              "AG-0054",
+              "AG-0067",
+              "AG-0068",
+              "AG-0069",
+              "AG-0073",
+              "AG-0077",
+              "AG-0078"
+            ],
+            "worseIds": [
+              "AG-0002",
+              "AG-0003",
+              "AG-0005",
+              "AG-0006",
+              "AG-0008",
+              "AG-0009",
+              "AG-0010",
+              "AG-0011",
+              "AG-0012",
+              "AG-0013",
+              "AG-0015",
+              "AG-0016",
+              "AG-0017",
+              "AG-0021",
+              "AG-0023",
+              "AG-0024",
+              "AG-0025",
+              "AG-0029",
+              "AG-0030",
+              "AG-0031",
+              "AG-0032",
+              "AG-0033",
+              "AG-0035",
+              "AG-0036",
+              "AG-0039",
+              "AG-0040",
+              "AG-0041",
+              "AG-0042",
+              "AG-0045",
+              "AG-0046",
+              "AG-0047",
+              "AG-0051",
+              "AG-0052",
+              "AG-0053",
+              "AG-0058",
+              "AG-0060",
+              "AG-0062",
+              "AG-0063",
+              "AG-0064",
+              "AG-0065",
+              "AG-0066",
+              "AG-0070",
+              "AG-0071",
+              "AG-0072",
+              "AG-0074",
+              "AG-0076",
+              "AG-0079",
+              "AG-0080",
+              "AG-0101",
+              "AG-0102",
+              "AG-0103",
+              "AG-0106",
+              "AG-0107",
+              "AG-0108",
+              "AG-0109",
+              "AG-0110"
+            ],
+            "bootstrap95": {
+              "diff": -0.3419,
+              "low": -0.4313,
+              "high": -0.247
+            }
+          },
+          "allRequiredFound": {
+            "better": 0,
+            "worse": 1,
+            "betterIds": [],
+            "worseIds": [
+              "AG-0030"
+            ],
+            "bootstrap95": {
+              "diff": -0.0128,
+              "low": -0.0385,
+              "high": 0.0
+            }
+          },
+          "allRequiredFoundAll": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          }
+        },
+        "E→F": {
+          "Hit@5": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          },
+          "MRR": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          },
+          "allRequiredFound": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          },
+          "allRequiredFoundAll": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          }
+        }
+      },
+      "C_top30": {
+        "anyFound": 3,
+        "allFound": 0,
+        "recall": 0.0192,
+        "n": 78
+      },
+      "productionOrder": [
+        {
+          "rep": 1,
+          "Hit@5": 73,
+          "Hit@5_측정당시정답": 73,
+          "recorded": 73,
+          "differentHitIds": [],
+          "differentTop10Ids": []
+        },
+        {
+          "rep": 2,
+          "Hit@5": 74,
+          "Hit@5_측정당시정답": 74,
+          "recorded": 74,
+          "differentHitIds": [],
+          "differentTop10Ids": []
+        },
+        {
+          "rep": 3,
+          "Hit@5": 73,
+          "Hit@5_측정당시정답": 73,
+          "recorded": 73,
+          "differentHitIds": [],
+          "differentTop10Ids": []
+        }
+      ],
+      "E_lost_vs_D": [],
+      "E_lost_required_vs_D": [],
+      "F_added": {
+        "cases": 26,
+        "meanAdded": 0.96
+      },
+      "meanLegalCount": {
+        "A": 10.0,
+        "B": 10.0,
+        "C": 10.0,
+        "C2": 10.0,
+        "D": 5.23,
+        "E": 7.95,
+        "E2": 7.95,
+        "F": 8.91
+      },
+      "maxScoreDrift": 6e-06,
+      "retriedCases": 0
+    },
+    "new51": {
+      "evalSet": "data/data_evaluation/search_eval_new_51_v3.jsonl",
+      "evalSha256": "d111aa902a4c96be8a84aa7085db0f6946177fbd8b0de87c6e466019d1973877",
+      "strict": {
+        "A": {
+          "n": 51,
+          "reps": 1,
+          "Hit@1": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.0196,
+            "sum": 1.0,
+            "perRepSum": [
+              1
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.0196,
+            "sum": 1.0,
+            "perRepSum": [
+              1
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.0196,
+            "sum": 1.0,
+            "perRepSum": [
+              1
+            ]
+          },
+          "MRR": {
+            "rate": 0.0098,
+            "sum": 0.5,
+            "perRepSum": [
+              0.5
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.0098,
+            "sum": 0.5,
+            "perRepSum": [
+              0.5
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.0098,
+            "sum": 0.5,
+            "perRepSum": [
+              0.5
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.0098,
+            "sum": 0.5,
+            "perRepSum": [
+              0.5
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          }
+        },
+        "B": {
+          "n": 51,
+          "reps": 1,
+          "Hit@1": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "MRR": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          }
+        },
+        "C": {
+          "n": 51,
+          "reps": 1,
+          "Hit@1": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "MRR": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          }
+        },
+        "C2": {
+          "n": 51,
+          "reps": 1,
+          "Hit@1": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "MRR": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          }
+        },
+        "D": {
+          "n": 51,
+          "reps": 3,
+          "Hit@1": {
+            "rate": 0.4641,
+            "sum": 23.6667,
+            "perRepSum": [
+              25,
+              24,
+              22
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.8235,
+            "sum": 42.0,
+            "perRepSum": [
+              43,
+              41,
+              42
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.902,
+            "sum": 46.0,
+            "perRepSum": [
+              47,
+              45,
+              46
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.902,
+            "sum": 46.0,
+            "perRepSum": [
+              47,
+              45,
+              46
+            ]
+          },
+          "MRR": {
+            "rate": 0.6461,
+            "sum": 32.9498,
+            "perRepSum": [
+              34.4499,
+              32.6165,
+              31.7831
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.4608,
+            "sum": 23.5,
+            "perRepSum": [
+              24.0,
+              23.0,
+              23.5
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.4608,
+            "sum": 23.5,
+            "perRepSum": [
+              24.0,
+              23.0,
+              23.5
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.0196,
+            "sum": 1.0,
+            "perRepSum": [
+              1,
+              1,
+              1
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.4608,
+            "sum": 23.5,
+            "perRepSum": [
+              24.0,
+              23.0,
+              23.5
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.0196,
+            "sum": 1.0,
+            "perRepSum": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        "E": {
+          "n": 51,
+          "reps": 3,
+          "Hit@1": {
+            "rate": 0.4641,
+            "sum": 23.6667,
+            "perRepSum": [
+              25,
+              24,
+              22
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.8235,
+            "sum": 42.0,
+            "perRepSum": [
+              43,
+              41,
+              42
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.902,
+            "sum": 46.0,
+            "perRepSum": [
+              47,
+              45,
+              46
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.9346,
+            "sum": 47.6667,
+            "perRepSum": [
+              48,
+              47,
+              48
+            ]
+          },
+          "MRR": {
+            "rate": 0.6497,
+            "sum": 33.1332,
+            "perRepSum": [
+              34.5499,
+              32.8415,
+              32.0081
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.4608,
+            "sum": 23.5,
+            "perRepSum": [
+              24.0,
+              23.0,
+              23.5
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.9183,
+            "sum": 46.8333,
+            "perRepSum": [
+              47.5,
+              46.0,
+              47.0
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.902,
+            "sum": 46.0,
+            "perRepSum": [
+              47,
+              45,
+              46
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.9183,
+            "sum": 46.8333,
+            "perRepSum": [
+              47.5,
+              46.0,
+              47.0
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.902,
+            "sum": 46.0,
+            "perRepSum": [
+              47,
+              45,
+              46
+            ]
+          }
+        },
+        "E2": {
+          "n": 51,
+          "reps": 3,
+          "Hit@1": {
+            "rate": 0.1569,
+            "sum": 8.0,
+            "perRepSum": [
+              8,
+              8,
+              8
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.4837,
+            "sum": 24.6667,
+            "perRepSum": [
+              24,
+              25,
+              25
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.7582,
+            "sum": 38.6667,
+            "perRepSum": [
+              39,
+              38,
+              39
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.9346,
+            "sum": 47.6667,
+            "perRepSum": [
+              48,
+              47,
+              48
+            ]
+          },
+          "MRR": {
+            "rate": 0.3678,
+            "sum": 18.757,
+            "perRepSum": [
+              18.7523,
+              18.6594,
+              18.8594
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.5229,
+            "sum": 26.6667,
+            "perRepSum": [
+              27.0,
+              26.0,
+              27.0
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.8889,
+            "sum": 45.3333,
+            "perRepSum": [
+              46.0,
+              44.5,
+              45.5
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.8431,
+            "sum": 43.0,
+            "perRepSum": [
+              44,
+              42,
+              43
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.9183,
+            "sum": 46.8333,
+            "perRepSum": [
+              47.5,
+              46.0,
+              47.0
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.902,
+            "sum": 46.0,
+            "perRepSum": [
+              47,
+              45,
+              46
+            ]
+          }
+        },
+        "F": {
+          "n": 51,
+          "reps": 3,
+          "Hit@1": {
+            "rate": 0.4641,
+            "sum": 23.6667,
+            "perRepSum": [
+              25,
+              24,
+              22
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.8235,
+            "sum": 42.0,
+            "perRepSum": [
+              43,
+              41,
+              42
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.902,
+            "sum": 46.0,
+            "perRepSum": [
+              47,
+              45,
+              46
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.9346,
+            "sum": 47.6667,
+            "perRepSum": [
+              48,
+              47,
+              48
+            ]
+          },
+          "MRR": {
+            "rate": 0.6497,
+            "sum": 33.1332,
+            "perRepSum": [
+              34.5499,
+              32.8415,
+              32.0081
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.4608,
+            "sum": 23.5,
+            "perRepSum": [
+              24.0,
+              23.0,
+              23.5
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.9183,
+            "sum": 46.8333,
+            "perRepSum": [
+              47.5,
+              46.0,
+              47.0
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.902,
+            "sum": 46.0,
+            "perRepSum": [
+              47,
+              45,
+              46
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.9183,
+            "sum": 46.8333,
+            "perRepSum": [
+              47.5,
+              46.0,
+              47.0
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.902,
+            "sum": 46.0,
+            "perRepSum": [
+              47,
+              45,
+              46
+            ]
+          }
+        }
+      },
+      "lenient": {
+        "A": {
+          "n": 51,
+          "reps": 1,
+          "Hit@1": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.0196,
+            "sum": 1.0,
+            "perRepSum": [
+              1
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.0196,
+            "sum": 1.0,
+            "perRepSum": [
+              1
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.0196,
+            "sum": 1.0,
+            "perRepSum": [
+              1
+            ]
+          },
+          "MRR": {
+            "rate": 0.0098,
+            "sum": 0.5,
+            "perRepSum": [
+              0.5
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.0098,
+            "sum": 0.5,
+            "perRepSum": [
+              0.5
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.0098,
+            "sum": 0.5,
+            "perRepSum": [
+              0.5
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.0098,
+            "sum": 0.5,
+            "perRepSum": [
+              0.5
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          }
+        },
+        "B": {
+          "n": 51,
+          "reps": 1,
+          "Hit@1": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "MRR": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          }
+        },
+        "C": {
+          "n": 51,
+          "reps": 1,
+          "Hit@1": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "MRR": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          }
+        },
+        "C2": {
+          "n": 51,
+          "reps": 1,
+          "Hit@1": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "MRR": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0.0
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.0,
+            "sum": 0.0,
+            "perRepSum": [
+              0
+            ]
+          }
+        },
+        "D": {
+          "n": 51,
+          "reps": 3,
+          "Hit@1": {
+            "rate": 0.4641,
+            "sum": 23.6667,
+            "perRepSum": [
+              25,
+              24,
+              22
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.8235,
+            "sum": 42.0,
+            "perRepSum": [
+              43,
+              41,
+              42
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.902,
+            "sum": 46.0,
+            "perRepSum": [
+              47,
+              45,
+              46
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.902,
+            "sum": 46.0,
+            "perRepSum": [
+              47,
+              45,
+              46
+            ]
+          },
+          "MRR": {
+            "rate": 0.6461,
+            "sum": 32.9498,
+            "perRepSum": [
+              34.4499,
+              32.6165,
+              31.7831
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.4608,
+            "sum": 23.5,
+            "perRepSum": [
+              24.0,
+              23.0,
+              23.5
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.4608,
+            "sum": 23.5,
+            "perRepSum": [
+              24.0,
+              23.0,
+              23.5
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.0196,
+            "sum": 1.0,
+            "perRepSum": [
+              1,
+              1,
+              1
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.4608,
+            "sum": 23.5,
+            "perRepSum": [
+              24.0,
+              23.0,
+              23.5
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.0196,
+            "sum": 1.0,
+            "perRepSum": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        "E": {
+          "n": 51,
+          "reps": 3,
+          "Hit@1": {
+            "rate": 0.4641,
+            "sum": 23.6667,
+            "perRepSum": [
+              25,
+              24,
+              22
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.8235,
+            "sum": 42.0,
+            "perRepSum": [
+              43,
+              41,
+              42
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.902,
+            "sum": 46.0,
+            "perRepSum": [
+              47,
+              45,
+              46
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.9346,
+            "sum": 47.6667,
+            "perRepSum": [
+              48,
+              47,
+              48
+            ]
+          },
+          "MRR": {
+            "rate": 0.6497,
+            "sum": 33.1332,
+            "perRepSum": [
+              34.5499,
+              32.8415,
+              32.0081
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.4608,
+            "sum": 23.5,
+            "perRepSum": [
+              24.0,
+              23.0,
+              23.5
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.9183,
+            "sum": 46.8333,
+            "perRepSum": [
+              47.5,
+              46.0,
+              47.0
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.902,
+            "sum": 46.0,
+            "perRepSum": [
+              47,
+              45,
+              46
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.9183,
+            "sum": 46.8333,
+            "perRepSum": [
+              47.5,
+              46.0,
+              47.0
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.902,
+            "sum": 46.0,
+            "perRepSum": [
+              47,
+              45,
+              46
+            ]
+          }
+        },
+        "E2": {
+          "n": 51,
+          "reps": 3,
+          "Hit@1": {
+            "rate": 0.1569,
+            "sum": 8.0,
+            "perRepSum": [
+              8,
+              8,
+              8
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.4837,
+            "sum": 24.6667,
+            "perRepSum": [
+              24,
+              25,
+              25
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.7582,
+            "sum": 38.6667,
+            "perRepSum": [
+              39,
+              38,
+              39
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.9346,
+            "sum": 47.6667,
+            "perRepSum": [
+              48,
+              47,
+              48
+            ]
+          },
+          "MRR": {
+            "rate": 0.3678,
+            "sum": 18.757,
+            "perRepSum": [
+              18.7523,
+              18.6594,
+              18.8594
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.5229,
+            "sum": 26.6667,
+            "perRepSum": [
+              27.0,
+              26.0,
+              27.0
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.8889,
+            "sum": 45.3333,
+            "perRepSum": [
+              46.0,
+              44.5,
+              45.5
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.8431,
+            "sum": 43.0,
+            "perRepSum": [
+              44,
+              42,
+              43
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.9183,
+            "sum": 46.8333,
+            "perRepSum": [
+              47.5,
+              46.0,
+              47.0
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.902,
+            "sum": 46.0,
+            "perRepSum": [
+              47,
+              45,
+              46
+            ]
+          }
+        },
+        "F": {
+          "n": 51,
+          "reps": 3,
+          "Hit@1": {
+            "rate": 0.4641,
+            "sum": 23.6667,
+            "perRepSum": [
+              25,
+              24,
+              22
+            ]
+          },
+          "Hit@3": {
+            "rate": 0.8235,
+            "sum": 42.0,
+            "perRepSum": [
+              43,
+              41,
+              42
+            ]
+          },
+          "Hit@5": {
+            "rate": 0.902,
+            "sum": 46.0,
+            "perRepSum": [
+              47,
+              45,
+              46
+            ]
+          },
+          "Hit@10": {
+            "rate": 0.9346,
+            "sum": 47.6667,
+            "perRepSum": [
+              48,
+              47,
+              48
+            ]
+          },
+          "MRR": {
+            "rate": 0.6497,
+            "sum": 33.1332,
+            "perRepSum": [
+              34.5499,
+              32.8415,
+              32.0081
+            ]
+          },
+          "Recall@5": {
+            "rate": 0.4608,
+            "sum": 23.5,
+            "perRepSum": [
+              24.0,
+              23.0,
+              23.5
+            ]
+          },
+          "Recall@10": {
+            "rate": 0.9183,
+            "sum": 46.8333,
+            "perRepSum": [
+              47.5,
+              46.0,
+              47.0
+            ]
+          },
+          "allRequiredFound": {
+            "rate": 0.902,
+            "sum": 46.0,
+            "perRepSum": [
+              47,
+              45,
+              46
+            ]
+          },
+          "RecallAll": {
+            "rate": 0.9183,
+            "sum": 46.8333,
+            "perRepSum": [
+              47.5,
+              46.0,
+              47.0
+            ]
+          },
+          "allRequiredFoundAll": {
+            "rate": 0.902,
+            "sum": 46.0,
+            "perRepSum": [
+              47,
+              45,
+              46
+            ]
+          }
+        }
+      },
+      "latency": {
+        "A": {
+          "meanMs": 43.8,
+          "p50Ms": 43.8,
+          "p95Ms": 52.7,
+          "perRepMeanMs": [
+            43.8
+          ]
+        },
+        "B": {
+          "meanMs": 1008.6,
+          "p50Ms": 1005.4,
+          "p95Ms": 1075.4,
+          "perRepMeanMs": [
+            1008.6
+          ]
+        },
+        "C": {
+          "meanMs": 1064.5,
+          "p50Ms": 1062.8,
+          "p95Ms": 1138.2,
+          "perRepMeanMs": [
+            1064.5
+          ]
+        },
+        "C2": {
+          "meanMs": 19810.5,
+          "p50Ms": 18321.1,
+          "p95Ms": 28567.9,
+          "perRepMeanMs": [
+            19810.5
+          ]
+        },
+        "D": {
+          "meanMs": 2681.2,
+          "p50Ms": 2672.5,
+          "p95Ms": 3151.2,
+          "perRepMeanMs": [
+            2671.1,
+            2708.3,
+            2664.2
+          ]
+        },
+        "E": {
+          "meanMs": 3014.3,
+          "p50Ms": 3027.9,
+          "p95Ms": 3544.1,
+          "perRepMeanMs": [
+            2981.8,
+            3053.5,
+            3007.8
+          ]
+        },
+        "E2": {
+          "meanMs": 6083.2,
+          "p50Ms": 6139.1,
+          "p95Ms": 7904.9,
+          "perRepMeanMs": [
+            6050.6,
+            6122.3,
+            6076.6
+          ]
+        },
+        "F": {
+          "meanMs": 3134.7,
+          "p50Ms": 3131.1,
+          "p95Ms": 3726.0,
+          "perRepMeanMs": [
+            3100.2,
+            3171.5,
+            3132.4
+          ]
+        }
+      },
+      "addedLatency": {
+        "C2": {
+          "meanMs": 18745.9,
+          "p50Ms": 17206.8,
+          "p95Ms": 27535.8,
+          "perRepMeanMs": [
+            18745.9
+          ]
+        },
+        "E2": {
+          "meanMs": 3068.9,
+          "p50Ms": 3231.5,
+          "p95Ms": 4697.8,
+          "perRepMeanMs": [
+            3068.9
+          ]
+        },
+        "F": {
+          "meanMs": 120.3,
+          "p50Ms": 89.8,
+          "p95Ms": 186.2,
+          "perRepMeanMs": [
+            118.4,
+            118.0,
+            124.6
+          ]
+        }
+      },
+      "comparisons": {
+        "A→C": {
+          "Hit@5": {
+            "better": 0,
+            "worse": 1,
+            "betterIds": [],
+            "worseIds": [
+              "AG-V2-0049"
+            ],
+            "bootstrap95": {
+              "diff": -0.0196,
+              "low": -0.0588,
+              "high": 0.0
+            }
+          },
+          "MRR": {
+            "better": 0,
+            "worse": 1,
+            "betterIds": [],
+            "worseIds": [
+              "AG-V2-0049"
+            ],
+            "bootstrap95": {
+              "diff": -0.0098,
+              "low": -0.0294,
+              "high": 0.0
+            }
+          },
+          "allRequiredFound": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          },
+          "allRequiredFoundAll": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          }
+        },
+        "B→C": {
+          "Hit@5": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          },
+          "MRR": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          },
+          "allRequiredFound": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          },
+          "allRequiredFoundAll": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          }
+        },
+        "C→C2": {
+          "Hit@5": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          },
+          "MRR": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          },
+          "allRequiredFound": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          },
+          "allRequiredFoundAll": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          }
+        },
+        "C→D": {
+          "Hit@5": {
+            "better": 47,
+            "worse": 0,
+            "betterIds": [
+              "AG-V2-0001",
+              "AG-V2-0002",
+              "AG-V2-0003",
+              "AG-V2-0005",
+              "AG-V2-0006",
+              "AG-V2-0007",
+              "AG-V2-0008",
+              "AG-V2-0009",
+              "AG-V2-0010",
+              "AG-V2-0011",
+              "AG-V2-0012",
+              "AG-V2-0013",
+              "AG-V2-0014",
+              "AG-V2-0015",
+              "AG-V2-0018",
+              "AG-V2-0019",
+              "AG-V2-0021",
+              "AG-V2-0022",
+              "AG-V2-0023",
+              "AG-V2-0024",
+              "AG-V2-0025",
+              "AG-V2-0026",
+              "AG-V2-0027",
+              "AG-V2-0028",
+              "AG-V2-0029",
+              "AG-V2-0030",
+              "AG-V2-0031",
+              "AG-V2-0032",
+              "AG-V2-0033",
+              "AG-V2-0034",
+              "AG-V2-0035",
+              "AG-V2-0036",
+              "AG-V2-0037",
+              "AG-V2-0038",
+              "AG-V2-0039",
+              "AG-V2-0040",
+              "AG-V2-0041",
+              "AG-V2-0042",
+              "AG-V2-0043",
+              "AG-V2-0044",
+              "AG-V2-0045",
+              "AG-V2-0046",
+              "AG-V2-0047",
+              "AG-V2-0048",
+              "AG-V2-0049",
+              "AG-V2-0050",
+              "AG-V2-0051"
+            ],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.902,
+              "low": 0.817,
+              "high": 0.9739
+            }
+          },
+          "MRR": {
+            "better": 47,
+            "worse": 0,
+            "betterIds": [
+              "AG-V2-0001",
+              "AG-V2-0002",
+              "AG-V2-0003",
+              "AG-V2-0005",
+              "AG-V2-0006",
+              "AG-V2-0007",
+              "AG-V2-0008",
+              "AG-V2-0009",
+              "AG-V2-0010",
+              "AG-V2-0011",
+              "AG-V2-0012",
+              "AG-V2-0013",
+              "AG-V2-0014",
+              "AG-V2-0015",
+              "AG-V2-0018",
+              "AG-V2-0019",
+              "AG-V2-0021",
+              "AG-V2-0022",
+              "AG-V2-0023",
+              "AG-V2-0024",
+              "AG-V2-0025",
+              "AG-V2-0026",
+              "AG-V2-0027",
+              "AG-V2-0028",
+              "AG-V2-0029",
+              "AG-V2-0030",
+              "AG-V2-0031",
+              "AG-V2-0032",
+              "AG-V2-0033",
+              "AG-V2-0034",
+              "AG-V2-0035",
+              "AG-V2-0036",
+              "AG-V2-0037",
+              "AG-V2-0038",
+              "AG-V2-0039",
+              "AG-V2-0040",
+              "AG-V2-0041",
+              "AG-V2-0042",
+              "AG-V2-0043",
+              "AG-V2-0044",
+              "AG-V2-0045",
+              "AG-V2-0046",
+              "AG-V2-0047",
+              "AG-V2-0048",
+              "AG-V2-0049",
+              "AG-V2-0050",
+              "AG-V2-0051"
+            ],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.6461,
+              "low": 0.5535,
+              "high": 0.7398
+            }
+          },
+          "allRequiredFound": {
+            "better": 1,
+            "worse": 0,
+            "betterIds": [
+              "AG-V2-0049"
+            ],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0196,
+              "low": 0.0,
+              "high": 0.0588
+            }
+          },
+          "allRequiredFoundAll": {
+            "better": 1,
+            "worse": 0,
+            "betterIds": [
+              "AG-V2-0049"
+            ],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0196,
+              "low": 0.0,
+              "high": 0.0588
+            }
+          }
+        },
+        "C2→D": {
+          "Hit@5": {
+            "better": 47,
+            "worse": 0,
+            "betterIds": [
+              "AG-V2-0001",
+              "AG-V2-0002",
+              "AG-V2-0003",
+              "AG-V2-0005",
+              "AG-V2-0006",
+              "AG-V2-0007",
+              "AG-V2-0008",
+              "AG-V2-0009",
+              "AG-V2-0010",
+              "AG-V2-0011",
+              "AG-V2-0012",
+              "AG-V2-0013",
+              "AG-V2-0014",
+              "AG-V2-0015",
+              "AG-V2-0018",
+              "AG-V2-0019",
+              "AG-V2-0021",
+              "AG-V2-0022",
+              "AG-V2-0023",
+              "AG-V2-0024",
+              "AG-V2-0025",
+              "AG-V2-0026",
+              "AG-V2-0027",
+              "AG-V2-0028",
+              "AG-V2-0029",
+              "AG-V2-0030",
+              "AG-V2-0031",
+              "AG-V2-0032",
+              "AG-V2-0033",
+              "AG-V2-0034",
+              "AG-V2-0035",
+              "AG-V2-0036",
+              "AG-V2-0037",
+              "AG-V2-0038",
+              "AG-V2-0039",
+              "AG-V2-0040",
+              "AG-V2-0041",
+              "AG-V2-0042",
+              "AG-V2-0043",
+              "AG-V2-0044",
+              "AG-V2-0045",
+              "AG-V2-0046",
+              "AG-V2-0047",
+              "AG-V2-0048",
+              "AG-V2-0049",
+              "AG-V2-0050",
+              "AG-V2-0051"
+            ],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.902,
+              "low": 0.817,
+              "high": 0.9739
+            }
+          },
+          "MRR": {
+            "better": 47,
+            "worse": 0,
+            "betterIds": [
+              "AG-V2-0001",
+              "AG-V2-0002",
+              "AG-V2-0003",
+              "AG-V2-0005",
+              "AG-V2-0006",
+              "AG-V2-0007",
+              "AG-V2-0008",
+              "AG-V2-0009",
+              "AG-V2-0010",
+              "AG-V2-0011",
+              "AG-V2-0012",
+              "AG-V2-0013",
+              "AG-V2-0014",
+              "AG-V2-0015",
+              "AG-V2-0018",
+              "AG-V2-0019",
+              "AG-V2-0021",
+              "AG-V2-0022",
+              "AG-V2-0023",
+              "AG-V2-0024",
+              "AG-V2-0025",
+              "AG-V2-0026",
+              "AG-V2-0027",
+              "AG-V2-0028",
+              "AG-V2-0029",
+              "AG-V2-0030",
+              "AG-V2-0031",
+              "AG-V2-0032",
+              "AG-V2-0033",
+              "AG-V2-0034",
+              "AG-V2-0035",
+              "AG-V2-0036",
+              "AG-V2-0037",
+              "AG-V2-0038",
+              "AG-V2-0039",
+              "AG-V2-0040",
+              "AG-V2-0041",
+              "AG-V2-0042",
+              "AG-V2-0043",
+              "AG-V2-0044",
+              "AG-V2-0045",
+              "AG-V2-0046",
+              "AG-V2-0047",
+              "AG-V2-0048",
+              "AG-V2-0049",
+              "AG-V2-0050",
+              "AG-V2-0051"
+            ],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.6461,
+              "low": 0.5535,
+              "high": 0.7398
+            }
+          },
+          "allRequiredFound": {
+            "better": 1,
+            "worse": 0,
+            "betterIds": [
+              "AG-V2-0049"
+            ],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0196,
+              "low": 0.0,
+              "high": 0.0588
+            }
+          },
+          "allRequiredFoundAll": {
+            "better": 1,
+            "worse": 0,
+            "betterIds": [
+              "AG-V2-0049"
+            ],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0196,
+              "low": 0.0,
+              "high": 0.0588
+            }
+          }
+        },
+        "D→E": {
+          "Hit@5": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          },
+          "MRR": {
+            "better": 2,
+            "worse": 0,
+            "betterIds": [
+              "AG-V2-0017",
+              "AG-V2-0045"
+            ],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0036,
+              "low": 0.0,
+              "high": 0.0092
+            }
+          },
+          "allRequiredFound": {
+            "better": 46,
+            "worse": 0,
+            "betterIds": [
+              "AG-V2-0001",
+              "AG-V2-0002",
+              "AG-V2-0003",
+              "AG-V2-0005",
+              "AG-V2-0006",
+              "AG-V2-0007",
+              "AG-V2-0008",
+              "AG-V2-0009",
+              "AG-V2-0010",
+              "AG-V2-0011",
+              "AG-V2-0012",
+              "AG-V2-0013",
+              "AG-V2-0014",
+              "AG-V2-0015",
+              "AG-V2-0018",
+              "AG-V2-0019",
+              "AG-V2-0021",
+              "AG-V2-0022",
+              "AG-V2-0023",
+              "AG-V2-0024",
+              "AG-V2-0025",
+              "AG-V2-0026",
+              "AG-V2-0027",
+              "AG-V2-0028",
+              "AG-V2-0029",
+              "AG-V2-0030",
+              "AG-V2-0031",
+              "AG-V2-0032",
+              "AG-V2-0033",
+              "AG-V2-0034",
+              "AG-V2-0035",
+              "AG-V2-0036",
+              "AG-V2-0037",
+              "AG-V2-0038",
+              "AG-V2-0039",
+              "AG-V2-0040",
+              "AG-V2-0041",
+              "AG-V2-0042",
+              "AG-V2-0043",
+              "AG-V2-0044",
+              "AG-V2-0045",
+              "AG-V2-0046",
+              "AG-V2-0047",
+              "AG-V2-0048",
+              "AG-V2-0050",
+              "AG-V2-0051"
+            ],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.8824,
+              "low": 0.7908,
+              "high": 0.9608
+            }
+          },
+          "allRequiredFoundAll": {
+            "better": 46,
+            "worse": 0,
+            "betterIds": [
+              "AG-V2-0001",
+              "AG-V2-0002",
+              "AG-V2-0003",
+              "AG-V2-0005",
+              "AG-V2-0006",
+              "AG-V2-0007",
+              "AG-V2-0008",
+              "AG-V2-0009",
+              "AG-V2-0010",
+              "AG-V2-0011",
+              "AG-V2-0012",
+              "AG-V2-0013",
+              "AG-V2-0014",
+              "AG-V2-0015",
+              "AG-V2-0018",
+              "AG-V2-0019",
+              "AG-V2-0021",
+              "AG-V2-0022",
+              "AG-V2-0023",
+              "AG-V2-0024",
+              "AG-V2-0025",
+              "AG-V2-0026",
+              "AG-V2-0027",
+              "AG-V2-0028",
+              "AG-V2-0029",
+              "AG-V2-0030",
+              "AG-V2-0031",
+              "AG-V2-0032",
+              "AG-V2-0033",
+              "AG-V2-0034",
+              "AG-V2-0035",
+              "AG-V2-0036",
+              "AG-V2-0037",
+              "AG-V2-0038",
+              "AG-V2-0039",
+              "AG-V2-0040",
+              "AG-V2-0041",
+              "AG-V2-0042",
+              "AG-V2-0043",
+              "AG-V2-0044",
+              "AG-V2-0045",
+              "AG-V2-0046",
+              "AG-V2-0047",
+              "AG-V2-0048",
+              "AG-V2-0050",
+              "AG-V2-0051"
+            ],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.8824,
+              "low": 0.7908,
+              "high": 0.9608
+            }
+          }
+        },
+        "E→E2": {
+          "Hit@5": {
+            "better": 1,
+            "worse": 8,
+            "betterIds": [
+              "AG-V2-0045"
+            ],
+            "worseIds": [
+              "AG-V2-0007",
+              "AG-V2-0008",
+              "AG-V2-0010",
+              "AG-V2-0015",
+              "AG-V2-0035",
+              "AG-V2-0037",
+              "AG-V2-0038",
+              "AG-V2-0040"
+            ],
+            "bootstrap95": {
+              "diff": -0.1438,
+              "low": -0.2549,
+              "high": -0.0458
+            }
+          },
+          "MRR": {
+            "better": 6,
+            "worse": 33,
+            "betterIds": [
+              "AG-V2-0003",
+              "AG-V2-0009",
+              "AG-V2-0023",
+              "AG-V2-0029",
+              "AG-V2-0044",
+              "AG-V2-0051"
+            ],
+            "worseIds": [
+              "AG-V2-0002",
+              "AG-V2-0006",
+              "AG-V2-0007",
+              "AG-V2-0008",
+              "AG-V2-0010",
+              "AG-V2-0011",
+              "AG-V2-0012",
+              "AG-V2-0013",
+              "AG-V2-0015",
+              "AG-V2-0018",
+              "AG-V2-0021",
+              "AG-V2-0022",
+              "AG-V2-0024",
+              "AG-V2-0028",
+              "AG-V2-0030",
+              "AG-V2-0031",
+              "AG-V2-0032",
+              "AG-V2-0033",
+              "AG-V2-0034",
+              "AG-V2-0035",
+              "AG-V2-0036",
+              "AG-V2-0037",
+              "AG-V2-0038",
+              "AG-V2-0039",
+              "AG-V2-0040",
+              "AG-V2-0041",
+              "AG-V2-0042",
+              "AG-V2-0043",
+              "AG-V2-0045",
+              "AG-V2-0046",
+              "AG-V2-0047",
+              "AG-V2-0048",
+              "AG-V2-0050"
+            ],
+            "bootstrap95": {
+              "diff": -0.2819,
+              "low": -0.3847,
+              "high": -0.176
+            }
+          },
+          "allRequiredFound": {
+            "better": 0,
+            "worse": 3,
+            "betterIds": [],
+            "worseIds": [
+              "AG-V2-0035",
+              "AG-V2-0036",
+              "AG-V2-0037"
+            ],
+            "bootstrap95": {
+              "diff": -0.0588,
+              "low": -0.1373,
+              "high": 0.0
+            }
+          },
+          "allRequiredFoundAll": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          }
+        },
+        "E→F": {
+          "Hit@5": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          },
+          "MRR": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          },
+          "allRequiredFound": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          },
+          "allRequiredFoundAll": {
+            "better": 0,
+            "worse": 0,
+            "betterIds": [],
+            "worseIds": [],
+            "bootstrap95": {
+              "diff": 0.0,
+              "low": 0.0,
+              "high": 0.0
+            }
+          }
+        }
+      },
+      "C_top30": {
+        "anyFound": 2,
+        "allFound": 0,
+        "recall": 0.0196,
+        "n": 51
+      },
+      "oldLabels": {
+        "evalSet": "data/data_evaluation/search_eval_new_51.jsonl",
+        "evalSha256": "b3aa82555377efe430a8c833a8d1086050a48fea038ef34d55e857b506b9d761",
+        "strict": {
+          "A": {
+            "n": 51,
+            "reps": 1,
+            "Hit@1": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0
+              ]
+            },
+            "Hit@3": {
+              "rate": 0.0196,
+              "sum": 1.0,
+              "perRepSum": [
+                1
+              ]
+            },
+            "Hit@5": {
+              "rate": 0.0196,
+              "sum": 1.0,
+              "perRepSum": [
+                1
+              ]
+            },
+            "Hit@10": {
+              "rate": 0.0196,
+              "sum": 1.0,
+              "perRepSum": [
+                1
+              ]
+            },
+            "MRR": {
+              "rate": 0.0098,
+              "sum": 0.5,
+              "perRepSum": [
+                0.5
+              ]
+            },
+            "Recall@5": {
+              "rate": 0.0098,
+              "sum": 0.5,
+              "perRepSum": [
+                0.5
+              ]
+            },
+            "Recall@10": {
+              "rate": 0.0098,
+              "sum": 0.5,
+              "perRepSum": [
+                0.5
+              ]
+            },
+            "allRequiredFound": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0
+              ]
+            },
+            "RecallAll": {
+              "rate": 0.0098,
+              "sum": 0.5,
+              "perRepSum": [
+                0.5
+              ]
+            },
+            "allRequiredFoundAll": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0
+              ]
+            }
+          },
+          "B": {
+            "n": 51,
+            "reps": 1,
+            "Hit@1": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0
+              ]
+            },
+            "Hit@3": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0
+              ]
+            },
+            "Hit@5": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0
+              ]
+            },
+            "Hit@10": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0
+              ]
+            },
+            "MRR": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0.0
+              ]
+            },
+            "Recall@5": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0.0
+              ]
+            },
+            "Recall@10": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0.0
+              ]
+            },
+            "allRequiredFound": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0
+              ]
+            },
+            "RecallAll": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0.0
+              ]
+            },
+            "allRequiredFoundAll": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0
+              ]
+            }
+          },
+          "C": {
+            "n": 51,
+            "reps": 1,
+            "Hit@1": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0
+              ]
+            },
+            "Hit@3": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0
+              ]
+            },
+            "Hit@5": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0
+              ]
+            },
+            "Hit@10": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0
+              ]
+            },
+            "MRR": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0.0
+              ]
+            },
+            "Recall@5": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0.0
+              ]
+            },
+            "Recall@10": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0.0
+              ]
+            },
+            "allRequiredFound": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0
+              ]
+            },
+            "RecallAll": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0.0
+              ]
+            },
+            "allRequiredFoundAll": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0
+              ]
+            }
+          },
+          "C2": {
+            "n": 51,
+            "reps": 1,
+            "Hit@1": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0
+              ]
+            },
+            "Hit@3": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0
+              ]
+            },
+            "Hit@5": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0
+              ]
+            },
+            "Hit@10": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0
+              ]
+            },
+            "MRR": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0.0
+              ]
+            },
+            "Recall@5": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0.0
+              ]
+            },
+            "Recall@10": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0.0
+              ]
+            },
+            "allRequiredFound": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0
+              ]
+            },
+            "RecallAll": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0.0
+              ]
+            },
+            "allRequiredFoundAll": {
+              "rate": 0.0,
+              "sum": 0.0,
+              "perRepSum": [
+                0
+              ]
+            }
+          },
+          "D": {
+            "n": 51,
+            "reps": 3,
+            "Hit@1": {
+              "rate": 0.3922,
+              "sum": 20.0,
+              "perRepSum": [
+                21,
+                20,
+                19
+              ]
+            },
+            "Hit@3": {
+              "rate": 0.7451,
+              "sum": 38.0,
+              "perRepSum": [
+                38,
+                37,
+                39
+              ]
+            },
+            "Hit@5": {
+              "rate": 0.8235,
+              "sum": 42.0,
+              "perRepSum": [
+                42,
+                41,
+                43
+              ]
+            },
+            "Hit@10": {
+              "rate": 0.8235,
+              "sum": 42.0,
+              "perRepSum": [
+                42,
+                41,
+                43
+              ]
+            },
+            "MRR": {
+              "rate": 0.5742,
+              "sum": 29.2832,
+              "perRepSum": [
+                29.9499,
+                28.7832,
+                29.1165
+              ]
+            },
+            "Recall@5": {
+              "rate": 0.4216,
+              "sum": 21.5,
+              "perRepSum": [
+                21.5,
+                21.0,
+                22.0
+              ]
+            },
+            "Recall@10": {
+              "rate": 0.4216,
+              "sum": 21.5,
+              "perRepSum": [
+                21.5,
+                21.0,
+                22.0
+              ]
+            },
+            "allRequiredFound": {
+              "rate": 0.0196,
+              "sum": 1.0,
+              "perRepSum": [
+                1,
+                1,
+                1
+              ]
+            },
+            "RecallAll": {
+              "rate": 0.4216,
+              "sum": 21.5,
+              "perRepSum": [
+                21.5,
+                21.0,
+                22.0
+              ]
+            },
+            "allRequiredFoundAll": {
+              "rate": 0.0196,
+              "sum": 1.0,
+              "perRepSum": [
+                1,
+                1,
+                1
+              ]
+            }
+          },
+          "E": {
+            "n": 51,
+            "reps": 3,
+            "Hit@1": {
+              "rate": 0.3922,
+              "sum": 20.0,
+              "perRepSum": [
+                21,
+                20,
+                19
+              ]
+            },
+            "Hit@3": {
+              "rate": 0.7451,
+              "sum": 38.0,
+              "perRepSum": [
+                38,
+                37,
+                39
+              ]
+            },
+            "Hit@5": {
+              "rate": 0.8235,
+              "sum": 42.0,
+              "perRepSum": [
+                42,
+                41,
+                43
+              ]
+            },
+            "Hit@10": {
+              "rate": 0.8758,
+              "sum": 44.6667,
+              "perRepSum": [
+                44,
+                44,
+                46
+              ]
+            },
+            "MRR": {
+              "rate": 0.581,
+              "sum": 29.6332,
+              "perRepSum": [
+                30.2166,
+                29.1749,
+                29.5082
+              ]
+            },
+            "Recall@5": {
+              "rate": 0.4216,
+              "sum": 21.5,
+              "perRepSum": [
+                21.5,
+                21.0,
+                22.0
+              ]
+            },
+            "Recall@10": {
+              "rate": 0.8497,
+              "sum": 43.3333,
+              "perRepSum": [
+                43.0,
+                42.5,
+                44.5
+              ]
+            },
+            "allRequiredFound": {
+              "rate": 0.8235,
+              "sum": 42.0,
+              "perRepSum": [
+                42,
+                41,
+                43
+              ]
+            },
+            "RecallAll": {
+              "rate": 0.8497,
+              "sum": 43.3333,
+              "perRepSum": [
+                43.0,
+                42.5,
+                44.5
+              ]
+            },
+            "allRequiredFoundAll": {
+              "rate": 0.8235,
+              "sum": 42.0,
+              "perRepSum": [
+                42,
+                41,
+                43
+              ]
+            }
+          },
+          "E2": {
+            "n": 51,
+            "reps": 3,
+            "Hit@1": {
+              "rate": 0.098,
+              "sum": 5.0,
+              "perRepSum": [
+                5,
+                5,
+                5
+              ]
+            },
+            "Hit@3": {
+              "rate": 0.4118,
+              "sum": 21.0,
+              "perRepSum": [
+                21,
+                21,
+                21
+              ]
+            },
+            "Hit@5": {
+              "rate": 0.6993,
+              "sum": 35.6667,
+              "perRepSum": [
+                35,
+                35,
+                37
+              ]
+            },
+            "Hit@10": {
+              "rate": 0.8758,
+              "sum": 44.6667,
+              "perRepSum": [
+                44,
+                44,
+                46
+              ]
+            },
+            "MRR": {
+              "rate": 0.3093,
+              "sum": 15.7765,
+              "perRepSum": [
+                15.6273,
+                15.6511,
+                16.0511
+              ]
+            },
+            "Recall@5": {
+              "rate": 0.4935,
+              "sum": 25.1667,
+              "perRepSum": [
+                25.0,
+                24.5,
+                26.0
+              ]
+            },
+            "Recall@10": {
+              "rate": 0.8203,
+              "sum": 41.8333,
+              "perRepSum": [
+                41.5,
+                41.0,
+                43.0
+              ]
+            },
+            "allRequiredFound": {
+              "rate": 0.7647,
+              "sum": 39.0,
+              "perRepSum": [
+                39,
+                38,
+                40
+              ]
+            },
+            "RecallAll": {
+              "rate": 0.8497,
+              "sum": 43.3333,
+              "perRepSum": [
+                43.0,
+                42.5,
+                44.5
+              ]
+            },
+            "allRequiredFoundAll": {
+              "rate": 0.8235,
+              "sum": 42.0,
+              "perRepSum": [
+                42,
+                41,
+                43
+              ]
+            }
+          },
+          "F": {
+            "n": 51,
+            "reps": 3,
+            "Hit@1": {
+              "rate": 0.3922,
+              "sum": 20.0,
+              "perRepSum": [
+                21,
+                20,
+                19
+              ]
+            },
+            "Hit@3": {
+              "rate": 0.7451,
+              "sum": 38.0,
+              "perRepSum": [
+                38,
+                37,
+                39
+              ]
+            },
+            "Hit@5": {
+              "rate": 0.8235,
+              "sum": 42.0,
+              "perRepSum": [
+                42,
+                41,
+                43
+              ]
+            },
+            "Hit@10": {
+              "rate": 0.8758,
+              "sum": 44.6667,
+              "perRepSum": [
+                44,
+                44,
+                46
+              ]
+            },
+            "MRR": {
+              "rate": 0.581,
+              "sum": 29.6332,
+              "perRepSum": [
+                30.2166,
+                29.1749,
+                29.5082
+              ]
+            },
+            "Recall@5": {
+              "rate": 0.4216,
+              "sum": 21.5,
+              "perRepSum": [
+                21.5,
+                21.0,
+                22.0
+              ]
+            },
+            "Recall@10": {
+              "rate": 0.8497,
+              "sum": 43.3333,
+              "perRepSum": [
+                43.0,
+                42.5,
+                44.5
+              ]
+            },
+            "allRequiredFound": {
+              "rate": 0.8235,
+              "sum": 42.0,
+              "perRepSum": [
+                42,
+                41,
+                43
+              ]
+            },
+            "RecallAll": {
+              "rate": 0.8497,
+              "sum": 43.3333,
+              "perRepSum": [
+                43.0,
+                42.5,
+                44.5
+              ]
+            },
+            "allRequiredFoundAll": {
+              "rate": 0.8235,
+              "sum": 42.0,
+              "perRepSum": [
+                42,
+                41,
+                43
+              ]
+            }
+          }
+        }
+      },
+      "productionOrder": [
+        {
+          "rep": 1,
+          "Hit@5": 47,
+          "Hit@5_측정당시정답": 42,
+          "recorded": 42,
+          "differentHitIds": [],
+          "differentTop10Ids": []
+        },
+        {
+          "rep": 2,
+          "Hit@5": 45,
+          "Hit@5_측정당시정답": 41,
+          "recorded": 41,
+          "differentHitIds": [],
+          "differentTop10Ids": []
+        },
+        {
+          "rep": 3,
+          "Hit@5": 46,
+          "Hit@5_측정당시정답": 43,
+          "recorded": 43,
+          "differentHitIds": [],
+          "differentTop10Ids": []
+        }
+      ],
+      "E_lost_vs_D": [],
+      "E_lost_required_vs_D": [],
+      "F_added": {
+        "cases": 17,
+        "meanAdded": 0.94
+      },
+      "meanLegalCount": {
+        "A": 10.0,
+        "B": 10.0,
+        "C": 10.0,
+        "C2": 10.0,
+        "D": 5.51,
+        "E": 8.14,
+        "E2": 8.14,
+        "F": 9.08
+      },
+      "maxScoreDrift": 6e-06,
+      "retriedCases": 0
+    }
+  }
+}

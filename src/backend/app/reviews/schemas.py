@@ -13,7 +13,7 @@ import json
 import logging
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, Field, ValidationInfo, field_validator, field_serializer, model_validator
+from pydantic import AfterValidator, BeforeValidator, Field, ValidationInfo, field_validator, field_serializer, model_validator
 
 from app.core.schemas import CamelModel, Text
 
@@ -35,8 +35,9 @@ RECHECK_TEXT_MAX = 2000  # 재심의할 문구. 화면 입력란의 제한과 �
 ERROR_CODE_MAX = 50  # review_runs.error_code String(50)
 # 가드레일 v3 입력 상한 (Agent 입력 스키마와 같다). 넘으면 잘라내지 않고 422
 AD_TEXT_MAX = 2000  # 최초 광고 원문. 화면 입력란의 제한과 같다
-INGREDIENT_COUNT_MAX = 20  # 주요 원료 개수
-INGREDIENT_MAX = 100  # 주요 원료 한 항목
+INGREDIENT_COUNT_MAX = 50  # 원재료 개수. 제품에 표시된 전체 원재료를 받는다
+INGREDIENT_MAX = 200  # 원재료 한 항목. '혼합제제(정제염, …)'처럼 괄호 안 하위 원료까지
+PRODUCT_FACT_MAX = 100  # 내용량·소비기한. reviews.net_weight·shelf_life String(100)
 REQUEST_CHARS_MAX = 8000  # 한 요청에 들어 있는 문자열 길이 합계
 
 
@@ -48,6 +49,8 @@ def _no_blank(v: str | None) -> str | None:
 
 # null을 허용하는 문자열. 빈 문자열·공백은 받지 않는다.
 OptText = Annotated[str | None, AfterValidator(_no_blank)]
+# 내용량·소비기한. 길이 제한은 문자열에만 건다 (null에 걸면 500)
+FactText = Annotated[Annotated[str, Field(max_length=PRODUCT_FACT_MAX)] | None, AfterValidator(_no_blank)]
 
 
 def _total_chars(value) -> int:
@@ -88,6 +91,8 @@ class ReviewCreate(CamelModel):
         list[Annotated[Text, Field(max_length=INGREDIENT_MAX)]], Field(max_length=INGREDIENT_COUNT_MAX)
     ] = []  # 주요 원료명 (선택). 빈 문자열 원료는 422
     recognition_no: OptText = None  # 기능성원료 인정번호 (선택, 건강기능식품만). 저장·전달은 YYYY-N
+    net_weight: FactText = None  # 실제 내용량 (선택, 예: 400g)
+    shelf_life: FactText = None  # 실제 소비기한 (선택, 예: 제조일로부터 6개월)
     text: Annotated[Text, Field(max_length=AD_TEXT_MAX)]  # 광고 문구 원문
     attachment_ids: list[str] = []  # POST /attachments로 올린 파일 ID
 
@@ -119,7 +124,7 @@ class SuggestRequest(CamelModel):
     emphasis_points: list[Emphasis] = []  # 강조할 내용. '인정 기능성'은 건강기능식품만 (router.py에서 검사)
     base_copy: Annotated[Text, Field(max_length=RECHECK_TEXT_MAX)] | None = None  # 바탕 문구. 새로 추천받으면 null
     additional_product_info: dict[NeededInfoCode, Annotated[Text, Field(max_length=PRODUCT_INFO_MAX)]] = {}
-    skipped_info: list[NeededInfoCode] = []  # [이 내용 빼고 추천받기]로 뺀 정보. 기록 표시용이며 Agent에는 보내지 않는다
+    skipped_info: list[NeededInfoCode] = []  # [이 내용 빼고 추천받기]로 뺀 정보. Agent에 보내 그 주장을 빼고 만들게 하고, 기록에도 남긴다
 
     @model_validator(mode="after")
     def _request_chars(self):
@@ -278,6 +283,26 @@ class EvidencePath(CamelModel):
         return self
 
 
+def _blank_to_none(value):
+    """화면 표시용 이름은 비어 있으면 없는 것으로 본다. 이름 때문에 탈락 기록 전체가 버려지지 않게 한다."""
+    if isinstance(value, str):
+        return value.strip() or None
+    return value
+
+
+# 탈락 후보의 문서 이름·위치 (Agent src/retrieval/candidate_audit.py의 title·label). 없으면 응답에서 뺀다
+CandidateName = Annotated[str | None, BeforeValidator(_blank_to_none)]
+_CANDIDATE_NAME_FIELDS = ("title", "label")
+
+
+def _drop_empty_names(payload: dict) -> dict:
+    for candidate in payload.get("rejectedCandidates") or []:
+        for key in _CANDIDATE_NAME_FIELDS:
+            if candidate.get(key) is None:
+                candidate.pop(key, None)
+    return payload
+
+
 class RejectedCandidate(CamelModel):
     chunk_id: Text
     target: Literal["LEGAL_PROVISION", "REFERENCE_CASE"]
@@ -292,6 +317,8 @@ class RejectedCandidate(CamelModel):
     score_type: Literal["RETRIEVAL", "RRF", "INHERITED", "NOT_SCORED"]
     origin_chunk_id: OptText = None
     returned: bool = False
+    title: CandidateName = None  # 문서 이름
+    label: CandidateName = None  # 조문·쪽 위치
 
     @model_validator(mode="after")
     def _score_kind(self):
@@ -349,7 +376,7 @@ class Finding(CamelModel):
             audit = self._optional_audit(value)
             if audit is None:
                 return None
-            payload = audit.model_dump(by_alias=True,mode="json")
+            payload = _drop_empty_names(audit.model_dump(by_alias=True,mode="json"))
             json.dumps(payload,allow_nan=False)
             return payload
         except Exception as exc:
@@ -376,10 +403,11 @@ class LegalCheckFlag(CamelModel):
 
 
 class ReportBody(CamelModel):
-    """Agent가 보내는 보고서. version·reviewedText는 백엔드가 채우므로 받지 않는다."""
+    """Agent가 보내는 보고서. 검토 사본이 원문과 다를 때 reviewedText를 받는다."""
 
     decision: Decision
     summary: Text
+    reviewed_text: OptText = None
     improvement_note: OptText = None
     findings: Annotated[list[Finding], Field(min_length=1)]
     legal_check_flags: list[LegalCheckFlag] = Field(default_factory=list)  # 1건 이상이면 "법무 검토 필요" 표시. 판정은 그대로

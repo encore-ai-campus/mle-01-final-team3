@@ -8,6 +8,7 @@ import "./styles/design.css";
 import "./styles/chat.css";
 import "./styles/library.css";
 import "./styles/versions.css";
+import "./styles/guide.css";
 
 const root = document.getElementById("root");
 

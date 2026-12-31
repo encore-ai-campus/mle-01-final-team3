@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { withRouteContext } from "../utils/routeContext";
+import { AuthContext } from "../auth/context";
 import type { DataProvider } from "../types/api";
 import type { AllowedAction } from "../api/reviewFlowTypes";
 import { pollReviewRun } from "../api/runPolling";
@@ -23,13 +24,14 @@ import { reportStagesForStatus } from "../components/domain/reviewStageNavigatio
 import { Icon } from "../components/ui/Icon";
 import { BackendReportSheet } from "../components/domain/BackendReportSheet";
 import { ReportWithVersions } from "../components/domain/ReportWithVersions";
-import { decisionLabel } from "../components/domain/reportFormat";
+import { decisionLabel, reportFilename } from "../components/domain/reportFormat";
 import { SuggestionChatDialog } from "../components/domain/SuggestionChatDialog";
 import { toSuggestionChatReview } from "../components/domain/suggestionChatReview";
 import { createSuggestionChatApi, toRestoredTurns } from "../api/restSuggestionChat";
 
 
 export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provider: DataProvider; workflowRole?: ReviewWorkflowRole }) {
+  const me = useContext(AuthContext)?.user?.userId ?? null;
   const { reviewId = "" } = useParams();
   const { search } = useLocation();
   const navigate = useNavigate();
@@ -180,7 +182,11 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
     const canRecommend = detail.allowedActions?.includes("RUN_RA") ?? false;
     const hasHistory = (detail.suggestionHistory?.length ?? 0) > 0;
     const canRecheck = detail.allowedActions?.includes("RECHECK_SUGGESTION") ?? false;
-    const otherAuthor = unsuitable && !canceled && !detail.legal && !detail.suggestion && !hasHistory && !canCancel && !canRecommend && detail.runStatus === "SUCCEEDED";
+    // 12/29: 작성자인지는 로그인한 사람과 작성자 id로 판단한다. 예전에는 추천 기록이 있으면 안내가 사라지고 버튼만 잠겨 이유를 알 수 없었다
+    // id를 모를 때(가짜 데이터 등)만 예전 방식으로 추정한다
+    const otherAuthor = unsuitable && !canceled && !canRecommend && !canCancel && (me && detail.ownerId
+      ? me !== detail.ownerId
+      : !detail.legal && !detail.suggestion && !hasHistory && detail.runStatus === "SUCCEEDED");
     const published = detail.closeType === "PUBLISHED";
     const chatReview = unsuitable && !canceled && !published ? toSuggestionChatReview(detail) : null;
     const canPublish = detail.allowedActions?.includes("PUBLISH") ?? false;
@@ -200,7 +206,7 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
           : unsuitable ? "[AI 추천 요청]을 누르면 추천 문구를 보여 드립니다. 확인 후 재심의할 수 있습니다."
           : "적합 보고서가 법무팀 검토함에 자동 접수되었습니다."}</span></div>
         <div className="actions actions--spread">
-          <Button variant="secondary" onClick={() => navigate(`/reviews${search}`)} disabled={backendPending}><Icon name="chevronLeft" size={14} />이전</Button>
+          <Button variant="secondary" className="dashboard-open report-back" onClick={() => navigate(`/reviews${search}`)} disabled={backendPending}><Icon name="chevronLeft" size={14} />이전</Button>
           <div className="actions__group">
             {showCancel ? <Button variant="secondary" className="button--cancel" onClick={() => setCancelOpen(true)} disabled={!canCancel || backendPending}>심의 취소</Button> : null}
             {canPublish ? <Button variant="secondary" className="button--publish" onClick={() => void performBackendAction("PUBLISH")} disabled={backendPending}>{pendingAction === "PUBLISH" ? "게시 처리 중..." : "게시 완료"}</Button> : null}
@@ -226,11 +232,11 @@ export function ReviewDetailPage({ provider, workflowRole = "unknown" }: { provi
         }} /> : null}
     </>;
   })() : null;
-  return <div className={provider.reviewFlow ? "page-stack ai-report-page" : "page-stack"}><PageHeader title="AI 심의 보고서" description="광고 문구의 판단 결과와 근거를 확인합니다." back={{ label: "검토함으로", href: `/reviews${search}`, onClick: () => navigate(`/reviews${search}`) }} actions={<>{state.status === "ready" ? <PdfAction pdfUrl={provider.reviewFlow ? null : state.data.pdfUrl} download={provider.reviewFlow && state.data.report ? () => provider.reviewFlow!.downloadReport(reviewId, workflowRole === "legal" ? state.data.legal?.submissionId : undefined) : undefined} filename={`review-report-${reviewId}.pdf`} /> : null}</>} />{state.status !== "ready" ? <StateView state={state} onRetry={load} /> : (() => {
+  return <div className={provider.reviewFlow ? "page-stack ai-report-page" : "page-stack"}><PageHeader title="AI 심의 보고서" description="광고 문구의 판단 결과와 근거를 확인합니다." back={{ label: "검토함으로", href: `/reviews${search}`, onClick: () => navigate(`/reviews${search}`) }} actions={<>{state.status === "ready" ? <PdfAction pdfUrl={provider.reviewFlow ? null : state.data.pdfUrl} download={provider.reviewFlow && state.data.report ? () => provider.reviewFlow!.downloadReport(reviewId, workflowRole === "legal" ? state.data.legal?.submissionId : undefined) : undefined} filename={reportFilename(state.data.title, state.data.backendReport?.version, workflowRole === "legal")} /> : null}</>} />{state.status !== "ready" ? <StateView state={state} onRetry={load} /> : (() => {
     const actions = marketingActions ?? (state.data.canDecide && (provider.reviewFlow || state.data.report) ? <ReviewWorkflowActions reviewId={reviewId} status={state.data.status} judgment={state.data.judgment} role={workflowRole} allowedActions={state.data.allowedActions} onAllowedAction={performBackendAction} onAction={performAction} onClose={() => navigate(`/reviews${search}`)} pending={backendPending || mutation?.status === "loading"} /> : <ReviewDecisionForm detail={state.data} onSubmit={submitDecision} pending={mutation?.status === "loading"} />);
     const editForm = editMode ? <ReviewEditForm detail={state.data} pending={editMutation?.status === "loading"} onSave={saveEdit} onCancel={() => navigate(`/reviews/${reviewId}${detailSearch()}`, { replace: true })} /> : null;
     if (provider.reviewFlow && state.data.backendReport) return <>{editForm}<ReportWithVersions report={state.data.backendReport} meta={{ title: state.data.title, category: state.data.category, author: state.data.author }} reviewFlow={provider.reviewFlow} loadVersions={loadVersions} footer={actions}
-      sheet={<BackendReportSheet detail={state.data} reviewFlow={provider.reviewFlow} workflowRole={workflowRole} footer={null} />} /></>;
+      sheet={<BackendReportSheet detail={state.data} reviewFlow={provider.reviewFlow} library={provider.library ?? undefined} workflowRole={workflowRole} footer={null} />} /></>;
     return <>{editForm}<Card><h2>{state.data.title}</h2><p className="report-copy">{state.data.copy}</p></Card><ReviewAttachments detail={state.data} reviewFlow={provider.reviewFlow} />{!provider.reviewFlow ? <ReportMeta detail={state.data} /> : null}{state.data.report ? <ReviewReportTabs provider={provider} reviewId={reviewId} stages={reportStagesForStatus(state.data.status, state.data.report)} activeReport={state.data.report} /> : null}<ReviewEvidencePanel detail={state.data} failureMessage={runError && runError.runId === failedRunId ? runError.message : null} />{workflowRole === "marketing" && state.data.legalOpinion ? <Card><h2>법무 검토 의견</h2><p className="report-copy">{state.data.legalOpinion}</p></Card> : null}{actions}</>;
   })()}</div>;
 }

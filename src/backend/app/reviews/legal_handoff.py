@@ -41,7 +41,7 @@ def submit_to_legal(db: DbSession, review: Review, report_run_id: str, now: date
     legal_team = db.scalars(select(User.id).where(User.role == "LEGAL", User.status == "ACTIVE")).all()
     for legal_id in legal_team:
         notify(
-            db, legal_id, "SUBMISSION_RECEIVED", f"{review.title} · 새 검토 요청이 접수되었습니다.",
+            db, legal_id, "SUBMISSION_RECEIVED", f"[{review.title}] 새 검토 요청이 접수되었습니다.",
             review_id=review.id, submission_id=sub.id, menu="INBOX",
         )  # fmt: skip
     log_activity(db, review.author_id, "LEGAL_SENT", review.title)

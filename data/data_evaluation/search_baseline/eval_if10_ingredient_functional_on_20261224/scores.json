@@ -1,0 +1,1300 @@
+{
+  "artifact": "search_eval_100_rerank_comparison",
+  "createdAt": "2026-12-24T00:57:24+00:00",
+  "evalSet": {
+    "path": "data\\data_evaluation\\search_eval_ingredient_functional_10.jsonl",
+    "sha256": "e7baf48f7a872d622741ed86710f4813873ea6220ced9ad7395b8c48e140f7ee",
+    "caseCount": 10,
+    "caseIds": [
+      "IF-0001",
+      "IF-0002",
+      "IF-0003",
+      "IF-0004",
+      "IF-0005",
+      "IF-0006",
+      "IF-0007",
+      "IF-0008",
+      "IF-0009",
+      "IF-0010"
+    ]
+  },
+  "request": {
+    "asOfDate": "2026-12-22",
+    "datePolicy": "IN_FORCE",
+    "input": "query",
+    "productCategory": "평가셋 productCategory, 없으면 GENERAL_FOOD, 인정번호 질의는 HEALTH_FUNCTIONAL_FOOD",
+    "recognitionNo": "질의의 인정번호, 없으면 product_facts.recognition_no",
+    "productFacts": "제품명·주원료·product_category를 넘김"
+  },
+  "search": {
+    "entrypoint": "src.retrieval.search_evidence.search_evidence (review_worker --search live와 같은 초기화)",
+    "retriever": "neo4j_fused",
+    "legalStrategy": "guarded_v17_llm",
+    "searchStrategyVersion": "ad-copy-legal-v9-scoped-standard-selection+ad-copy-legal-v10-annex4-7-hypotheses+graph-references-v1+ad-copy-legal-v12-standard-nutrient-exception+ad-copy-legal-v13-nutrient-claim+ad-copy-legal-v14-medical-claim-hypotheses+ad-copy-legal-v16-residual-medical-claims+ad-copy-legal-v17-gate-hff-slots+ad-copy-legal-llm-fallback-v3+rule-misread-v1+ingredient-functional-v1",
+    "requestedIndexVersion": "dense-kure-v1-8b418a58-e967a98b9b17-ctx-v2-annex-heading-noparent-body-72a31c9ddb27-cfg-903c9969b549",
+    "resolvedIndexVersion": "dense-kure-v1-8b418a58-e967a98b9b17-ctx-v2-annex-heading-noparent-body-72a31c9ddb27-cfg-903c9969b549",
+    "indexRoot": "C:\\Users\\Playdata\\Desktop\\mle-01-final-team3\\tmp\\retrieval\\dense",
+    "useExamples": true,
+    "examplesSha256": "661a7aac5f090fa337f3504734f7a10675ed66fc31ec12e13fd3fb493e1c846b",
+    "exampleThreshold": 0.6495708227157593,
+    "judgmentSlots": 3,
+    "graphExpansion": {
+      "name": "neo4j-defined-by-pair-v1",
+      "database": "9ce17d97",
+      "note": "그래프 장애는 검색 실패가 아니라 짝 조항 생략으로 처리된다. 표본별 graph 상태를 확인할 것"
+    },
+    "searchTargets": [
+      "LEGAL_PROVISION",
+      "REFERENCE_CASE"
+    ],
+    "topK": {
+      "LEGAL_PROVISION": 5,
+      "REFERENCE_CASE": 3
+    },
+    "productFactTopK": 5,
+    "datePolicy": "IN_FORCE",
+    "initSeconds": 16.4,
+    "vectorBackend": "pgvector"
+  },
+  "comparison": {
+    "before": "BM25+벡터 RRF 결합 상위 10 (scope=all, IN_FORCE)",
+    "after": "search_evidence() 운영 응답 results 순서",
+    "beforeTarget": "질의 종류의 대상 범위(법령 law / 사례 reference)만 RRF 결합 상위 10. 제품 사실은 빈 목록",
+    "afterTarget": "운영 응답 중 질의 종류의 대상(evidenceType) 결과만 원래 순서로",
+    "targetByQueryType": {
+      "법령 조문": "LEGAL_PROVISION",
+      "시행령·별표": "LEGAL_PROVISION",
+      "고시·별표": "LEGAL_PROVISION",
+      "해설서·사례집": "REFERENCE_CASE",
+      "처분 사례": "REFERENCE_CASE",
+      "처분·사례 원문": "REFERENCE_CASE",
+      "제품 사실": "PRODUCT_FACT",
+      "복수 근거 검색": null,
+      "광고 문구": "LEGAL_PROVISION"
+    }
+  },
+  "provenance": {
+    "git_commit": "2a1bd76f2245b4ca77c0a38fac56a96d10426890",
+    "git_dirty": false,
+    "index_version": "dense-kure-v1-8b418a58-e967a98b9b17-ctx-v2-annex-heading-noparent-body-72a31c9ddb27-cfg-903c9969b549",
+    "tokenizer_version": "kiwi-0.23.2:NN,VV,VA,XR,SL,SH,SN:ctx-v2-annex-heading:noparent",
+    "expansion_strategy": "ad-copy-legal-v7.1",
+    "chunk_sha256": "5ac66f1d6115137c0845dc0c928372148c564f61276dcb024eadfda7bd4a3127",
+    "file_sha256": {
+      "eval": "e7baf48f7a872d622741ed86710f4813873ea6220ced9ad7395b8c48e140f7ee"
+    }
+  },
+  "outputs": {
+    "search_results.jsonl": "2590f5be50f861fa902ca23fcce44478c640ad3b1d03e37a6221fb4a1cce654b",
+    "case_scores.jsonl": "c0a0b1a364ed969d7cacede04813e41c2b2cf031facfca04473f83ff96131a7d"
+  },
+  "summary": {
+    "all": {
+      "before": {
+        "n": 10,
+        "strict": {
+          "Hit@1": {
+            "sum": 0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Hit@3": {
+            "sum": 0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Hit@5": {
+            "sum": 0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Hit@10": {
+            "sum": 0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Recall@1": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Recall@3": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Recall@5": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Recall@10": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Precision@1": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Precision@3": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Precision@5": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Precision@10": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "MRR": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "allRequiredFound": {
+            "sum": 0,
+            "n": 10,
+            "rate": 0.0
+          }
+        },
+        "lenient": {
+          "Hit@1": {
+            "sum": 0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Hit@3": {
+            "sum": 0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Hit@5": {
+            "sum": 0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Hit@10": {
+            "sum": 0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Recall@1": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Recall@3": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Recall@5": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Recall@10": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Precision@1": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Precision@3": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Precision@5": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Precision@10": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "MRR": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "allRequiredFound": {
+            "sum": 0,
+            "n": 10,
+            "rate": 0.0
+          }
+        }
+      },
+      "after": {
+        "n": 10,
+        "strict": {
+          "Hit@1": {
+            "sum": 10,
+            "n": 10,
+            "rate": 1.0
+          },
+          "Hit@3": {
+            "sum": 10,
+            "n": 10,
+            "rate": 1.0
+          },
+          "Hit@5": {
+            "sum": 10,
+            "n": 10,
+            "rate": 1.0
+          },
+          "Hit@10": {
+            "sum": 10,
+            "n": 10,
+            "rate": 1.0
+          },
+          "Recall@1": {
+            "sum": 3.9998,
+            "n": 10,
+            "rate": 0.4
+          },
+          "Recall@3": {
+            "sum": 4.3332,
+            "n": 10,
+            "rate": 0.4333
+          },
+          "Recall@5": {
+            "sum": 4.3332,
+            "n": 10,
+            "rate": 0.4333
+          },
+          "Recall@10": {
+            "sum": 8.0,
+            "n": 10,
+            "rate": 0.8
+          },
+          "Precision@1": {
+            "sum": 10.0,
+            "n": 10,
+            "rate": 1.0
+          },
+          "Precision@3": {
+            "sum": 3.6664,
+            "n": 10,
+            "rate": 0.3666
+          },
+          "Precision@5": {
+            "sum": 2.2,
+            "n": 10,
+            "rate": 0.22
+          },
+          "Precision@10": {
+            "sum": 2.0,
+            "n": 10,
+            "rate": 0.2
+          },
+          "MRR": {
+            "sum": 10.0,
+            "n": 10,
+            "rate": 1.0
+          },
+          "allRequiredFound": {
+            "sum": 6,
+            "n": 10,
+            "rate": 0.6
+          }
+        },
+        "lenient": {
+          "Hit@1": {
+            "sum": 10,
+            "n": 10,
+            "rate": 1.0
+          },
+          "Hit@3": {
+            "sum": 10,
+            "n": 10,
+            "rate": 1.0
+          },
+          "Hit@5": {
+            "sum": 10,
+            "n": 10,
+            "rate": 1.0
+          },
+          "Hit@10": {
+            "sum": 10,
+            "n": 10,
+            "rate": 1.0
+          },
+          "Recall@1": {
+            "sum": 3.9998,
+            "n": 10,
+            "rate": 0.4
+          },
+          "Recall@3": {
+            "sum": 4.3332,
+            "n": 10,
+            "rate": 0.4333
+          },
+          "Recall@5": {
+            "sum": 4.3332,
+            "n": 10,
+            "rate": 0.4333
+          },
+          "Recall@10": {
+            "sum": 8.0,
+            "n": 10,
+            "rate": 0.8
+          },
+          "Precision@1": {
+            "sum": 10.0,
+            "n": 10,
+            "rate": 1.0
+          },
+          "Precision@3": {
+            "sum": 3.6664,
+            "n": 10,
+            "rate": 0.3666
+          },
+          "Precision@5": {
+            "sum": 2.2,
+            "n": 10,
+            "rate": 0.22
+          },
+          "Precision@10": {
+            "sum": 2.0,
+            "n": 10,
+            "rate": 0.2
+          },
+          "MRR": {
+            "sum": 10.0,
+            "n": 10,
+            "rate": 1.0
+          },
+          "allRequiredFound": {
+            "sum": 6,
+            "n": 10,
+            "rate": 0.6
+          }
+        }
+      }
+    },
+    "allByTarget": {
+      "before": {
+        "n": 10,
+        "strict": {
+          "Hit@1": {
+            "sum": 0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Hit@3": {
+            "sum": 0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Hit@5": {
+            "sum": 0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Hit@10": {
+            "sum": 0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Recall@1": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Recall@3": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Recall@5": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Recall@10": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Precision@1": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Precision@3": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Precision@5": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Precision@10": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "MRR": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "allRequiredFound": {
+            "sum": 0,
+            "n": 10,
+            "rate": 0.0
+          }
+        },
+        "lenient": {
+          "Hit@1": {
+            "sum": 0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Hit@3": {
+            "sum": 0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Hit@5": {
+            "sum": 0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Hit@10": {
+            "sum": 0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Recall@1": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Recall@3": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Recall@5": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Recall@10": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Precision@1": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Precision@3": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Precision@5": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "Precision@10": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "MRR": {
+            "sum": 0.0,
+            "n": 10,
+            "rate": 0.0
+          },
+          "allRequiredFound": {
+            "sum": 0,
+            "n": 10,
+            "rate": 0.0
+          }
+        }
+      },
+      "after": {
+        "n": 10,
+        "strict": {
+          "Hit@1": {
+            "sum": 10,
+            "n": 10,
+            "rate": 1.0
+          },
+          "Hit@3": {
+            "sum": 10,
+            "n": 10,
+            "rate": 1.0
+          },
+          "Hit@5": {
+            "sum": 10,
+            "n": 10,
+            "rate": 1.0
+          },
+          "Hit@10": {
+            "sum": 10,
+            "n": 10,
+            "rate": 1.0
+          },
+          "Recall@1": {
+            "sum": 3.9998,
+            "n": 10,
+            "rate": 0.4
+          },
+          "Recall@3": {
+            "sum": 4.3332,
+            "n": 10,
+            "rate": 0.4333
+          },
+          "Recall@5": {
+            "sum": 4.3332,
+            "n": 10,
+            "rate": 0.4333
+          },
+          "Recall@10": {
+            "sum": 8.0,
+            "n": 10,
+            "rate": 0.8
+          },
+          "Precision@1": {
+            "sum": 10.0,
+            "n": 10,
+            "rate": 1.0
+          },
+          "Precision@3": {
+            "sum": 3.6664,
+            "n": 10,
+            "rate": 0.3666
+          },
+          "Precision@5": {
+            "sum": 2.2,
+            "n": 10,
+            "rate": 0.22
+          },
+          "Precision@10": {
+            "sum": 2.0,
+            "n": 10,
+            "rate": 0.2
+          },
+          "MRR": {
+            "sum": 10.0,
+            "n": 10,
+            "rate": 1.0
+          },
+          "allRequiredFound": {
+            "sum": 6,
+            "n": 10,
+            "rate": 0.6
+          }
+        },
+        "lenient": {
+          "Hit@1": {
+            "sum": 10,
+            "n": 10,
+            "rate": 1.0
+          },
+          "Hit@3": {
+            "sum": 10,
+            "n": 10,
+            "rate": 1.0
+          },
+          "Hit@5": {
+            "sum": 10,
+            "n": 10,
+            "rate": 1.0
+          },
+          "Hit@10": {
+            "sum": 10,
+            "n": 10,
+            "rate": 1.0
+          },
+          "Recall@1": {
+            "sum": 3.9998,
+            "n": 10,
+            "rate": 0.4
+          },
+          "Recall@3": {
+            "sum": 4.3332,
+            "n": 10,
+            "rate": 0.4333
+          },
+          "Recall@5": {
+            "sum": 4.3332,
+            "n": 10,
+            "rate": 0.4333
+          },
+          "Recall@10": {
+            "sum": 8.0,
+            "n": 10,
+            "rate": 0.8
+          },
+          "Precision@1": {
+            "sum": 10.0,
+            "n": 10,
+            "rate": 1.0
+          },
+          "Precision@3": {
+            "sum": 3.6664,
+            "n": 10,
+            "rate": 0.3666
+          },
+          "Precision@5": {
+            "sum": 2.2,
+            "n": 10,
+            "rate": 0.22
+          },
+          "Precision@10": {
+            "sum": 2.0,
+            "n": 10,
+            "rate": 0.2
+          },
+          "MRR": {
+            "sum": 10.0,
+            "n": 10,
+            "rate": 1.0
+          },
+          "allRequiredFound": {
+            "sum": 6,
+            "n": 10,
+            "rate": 0.6
+          }
+        }
+      }
+    },
+    "byQueryType": {
+      "광고 문구": {
+        "before": {
+          "n": 10,
+          "strict": {
+            "Hit@1": {
+              "sum": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Hit@3": {
+              "sum": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Hit@5": {
+              "sum": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Hit@10": {
+              "sum": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Recall@1": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Recall@3": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Recall@5": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Recall@10": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Precision@1": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Precision@3": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Precision@5": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Precision@10": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "MRR": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "allRequiredFound": {
+              "sum": 0,
+              "n": 10,
+              "rate": 0.0
+            }
+          },
+          "lenient": {
+            "Hit@1": {
+              "sum": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Hit@3": {
+              "sum": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Hit@5": {
+              "sum": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Hit@10": {
+              "sum": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Recall@1": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Recall@3": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Recall@5": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Recall@10": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Precision@1": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Precision@3": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Precision@5": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Precision@10": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "MRR": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "allRequiredFound": {
+              "sum": 0,
+              "n": 10,
+              "rate": 0.0
+            }
+          }
+        },
+        "after": {
+          "n": 10,
+          "strict": {
+            "Hit@1": {
+              "sum": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "Hit@3": {
+              "sum": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "Hit@5": {
+              "sum": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "Hit@10": {
+              "sum": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "Recall@1": {
+              "sum": 3.9998,
+              "n": 10,
+              "rate": 0.4
+            },
+            "Recall@3": {
+              "sum": 4.3332,
+              "n": 10,
+              "rate": 0.4333
+            },
+            "Recall@5": {
+              "sum": 4.3332,
+              "n": 10,
+              "rate": 0.4333
+            },
+            "Recall@10": {
+              "sum": 8.0,
+              "n": 10,
+              "rate": 0.8
+            },
+            "Precision@1": {
+              "sum": 10.0,
+              "n": 10,
+              "rate": 1.0
+            },
+            "Precision@3": {
+              "sum": 3.6664,
+              "n": 10,
+              "rate": 0.3666
+            },
+            "Precision@5": {
+              "sum": 2.2,
+              "n": 10,
+              "rate": 0.22
+            },
+            "Precision@10": {
+              "sum": 2.0,
+              "n": 10,
+              "rate": 0.2
+            },
+            "MRR": {
+              "sum": 10.0,
+              "n": 10,
+              "rate": 1.0
+            },
+            "allRequiredFound": {
+              "sum": 6,
+              "n": 10,
+              "rate": 0.6
+            }
+          },
+          "lenient": {
+            "Hit@1": {
+              "sum": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "Hit@3": {
+              "sum": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "Hit@5": {
+              "sum": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "Hit@10": {
+              "sum": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "Recall@1": {
+              "sum": 3.9998,
+              "n": 10,
+              "rate": 0.4
+            },
+            "Recall@3": {
+              "sum": 4.3332,
+              "n": 10,
+              "rate": 0.4333
+            },
+            "Recall@5": {
+              "sum": 4.3332,
+              "n": 10,
+              "rate": 0.4333
+            },
+            "Recall@10": {
+              "sum": 8.0,
+              "n": 10,
+              "rate": 0.8
+            },
+            "Precision@1": {
+              "sum": 10.0,
+              "n": 10,
+              "rate": 1.0
+            },
+            "Precision@3": {
+              "sum": 3.6664,
+              "n": 10,
+              "rate": 0.3666
+            },
+            "Precision@5": {
+              "sum": 2.2,
+              "n": 10,
+              "rate": 0.22
+            },
+            "Precision@10": {
+              "sum": 2.0,
+              "n": 10,
+              "rate": 0.2
+            },
+            "MRR": {
+              "sum": 10.0,
+              "n": 10,
+              "rate": 1.0
+            },
+            "allRequiredFound": {
+              "sum": 6,
+              "n": 10,
+              "rate": 0.6
+            }
+          }
+        },
+        "beforeTarget": {
+          "n": 10,
+          "strict": {
+            "Hit@1": {
+              "sum": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Hit@3": {
+              "sum": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Hit@5": {
+              "sum": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Hit@10": {
+              "sum": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Recall@1": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Recall@3": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Recall@5": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Recall@10": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Precision@1": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Precision@3": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Precision@5": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Precision@10": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "MRR": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "allRequiredFound": {
+              "sum": 0,
+              "n": 10,
+              "rate": 0.0
+            }
+          },
+          "lenient": {
+            "Hit@1": {
+              "sum": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Hit@3": {
+              "sum": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Hit@5": {
+              "sum": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Hit@10": {
+              "sum": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Recall@1": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Recall@3": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Recall@5": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Recall@10": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Precision@1": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Precision@3": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Precision@5": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "Precision@10": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "MRR": {
+              "sum": 0.0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "allRequiredFound": {
+              "sum": 0,
+              "n": 10,
+              "rate": 0.0
+            }
+          }
+        },
+        "afterTarget": {
+          "n": 10,
+          "strict": {
+            "Hit@1": {
+              "sum": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "Hit@3": {
+              "sum": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "Hit@5": {
+              "sum": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "Hit@10": {
+              "sum": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "Recall@1": {
+              "sum": 3.9998,
+              "n": 10,
+              "rate": 0.4
+            },
+            "Recall@3": {
+              "sum": 4.3332,
+              "n": 10,
+              "rate": 0.4333
+            },
+            "Recall@5": {
+              "sum": 4.3332,
+              "n": 10,
+              "rate": 0.4333
+            },
+            "Recall@10": {
+              "sum": 8.0,
+              "n": 10,
+              "rate": 0.8
+            },
+            "Precision@1": {
+              "sum": 10.0,
+              "n": 10,
+              "rate": 1.0
+            },
+            "Precision@3": {
+              "sum": 3.6664,
+              "n": 10,
+              "rate": 0.3666
+            },
+            "Precision@5": {
+              "sum": 2.2,
+              "n": 10,
+              "rate": 0.22
+            },
+            "Precision@10": {
+              "sum": 2.0,
+              "n": 10,
+              "rate": 0.2
+            },
+            "MRR": {
+              "sum": 10.0,
+              "n": 10,
+              "rate": 1.0
+            },
+            "allRequiredFound": {
+              "sum": 6,
+              "n": 10,
+              "rate": 0.6
+            }
+          },
+          "lenient": {
+            "Hit@1": {
+              "sum": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "Hit@3": {
+              "sum": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "Hit@5": {
+              "sum": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "Hit@10": {
+              "sum": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "Recall@1": {
+              "sum": 3.9998,
+              "n": 10,
+              "rate": 0.4
+            },
+            "Recall@3": {
+              "sum": 4.3332,
+              "n": 10,
+              "rate": 0.4333
+            },
+            "Recall@5": {
+              "sum": 4.3332,
+              "n": 10,
+              "rate": 0.4333
+            },
+            "Recall@10": {
+              "sum": 8.0,
+              "n": 10,
+              "rate": 0.8
+            },
+            "Precision@1": {
+              "sum": 10.0,
+              "n": 10,
+              "rate": 1.0
+            },
+            "Precision@3": {
+              "sum": 3.6664,
+              "n": 10,
+              "rate": 0.3666
+            },
+            "Precision@5": {
+              "sum": 2.2,
+              "n": 10,
+              "rate": 0.22
+            },
+            "Precision@10": {
+              "sum": 2.0,
+              "n": 10,
+              "rate": 0.2
+            },
+            "MRR": {
+              "sum": 10.0,
+              "n": 10,
+              "rate": 1.0
+            },
+            "allRequiredFound": {
+              "sum": 6,
+              "n": 10,
+              "rate": 0.6
+            }
+          }
+        }
+      }
+    },
+    "searchStatus": {
+      "FOUND": 10
+    },
+    "graphStatus": {
+      "USED": 10
+    },
+    "duplicates": {
+      "casesWithDuplicateChunkIds": 0,
+      "casesWithRepeatedProvisions": 0
+    },
+    "latency": {
+      "before": {
+        "meanMs": 1569.9,
+        "p50Ms": 1506.8,
+        "p95Ms": 2093.8
+      },
+      "after": {
+        "meanMs": 3580.5,
+        "p50Ms": 3313.6,
+        "p95Ms": 4862.5
+      }
+    },
+    "afterMissStrict": []
+  }
+}

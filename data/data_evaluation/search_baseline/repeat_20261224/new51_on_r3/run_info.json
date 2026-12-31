@@ -1,0 +1,16 @@
+{
+  "set": "new51",
+  "options": "on",
+  "repeat": 3,
+  "llm": {
+    "sent": 0,
+    "failed": 0
+  },
+  "denseFallbackCases": 0,
+  "settings": {
+    "SEARCH_LLM_MODEL": null,
+    "SEARCH_FUNCTIONAL_FIRST": null,
+    "SEARCH_NOISE_FILTER": null,
+    "INDEX_EXCLUDE_DOCUMENTS": null
+  }
+}

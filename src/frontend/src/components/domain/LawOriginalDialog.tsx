@@ -1,3 +1,4 @@
+import { cleanLawText } from "./evidenceFormat";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toApiError } from "../../api/errors";
 import { lawKindLabel, type LawDetail, type LawRow, type LibraryApi } from "../../api/libraryApi";
@@ -30,7 +31,7 @@ export function LawOriginalDialog({ api, provisionId, onClose, notFoundText }: {
   const copy = async () => {
     if (!selected) return;
     try {
-      await navigator.clipboard.writeText(`${selected.docTitle} ${selected.ref}\n${selected.text}`);
+      await navigator.clipboard.writeText(`${selected.docTitle} ${selected.ref}\n${cleanLawText(selected.text)}`);
       showToast("success", "조문을 복사했습니다.");
     } catch { showToast("error", "조문을 복사하지 못했습니다. 직접 선택해서 복사해 주세요."); }
   };
@@ -45,7 +46,7 @@ export function LawOriginalDialog({ api, provisionId, onClose, notFoundText }: {
           {view.toc.map((item) => <button key={item.provisionId} type="button" aria-label={`${item.ref} ${item.heading}`.trim()} aria-current={item.groupId === selected.groupId ? "true" : undefined} className={item.groupId === selected.groupId ? "is-on" : undefined} onClick={() => setCurrentId(item.provisionId)}>{item.ref}{item.heading ? <span>{item.heading}</span> : null}</button>)}
         </nav> : null}
         <div className="law-original__body">
-          {view.group.map((row) => <p key={row.provisionId} className={`law-original__row law-original__row--d${row.depth}${row.provisionId === selected.provisionId ? " is-selected" : ""}`}>{row.text}</p>)}
+          {view.group.map((row) => <p key={row.provisionId} className={`law-original__row law-original__row--d${row.depth}${row.provisionId === selected.provisionId ? " is-selected" : ""}`}>{cleanLawText(row.text)}</p>)}
           <div className="actions">
             <Button variant="secondary" type="button" onClick={() => { void copy(); }}>조문 복사</Button>
           </div>

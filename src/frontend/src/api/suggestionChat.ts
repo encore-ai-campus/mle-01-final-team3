@@ -39,12 +39,24 @@ export interface ChatRequest {
   /** 바탕 문구. 처음부터 새로 추천받으면 null */
   baseCopy: string | null;
   productInfo: ProductInfo;
+  /** [이 내용 빼고 추천받기]로 뺀 정보. Agent는 이 정보에 기대는 주장을 빼고 만든다. */
+  skipped?: NeededInfo[];
+}
+
+/** 추천 진행 단계. 0은 접수 직후, 1~3은 Agent가 보내는 SUGGEST_* 기록 */
+export const CHAT_STEPS = ["요청 내용 확인", "위반 표현 확인", "문구 작성", "작성한 문구 검증"] as const;
+export const SUGGEST_STEP_INDEX: Record<string, number> = { SUGGEST_ANALYZING: 1, SUGGEST_WRITING: 2, SUGGEST_CHECKING: 3 };
+
+export interface ChatSendOptions {
+  signal: AbortSignal;
+  /** 진행 단계가 바뀔 때 CHAT_STEPS의 번호로 알린다 (뒤로 가지 않음) */
+  onStep?: (step: number) => void;
 }
 
 export interface SuggestionChatApi {
-  send(request: ChatRequest, options: { signal: AbortSignal }): Promise<ChatResult>;
+  send(request: ChatRequest, options: ChatSendOptions): Promise<ChatResult>;
   /** 새로고침 전에 보낸 추천이 아직 실행 중이면 끝날 때까지 기다려 결과를 받는다. */
-  resume?(runId: string, options: { signal: AbortSignal }): Promise<ChatResult>;
+  resume?(runId: string, options: ChatSendOptions): Promise<ChatResult>;
 }
 
 /** 새로고침 전에 받은 추천 기록 한 건. result가 null이면 아직 실행 중이다. */
@@ -57,9 +69,6 @@ export interface RestoredTurn {
 
 export const BASE_COPY_MAX = 2000;
 export const PRODUCT_INFO_MAX = 500;
-
-/** 채팅 입력칸에 보낸 메시지에 화면이 대신 답하는 안내 */
-export const CHAT_NOT_SUPPORTED = "채팅으로 묻고 답하는 기능은 아직 준비 중입니다. 강조할 내용을 골라 추천받거나, 고른 문구를 ‘재심의할 문구’에서 직접 수정해 주세요.";
 
 export const guardrailTitle: Record<RejectReason, string> = {
   PRIVACY: "개인정보가 포함되어 있습니다", HARMFUL: "부적절한 내용이 포함되어 있습니다",
@@ -76,9 +85,17 @@ export const emphasisInfo: Partial<Record<Emphasis, NeededInfo>> = {
 };
 
 export const neededInfoField: Record<NeededInfo, { label: string; placeholder: string; empty: string }> = {
-  MAIN_INGREDIENT: { label: "주원료", placeholder: "예: 여주 추출액 100%", empty: "주원료를 입력해 주세요." },
+  MAIN_INGREDIENT: { label: "원재료", placeholder: "예: 여주 추출액 100%", empty: "원재료를 입력해 주세요." },
   APPROVED_FUNCTION: { label: "인정받은 기능성 내용", placeholder: "제품에 표시된 내용을 그대로 입력해 주세요.", empty: "인정받은 기능성 내용을 입력해 주세요." },
   PRODUCT_FEATURE: { label: "제품 특징", placeholder: "예: 물을 넣지 않고 착즙", empty: "제품 특징을 입력해 주세요." },
   INTAKE_METHOD: { label: "섭취 방법", placeholder: "예: 하루 한 포, 물 없이 그대로 섭취", empty: "섭취 방법을 입력해 주세요." },
   ORIGIN_MANUFACTURING: { label: "원산지·제조", placeholder: "예: 여주(국내산), 국내 제조", empty: "원산지·제조 정보를 입력해 주세요." },
 };
+
+/** 입력된 제품 정보와 처음 제출한 주원료에 없는 정보 코드. Agent는 이 정보가 필요한 주장을 쓰지 않는다 */
+export function missingInfo(productInfo: ProductInfo, mainIngredients: string[] = []): NeededInfo[] {
+  return (Object.keys(neededInfoField) as NeededInfo[]).filter((code) => {
+    if (productInfo[code]?.trim()) return false;
+    return !(code === "MAIN_INGREDIENT" && mainIngredients.some((item) => item.trim()));
+  });
+}

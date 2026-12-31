@@ -9,7 +9,7 @@
 - 대상: 팀 Aura `9ce17d97`(서비스 DB). 서비스가 쉬는 시간에 사용자 승인을 받고 실행했다.
 - 코드: `feat/graph-load-recovery-evidence` `5413934` 기준. 로더는 수정하지 않았다.
 - 입력: `data/data_extraction/core_20261204/{legal,structured,llm}.jsonl`, `data/data_evaluation/load_runs/retry_20261203.jsonl`, 총 15,017행. [승인 제외 정책](../../../data/data_evaluation/load_runs/accepted_core_scope_rejects_20261204.json)의 SHA-256과 같다. 2026-12-04 Aura 적재와 같은 입력이다.
-- 옵션: `--evidence text --reject-policy <위 정책>`. 바꾼 것은 `--batch-size`뿐이다.
+- 옵션: `--evidence text --reject-policy <위 정책>`. `--batch-size`만 바꿨다.
 - 실행: [`run_aura_perf.py`](run_aura_perf.py). 실행 전 [dry-run](dry_run.json) 결과는 입력 오류 0, 새 제외 0이었다.
 
 ## 결과

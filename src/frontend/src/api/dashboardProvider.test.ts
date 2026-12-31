@@ -60,9 +60,9 @@ describe("dashboard provider mapping", () => {
       status: "ready",
       data: {
         tasks: [
-          { id: "legal-waiting", label: "검토 요청 대기", count: 1, tone: "info", path: "/reviews?assignee=ME&legalStage=PENDING" },
-          { id: "unsuitable-to-act", label: "부적합 처리 필요", tone: "danger" },
-          { id: "opinion-to-check", label: "검토 의견 확인", tone: "warning" },
+          { id: "legal-waiting", label: "법무 검토 대기", count: 1, tone: "info", path: "/reviews?assignee=ME&legalStage=PENDING" },
+          { id: "unsuitable-to-act", label: "부적합 수정 필요", tone: "danger" },
+          { id: "opinion-to-check", label: "법무 의견 도착", tone: "warning" },
         ],
         recentReports: [{ id: "revw_001", category: "GENERAL_FOOD", version: 1, legalStatus: null }],
       },

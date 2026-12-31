@@ -30,7 +30,8 @@ describe("hierarchy and observed paths", () => {
     expect(ownership).not.toHaveTextContent("상위 노드");
     expect(ownership).not.toHaveTextContent("DEFINED_BY");
     expect(screen.getByRole("region", { name: "실제 탐색 경로" })).toHaveTextContent("기능성 오인");
-    expect(screen.getByText("3 → p")).toBeInTheDocument();
+    // 12/24: 내부 번호는 화면에 안 보인다
+    expect(screen.queryByText("3 → p")).not.toBeInTheDocument();
     expect(screen.getByText("탐색 방향: 역방향")).toBeInTheDocument();
     expect(screen.getByText("코드: 3 · 기준 버전: v1")).toBeInTheDocument();
   });
@@ -47,6 +48,6 @@ describe("hierarchy and observed paths", () => {
       { ...hierarchy.nodes[1], id: "b", nodeType: "APPENDIX", label: "별표 1" },
       { ...hierarchy.nodes[1], id: "r", nodeType: "APPENDIX", label: "별표 1 / 원본 줄 18-19" },
     ] }} />);
-    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["시행령", "별표 1", "18~19행"]);
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["시행령", "별표 1"]); // 원본 줄 번호는 보여 주지 않는다 (12/29)
   });
 });

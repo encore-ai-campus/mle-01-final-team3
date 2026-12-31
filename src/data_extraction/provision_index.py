@@ -115,6 +115,7 @@ def build(chunks_path: Path | None = None, out_path: Path = INDEX_PATH) -> dict:
             key = N.citation_key({"law_name": law_name, "law_name_trusted": True, "article": chunk["article"],
                                   "article_sub": chunk.get("article_sub"),
                                   "paragraph": chunk.get("paragraph"), "item": chunk.get("item"),
+                                  "item_sub": chunk.get("item_sub"),
                                   "subitem": chunk.get("subitem")})
             slot = per_doc.setdefault(doc_id, {})
             if key in slot:

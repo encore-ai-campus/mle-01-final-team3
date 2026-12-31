@@ -109,7 +109,7 @@ class R3bSupplement:
         try:
             _, retry, merged = annex_item_search(self.lookup, request, payload, gap["headChunkIds"])
         except Exception as exc:  # noqa: BLE001 - 보완 실패는 최초 근거로 계속 판정한다
-            trace.update(outcome="LOOKUP_FAILED", error=f"{type(exc).__name__}: {exc}")
+            trace.update(outcome="LOOKUP_FAILED", error=type(exc).__name__)
             trace["seconds"] = round(self.clock() - started, 4)
             logger.warning("보완 검색 실패 runId=%s 최초 근거로 계속합니다: %s", job.run_id, trace["error"])
             return payload

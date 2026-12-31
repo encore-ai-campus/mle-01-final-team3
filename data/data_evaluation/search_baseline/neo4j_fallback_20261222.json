@@ -1,0 +1,273 @@
+{
+  "createdAt": "2026-12-22T06:47:13+00:00",
+  "indexVersion": "dense-kure-v1-8b418a58-34d7a18eeaa1-ctx-v2-annex-heading-noparent-meta-2fabec2a9b96-cfg-903c9969b549",
+  "asOfDate": "2026-12-22",
+  "retriever": "neo4j_fused",
+  "vectorBackend": "pgvector",
+  "legalStrategy": "guarded_v17",
+  "cooldownSeconds": 60.0,
+  "badUri": "neo4j+ssc://neo4j-outage-test.invalid:7687",
+  "brokenQuery": "RETURN outage_test(",
+  "queries": [
+    "AG-V2-0002",
+    "AG-V2-0003",
+    "AG-V2-0010"
+  ],
+  "checks": {
+    "S1_startsOnDense": true,
+    "S1_fallbackEqualsDense": true,
+    "S2_reconnected": true,
+    "S3_failedRequestAnsweredByFallback": true,
+    "S3_noNeo4jCallsWhilePaused": true,
+    "S3_recovered": true,
+    "S4_failsWithoutFallback": true
+  },
+  "passed": true,
+  "steps": [
+    {
+      "label": "S1 시작 장애",
+      "connected": false,
+      "fallbackCount": 11,
+      "rows": [
+        {
+          "caseId": "AG-V2-0002",
+          "status": "FOUND",
+          "neo4jPath": false,
+          "fallbackPath": true,
+          "fallbacksThisRequest": 4,
+          "legalChunkIds": [
+            "426e03491e10c123:B001:R004",
+            "426e03491e10c123:B001:R005",
+            "426e03491e10c123:B001:R003",
+            "35c6eb7df4669a2b:A047:V002:P005",
+            "bc579008458506dd:B002:R019"
+          ],
+          "ms": 9382.9
+        },
+        {
+          "caseId": "AG-V2-0003",
+          "status": "FOUND",
+          "neo4jPath": false,
+          "fallbackPath": true,
+          "fallbacksThisRequest": 3,
+          "legalChunkIds": [
+            "426e03491e10c123:B001:R006",
+            "426e03491e10c123:B001:R008",
+            "426e03491e10c123:B001:R002",
+            "426e03491e10c123:B001:R005",
+            "f37acf14bfbd422a:B002:R036"
+          ],
+          "ms": 4161.1
+        },
+        {
+          "caseId": "AG-V2-0010",
+          "status": "FOUND",
+          "neo4jPath": false,
+          "fallbackPath": true,
+          "fallbacksThisRequest": 4,
+          "legalChunkIds": [
+            "426e03491e10c123:B001:R032",
+            "426e03491e10c123:B001:R031",
+            "426e03491e10c123:B001:R019",
+            "c6e1f86dbab0f4c7:PG145:S0562",
+            "c6e1f86dbab0f4c7:PG201:S0754"
+          ],
+          "ms": 3149.6
+        }
+      ]
+    },
+    {
+      "label": "S2 연결 복구",
+      "connected": true,
+      "fallbackCount": 14,
+      "rows": [
+        {
+          "caseId": "AG-V2-0002",
+          "status": "FOUND",
+          "neo4jPath": true,
+          "fallbackPath": false,
+          "fallbacksThisRequest": 0,
+          "legalChunkIds": [
+            "426e03491e10c123:B001:R004",
+            "426e03491e10c123:B001:R005",
+            "426e03491e10c123:B001:R003",
+            "35c6eb7df4669a2b:A047:V002:P005",
+            "bc579008458506dd:B002:R019"
+          ],
+          "ms": 4424.3
+        },
+        {
+          "caseId": "AG-V2-0003",
+          "status": "FOUND",
+          "neo4jPath": true,
+          "fallbackPath": false,
+          "fallbacksThisRequest": 0,
+          "legalChunkIds": [
+            "426e03491e10c123:B001:R006",
+            "426e03491e10c123:B001:R008",
+            "426e03491e10c123:B001:R002",
+            "426e03491e10c123:B001:R005",
+            "f37acf14bfbd422a:B002:R036"
+          ],
+          "ms": 2178.0
+        },
+        {
+          "caseId": "AG-V2-0010",
+          "status": "FOUND",
+          "neo4jPath": true,
+          "fallbackPath": false,
+          "fallbacksThisRequest": 0,
+          "legalChunkIds": [
+            "426e03491e10c123:B001:R032",
+            "426e03491e10c123:B001:R031",
+            "426e03491e10c123:B001:R019",
+            "c6e1f86dbab0f4c7:PG145:S0562",
+            "c6e1f86dbab0f4c7:PG201:S0754"
+          ],
+          "ms": 2406.9
+        }
+      ]
+    },
+    {
+      "label": "S3 검색 중 장애",
+      "connected": true,
+      "fallbackCount": 18,
+      "rows": [
+        {
+          "caseId": "AG-V2-0002",
+          "status": "FOUND",
+          "neo4jPath": false,
+          "fallbackPath": true,
+          "fallbacksThisRequest": 4,
+          "legalChunkIds": [
+            "426e03491e10c123:B001:R004",
+            "426e03491e10c123:B001:R005",
+            "426e03491e10c123:B001:R003",
+            "35c6eb7df4669a2b:A047:V002:P005",
+            "bc579008458506dd:B002:R019"
+          ],
+          "ms": 2827.6
+        }
+      ]
+    },
+    {
+      "label": "S3 쉬는 중",
+      "connected": true,
+      "fallbackCount": 25,
+      "rows": [
+        {
+          "caseId": "AG-V2-0003",
+          "status": "FOUND",
+          "neo4jPath": false,
+          "fallbackPath": true,
+          "fallbacksThisRequest": 3,
+          "legalChunkIds": [
+            "426e03491e10c123:B001:R006",
+            "426e03491e10c123:B001:R008",
+            "426e03491e10c123:B001:R002",
+            "426e03491e10c123:B001:R005",
+            "f37acf14bfbd422a:B002:R036"
+          ],
+          "ms": 2199.4
+        },
+        {
+          "caseId": "AG-V2-0010",
+          "status": "FOUND",
+          "neo4jPath": false,
+          "fallbackPath": true,
+          "fallbacksThisRequest": 4,
+          "legalChunkIds": [
+            "426e03491e10c123:B001:R032",
+            "426e03491e10c123:B001:R031",
+            "426e03491e10c123:B001:R019",
+            "c6e1f86dbab0f4c7:PG145:S0562",
+            "c6e1f86dbab0f4c7:PG201:S0754"
+          ],
+          "ms": 2517.0
+        }
+      ]
+    },
+    {
+      "label": "S3 복구",
+      "connected": true,
+      "fallbackCount": 25,
+      "rows": [
+        {
+          "caseId": "AG-V2-0002",
+          "status": "FOUND",
+          "neo4jPath": true,
+          "fallbackPath": false,
+          "fallbacksThisRequest": 0,
+          "legalChunkIds": [
+            "426e03491e10c123:B001:R004",
+            "426e03491e10c123:B001:R005",
+            "426e03491e10c123:B001:R003",
+            "35c6eb7df4669a2b:A047:V002:P005",
+            "bc579008458506dd:B002:R019"
+          ],
+          "ms": 6174.3
+        },
+        {
+          "caseId": "AG-V2-0003",
+          "status": "FOUND",
+          "neo4jPath": true,
+          "fallbackPath": false,
+          "fallbacksThisRequest": 0,
+          "legalChunkIds": [
+            "426e03491e10c123:B001:R006",
+            "426e03491e10c123:B001:R008",
+            "426e03491e10c123:B001:R002",
+            "426e03491e10c123:B001:R005",
+            "f37acf14bfbd422a:B002:R036"
+          ],
+          "ms": 2112.0
+        },
+        {
+          "caseId": "AG-V2-0010",
+          "status": "FOUND",
+          "neo4jPath": true,
+          "fallbackPath": false,
+          "fallbacksThisRequest": 0,
+          "legalChunkIds": [
+            "426e03491e10c123:B001:R032",
+            "426e03491e10c123:B001:R031",
+            "426e03491e10c123:B001:R019",
+            "c6e1f86dbab0f4c7:PG145:S0562",
+            "c6e1f86dbab0f4c7:PG201:S0754"
+          ],
+          "ms": 2442.2
+        }
+      ]
+    }
+  ],
+  "s4": "ServiceUnavailable: Failed to DNS resolve address neo4j-outage-test.invalid:7687: [Errno 8] nodename nor servname provided, or not known",
+  "warnings": [
+    "2026-12-22T06:43:55+00:00 Neo4j 검색 벡터를 쓸 수 없어 기존 검색(dense+BM25)으로 시작합니다. 60초마다 다시 연결해 봅니다: ServiceUnavailable: Failed to DNS resolve address neo4j-outage-test.invalid:7687: [Errno 8] nodename nor servname provided, or not known",
+    "2026-12-22T06:43:59+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 1회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:44:03+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 2회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:44:04+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 3회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:44:05+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 4회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:44:08+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 5회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:44:11+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 6회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:44:11+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 7회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:44:13+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 8회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:44:14+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 9회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:44:14+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 10회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:44:15+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 11회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:44:16+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 12회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:44:18+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 13회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:44:19+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 14회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:44:57+00:00 Neo4j 검색 벡터에 다시 연결했습니다. 공식 VectorCypherRetriever로 돌아갑니다.",
+    "2026-12-22T06:45:05+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 15회째, 이유: CypherSyntaxError: {neo4j_code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '': expected an expression, ')', 'ALL' or 'DISTINCT' (line 1, column 364 (offset: 363))\n\"MATCH (node:`Retrieval_3dda92d7f6ff45d9eb64a8e6`) WHERE node.`embedding` IS NOT NULL AND size(node.`embedding`) = toInteger($embedding_dimension) AND ((node.chunk_id IN $param_0) AND (node.index_version = $param_1)) WITH node, vector.similarity.cosine(node.`embedding`, $query_vector) AS score ORDER BY score DESC, elementId(node) LIMIT $top_k RETURN outage_test(\"\n                                                                                                                                                                                                                                                                                                                                                                            ^} {gql_status: 42001} {gql_status_description: error: syntax error or access rule violation - invalid syntax})",
+    "2026-12-22T06:45:06+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 16회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:45:06+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 17회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:45:07+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 18회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:45:08+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 19회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:45:09+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 20회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:45:09+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 21회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:45:10+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 22회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:45:11+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 23회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:45:11+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 24회째, 이유: Neo4j 쉬는 중)",
+    "2026-12-22T06:45:11+00:00 Neo4j 벡터 검색 대신 기존 dense 검색으로 찾습니다 (대체 25회째, 이유: Neo4j 쉬는 중)"
+  ]
+}

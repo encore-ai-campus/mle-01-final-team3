@@ -28,14 +28,19 @@ function flowWith(history: SuggestionHistoryEntry[], runs: ReviewRun[] = [run("R
 
 describe("AI 추천 문구 창 서버 연결", () => {
   it("강조할 내용은 한글 이름으로, 빈 제품 정보는 빼고 보낸다", () => {
-    expect(toSuggestionRequestInput(request)).toEqual({ emphasisPoints: ["원재료", "맛"], baseCopy: "바탕 문구", additionalProductInfo: { MAIN_INGREDIENT: "여주" } });
+    expect(toSuggestionRequestInput(request)).toEqual({ emphasisPoints: ["원재료", "맛"], baseCopy: "바탕 문구", additionalProductInfo: { MAIN_INGREDIENT: "여주" }, skippedInfo: [] });
     expect(toSuggestionRequestInput({ emphasis: [], baseCopy: "   ", productInfo: {} }).baseCopy).toBeNull();
+  });
+
+  it("뺀 정보는 skippedInfo로 보내고, 값을 입력한 정보는 빼지 않는다", () => {
+    const input = toSuggestionRequestInput({ ...request, skipped: ["ORIGIN_MANUFACTURING", "MAIN_INGREDIENT", "ORIGIN_MANUFACTURING"] });
+    expect(input.skippedInfo).toEqual(["ORIGIN_MANUFACTURING"]);
   });
 
   it("요청 → 끝날 때까지 상태 확인 → 추천 기록에서 같은 runId 결과를 읽는다", async () => {
     const flow = flowWith([entry({ runId: "run_001", suggestion: { ...suggested, items: [{ text: "예전 문구", reason: "" }] } }), entry({ suggestion: suggested, canRecheck: true })]);
     const result = await createRestSuggestionChat(flow, "revw_001", noWait).send(request, { signal: new AbortController().signal });
-    expect(flow.requestSuggestion).toHaveBeenCalledWith("revw_001", { emphasisPoints: ["원재료", "맛"], baseCopy: "바탕 문구", additionalProductInfo: { MAIN_INGREDIENT: "여주" } });
+    expect(flow.requestSuggestion).toHaveBeenCalledWith("revw_001", { emphasisPoints: ["원재료", "맛"], baseCopy: "바탕 문구", additionalProductInfo: { MAIN_INGREDIENT: "여주" }, skippedInfo: [] });
     expect(flow.getRun).toHaveBeenCalledTimes(2);
     expect(result).toEqual({ runStatus: "SUCCEEDED", suggestion: suggested, runId: "run_004" });
   });
@@ -46,6 +51,24 @@ describe("AI 추천 문구 창 서버 연결", () => {
     expect(historyEntryToResult(entry({ runStatus: "FAILED", error: { code: "RUN_TIMEOUT", message: "시간이 초과되었습니다.", retryable: false } })))
       .toEqual({ runStatus: "FAILED", error: { code: "RUN_TIMEOUT", message: "시간이 초과되었습니다.", retryable: true }, runId: "run_004" });
     expect(historyEntryToResult(entry({ runStatus: "RUNNING" }))).toBeNull();
+  });
+
+  it("기다리는 동안 진행 기록(SUGGEST_*)을 읽어 단계를 알리고, 끝나면 그만 읽는다", async () => {
+    const flow = flowWith([entry({ suggestion: suggested })]);
+    const slow = (value: ReviewRun) => new Promise<ReviewRun>((resolve) => setTimeout(() => resolve(value), 20));
+    flow.getRun.mockReset();
+    flow.getRun.mockImplementationOnce(() => slow(run("RUNNING"))).mockResolvedValueOnce(run("SUCCEEDED"));
+    const getRunEvents = vi.fn().mockResolvedValue({ runId: "run_004", runStatus: "RUNNING", lastSeq: 2, items: [
+      { seq: 1, step: "SUGGEST_ANALYZING", status: "STARTED", occurredAt: "" },
+      { seq: 2, step: "SUGGEST_WRITING", status: "STARTED", occurredAt: "" },
+    ] });
+    const onStep = vi.fn();
+    await createRestSuggestionChat({ ...flow, getRunEvents }, "revw_001", noWait).send(request, { signal: new AbortController().signal, onStep });
+    expect(getRunEvents).toHaveBeenCalledWith("run_004", 0);
+    expect(onStep).toHaveBeenCalledWith(2);
+    const calls = getRunEvents.mock.calls.length;
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    expect(getRunEvents.mock.calls.length).toBe(calls);
   });
 
   it("추천 기록에 없으면 실행 상태의 오류를 보여준다", async () => {

@@ -1,4 +1,9 @@
-"""조항(청크) 단위 시행 기간: data/chunk_validity_overrides.csv → text_chunks.jsonl.
+"""조항(청크) 단위 시행 기간: data/chunk_validity_overrides.csv.
+
+날짜는 청크 본문과 따로 관리한다(청킹 규칙 합의서 13절). 검색 말뭉치(corpus.load_index_chunks)는 청크 파일을 읽은 뒤
+이 파일의 날짜를 메모리에서 덧씌운다(overlay). 그래서 날짜만 바뀌면 청크 파일·본문 지문(corpus_body_sha256)·
+임베딩이 그대로이고, body-v1 색인은 다시 만들지 않는다. 아래 apply 는 청크 파일에도 날짜를 써 넣던 예전 방식이며,
+청크 파일을 직접 읽는 도구를 위해 남겨 둔다(필수 아님).
 
 문서 전체에 시행일 하나만 붙이면 부칙의 '다만, ○○는 고시한 날부터 시행한다' 같은 조항별 시행일을 표현할 수 없다.
 검색 필터(bm25_retriever.candidate_indices)와 결과의 temporalStatus(make_hit)는 이미 청크에
@@ -55,6 +60,47 @@ def load(path: Path = OVERRIDES_PATH) -> dict[str, dict]:
         return out
 
 
+# 운영 청크 파일의 날짜 파일. 다른 청크 파일(후보·테스트)은 같은 폴더의 chunk_validity_overrides.csv 를 쓴다.
+DEFAULT_TEXT_PATH = ROOT / "data" / "data_chunking" / "text_chunks.jsonl"
+SIBLING_NAME = "chunk_validity_overrides.csv"
+
+
+def dates_path_for(chunk_path: Path) -> Path | None:
+    """청크 파일에 짝지은 날짜 파일. 없으면 None(청크 파일에 적힌 날짜를 그대로 쓴다)."""
+    chunk_path = Path(chunk_path)
+    if chunk_path.resolve() == DEFAULT_TEXT_PATH.resolve():
+        return OVERRIDES_PATH if OVERRIDES_PATH.exists() else None
+    sibling = chunk_path.parent / SIBLING_NAME
+    return sibling if sibling.exists() else None
+
+
+def merge_dates(chunk: dict, overrides: dict[str, dict]) -> dict:
+    """apply 와 같은 규칙으로 날짜를 덧씌운 새 dict. 파일에서 빠진 행은 이 모듈이 넣은 필드만 지운다."""
+    cid = chunk["chunk_id"]
+    if cid in overrides:
+        return {**chunk, **chunk_fields(overrides[cid])}
+    if "validity_basis" in chunk:
+        return {k: v for k, v in chunk.items() if k not in CHUNK_KEYS}
+    return chunk
+
+
+def overlay(chunks: list[dict], overrides: dict[str, dict], known_ids: set[str] | None = None) -> list[dict]:
+    """검색 말뭉치에 날짜를 덧씌운다. 날짜 파일의 ID가 청크 파일에 없으면 멈춘다(오타로 날짜가 빠지는 일 방지)."""
+    known = known_ids if known_ids is not None else {c["chunk_id"] for c in chunks}
+    unknown = sorted(set(overrides) - known)
+    if unknown:
+        raise ValueError(f"날짜 파일에 있는데 청크 파일에 없는 청크 ID: {unknown[:10]}")
+    return [merge_dates(c, overrides) for c in chunks]
+
+
+def dates_sha256(path: Path | None) -> str | None:
+    """날짜 파일 지문(기록용). 색인 정체성에는 넣지 않는다."""
+    if path is None:
+        return None
+    import hashlib
+    return hashlib.sha256(Path(path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
 def chunk_fields(row: dict) -> dict:
     return {"effective_from": row["effective_from"] or None, "effective_to": row["effective_to"] or None,
             "validity_verified": row["validity_verified"] == "True", "validity_basis": row["basis"]}
@@ -70,11 +116,9 @@ def apply(text_path: Path = CS.TEXT_PATH, path: Path = OVERRIDES_PATH, *, write:
         before = {k: chunk.get(k) for k in CHUNK_KEYS if k in chunk}
         if cid in overrides:
             seen.add(cid)
-            chunk.update(chunk_fields(overrides[cid]))
         elif "validity_basis" in chunk:   # 파일에서 빠진 행: 이 모듈이 넣은 필드만 지운다
-            for key in CHUNK_KEYS:
-                chunk.pop(key, None)
             cleared += 1
+        chunk = merge_dates(chunk, overrides)
         after = {k: chunk.get(k) for k in CHUNK_KEYS if k in chunk}
         if after != before:
             changed += 1

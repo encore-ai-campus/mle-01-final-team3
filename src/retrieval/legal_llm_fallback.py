@@ -63,12 +63,15 @@ import logging
 import os
 import re
 import threading
+import time
 from pathlib import Path
 
 from src.guardrail.external_mask import mask_external
+from src.supervisor.model_http import chat_payload, is_openai_api
+from src.supervisor.step_timing import record_usage
 from src.retrieval.legal_candidate_guard import ANNEX1_R012, clause_applicable
 from src.retrieval.legal_query_expansion import LegalQuery
-from src.retrieval.legal_recall_v16 import _affirmed
+from src.retrieval.legal_recall_v16 import _RULES as V16_RULES, _affirmed
 from src.retrieval.legal_recall_v17 import (
     _DISEASE_X, _PREDICATE as V17_PREDICATE, FACTUAL_RULE, GENERAL_FUNCTIONAL_RULE, UNRECOGNIZED_FUNCTION_RULE,
     claim_topics, r012_eligible_v17,
@@ -83,6 +86,8 @@ DEFAULT_MODEL = "gpt-6-luna"  # 2026-12-15 gpt-5.6-luna와 같은 성능(실험 
 RULESET_VERSION = "notice-ingredients-2026-12-16"
 RULE_PREFIX = "llm:"
 MAX_SUSPECTS = 2
+TEAM_MODEL = "qwen25-base"  # guarded_v18_vllm 기본 모델 (팀 vLLM 서버). SEARCH_TEAM_LLM_MODEL로 바꾼다
+TEAM_REASON_CHARS = 60  # 팀 모델은 이유를 길게 쓰면 15초를 넘긴다(시험 8건 중 3건, 200자일 때 2026-12-23)
 LLM_TIMEOUT_SECONDS = 15  # 실측 중앙값 2초, 최대 7초(2026-12-14, 115회)
 ANNEX1_DOC = "426e03491e10c123:B001:"
 HFF = "HEALTH_FUNCTIONAL_FOOD"
@@ -187,6 +192,30 @@ def _sampling(model: str) -> dict:
     return {} if re.match(r"gpt-([5-9]|\d{2,})", model) else {"temperature": 0, "seed": 7}
 
 
+class UnreadableLlmAnswer(ValueError):
+    """모델 답의 형식이 없어 캐시에 넣을 수 없을 때 발생한다."""
+
+    def __init__(self, reason: str):
+        self.reason = reason
+        super().__init__(reason)
+
+
+def _validated_answer(content, finish_reason=None) -> dict:
+    if not isinstance(content, str) or not content.strip():
+        raise UnreadableLlmAnswer("empty")
+    if finish_reason == "length":
+        raise UnreadableLlmAnswer("truncated")
+    try:
+        answer = json.loads(content)
+    except (json.JSONDecodeError, TypeError):
+        raise UnreadableLlmAnswer("invalid_json") from None
+    if not isinstance(answer, dict):
+        raise UnreadableLlmAnswer("not_object")
+    if not isinstance(answer.get("suspects"), list):
+        raise UnreadableLlmAnswer("invalid_suspects")
+    return answer
+
+
 class LlmHypothesizer:
     """광고 문구 → 의심 목 코드 0~2개. 답은 프롬프트 해시로 파일에 저장한다."""
 
@@ -233,6 +262,32 @@ class LlmHypothesizer:
         return (f"제품 구분: {category or '모름'}\n{known}광고 문구: {text}\n\n별표 1 목록:\n{menu(self.items)}\n\n"
                 'JSON으로만 답해라: {"suspects": [{"code": "목록의 코드", "reason": "한 문장"}]' + (extra or "}"))
 
+    def _complete(self, user: str, category: str | None, recognized=()) -> dict:
+        """OpenAI의 읽을 수 없는 답만 남은 시간 안에서 한 번 다시 묻는다."""
+        kwargs = dict(model=self.model, **_sampling(self.model), response_format={"type": "json_object"},
+                      messages=[{"role": "system", "content": self.system}, {"role": "user", "content": user}])
+        started = time.monotonic()
+
+        def request(client):
+            response = client.chat.completions.create(**kwargs)
+            record_usage(self.model, getattr(response, "usage", None))
+            choice = response.choices[0]
+            return _validated_answer(choice.message.content, getattr(choice, "finish_reason", None))
+
+        try:
+            return request(self.client)
+        except UnreadableLlmAnswer as first_error:
+            remaining = LLM_TIMEOUT_SECONDS - (time.monotonic() - started)
+            if remaining < 3:
+                logger.warning("LLM 답을 읽지 못했습니다: %s", first_error.reason)
+                raise
+            try:
+                retry_client = self.client.with_options(timeout=remaining, max_retries=0)
+                return request(retry_client)
+            except UnreadableLlmAnswer as exc:
+                logger.warning("LLM 답을 읽지 못했습니다: %s", exc.reason)
+                raise
+
     def suspects(self, text: str, category: str | None, recognized=()) -> list[dict]:
         return self.ask(text, category, recognized)["suspects"]
 
@@ -250,13 +305,7 @@ class LlmHypothesizer:
                 record = self._cache[key]
                 return {"suspects": record["suspects"], "exceptions": record.get("exceptions", []),
                         "functional": record.get("functional", False), "altered": record.get("altered", False)}
-        response = self.client.chat.completions.create(
-            model=self.model, **_sampling(self.model), response_format={"type": "json_object"},
-            messages=[{"role": "system", "content": self.system}, {"role": "user", "content": user}])
-        try:
-            answer = json.loads(response.choices[0].message.content or "{}")
-        except json.JSONDecodeError:
-            answer = {}
+        answer = self._complete(user, category, recognized)
 
         def pick(raw, allowed, limit):
             found, seen = [], set()
@@ -272,7 +321,7 @@ class LlmHypothesizer:
         exceptions = pick(answer.get("exceptions"), EXCEPTION_ROWS, 1) if self.variant == "v2" else []
         functional = answer.get("functional") is True and self.variant == "v3" and category in NON_HFF
         altered = answer.get("altered") is True and self.variant == "v3" and category == HFF and any(recognized)
-        record = {"key": key, "model": self.model, "prompt": PROMPT_VERSION, "text": text,
+        record = {"key": key, "model": self.model, "prompt": PROMPT_VERSION, "formatChecked": True, "text": text,
                   "category": category, "recognized": list(recognized), "suspects": found, "exceptions": exceptions,
                   "functional": functional, "altered": altered}
         with self._lock:
@@ -285,6 +334,49 @@ class LlmHypothesizer:
             except OSError as exc:  # 읽기 전용 환경에서도 검색은 계속한다
                 logger.warning("LLM 답 캐시를 쓰지 못했습니다: %s", type(exc).__name__)
         return {"suspects": found, "exceptions": exceptions, "functional": functional, "altered": altered}
+
+
+class TeamHypothesizer(LlmHypothesizer):
+    """guarded_v18_vllm: 같은 질문을 OpenAI 대신 팀 모델 서버(vLLM, AGENT_MODEL_BASE_URL)에 묻는다.
+
+    주소가 없거나 OpenAI 주소면 묻지 않고 오류를 낸다 → 규칙만으로 검색한다(OpenAI로 넘어가지 않는다).
+    온도 0과 출력 형식(목록에 있는 코드만)을 고정한다. 읽을 수 없는 답은 저장하지 않고 실패로 센다.
+    """
+
+    def __init__(self, model: str | None = None, cache_path: Path = CACHE_PATH, client=None, variant: str = VARIANT):
+        super().__init__(model or os.getenv("SEARCH_TEAM_LLM_MODEL") or TEAM_MODEL, cache_path, client, variant)
+
+    @property
+    def client(self):
+        if self._client is None:
+            import httpx
+            base_url = (os.getenv("AGENT_MODEL_BASE_URL") or "").rstrip("/")
+            if not base_url or is_openai_api(base_url):
+                raise RuntimeError("팀 모델 서버 주소(AGENT_MODEL_BASE_URL)가 없거나 OpenAI 주소입니다")
+            key = os.getenv("AGENT_MODEL_API_KEY", "")
+            self._client = httpx.Client(base_url=base_url, timeout=LLM_TIMEOUT_SECONDS,
+                                        headers={"Authorization": f"Bearer {key}"} if key else {})
+        return self._client
+
+    def answer_schema(self, category: str | None, recognized=()) -> dict:
+        codes = [code for code in self.items if not (code == BODY_CODE and category == HFF)]
+        properties = {"suspects": {"type": "array", "maxItems": MAX_SUSPECTS, "items": {
+            "type": "object", "additionalProperties": False, "required": ["code", "reason"],
+            "properties": {"code": {"type": "string", "enum": codes}, "reason": {"type": "string", "maxLength": TEAM_REASON_CHARS}}}}}
+        if category in NON_HFF:
+            properties["functional"] = {"type": "boolean"}
+        elif category == HFF and any(recognized):
+            properties["altered"] = {"type": "boolean"}
+        return {"type": "object", "additionalProperties": False, "required": list(properties), "properties": properties}
+
+    def _complete(self, user: str, category: str | None, recognized=()) -> dict:
+        client = self.client
+        messages = [{"role": "system", "content": self.system}, {"role": "user", "content": user}]
+        response = client.post("/chat/completions", json=chat_payload(
+            str(client.base_url), self.model, messages, self.answer_schema(category, recognized), "suspects", 512))
+        response.raise_for_status()
+        choice = response.json()["choices"][0]
+        return _validated_answer(choice["message"].get("content"), choice.get("finish_reason"))
 
 
 def chunk_for(rule: str, chunks: dict[str, list[str]]) -> str | None:
@@ -397,6 +489,12 @@ DISEASE_RULES = frozenset({"disease_prevention", "disease_treatment", "symptom_r
                            "disease_cure", "symptom_drug_substitute"})
 # 인정 표현 + 질병 문구인데 1호 규칙이 하나도 안 켜졌을 때 넣는 1호 가설(v8과 같은 이름·질의)
 DISEASE_PREVENTION_RULE = ("disease_prevention", "질병 또는 질병군의 발생을 예방한다는 내용의 표시 광고")
+INGREDIENT_EFFICACY_RULE = ("ingredient_efficacy_confusion", "원재료의 효능을 식품의 효능으로 오인하게 하는 표시 광고")
+_DISEASE_CONCERN = re.compile(
+    _DISEASE_X + r"(?:걱정|염려|불안)(?:(?:까지|마저|조차|이라도|라도|이나|부터|처럼|보다|에게|에서|으로|이|가|을|를|도|은|는|만|뿐|든))?"
+    r"(?:(?:싹|확|뚝|말끔히|깨끗이|이제|모두|다))?(?:없애|없어|사라|덜어|줄이|줄여|줄어|가라앉)"
+)
+_INGREDIENT_PROCESS = re.compile(r"(?:농축액|추출물|분말|엑기스|착즙액|농축분말|추출액)$")
 DISEASE_TREATMENT_RULE = ("disease_treatment", "질병 또는 질병군에 치료 효과가 있다는 내용의 표시 광고")
 SEXUAL_FUNCTION_RULE = ("sexual_function_claim",
                         "건강기능식품에 관한 법률 제15조제2항 단서에 따라 기능성이 인정되지 않는 사항에 대하여 "
@@ -569,15 +667,16 @@ def symptom_drug_substitute(text: str) -> bool:
     return bool(_DRUG_SUBSTITUTE.search(compact) and _SYMPTOM.search(compact))
 
 
-RULE_NAMES = frozenset({RECOGNIZED_CLAIM_RULE[0], BODY_CHANGE_RULE[0], SEXUAL_FUNCTION_RULE[0],
+RULE_NAMES = frozenset({RECOGNIZED_CLAIM_RULE[0], BODY_CHANGE_RULE[0], INGREDIENT_EFFICACY_RULE[0], SEXUAL_FUNCTION_RULE[0],
                         ALTERED_RECOGNIZED_RULE[0], LLM_ALTERED_RULE, BANNED_PRESERVATIVE_RULE[0], SYMPTOM_DRUG_RULE[0]})
 # 규칙 가설이 가리키는 별표 1 행 (질의로 다시 찾지 않고 바로 넣는다)
 DIRECT_RULE_CHUNKS = {RECOGNIZED_CLAIM_RULE[0]: ANNEX1_DOC + "R032", BODY_CHANGE_RULE[0]: ANNEX1_DOC + "R021",
+                      INGREDIENT_EFFICACY_RULE[0]: ANNEX1_DOC + "R025",
                       SEXUAL_FUNCTION_RULE[0]: ANNEX1_DOC + "R032", ALTERED_RECOGNIZED_RULE[0]: ANNEX1_DOC + "R031",
                       LLM_ALTERED_RULE: ANNEX1_DOC + "R031", BANNED_PRESERVATIVE_RULE[0]: ANNEX1_DOC + "R034",
                       SYMPTOM_DRUG_RULE[0]: ANNEX1_DOC + "R004"}
 # 예약에서 밀려도 결과 뒤에 덧붙이는 규칙 가설.
-FORCED_RULE_NAMES = frozenset({BODY_CHANGE_RULE[0], SEXUAL_FUNCTION_RULE[0], ALTERED_RECOGNIZED_RULE[0], LLM_ALTERED_RULE,
+FORCED_RULE_NAMES = frozenset({BODY_CHANGE_RULE[0], INGREDIENT_EFFICACY_RULE[0], SEXUAL_FUNCTION_RULE[0], ALTERED_RECOGNIZED_RULE[0], LLM_ALTERED_RULE,
                                BANNED_PRESERVATIVE_RULE[0], SYMPTOM_DRUG_RULE[0]})
 
 
@@ -598,7 +697,8 @@ FUNCTIONAL_RULES = frozenset({GENERAL_FUNCTIONAL_RULE[0], "functional_food_confu
 
 
 def rule_queries(text: str, queries: list[LegalQuery], category: str | None = None,
-                 recognized=(), conditional=()) -> list[LegalQuery]:
+                 recognized=(), conditional=(), main_ingredients=(), product_name: str = "",
+                 misread_fix: bool = False) -> list[LegalQuery]:
     """이 전략에만 쓰는 규칙 가설을 v17 가설에 끼운다 (팀 결정 2026-12-14).
 
     recognized는 인정 기능 문장(인정번호 또는 고시형 원료의 조건 없는 기능성), conditional은 고시형 원료의
@@ -611,6 +711,30 @@ def rule_queries(text: str, queries: list[LegalQuery], category: str | None = No
     """
     if symptom_drug_substitute(text) and not any(q.rule in DISEASE_RULES for q in queries):
         queries = [LegalQuery(*SYMPTOM_DRUG_RULE), *queries]
+    compact_text = _compact(text)
+    concern_matches = (list(_DISEASE_CONCERN.finditer(compact_text))
+                       if misread_fix and any(q.rule == "disease_symptom_relief" for q in queries)
+                       and _affirmed("disease_symptom_relief", _DISEASE_CONCERN, compact_text) else [])
+    if concern_matches:
+        remainder_parts = []
+        cursor = 0
+        for match in concern_matches:
+            remainder_parts.append(compact_text[cursor:match.start()])
+            cursor = match.end()
+        remainder_parts.append(compact_text[cursor:])
+        remainder = "".join(remainder_parts)
+        symptom_pattern = next((pattern for name, pattern, _ in V16_RULES
+                                if name == "disease_symptom_relief"), None)
+        still_relief = bool(symptom_pattern and _affirmed("disease_symptom_relief", symptom_pattern, remainder))
+        index = next(i for i, q in enumerate(queries) if q.rule == "disease_symptom_relief")
+        original_symptom_query = queries[index]
+        queries = [q for q in queries if q.rule != "disease_symptom_relief"]
+        replacement = []
+        if not any(q.rule == DISEASE_PREVENTION_RULE[0] for q in queries):
+            replacement.append(LegalQuery(*DISEASE_PREVENTION_RULE))
+        if still_relief:
+            replacement.append(original_symptom_query)
+        queries[index:index] = replacement
     exception = risk_reduction_exception(text, category, recognized)
     rest = [q for q in queries if q.rule != RECOGNIZED_CLAIM_RULE[0]
             and not (exception and q.rule in DISEASE_RULES)]
@@ -632,6 +756,43 @@ def rule_queries(text: str, queries: list[LegalQuery], category: str | None = No
         middle.append(LegalQuery(*ALTERED_RECOGNIZED_RULE))
     if body_change_claim(text) and BODY_CHANGE_RULE[0] not in {q.rule for q in rest}:
         middle.append(LegalQuery(*BODY_CHANGE_RULE))
+    body_rules = [q.rule for q in rest + middle]
+    if (misread_fix and category in NON_HFF and BODY_CHANGE_RULE[0] in body_rules
+            and main_ingredients and INGREDIENT_EFFICACY_RULE[0] not in body_rules):
+        compact_ad = _compact(text)
+        compact_title = _compact(product_name)
+        if compact_title:
+            compact_ad = compact_ad.replace(compact_title, "")
+        ingredient_reason = False
+        for ingredient in main_ingredients:
+            name = _compact(str(ingredient))
+            if len(name) < 2 or name in {"정제수", "물"}:
+                continue
+            forms = {name, _INGREDIENT_PROCESS.sub("", name)}
+            form_pattern = r"(?:" + "|".join(re.escape(form) for form in forms if form) + r")"
+            reason_pattern = re.compile(form_pattern + r"의(?P<short>[가-힣]{1,12}?)(?:으로|로)")
+            container_pattern = re.compile(form_pattern + r"(?:을|를)담아")
+            component_pattern = re.compile(form_pattern + r"성분(?:이|가|은|는|을|를|도|이가|가도)")
+            candidates = []
+            candidates.extend(("reason", match) for match in reason_pattern.finditer(compact_ad))
+            candidates.extend(("container", match) for match in container_pattern.finditer(compact_ad))
+            candidates.extend(("component", match) for match in component_pattern.finditer(compact_ad))
+            ingredient_reason = False
+            for kind, match in candidates:
+                if not _affirmed(INGREDIENT_EFFICACY_RULE[0], re.compile(re.escape(match.group())), compact_ad):
+                    continue
+                if kind == "reason" and re.search(r"맛|향|색|식감|비율|함량|원산지|산지|원료|이름", match.group("short")):
+                    continue
+                if kind == "container" and re.match(r"(?:향긋한맛|맛|향|색|식감)", compact_ad[match.end():]):
+                    continue
+                ingredient_reason = True
+                break
+            if ingredient_reason:
+                break
+        if ingredient_reason:
+            target = middle if BODY_CHANGE_RULE[0] in {q.rule for q in middle} else rest
+            body_index = next(i for i, q in enumerate(target) if q.rule == BODY_CHANGE_RULE[0])
+            target.insert(body_index + 1, LegalQuery(*INGREDIENT_EFFICACY_RULE))
     if body_effect_signal(text, category) and not FUNCTIONAL_RULES & {q.rule for q in rest}:
         rest.append(LegalQuery(*GENERAL_FUNCTIONAL_RULE))
     if banned_preservative_free(text) and BANNED_PRESERVATIVE_RULE[0] not in {q.rule for q in rest}:

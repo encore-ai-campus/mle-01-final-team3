@@ -60,7 +60,7 @@ export function CheckReviewWorkflow({ result, provider }: CheckReviewWorkflowPro
   const requestAdCheck = async () => {
     const recommendation = recommendationState?.status === "ready" ? recommendationState.data.selectedRecommendation : "";
     if (!recommendation) return;
-    const input: CheckInput = { title: result.title, productType: result.productType, ingredient: result.ingredient, channel: result.channel, copy: recommendation, attachments: result.attachments };
+    const input: CheckInput = { title: result.title, productType: result.productType, ingredient: result.ingredient, netWeight: result.netWeight, shelfLife: result.shelfLife, channel: result.channel, copy: recommendation, attachments: result.attachments };
     setRecheckState({ status: "loading" });
     const next = await provider.requestAdCheck(input, result.id);
     if (next.status === "ready") {

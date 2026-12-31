@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -15,6 +15,31 @@ describe("API administrator pages", () => {
     expect(await screen.findByRole("link", { name: "담당자" })).toHaveAttribute("href", "/employees/usr_1");
     expect(screen.getAllByText("마케팅 담당자").length).toBeGreaterThan(0);
     expect(screen.queryByText("연락처")).not.toBeInTheDocument();
+  });
+
+  it("filters users on every keystroke, even mid-composition", async () => {
+    const other = { ...row, userId: "usr_2", name: "홍길동", email: "hong@example.com" };
+    const api = { list: vi.fn().mockResolvedValue({ items: [row, other], nextCursor: null }) } as unknown as AdminUsersApi;
+    render(<MemoryRouter><AdminEmployeesPage api={api} /></MemoryRouter>);
+    expect(await screen.findByRole("link", { name: "담당자" })).toBeInTheDocument();
+    const search = screen.getByRole("textbox", { name: "이름·이메일 검색" });
+    fireEvent.change(search, { target: { value: "ㅎ" } });
+    expect(screen.getByRole("link", { name: "홍길동" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "담당자" })).not.toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "hong@" } });
+    expect(screen.getByRole("link", { name: "홍길동" })).toBeInTheDocument();
+    expect(api.list).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows 10 users per page with page numbers", async () => {
+    const many = Array.from({ length: 12 }, (_, index) => ({ ...row, userId: `usr_${index}`, name: `사용자${String(index).padStart(2, "0")}` }));
+    const api = { list: vi.fn().mockResolvedValue({ items: many, nextCursor: null }) } as unknown as AdminUsersApi;
+    render(<MemoryRouter><AdminEmployeesPage api={api} /></MemoryRouter>);
+    expect(await screen.findByRole("link", { name: "사용자00" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "사용자10" })).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "2페이지" }));
+    expect(screen.getByRole("link", { name: "사용자10" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "사용자00" })).not.toBeInTheDocument();
   });
 
   it("deletes from the edit dialog only after confirmation", async () => {
@@ -48,7 +73,7 @@ describe("API administrator pages", () => {
     render(<ReviewToastProvider><MemoryRouter><AdminEmployeesPage api={api} /></MemoryRouter></ReviewToastProvider>);
     await user.click(await screen.findByRole("button", { name: "수정" }));
     await user.click(screen.getByRole("dialog", { name: "사용자 정보 수정" }).querySelector<HTMLButtonElement>(".button--danger")!);
-    const dialog = await screen.findByRole("dialog", { name: "업무 인계가 필요해요" });
+    const dialog = await screen.findByRole("dialog", { name: "업무 인계" });
     expect(dialog).toHaveTextContent("진행 중 3건");
     expect(await screen.findByRole("option", { name: /받는 담당자/ })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "인계 후 삭제" }));
@@ -95,9 +120,35 @@ describe("API administrator pages", () => {
     const api = { activity: vi.fn().mockResolvedValue({ user: row, items: [], nextCursor: null }) } as unknown as AdminUsersApi;
     render(<MemoryRouter initialEntries={["/employees/usr_1"]}><Routes><Route path="/employees/:employeeId" element={<AdminEmployeeDetailPage api={api} />} /></Routes></MemoryRouter>);
     expect(await screen.findByText("user@example.com")).toBeInTheDocument();
-    expect(screen.getByLabelText("작업 필터")).toBeInTheDocument();
+    expect(screen.getByLabelText("구분 필터")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "계정 삭제" })).not.toBeInTheDocument();
     expect(screen.queryByText("직원 정보 수정")).not.toBeInTheDocument();
+  });
+
+  it("shows a group tag for each activity", async () => {
+    const items = [
+      { activityId: "log_1", operation: "LOGIN", targetLabel: null, occurredAt: "2026-12-24T10:00:00+09:00" },
+      { activityId: "log_2", operation: "LEGAL_OPINION_SENT", targetLabel: "광고 1", occurredAt: "2026-12-24T11:00:00+09:00" },
+    ];
+    const api = { activity: vi.fn().mockResolvedValue({ user: row, items, nextCursor: null }) } as unknown as AdminUsersApi;
+    render(<MemoryRouter initialEntries={["/employees/usr_1"]}><Routes><Route path="/employees/:employeeId" element={<AdminEmployeeDetailPage api={api} />} /></Routes></MemoryRouter>);
+    expect(await screen.findByRole("columnheader", { name: "구분" })).toBeInTheDocument();
+    const table = within(screen.getByRole("table"));
+    expect(table.getByText("계정")).toHaveClass("activity-group--account");
+    expect(table.getByText("법무")).toHaveClass("activity-group--legal");
+  });
+
+  it("shows the current name for user targets, and hides deleted users' names", async () => {
+    const items = [
+      { activityId: "log_1", operation: "USER_CREATED", targetLabel: "usr_1", occurredAt: "2026-12-24T10:00:00+09:00" },
+      { activityId: "log_2", operation: "USER_DELETED", targetLabel: "usr_9", occurredAt: "2026-12-24T11:00:00+09:00" },
+    ];
+    const api = { activity: vi.fn().mockResolvedValue({ user: row, items, nextCursor: null }), list: vi.fn().mockResolvedValue({ items: [row], nextCursor: null }) } as unknown as AdminUsersApi;
+    render(<MemoryRouter initialEntries={["/employees/usr_1"]}><Routes><Route path="/employees/:employeeId" element={<AdminEmployeeDetailPage api={api} />} /></Routes></MemoryRouter>);
+    const table = within(await screen.findByRole("table"));
+    expect(await table.findByText("담당자")).toBeInTheDocument();
+    expect(table.getByText("삭제된 사용자")).toBeInTheDocument();
+    expect(table.getByText("usr_9")).toBeInTheDocument();
   });
 
   it("filters the activity table through the backend", async () => {
@@ -105,7 +156,9 @@ describe("API administrator pages", () => {
     const api = { activity: vi.fn().mockResolvedValue({ user: row, items: [{ activityId: "act_1", operation: "LOGIN", targetLabel: null, occurredAt: "2026-12-07T09:00:00+09:00" }], nextCursor: null }), list: vi.fn().mockResolvedValue({ items: [], nextCursor: null }) } as unknown as AdminUsersApi;
     render(<MemoryRouter initialEntries={["/employees/usr_1"]}><Routes><Route path="/employees/:employeeId" element={<AdminEmployeeDetailPage api={api} />} /></Routes></MemoryRouter>);
     expect(await screen.findByText("로그인")).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText("작업 필터"), "LOGIN,LOGOUT");
+    await user.selectOptions(screen.getByLabelText("구분 필터"), "LOGIN,LOGOUT");
     await waitFor(() => expect(api.activity).toHaveBeenLastCalledWith("usr_1", expect.objectContaining({ operation: "LOGIN,LOGOUT", limit: 20 })));
+    await user.selectOptions(screen.getByLabelText("구분 필터"), "LEGAL_SENT,LEGAL_OPINION_SENT");
+    await waitFor(() => expect(api.activity).toHaveBeenLastCalledWith("usr_1", expect.objectContaining({ operation: "LEGAL_SENT,LEGAL_OPINION_SENT" })));
   });
 });

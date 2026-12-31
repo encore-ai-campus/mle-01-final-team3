@@ -1,0 +1,24 @@
+{
+  "evaluationSource": "data\\data_evaluation\\search_eval_new_51_v2.jsonl",
+  "evaluationSha256": "6bf19f15127642e3be9252abbab19a60fbf6927831b3698695a6d3a2f7d9f3ec",
+  "searchRerun": false,
+  "strategy": "guarded_v17_llm",
+  "strict": {
+    "off": {
+      "n": 51,
+      "Hit@1": 19,
+      "Hit@3": 39,
+      "Hit@5": 43,
+      "Hit@10": 47,
+      "MRR": 0.5819
+    },
+    "on": {
+      "n": 51,
+      "Hit@1": 28,
+      "Hit@3": 39,
+      "Hit@5": 43,
+      "Hit@10": 47,
+      "MRR": 0.6766
+    }
+  }
+}
