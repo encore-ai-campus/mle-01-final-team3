@@ -181,4 +181,19 @@ describe("completed live review", () => {
     expect(await screen.findByRole("link", { name: "보고서 보기" })).toHaveAttribute("href", "/reviews/review-1");
     expect(screen.queryByText("보고서 화면")).not.toBeInTheDocument();
   });
+  it("shows a report-in-progress notice after judging until the report is ready", async () => {
+    const provider = new FixtureCheckProvider();
+    Object.defineProperty(provider, "opensReviewReport", { value: true });
+    Object.defineProperty(provider, "reviewFlow", { value: { getRunEvents: vi.fn().mockResolvedValue({ runId: "run-1", runStatus: "SUCCEEDED", items: [], lastSeq: 0 }) } });
+    const current = await provider.getResult("review-1");
+    if (current.status !== "ready") throw new Error("Fixture result missing");
+    vi.spyOn(provider, "getResult").mockResolvedValue({ status: "ready", data: {
+      ...current.data, reviewId: "review-1", reportReady: false, runId: "run-1", runStatus: "SUCCEEDED",
+    } });
+    render(<MemoryRouter initialEntries={["/checks/review-1"]}><Routes>
+      <Route path="/checks/:checkId" element={<CheckResultPage provider={provider} />} />
+    </Routes></MemoryRouter>);
+    expect(await screen.findByText("AI 판정이 끝났습니다. 보고서를 만드는 중입니다.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "보고서 보기" })).not.toBeInTheDocument();
+  });
 });

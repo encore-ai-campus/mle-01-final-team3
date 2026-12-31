@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ReactFlow, Background, Controls, Handle, Position, getViewportForBounds, type NodeProps, type Node, type OnNodesChange, type ReactFlowInstance } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { Icon } from "../ui/Icon";
-import { buildTraceGraph, COLUMN_GAP, isGraphStep, REPLAY_STEP_MS, ROW_GAP, violationName, type TraceNodeData } from "./traceGraph";
+import { buildTraceGraph, COLUMN_GAP, ROW_GAP, violationName, type TraceNodeData } from "./traceGraph";
 import type { ReviewFlowApi } from "../../api/reviewFlowApi";
 import { asObject, legalReasonLabel, mergePages, nodeName, withoutPageNo, prettyText, reasonLabel, rows, titleIndex, type RunEvent } from "../../api/runEvents";
 import type { EvidenceHierarchy } from "../../api/reviewFlowTypes";
@@ -278,25 +278,22 @@ const judgedText = (event: RunEvent): string => {
 const phaseOf = (index: number) => index < 3 ? "근거 검색" : index === 3 ? "법령 탐색" : "AI 판정";
 const toTime = (value: string) => { const time = Date.parse(value); return Number.isNaN(time) ? null : time; };
 
-export function InferenceTrace({ reviewFlow, runId, mode, adCopy = "광고 문구", finished = false, errorCode, onOpenLaw }: { reviewFlow: ReviewFlowApi; runId: string; mode: "marketing" | "legal"; adCopy?: string; /** 예전 호출 호환용 (그래프는 진행 기록만 씀) */ hierarchies?: EvidenceHierarchy[]; /** 화면이 실행 종료(성공·실패)를 이미 알면 true */ finished?: boolean; /** 실패한 실행의 오류 코드. GUARDRAIL_*면 입력 확인 단계에서 멈춘 것으로 보여 준다 */ errorCode?: string | null; /** 근거 검토표의 법령을 누르면 부른다 (법무, 원문 팝업) */ onOpenLaw?: (chunkId: string) => void }) {
+export function InferenceTrace({ reviewFlow, runId, mode, adCopy = "광고 문구", finished = false, errorCode, onOpenLaw, onSettled }: { reviewFlow: ReviewFlowApi; runId: string; mode: "marketing" | "legal"; adCopy?: string; /** 예전 호출 호환용 (그래프는 진행 기록만 씀) */ hierarchies?: EvidenceHierarchy[]; /** 화면이 실행 종료(성공·실패)를 이미 알면 true */ finished?: boolean; /** 실패한 실행의 오류 코드. GUARDRAIL_*면 입력 확인 단계에서 멈춘 것으로 보여 준다 */ errorCode?: string | null; /** 근거 검토표의 법령을 누르면 부른다 (법무, 원문 팝업) */ onOpenLaw?: (chunkId: string) => void; /** 실행 종료 기록까지 다 그렸거나 조회가 멈추면 한 번 부른다 (보고서 버튼을 그 뒤에 띄우려고) */ onSettled?: () => void }) {
+  // 받은 기록은 늦추지 않고 바로 그린다 (실제 진행 시각과 화면이 같게, 12/31)
   const [received, setReceived] = useState<RunEvent[]>([]);
-  // 에이전트는 탐색 기록을 끝난 뒤 한꺼번에 보내므로, 심의 중에 연 화면은 한 칸씩 차례로 재생한다
-  const [shown, setShown] = useState(0);
-  const [live, setLive] = useState(false);
   const [runStatus, setRunStatus] = useState<string>("");
   const [error, setError] = useState("");
   const [stopped, setStopped] = useState(false);
   useEffect(() => {
-    let active = true, afterSeq = 0, first = true;
+    let active = true, afterSeq = 0;
     let timer: number | undefined;
-    setReceived([]); setShown(0); setLive(false); setError(""); setStopped(false); setRunStatus("");
+    setReceived([]); setError(""); setStopped(false); setRunStatus("");
     const poll = async () => {
       try {
         const response = await reviewFlow.getRunEvents(runId, afterSeq);
         if (!active) return;
         afterSeq = response.lastSeq;
         const running = response.runStatus === "QUEUED" || response.runStatus === "RUNNING";
-        if (first) { first = false; setLive(running && !finished); }
         setRunStatus(response.runStatus);
         if (response.items.length) setReceived((current) => [...current, ...response.items].sort((a, b) => a.seq - b.seq));
         setError("");
@@ -312,24 +309,15 @@ export function InferenceTrace({ reviewFlow, runId, mode, adCopy = "광고 문�
     };
     void poll();
     return () => { active = false; window.clearTimeout(timer); };
-    // finished는 처음 열 때 재생 여부만 정하므로 다시 조회할 이유가 아니다
   }, [reviewFlow, runId]);
-  useEffect(() => {
-    if (shown >= received.length) return;
-    // 그래프와 상관없는 기록은 바로, 그래프 칸을 바꾸는 기록은 하나씩 간격을 두고
-    let next = shown;
-    while (next < received.length && !isGraphStep(received[next])) next += 1;
-    const timer = !live ? window.setTimeout(() => setShown(received.length), 0)
-      : next > shown ? window.setTimeout(() => setShown(next), 0)
-      : window.setTimeout(() => setShown(shown + 1), REPLAY_STEP_MS);
-    return () => window.clearTimeout(timer);
-  }, [live, received, shown]);
-  const events = useMemo(() => received.slice(0, shown), [received, shown]);
-  const caughtUp = shown >= received.length;
+  const events = received;
+  const settled = runStatus === "SUCCEEDED" || runStatus === "FAILED" || stopped;
+  const onSettledRef = useRef(onSettled);
+  useEffect(() => { onSettledRef.current = onSettled; });
+  useEffect(() => { if (settled) onSettledRef.current?.(); }, [settled]);
   const errorBox = error ? <p className="trace-error" role="alert">{stopped ? "진행 기록 조회가 중단되었습니다." : "진행 기록을 다시 연결하는 중입니다."} {error}</p> : null;
-  const done = (finished || runStatus === "SUCCEEDED" || runStatus === "FAILED") && caughtUp;
-  // 받은 기록을 다 그린 뒤에 실패로 표시한다 (재생 도중에 엉뚱한 단계에 ✕가 붙지 않게)
-  const failed = runStatus === "FAILED" && caughtUp;
+  const done = finished || runStatus === "SUCCEEDED" || runStatus === "FAILED";
+  const failed = runStatus === "FAILED";
   const view = <MarketingTrace events={events} adCopy={adCopy} done={done} failed={failed} blockedCode={failed && isGuardrailCode(errorCode) ? errorCode! : null} legal={mode === "legal"} onOpenLaw={onOpenLaw} />;
   if (mode === "marketing") return <div className="trace">{errorBox}{view}</div>;
   // 법무: 마케팅팀이 심의 중에 본 화면을 그대로 다시 보여 준다

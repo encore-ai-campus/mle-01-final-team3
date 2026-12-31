@@ -380,7 +380,8 @@ html:has(.dialog-backdrop) { overflow: hidden; }
 .npanel__icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: #5A6478; cursor: pointer; }
 .npanel__icon:hover, .npanel__icon:focus-visible { background: #EDF0F5; color: #1A2233; }
 /* 알림 탭: 머리 바로 아래 한 줄. 새 알림 수는 작은 숫자 */
-.npanel__tabs { position: sticky; top: 56px; z-index: 1; display: flex; gap: 4px; padding: 8px 12px; overflow-x: auto; border-bottom: 1px solid #EDF0F5; background: #FFFFFF; }
+.npanel__tabs { position: sticky; top: 56px; z-index: 1; display: flex; gap: 4px; padding: 8px 12px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid #EDF0F5; background: #FFFFFF; }
+.npanel__tabs::-webkit-scrollbar { display: none; }
 .npanel__tabs button { display: inline-flex; flex: none; align-items: center; gap: 5px; padding: 5px 10px; border: 0; border-radius: 999px; background: none; color: #5A6478; font: inherit; font-size: 13px; cursor: pointer; }
 .npanel__tabs button:hover { background: #F3F5F9; }
 .npanel__tabs button.is-on { background: #E8EEFC; color: #1F4E8C; font-weight: 700; }

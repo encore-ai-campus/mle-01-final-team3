@@ -292,6 +292,7 @@ def main() -> None:
     ap.add_argument("--label", default="", help="결과 파일 이름에 붙일 표시, 예: aws")
     ap.add_argument("--out", default="kpi_results", help="결과 저장 폴더 (기본 kpi_results)")
     ap.add_argument("--dry-run", action="store_true", help="고른 문구 목록만 보여 주고 끝냄")
+    ap.add_argument("--only", help="이 caseId만 다시 심의 (쉼표로 여러 개, 첫 심의 없음). 예: AG-0092")
     ap.add_argument("--summarize", help="이미 있는 JSONL 기록으로 통계만 다시 계산")
     args = ap.parse_args()
 
@@ -304,7 +305,12 @@ def main() -> None:
         print_summary(s)
         return
 
-    plan = build_plan(args.no_warmup)
+    plan = build_plan(args.no_warmup)  # --only여도 전체 계획에서 고른다 (게시 채널이 처음 측정과 같게)
+    if args.only:
+        wanted = {c.strip() for c in args.only.split(",") if c.strip()}
+        plan = [p for p in plan if p["caseId"] in wanted]
+        if not plan:
+            ap.error(f"고른 문구에 없는 caseId입니다: {args.only}")
     if args.dry_run:
         for i, p in enumerate(plan, 1):
             tag = "첫심의" if p["warmup"] else p["caseId"]
@@ -331,8 +337,8 @@ def main() -> None:
         "label": args.label,
         "base": api.base,
         "machine": f"{platform.system()} {platform.machine()} / python {platform.python_version()}",
-        "plan": f"평가셋 {GOLDEN.name} 시드 {SEED}에서 27개 + 12/16 문구 3개, 첫 심의 "
-                f"{0 if args.no_warmup else 1}건 별도, 한 건씩 차례로",
+        "plan": (f"다시 심의: {args.only}" if args.only else f"평가셋 {GOLDEN.name} 시드 {SEED}에서 27개 + 12/16 문구 3개, 첫 심의 "
+                f"{0 if args.no_warmup else 1}건 별도, 한 건씩 차례로"),
         "poll": args.poll,
     }
     with path.open("w", encoding="utf-8") as f:
