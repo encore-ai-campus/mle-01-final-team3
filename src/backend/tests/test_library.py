@@ -157,11 +157,19 @@ def test_law_popup_returns_whole_document(laws, legal):
     assert legal.get(f"{API}/library/laws/none").status_code == 404
 
 
-def test_library_is_legal_only(laws, mkt, admin):
+def test_library_search_is_legal_only(laws, mkt, admin):
     for c in (mkt, admin):
         assert c.get(f"{API}/library/laws", params={"q": "질병"}).status_code == 403
-        assert c.get(f"{API}/library/laws/x").status_code == 403
         assert c.get(f"{API}/library/laws/x/children").status_code == 403
+    assert admin.get(f"{API}/library/laws/x").status_code == 403
+    assert admin.get(f"{API}/library/laws/find", params={"ref": "제8조"}).status_code == 403
+
+
+def test_marketing_can_open_law_popup(laws, legal, mkt):
+    """12/31: 마케팅 보고서에서도 근거 조항 원문 팝업을 연다. 검색 목록·조 펼치기(자료실 메뉴)는 법무만."""
+    pid = search(legal, "질병", kind="LAW")["items"][0]["provisionId"]
+    assert mkt.get(f"{API}/library/laws/{pid}").json()["provision"]["provisionId"] == pid
+    assert mkt.get(f"{API}/library/laws/none").status_code == 404
 
 
 def test_law_popup_opens_a_whole_annex(laws, legal):

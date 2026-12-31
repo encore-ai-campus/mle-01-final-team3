@@ -47,7 +47,7 @@ function AppRoutes() {
   const provider = useMemo(() => createDataProvider(scenario, useFixtures, workflowStore), [scenario, useFixtures, workflowStore]);
   const checkProvider = useMemo(() => createCheckProvider(scenario, useFixtures, workflowStore), [scenario, useFixtures, workflowStore]);
 
-  if (authLoading) return <main className="session-check" role="status" aria-live="polite"><span className="session-check__brand" aria-hidden="true"><Icon name="check" size={20} /></span><span className="session-check__spinner" aria-hidden="true" /><p>로그인 상태를 확인하는 중…</p></main>;
+  if (authLoading) return <main className="session-check" role="status" aria-live="polite"><span className="session-check__brand" aria-hidden="true"><img src="/logo-mark.svg" alt="" /></span><span className="session-check__spinner" aria-hidden="true" /><p>로그인 상태를 확인하는 중…</p></main>;
   if (!isAuthenticated) {
     const from = `${location.pathname}${location.search}${location.hash}`;
     return <Routes><Route path="/login" element={<LoginPage />} /><Route path="/login/admin" element={<LoginPage />} /><Route path="*" element={<Navigate to="/login" replace state={{ from }} />} /></Routes>;
@@ -81,7 +81,7 @@ function AppRoutes() {
       <Route path="/employees/:employeeId" element={isAdmin ? provider.adminUsers ? <AdminEmployeeDetailPage api={provider.adminUsers} /> : <EmployeeDetailPage provider={provider} canDelete /> : accessDenied} />
       <Route path="/account" element={<AccountPage provider={provider} />} />
       <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
-      <Route path="/notifications" element={<NotificationsPage provider={provider} />} />
+      <Route path="/notifications" element={<NotificationsPage provider={provider} clearKey={user?.email ?? user?.name} />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   </AppShell>;

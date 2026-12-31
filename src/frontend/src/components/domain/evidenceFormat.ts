@@ -10,7 +10,7 @@ export function evidencePlace(source: string, chunkId?: string | null, withTopic
   return topic ? `${annexName(clause)} ‘${topic}’` : annexName(clause);
 }
 
-/** 소속 계층 이름들 → "시행령 › 별표 1 › 18~19행". 앞 이름과 겹치는 앞부분은 떼고, 같은 이름은 한 번만 쓴다 */
+/** 소속 계층 이름들 → "시행령 › 별표 1". 앞 이름과 겹치는 앞부분은 떼고, 같은 이름은 한 번만 쓴다 */
 export function hierarchyTrail(hierarchy: EvidenceHierarchy): string[] {
   const full: string[] = [];
   const trail: string[] = [];
@@ -42,7 +42,7 @@ const SPACING_FIXES: [RegExp, string][] = [
   [/공정거래위원회 는/g, "공정거래위원회는"],
 ];
 export const cleanLawText = (text: string): string => SPACING_FIXES.reduce((out, [pattern, fix]) => out.replace(pattern, fix), text);
-/** AI 판단 문장에 섞인 검색 이름표("별표 1 / 원본 줄 18-19")를 근거 칸과 같은 이름("「시행령」 별표 1 18~19행")으로 바꾼다 */
+/** AI 판단 문장에 섞인 검색 이름표("별표 1 / 원본 줄 18-19")를 근거 칸과 같은 이름("「시행령」 별표 1", 원본 줄 번호는 뺀다)으로 바꾼다 */
 export function readableReason(reason: string, evidence: { label: string; source?: string | null; chunkId?: string | null }[]): string {
   let out = reason;
   for (const item of evidence) {
@@ -106,4 +106,30 @@ export function caseFields(text: string): CaseField[] | null {
     fields.push({ label, value: match[2] ? oneLine(match[2]) : "", quotes });
   }
   return fields.some((field) => field.label === "광고 매체") ? fields : null;
+}
+
+/** 걸린 표현 (12/31 팀 결정): 판단 근거 글에서 작은따옴표로 감싼 표현이 광고 문구에 그대로 있을 때만 칠한다.
+ *  따옴표가 없거나, 광고 문구 전체를 감쌌으면 칠하지 않는다 (모델이 걸린 부분을 따로 내보내지 않아 글에서 찾는다) */
+export function violationPhrases(reasons: string[], text: string): string[] {
+  const whole = text.replace(/\s+/g, " ").trim();
+  const found = new Set<string>();
+  for (const reason of reasons) {
+    for (const match of reason.matchAll(/['‘]([^'‘’\n]{2,80})['’]/g)) {
+      const phrase = match[1].trim();
+      if (phrase && text.includes(phrase) && phrase.replace(/\s+/g, " ") !== whole) found.add(phrase);
+    }
+  }
+  return [...found];
+}
+
+/** 원문 표 칸에서 단어 중간에 끊긴 줄("광\n  고:")은 붙이고, 다음 줄이 항목 번호(가. 1. ①)로 시작하면 띄운다 (12/31, PDF _one_line과 같음) */
+export function joinWrappedLines(text: string): string {
+  return text.split("\n").map((line) => line.trim()).filter(Boolean)
+    .reduce((out, line) => (!out ? line : out + (/^(?:\d+\.|[가-하]\.|[①-⑳]|[-•ㆍ]|\(\d+\))/.test(line) ? " " : "") + line), "")
+    .replace(/ {2,}/g, " ");
+}
+/** 판단 근거 맨 앞의 「광고 문구 전체」: 는 바로 위 광고 문구와 같아서 뗀다 (12/31, PDF _without_copy와 같음) */
+export function withoutCopyPrefix(reason: string, copy: string): string {
+  const match = /^\s*「([^」]*)」\s*[:：]?\s*/.exec(reason);
+  return match && match[1].trim() === copy.trim() && reason.slice(match[0].length).trim() ? reason.slice(match[0].length) : reason;
 }

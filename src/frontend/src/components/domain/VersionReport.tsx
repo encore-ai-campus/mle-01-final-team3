@@ -3,7 +3,9 @@ import type { ReviewFlowApi } from "../../api/reviewFlowApi";
 import { mapReviewFindingToDomain } from "../../api/reviewFlowMappers";
 import type { ReportVersion } from "../../api/reviewFlowTypes";
 import { ChunkNamesContext, useRunChunkNames } from "./chunkNamesContext";
-import { readableReason } from "./evidenceFormat";
+import { violationPhrases } from "./evidenceFormat";
+import { MarkedText } from "./MarkedText";
+import { ReportGlance } from "./ReportGlance";
 import { LegalCheckMark } from "./LegalCheckMark";
 import { categoryLabel, decisionLabel, dotDateTime } from "./reportFormat";
 import { ReportFindings } from "./ReportFindings";
@@ -15,6 +17,9 @@ export function VersionReport({ version, meta, reviewFlow, legalView = false, ba
   const chunkNames = useRunChunkNames(reviewFlow, version.runId);
   const findings = version.findings.map(mapReviewFindingToDomain);
   const suitable = version.decision === "SUITABLE";
+  // 12/31 B안: 마케팅 부적합만 한눈에 보기와 걸린 표현 칠하기 (BackendReportSheet와 같음)
+  const glance = !legalView && !suitable && findings.length > 0;
+  const phrases = glance ? violationPhrases(findings.map((finding) => finding.reason), version.reviewedText) : [];
   const opinion = showOpinion && version.legal?.legalStatus === "OPINION_SENT" ? version.legal : null;
   return <article className="card ai-report-sheet version-report" aria-label={label}>
     {bar ? <div className="version-report__bar">{bar}</div> : null}
@@ -31,8 +36,10 @@ export function VersionReport({ version, meta, reviewFlow, legalView = false, ba
       </div>
       <div className={suitable ? "ai-report-verdict ai-report-verdict--suitable" : "ai-report-verdict ai-report-verdict--unsuitable"}><span>판정 결과</span><strong>{decisionLabel(version.decision)}</strong></div>
     </header>
-    <section className="ai-report-sheet__section version-report__copy"><h3>검토한 광고 문구</h3><p className="ai-report-copybox report-copy">{version.reviewedText}</p></section>
-    <section className="ai-report-sheet__section ai-report-sheet__section--summary version-report__summary"><h3>검토 요약</h3><p>{version.summary ? readableReason(version.summary, findings.flatMap((finding) => finding.evidence)) : "요약이 없습니다."}</p></section>
+    <section className="ai-report-sheet__section version-report__copy"><h3>검토한 광고 문구</h3><p className="ai-report-copybox report-copy"><MarkedText text={version.reviewedText} marks={phrases} className="violation-mark" /></p></section>
+    {/* 12/31: '검토 요약'(판단 근거와 같은 글)은 뺀다. 나란히 볼 때 칸 줄을 맞추려고 자리는 늘 둔다 (적합·법무는 빈 자리) */}
+    {glance ? <section className="ai-report-sheet__section ai-report-sheet__section--summary version-report__summary"><h3>한눈에 보기</h3><ReportGlance findings={findings} legalCheckMessages={(version.legalCheckFlags ?? []).map((flag) => flag.message)} /></section>
+      : <div className="version-report__summary version-report__summary--empty" aria-hidden="true" />}
     <section className="ai-report-sheet__section version-report__findings"><h3>판단 근거 및 개선 의견</h3>
       <ChunkNamesContext.Provider value={legalView ? { ...chunkNames, showPages: true } : chunkNames}>
         {version.improvementNote ? <p>{version.improvementNote}</p> : null}

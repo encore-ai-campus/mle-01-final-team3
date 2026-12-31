@@ -45,19 +45,6 @@ textarea {
   box-shadow: var(--shadow-card);
 }
 
-.login-card__brand {
-  display: grid;
-  width: 3rem;
-  height: 3rem;
-  place-items: center;
-  margin: 0 auto var(--space-4);
-  border-radius: 0.875rem;
-  background: var(--color-primary);
-  color: white;
-  font-size: 1.5rem;
-  font-weight: 800;
-}
-
 .login-card { text-align: center; }
 .login-card .field { text-align: left; }
 .login-card h1 { margin: var(--space-3) 0; color: #1e2947; }
@@ -136,7 +123,6 @@ p {
 .shell__content { grid-column: 2; grid-row: 2; min-width: 0; font-size: 0.9375rem; }
 .shell__header { position: sticky; top: 0; z-index: 20; grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; gap: var(--space-5); min-height: 4rem; padding: 0 clamp(var(--space-4), 4vw, var(--space-8)); border-bottom: 1px solid var(--color-border); background: white; }
 .shell__brand { display: inline-flex; align-items: center; gap: 0.625rem; color: #1e2947; font-size: 1.3rem; white-space: nowrap; }
-.shell__brand-mark { display: grid; width: 2rem; height: 2rem; place-items: center; border-radius: 0.5rem; background: #1e2947; color: white; font-size: 1rem; }
 .shell__breadcrumb { color: var(--color-muted); font-size: 0.875rem; }
 .shell__header-actions { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; }
 .shell__home { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--color-border); border-radius: 50%; background: white; cursor: pointer; font-size: 1.35rem; }

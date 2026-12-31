@@ -52,14 +52,16 @@ describe("ReviewDetailPage", () => {
 
   it("does not show a previous report for the first review", async () => {
     renderMarketing({ getReview: vi.fn().mockResolvedValue(unsuitableDetail) } as unknown as ReviewFlowApi);
-    expect((await screen.findAllByText("근거 부족")).length).toBeGreaterThan(0);
+    expect(await screen.findByRole("heading", { name: "검토한 광고 문구" })).toBeInTheDocument();
+    expect(screen.queryByText("근거 부족")).not.toBeInTheDocument(); // 12/31: 검토 요약(판단 근거와 같은 글) 칸은 뺀다
     expect(screen.queryByRole("region", { name: "이전 문구와 법무 의견" })).not.toBeInTheDocument();
   });
 
   it("hides the legal opinion block until legal sends an opinion", async () => {
     const legal = { submissionId: "legal_1", legalStatus: "PENDING", reviewer: null, sentAt: "2026-12-09T09:00:00+09:00", decidedAt: null, reason: null };
     renderMarketing({ getReview: vi.fn().mockResolvedValue({ ...unsuitableDetail, legal }) } as unknown as ReviewFlowApi);
-    expect((await screen.findAllByText("근거 부족")).length).toBeGreaterThan(0);
+    expect(await screen.findByRole("heading", { name: "검토한 광고 문구" })).toBeInTheDocument();
+    expect(screen.queryByText("근거 부족")).not.toBeInTheDocument(); // 12/31: 검토 요약(판단 근거와 같은 글) 칸은 뺀다
     expect(screen.queryByText("법무팀 검토 의견")).not.toBeInTheDocument();
     expect(screen.queryByText("검토 대기")).not.toBeInTheDocument();
   });
