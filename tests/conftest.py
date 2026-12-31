@@ -65,4 +65,5 @@ def _default_vector_backend(monkeypatch):
     pgvector 검사는 테스트 안에서 직접 켠다. 추천 최종 검사(AGENT_SUGGEST_FINAL_CHECK)도 기본값(off)으로 두고, 필요한 테스트가 직접 켠다."""
     monkeypatch.delenv("DENSE_VECTOR_BACKEND", raising=False)
     monkeypatch.setenv("AGENT_DECLARED_FACTS", "off")  # 운영 기본은 on. 다른 테스트의 판정 입력에 섞이지 않게 끈다
+    monkeypatch.setenv("AGENT_PRESERVATIVE_GUIDE", "off")  # 위와 같다
     monkeypatch.delenv("AGENT_SUGGEST_FINAL_CHECK", raising=False)
