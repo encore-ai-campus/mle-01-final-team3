@@ -87,6 +87,8 @@ export interface DataProvider {
   ): Promise<import("./domain").DataState<PasswordUpdateResult>>;
   listNotifications(recentOnly?: boolean): Promise<import("./domain").DataState<NotificationFeed>>;
   markNotificationsRead(recentOnly?: boolean): Promise<import("./domain").DataState<NotificationFeed>>;
+  /** [알림 비우기] 내 알림 전부 삭제 (12/31). 없으면 버튼을 숨긴다 */
+  clearNotifications?(): Promise<import("./domain").DataState<NotificationFeed>>;
   listEmployees(search?: string): Promise<import("./domain").DataState<Employee[]>>;
   getEmployee(employeeId: string): Promise<import("./domain").DataState<Employee>>;
   createEmployee(input: EmployeeInput): Promise<import("./domain").DataState<Employee>>;

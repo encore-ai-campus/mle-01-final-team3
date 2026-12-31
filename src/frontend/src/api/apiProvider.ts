@@ -127,6 +127,15 @@ export class ApiProvider implements DataProvider {
     );
   }
 
+  public clearNotifications(): Promise<DataState<NotificationFeed>> {
+    const reviewFlow = this.reviewFlow;
+    if (!reviewFlow) return Promise.resolve({ status: "not-configured", message: "알림을 비울 수 없습니다." });
+    return this.run("clearNotifications", async () => {
+      await reviewFlow.clearNotifications();
+      return { items: [], nextCursor: null };
+    }, mapBackendNotifications, true);
+  }
+
   public listEmployees(search?: string): Promise<DataState<Employee[]>> { return this.run("listEmployees", () => this.client?.listEmployees(search), parseEmployeeList); }
   public getEmployee(employeeId: string): Promise<DataState<Employee>> { return this.run("getEmployee", () => this.client?.getEmployee(employeeId), parseEmployee); }
   public createEmployee(input: EmployeeInput): Promise<DataState<Employee>> { return this.run("createEmployee", () => this.client?.createEmployee(input), parseEmployee); }

@@ -13,7 +13,7 @@ POST /notifications/menu-seen   '검토함'·'법무팀 전송 내역' 진입 (M
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import exists, func, or_, select, update
+from sqlalchemy import delete, exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session as DbSession
 
@@ -110,6 +110,15 @@ def read_all(user: CurrentUser, db: DbSession = Depends(get_db)) -> dict:
     )
     db.commit()
     return {"unreadCount": 0}
+
+
+@router.delete("", summary="[알림 비우기] 내 알림 전부 삭제 (12/31)",
+               description="로그인한 사람의 알림만 지운다. 되돌릴 수 없다. 활동 기록은 따로 남아 있고, "
+               "비밀번호를 아직 안 바꿨으면 '비밀번호 변경' 알림은 다음 로그인 때 다시 만들어진다")  # fmt: skip
+def clear_all(user: CurrentUser, db: DbSession = Depends(get_db)) -> dict:
+    deleted = db.execute(delete(Notification).where(Notification.user_id == user.id)).rowcount
+    db.commit()
+    return {"deletedCount": deleted, "unreadCount": 0}
 
 
 @router.post(

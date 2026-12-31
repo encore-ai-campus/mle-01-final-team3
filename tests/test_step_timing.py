@@ -144,3 +144,27 @@ def test_no_developer_name_keeps_old_attributes(keys, monkeypatch):
     for span in _send_one(monkeypatch, None):
         assert list(span.attributes["langfuse.trace.tags"]) == ["worker:resident"]
         assert "langfuse.trace.metadata.developer" not in span.attributes
+
+
+def test_step_summary_is_attached_to_its_span(keys):
+    exporting = pytest.importorskip("opentelemetry.sdk.trace.export.in_memory_span_exporter")
+    pytest.importorskip("langfuse")
+    exporter = exporting.InMemorySpanExporter()
+    timer = StepTimer("run-1", "worker:per-job")
+    search = timer.wrap("근거 검색", lambda text: ["a", "b"], lambda result, text: {"evidenceCount": len(result), "x": None})
+    with timer.step("심의 실행"):
+        assert search("비밀 광고 문구") == ["a", "b"]
+    timer._send(timer.started, timer.steps[0]["end"] + 1, exporter=exporter)
+    spans = {s.name: s for s in exporter.get_finished_spans()}
+    attributes = spans["근거 검색"].attributes
+    assert attributes["langfuse.observation.metadata.evidenceCount"] == "2"
+    assert "langfuse.observation.metadata.x" not in attributes  # 값이 없으면 보내지 않는다
+    assert not any(key.startswith("langfuse.observation.metadata.") for key in spans["심의 실행"].attributes)
+    assert "비밀" not in str(timer.steps)
+
+
+def test_summary_failure_keeps_result(keys):
+    timer = StepTimer("run-1", "worker:per-job")
+    judge = timer.wrap("판정 모델 호출", lambda text: "결과", lambda result, text: 1 / 0)
+    assert judge("문구") == "결과"
+    assert timer.steps[0]["summary"] == {} and timer.steps[0]["error"] is None
