@@ -3,6 +3,8 @@ import type { DataState, Notification, NotificationFeed } from "../../types/doma
 import { StateView } from "../ui/StateView";
 import { NotificationEmptyState } from "./NotificationEmptyState";
 import { formatNotificationTime } from "../../utils/notificationTime";
+import { loadClearedNotifications, saveClearedNotifications } from "../../utils/notificationClear";
+import { Icon } from "../ui/Icon";
 
 interface NotificationPanelProps {
   state: DataState<NotificationFeed>;
@@ -12,6 +14,8 @@ interface NotificationPanelProps {
   onNavigate?: (path: string) => void;
   /** 팀마다 빈 화면 설명이 다르다 (12/24) */
   department?: "marketing" | "legal";
+  /** [알림 비우기]로 숨긴 알림을 사용자별로 저장할 때 쓰는 이름 (이메일). 없으면 이번 화면에서만 숨긴다 */
+  clearKey?: string;
 }
 
 // 시안: 법무 의견 계열은 갈색, 심의 결과 계열은 파랑
@@ -38,7 +42,7 @@ function tabOf(item: Notification): TabKey {
   return "review";
 }
 
-export function NotificationPanel({ state, onMarkAllRead, onClose, recentOnly = false, onNavigate, department }: NotificationPanelProps) {
+export function NotificationPanel({ state, onMarkAllRead, onClose, recentOnly = false, onNavigate, department, clearKey }: NotificationPanelProps) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
@@ -46,14 +50,24 @@ export function NotificationPanel({ state, onMarkAllRead, onClose, recentOnly = 
   }, [onClose]);
 
   const [tab, setTab] = useState<TabKey>("all");
+  const [cleared, setCleared] = useState<Set<string>>(() => loadClearedNotifications(clearKey));
+  useEffect(() => { setCleared(loadClearedNotifications(clearKey)); }, [clearKey]);
   const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
-  const recent = state.status === "ready" ? state.data.notifications.filter((item) => !recentOnly || Number.isNaN(Date.parse(item.createdAt)) || Date.parse(item.createdAt) >= cutoff) : [];
+  const recent = state.status === "ready" ? state.data.notifications.filter((item) => !cleared.has(item.id) && (!recentOnly || Number.isNaN(Date.parse(item.createdAt)) || Date.parse(item.createdAt) >= cutoff)) : [];
   // 받은 알림에 있는 종류만 탭으로 보여 준다 (마케팅·법무가 받는 종류가 달라 역할마다 탭이 다르다). 한 종류뿐이면 탭을 숨긴다
   const tabs = TABS.filter((item) => recent.some((notification) => tabOf(notification) === item.key));
   const current = tabs.some((item) => item.key === tab) ? tab : "all";
   const notifications = current === "all" ? recent : recent.filter((item) => tabOf(item) === current);
   const unread = notifications.filter((item) => !item.read);
   const read = notifications.filter((item) => item.read);
+  // [알림 비우기]: 지금 보이는 탭과 상관없이 받은 알림 전부를 비운다. 안 읽은 알림이 있으면 종 숫자도 끄려고 모두 읽음도 보낸다
+  const clearAll = () => {
+    const next = new Set([...cleared, ...recent.map((item) => item.id)]);
+    saveClearedNotifications(clearKey, next);
+    setCleared(next);
+    setTab("all");
+    if (recent.some((item) => !item.read)) onMarkAllRead();
+  };
 
   const renderItem = (item: Notification) => {
     const body = <><span className="nitem__type" style={{ color: typeColor(item.title) }}>{item.title}</span><span className="nitem__msg">{item.message}</span><span className="nitem__time">{formatNotificationTime(item.createdAt)}</span></>;
@@ -62,7 +76,7 @@ export function NotificationPanel({ state, onMarkAllRead, onClose, recentOnly = 
   };
 
   return <aside className="notification-panel npanel" aria-label="알림 패널">
-    <div className="npanel__head"><h2>알림</h2>{state.status === "ready" && unread.length > 0 ? <button type="button" className="button button--secondary button--compact" onClick={onMarkAllRead}>모두 읽음</button> : null}</div>
+    <div className="npanel__head"><h2>알림</h2><div className="npanel__actions">{state.status === "ready" && unread.length > 0 ? <button type="button" className="npanel__icon" aria-label="모두 읽음" title="모두 읽음" onClick={onMarkAllRead}><Icon name="check" size={20} strokeWidth={2.2} /></button> : null}{state.status === "ready" && recent.length > 0 ? <button type="button" className="npanel__icon" aria-label="알림 비우기" title="알림 비우기" onClick={clearAll}><Icon name="trash" size={18} /></button> : null}</div></div>
     {tabs.length > 1 ? <div className="npanel__tabs" role="tablist" aria-label="알림 종류">
       {[{ key: "all" as TabKey, label: "전체" }, ...tabs].map((item) => {
         const fresh = (item.key === "all" ? recent : recent.filter((notification) => tabOf(notification) === item.key)).filter((notification) => !notification.read).length;

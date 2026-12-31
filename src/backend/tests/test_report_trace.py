@@ -1,4 +1,5 @@
 """v5.7: 법무 보고서에 고정된 실행의 기록을 PDF에 보존한다."""
+import re
 from io import BytesIO
 
 from pypdf import PdfReader
@@ -116,10 +117,11 @@ def test_trace_sections_groups_repeated_lines_with_readable_names():
     assert sections['조문 검토'] == [
         '후보 3건 적용 여부 검토',
         '3건 배제 (최종 근거로 채택되지 않음, 구체 사유 미기록)',
-        '별표 1 17행 채택 (광고 표현과 관련도가 가장 높음)',
+        '별표 1 채택 (광고 표현과 관련도가 가장 높음)',  # 12/31: 원본 줄 번호(행)는 빼고 화면과 같게
     ]
     assert not any('203쪽' in row for row in sections['근거 검토표'])  # 배제 후보는 검토표에 없음
     assert not any('page ' in line for lines in sections.values() for line in lines)
+    assert not any(re.search(r'\d행', line) for lines in sections.values() for line in lines)  # 원본 줄 번호(행) 없음
 
 
 def test_clean_law_text_fixes_only_known_spacing_errors():
@@ -137,7 +139,7 @@ def test_readable_reason_uses_evidence_names():
     from app.reviews.report_trace import readable_reason
     sources = [{'title': '식품 등의 표시ㆍ광고에 관한 법률 시행령', 'reference': '별표 1 / 원본 줄 18-19'}]
     text = "이는 법령 '별표 1 / 원본 줄 18-19'에 따라 불법적입니다. 'page 3, lines 1-2'도 참고"
-    assert readable_reason(text, sources) == '이는 법령 「식품 등의 표시ㆍ광고에 관한 법률 시행령」 별표 1 18~19행에 따라 불법적입니다. \'3쪽\'도 참고'
+    assert readable_reason(text, sources) == '이는 법령 「식품 등의 표시ㆍ광고에 관한 법률 시행령」 별표 1에 따라 불법적입니다. \'3쪽\'도 참고'
 
 
 def test_annex_place_names_decree_annex_rows_by_clause():
@@ -160,3 +162,12 @@ def test_review_table_puts_judge_cited_evidence_first():
         ev(3, 'JUDGED', None, data={'decision': 'SUITABLE', 'citedIds': ['law:9']}),
     ]
     assert dict(trace_sections(events))['근거 검토표'] == ['[판정 인용·연결 조문] 「법률」 제9조', '[직접 검색] 「법률」 제8조']
+
+
+def test_pretty_label_drops_source_row_numbers_for_every_annex():
+    """12/31: 시행령 별표 1이 아닌 별표도 '88~92행'처럼 원본 줄 번호가 남지 않는다 (화면 prettyLabel과 같음)."""
+    from app.reviews.report_trace import pretty_label, readable_reason
+    assert pretty_label('별표 2 / 원본 줄 88-92') == '별표 2'
+    assert pretty_label('별표 1 / 원본 줄 20-23') == '별표 1'
+    sources = [{'title': '식품등의 부당한 표시 또는 광고의 내용 기준', 'reference': '별표 1 / 원본 줄 20-23'}]
+    assert readable_reason("'별표 1 / 원본 줄 20-23'에 해당", sources) == '「식품등의 부당한 표시 또는 광고의 내용 기준」 별표 1에 해당'

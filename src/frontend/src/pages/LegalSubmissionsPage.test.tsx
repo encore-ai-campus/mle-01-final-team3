@@ -204,7 +204,8 @@ describe("LegalSubmissionsPage", () => {
     const provider = new ApiProvider({ reviewFlow: { getLegalSubmission, sendLegalOpinion } as unknown as ReviewFlowApi });
     render(<ReviewToastProvider><MemoryRouter initialEntries={["/legal-submissions/sub_001"]}><Routes><Route path="/legal-submissions/:submissionId" element={<LegalSubmissionsPage provider={provider} />} /></Routes></MemoryRouter></ReviewToastProvider>);
     const user = userEvent.setup();
-    expect(await screen.findByText("AI 요약")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "검토한 광고 문구" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "검토 요약" })).not.toBeInTheDocument(); // 12/31: 법무 보고서도 검토 요약 칸은 뺀다
     expect(screen.queryByRole("button", { name: "적합" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "부적합" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "검토한 광고 문구" })).toBeInTheDocument();
