@@ -8,6 +8,9 @@ review_checks가 "법무 검토 필요" 표시를 붙일 때 쓴다.
 - 고시가 예로 든 다섯 종류만 본다. 치즈·된장·음료처럼 목록에 없는 식품은 표시하지 않는다.
 - 식품은 광고 문구에서 먼저 찾고, 없으면 심의 제목에서 찾는다.
 - 김치찌개·김치만두, 불고기버거, 파스타 소스처럼 이름만 들어간 다른 식품은 뺀다.
+
+"방부제"는 따로 본다(preservative_term). 같은 고시 제2조제3호사목은 「식품첨가물의 기준 및 규격」에 없는 명칭을 쓴 표시·광고를
+부당하다고 하고 "무방부제", "방부제 무첨가"를 예로 든다. 명칭을 쓴 것 자체가 문제라서 식품 종류나 "없다"는 표현은 따지지 않는다.
 """
 import re
 import unicodedata
@@ -16,6 +19,7 @@ _WORD = r"(?:보존료|방부제)"
 _CLAIM = re.compile(
     rf"(?:무|無)\s*(?:\(無\)\s*)?(?:합성\s*)?{_WORD}"
     rf"|{_WORD}[^.!?\n]{{0,15}}?(?:무\s*첨가|無\s*첨가|없|않|안\s*(?:넣|쓴|써|들어)|제로|zero|free|프리|(?<!\d)0\s*%|뺐|뺀)", re.I)
+_TERM = re.compile(r"방\s*부\s*제(?!\s*거)")  # "방부 제거"는 뺀다
 _MEAT_CUT = r"(?:등심|안심|삼겹살|목살|앞다리살|뒷다리살|채끝|갈비살|차돌박이|항정살)"
 _NOT_RAW = r"(?!\s*(?:햄|소시지|베이컨|육포|돈까스|돈가스|까스|카츠|커틀릿|맛))"
 _FOODS = (
@@ -29,6 +33,11 @@ _FOODS = (
         rf"|(?:양념|LA)\s*(?:소|돼지|닭|한우|한돈)?\s*갈비(?!\s*(?:맛|소스|탕))|양념\s*(?:한\s*)?{_MEAT_CUT}{_NOT_RAW}")),
     ("포장육", re.compile(rf"포장육|{_MEAT_CUT}{_NOT_RAW}")),
 )
+
+
+def preservative_term(ad_text: str) -> bool:
+    """광고가 식품첨가물 공전에 없는 명칭인 "방부제"를 썼는지."""
+    return bool(_TERM.search(unicodedata.normalize("NFKC", ad_text or "")))
 
 
 def banned_preservative_claim(ad_text: str, title: str = "") -> str | None:

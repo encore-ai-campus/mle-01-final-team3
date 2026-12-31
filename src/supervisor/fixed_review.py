@@ -15,6 +15,7 @@ from src.retrieval.document_status import parse_date
 
 from .experiment_options import apply_prompt_variant
 from .model_http import chat_payload, is_openai_api
+from .preservative_guide import preservative_guide
 from .review_checks import LAW_VALIDITY_UNKNOWN, needed_info
 from .review_jobs import ReviewJob, Text
 from .step_timing import record_usage
@@ -147,6 +148,8 @@ def model_messages(text: str, product_category: str, search: FixedSearchResult) 
             for item in search.results
         ],
     }
+    if guide := preservative_guide(text):  # 광고가 보존료를 말할 때만 (기본 on)
+        request["guide"] = guide
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": json.dumps(request, ensure_ascii=False)},

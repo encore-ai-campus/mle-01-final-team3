@@ -1,4 +1,4 @@
-"""접수자가 적은 제품 정보 중 광고와 견줄 것만 판정 입력에 넣는다 (AGENT_DECLARED_FACTS=on일 때만, 기본 off).
+"""접수자가 적은 제품 정보 중 광고와 견줄 것만 판정 입력에 넣는다 (AGENT_DECLARED_FACTS, 기본 on — 2026-12-31 운영 결정. 끄려면 off).
 
 - 대상: 원재료(mainIngredients), 실제 내용량(netWeight), 실제 소비기한(shelfLife)
 - 광고가 그 내용을 말할 때만 넣는다. 모두 넣으면 정상 광고까지 위반으로 본다 (12-30 시험: 정상 46건 3회 130 → 118/138,
@@ -22,7 +22,8 @@ _SHELF_LIFE_CLAIM = re.compile(r"소비기한|유통기한|제조일")
 
 
 def declared_facts_on() -> bool:
-    return os.environ.get("AGENT_DECLARED_FACTS", "off").strip().lower() == "on"
+    """설정하지 않으면 켠다(2026-12-31 운영 결정). off면 끈다."""
+    return (os.environ.get("AGENT_DECLARED_FACTS") or "on").strip().lower() not in {"off", "0", "false", "no"}
 
 
 def declared_facts(job: ReviewJob) -> list[str]:
