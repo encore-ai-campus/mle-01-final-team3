@@ -710,5 +710,4 @@ button.nitem:hover { background: #F5F7FA; }
 .law-open { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: #1F4E8C; font: inherit; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .law-open:hover, .law-open:focus-visible { color: #163A69; }
 .violation-mark { padding: 0 2px; border-radius: 3px; background: #FDE2E0; color: inherit; font-weight: 700; }
-.ai-report-mark-note { margin: 8px 0 0; color: var(--color-muted); font-size: 12px; }
 .version-report__summary--empty { min-height: 0; }

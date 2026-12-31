@@ -51,7 +51,14 @@ export interface ChatSendOptions {
   signal: AbortSignal;
   /** 진행 단계가 바뀔 때 CHAT_STEPS의 번호로 알린다 (뒤로 가지 않음) */
   onStep?: (step: number) => void;
+  /** 추천 모델이 만드는 중인 문구 (SSE 토큰 스트리밍). 재심의 전이라 "검사 전"으로 보여 준다 */
+  onDraft?: (drafts: string[]) => void;
+  /** 문구 하나를 검사할 때마다: 검사 중 → 통과·제외 */
+  onCheck?: (check: DraftCheck) => void;
 }
+
+export type DraftCheckResult = "CHECKING" | "PASSED" | "EXCLUDED";
+export interface DraftCheck { text: string; result: DraftCheckResult }
 
 export interface SuggestionChatApi {
   send(request: ChatRequest, options: ChatSendOptions): Promise<ChatResult>;

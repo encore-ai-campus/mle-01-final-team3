@@ -1,9 +1,10 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { BASE_COPY_MAX, CHAT_STEPS, emphasisLabel, guardrailTitle, missingInfo, neededInfoField, type ChatRequest, type ChatResult, type Emphasis, type NeededInfo, type ProductInfo, type RestoredTurn, type SuggestionBasis, type SuggestionChatApi } from "../../api/suggestionChat";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { BASE_COPY_MAX, CHAT_STEPS, emphasisLabel, type DraftCheck, type DraftCheckResult, guardrailTitle, missingInfo, neededInfoField, type ChatRequest, type ChatResult, type Emphasis, type NeededInfo, type ProductInfo, type RestoredTurn, type SuggestionBasis, type SuggestionChatApi } from "../../api/suggestionChat";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
 import { generalFoodClaimReason } from "../../utils/candidateSafety";
+import { violationPhrases } from "./evidenceFormat";
 
 const COPY_MAX = BASE_COPY_MAX;
 const SLOW_SECONDS = 45;
@@ -31,6 +32,10 @@ interface Turn {
   seconds: number;
   /** 진행 단계 (CHAT_STEPS 번호) */
   step?: number;
+  /** 추천 모델이 만드는 중인 문구 (SSE). 재심의 전이라 "검사 전"으로 보여 준다 */
+  drafts?: string[];
+  /** 문구별 검사 상태 (문구 → 검사 중·통과·제외) */
+  checks?: Record<string, DraftCheckResult>;
   result?: ChatResult;
   runId?: string;
   /** 이 추천의 문구로 재심의할 수 있는지. 재심의·닫기로 닫힌 추천은 false */
@@ -56,6 +61,7 @@ export interface SuggestionChatDialogProps {
 /** 창을 닫아도 대화와 수정 중인 문구가 남도록, 부모는 이 컴포넌트를 없애지 말고 open만 바꾼다. */
 export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, onStatusChange, onResult, history }: SuggestionChatDialogProps) {
   const id = useId();
+  const avoided = useMemo(() => review.findings.length ? violationPhrases(review.findings.map((finding) => finding.reason), review.reviewedText) : [], [review.findings, review.reviewedText]);
   const nextId = useRef(1);
   const [turns, setTurns] = useState<Turn[]>(() => (history ?? []).map((item) => restoredTurn(item, nextId.current++)));
   const [productInfo, setProductInfo] = useState<ProductInfo>(review.productInfo);
@@ -87,7 +93,7 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
     if (!pending?.runId || !api.resume || controller.current) return;
     const abort = new AbortController();
     controller.current = abort;
-    finish(pending.id, pending.request, api.resume(pending.runId, { signal: abort.signal, onStep: stepOf(pending.id, abort) }), abort);
+    finish(pending.id, pending.request, api.resume(pending.runId, { signal: abort.signal, onStep: stepOf(pending.id, abort), onDraft: draftOf(pending.id, abort), onCheck: checkOf(pending.id, abort) }), abort);
   }, []); // 처음 한 번만 실행한다
   useEffect(() => { onStatusChange?.({ running, hasSuggestion }); }, [hasSuggestion, onStatusChange, running]);
   useEffect(() => {
@@ -106,6 +112,14 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
   /** 진행 단계 알림을 그 대화 칸에 반영한다 */
   function stepOf(turnId: number, abort: AbortController) {
     return (step: number) => { if (!abort.signal.aborted) setTurns((list) => list.map((turn) => turn.id === turnId && turn.status === "running" ? { ...turn, step } : turn)); };
+  }
+  /** 문구별 검사 상태를 그 대화 칸에 반영한다 */
+  function checkOf(turnId: number, abort: AbortController) {
+    return ({ text, result }: DraftCheck) => { if (!abort.signal.aborted) setTurns((list) => list.map((turn) => turn.id === turnId && turn.status === "running" ? { ...turn, checks: { ...turn.checks, [text]: result } } : turn)); };
+  }
+  /** 만드는 중인 문구를 그 대화 칸에 반영한다 */
+  function draftOf(turnId: number, abort: AbortController) {
+    return (drafts: string[]) => { if (!abort.signal.aborted) setTurns((list) => list.map((turn) => turn.id === turnId && turn.status === "running" ? { ...turn, drafts } : turn)); };
   }
   function finish(turnId: number, request: ChatRequest, work: Promise<ChatResult>, abort: AbortController) {
     const update = (patch: Partial<Turn>) => setTurns((list) => list.map((turn) => turn.id === turnId ? { ...turn, ...patch } : turn));
@@ -129,7 +143,7 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
     controller.current = abort;
     setPickerOpen(false);
     setTurns((list) => [...list.filter((turn) => turn.id !== replaceId), { id: turnId, userText, baseText: request.baseCopy, request, status: "running", seconds: 0, canRecheck: false }]);
-    finish(turnId, request, api.send(request, { signal: abort.signal, onStep: stepOf(turnId, abort) }), abort);
+    finish(turnId, request, api.send(request, { signal: abort.signal, onStep: stepOf(turnId, abort), onDraft: draftOf(turnId, abort), onCheck: checkOf(turnId, abort) }), abort);
   };
   const requestEmphasis = (emphasis: Emphasis[], basis: SuggestionBasis, again: boolean) => {
     // 강조할 내용으로 다시 고른 정보는 뺀 정보에서 지운다
@@ -166,7 +180,7 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
               </Assistant>
               {turns.map((turn) => <div className="chat__turn" key={turn.id}>
                 <div className="chat__me"><p>{turn.userText}</p>{/* 바탕 문구는 말풍선 문장 안에 (12/24) */}</div>
-                <Assistant mood={moodOf(turn, review.healthFunctional)}><TurnBody turn={turn} request={turn.request} active={turn === last} picked={picked} healthFunctional={review.healthFunctional} onPick={pick}
+                <Assistant mood={moodOf(turn, review.healthFunctional)}><TurnBody turn={turn} request={turn.request} avoided={avoided} active={turn === last} picked={picked} healthFunctional={review.healthFunctional} onPick={pick}
                   onRetry={(request) => start(turn.userText, request, turn.id)} onAgain={() => setPickerOpen(true)} /></Assistant>
               </div>)}
               {turns.length > 0 && pickerOpen && !running ? <Assistant><EmphasisPicker healthFunctional={review.healthFunctional} again canUseCurrent={picked !== null && !copyError} onSubmit={requestEmphasis} onCancel={() => setPickerOpen(false)} /></Assistant> : null}
@@ -275,13 +289,16 @@ function EmphasisPicker({ healthFunctional, again, canUseCurrent, onSubmit, onCa
   </>;
 }
 
-interface TurnBodyProps { turn: Turn; request: ChatRequest; active: boolean; picked: Picked | null; healthFunctional: boolean; onPick: (next: Picked) => void; onRetry: (request: ChatRequest) => void; onAgain: () => void }
+interface TurnBodyProps { turn: Turn; request: ChatRequest; /** 원래 문구에서 문제가 된 표현 (빼고 만든다고 보여 줌) */ avoided: string[]; active: boolean; picked: Picked | null; healthFunctional: boolean; onPick: (next: Picked) => void; onRetry: (request: ChatRequest) => void; onAgain: () => void }
 
-function TurnBody({ turn, request, active, picked, healthFunctional, onPick, onRetry, onAgain }: TurnBodyProps) {
+function TurnBody({ turn, request, avoided, active, picked, healthFunctional, onPick, onRetry, onAgain }: TurnBodyProps) {
   const again = (label: string) => active ? <div className="chat__chips"><button type="button" className="chat-chip chat-chip--small" onClick={onAgain}>{label}</button></div> : null;
   if (turn.status === "running") return <div className="chat-card chat-run" role="status">
     <div className="chat-run__head">{/* 12/24: 제목 옆 돌아가는 표시는 뺀다. 아래 단계 목록에 이미 있다 */}<b>문구를 생성하고 있습니다</b><span aria-hidden="true">{turn.seconds}초 경과</span></div>
     <ol className="chat-run__steps">{CHAT_STEPS.map((label, index) => { const step = turn.step ?? 0; const state = index < step ? "done" : index === step ? "now" : "wait"; return <li key={label} data-state={state} aria-current={state === "now" ? "step" : undefined}><span aria-hidden="true">{state === "done" ? <Icon name="check" size={14} strokeWidth={2.4} /> : null}</span>{label}</li>; })}</ol>
+    {avoided.length ? <div className="chat-avoid"><span>이 내용은 빼고 만드는 중...</span><ul aria-label="빼고 만드는 표현">{avoided.map((phrase) => <li key={phrase}>{phrase}</li>)}</ul></div> : null}
+    {turn.drafts?.length ? <ul className="chat-drafts" aria-label="만드는 중인 문구">{turn.drafts.map((text, index) => { const check = turn.checks?.[text]; const typing = !turn.checks && index === turn.drafts!.length - 1 && (turn.step ?? 0) < 3; return <li key={index} data-check={check ?? "WAIT"}><span className="chat-drafts__tag">{check === "CHECKING" ? <><span className="chat-drafts__spin" aria-hidden="true" />검사 중</> : check === "PASSED" ? <><Icon name="check" size={12} strokeWidth={2.6} />통과</> : check === "EXCLUDED" ? "제외" : "검사 전"}</span><p>{text}{typing ? <span className="chat-drafts__caret" aria-hidden="true" /> : null}</p></li>; })}</ul> : null}
+    {turn.drafts?.length ? <small className="chat-drafts__note">검사를 통과한 문구만 추천 결과로 남습니다.</small> : null}
     <p>{turn.seconds >= SLOW_SECONDS ? "평소보다 오래 걸리고 있습니다. " : ""}창을 닫아도 계속 진행됩니다.</p>
   </div>;
   const result = turn.result;

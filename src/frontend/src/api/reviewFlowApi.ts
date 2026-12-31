@@ -1,5 +1,13 @@
 import { createApiError } from "./errors";
-import type { RunEventsResponse } from "./runEvents";
+import type { RunEvent, RunEventsResponse } from "./runEvents";
+
+export interface RunEventStreamHandlers {
+  onEvent: (event: RunEvent) => void;
+  /** 실행이 끝나 서버가 연결을 닫음 */
+  onEnd: (runStatus: string) => void;
+  /** 연결 실패 (다시 연결하지 않음) */
+  onError: () => void;
+}
 import type { RestClient } from "./restClient";
 import type { NeededInfo, ProductInfo } from "./suggestionChat";
 import {
@@ -89,6 +97,8 @@ export interface ReviewFlowApi {
   recheckRules(submissionId: string): Promise<RuleCheck>;
   getRun(runId: string): Promise<ReviewRun>;
   getRunEvents(runId: string, afterSeq?: number): Promise<RunEventsResponse>;
+  /** 진행 기록을 SSE로 생기는 대로 받는다. 돌려준 함수를 부르면 연결을 닫는다. 연결할 수 없으면 onError (그때는 getRunEvents로 조회) */
+  streamRunEvents?(runId: string, afterSeq: number, handlers: RunEventStreamHandlers): () => void;
   retryRun(runId: string, idempotencyKey?: string): Promise<ReviewAccepted>;
   requestRecommendation(reviewId: string, idempotencyKey?: string): Promise<ReviewAccepted>;
   /** AI 추천 문구 창의 추천 요청. 같은 ra-runs에 강조할 내용·바탕 문구·추가 제품 정보를 담아 보낸다. */
@@ -228,6 +238,26 @@ export class RestReviewFlowApi implements ReviewFlowApi {
     }
     if (payload.items.length && payload.lastSeq !== last) throw invalidPayload(payload);
     return payload as unknown as RunEventsResponse;
+  }
+
+  public streamRunEvents(runId: string, afterSeq: number, { onEvent, onEnd, onError }: RunEventStreamHandlers): () => void {
+    if (typeof EventSource === "undefined") { onError(); return () => undefined; }
+    const source = new EventSource(this.client.url(`review-runs/${encodeURIComponent(runId)}/events/stream?afterSeq=${afterSeq}`), { withCredentials: true });
+    let closed = false;
+    const close = () => { closed = true; source.close(); };
+    source.addEventListener("progress", (message) => {
+      try {
+        const event = JSON.parse((message as MessageEvent<string>).data) as RunEvent;
+        if (Number.isInteger(event.seq) && isString(event.step)) onEvent(event);
+      } catch { /* 깨진 기록 한 건은 건너뛴다 */ }
+    });
+    source.addEventListener("end", (message) => {
+      close();
+      try { onEnd(String((JSON.parse((message as MessageEvent<string>).data) as { runStatus?: unknown }).runStatus ?? "")); } catch { onEnd(""); }
+    });
+    // 잠깐 끊기면 브라우저가 Last-Event-ID로 다시 붙는다. 아예 닫히면(401·404·서버 오류) 조회 방식으로 넘긴다
+    source.onerror = () => { if (!closed && source.readyState === EventSource.CLOSED) { close(); onError(); } };
+    return close;
   }
 
   public async retryRun(runId: string, idempotencyKey = createIdempotencyKey()): Promise<ReviewAccepted> {

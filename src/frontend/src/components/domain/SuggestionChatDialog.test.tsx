@@ -54,3 +54,31 @@ describe("missingInfo", () => {
     expect(missingInfo({}, ["  "])).toContain("MAIN_INGREDIENT");
   });
 });
+
+describe("live suggestion progress", () => {
+  it("shows drafts with their check state and the phrases being avoided", async () => {
+    const resume = vi.fn((_runId: string, options: { onDraft?: (d: string[]) => void; onCheck?: (c: { text: string; result: "CHECKING" | "PASSED" | "EXCLUDED" }) => void }) => {
+      options.onDraft?.(["여주로 만든 여주즙", "혈당 걱정 끝", "매일 한 잔"]);
+      options.onCheck?.({ text: "여주로 만든 여주즙", result: "PASSED" });
+      options.onCheck?.({ text: "혈당 걱정 끝", result: "EXCLUDED" });
+      options.onCheck?.({ text: "매일 한 잔", result: "CHECKING" });
+      return new Promise<never>(() => undefined);
+    });
+    render(<SuggestionChatDialog open review={{
+      title: "여주즙", version: 1, categoryLabel: "일반식품", healthFunctional: false,
+      reviewedText: "혈당 관리에 도움을 주는 여주즙", productInfo: {},
+      findings: [{ phrase: "혈당 관리에 도움을 주는 여주즙", reason: "'혈당 관리에 도움'이라고 해 질병 예방으로 오인될 수 있다.", basis: null }],
+    }} api={{ send: vi.fn(), resume }} onClose={vi.fn()} onRecheck={vi.fn()} history={[{
+      runId: "run_3", canRecheck: false, request: { emphasis: [], baseCopy: null, productInfo: {} }, result: null,
+    }]} />);
+
+    const drafts = await screen.findByRole("list", { name: "만드는 중인 문구" });
+    const items = within(drafts).getAllByRole("listitem");
+    expect(items.map((item) => item.getAttribute("data-check"))).toEqual(["PASSED", "EXCLUDED", "CHECKING"]);
+    expect(within(items[0]).getByText("통과")).toBeInTheDocument();
+    expect(within(items[1]).getByText("제외")).toBeInTheDocument();
+    expect(within(items[2]).getByText("검사 중")).toBeInTheDocument();
+    expect(screen.getByText("이 내용은 빼고 만드는 중...")).toBeInTheDocument();
+    expect(screen.getByText("혈당 관리에 도움")).toBeInTheDocument();
+  });
+});

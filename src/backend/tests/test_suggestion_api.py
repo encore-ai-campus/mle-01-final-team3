@@ -241,6 +241,11 @@ def test_events_polling_sees_timeout(mkt, rev):
     ("SUGGEST_ANALYZING", {"expressions": ["혈당 관리"]}, True), ("SUGGEST_ANALYZING", {"expressions": "혈당"}, False),
     ("SUGGEST_WRITING", {"count": 3}, True), ("SUGGEST_WRITING", {"count": 4}, False), ("SUGGEST_WRITING", None, True),
     ("SUGGEST_CHECKING", {"current": 2, "total": 3}, True), ("SUGGEST_CHECKING", {"current": 3, "total": 2}, False),
+    ("SUGGEST_DRAFT", {"drafts": ["매일 한 포로"]}, True), ("SUGGEST_DRAFT", {"drafts": []}, False),
+    ("SUGGEST_DRAFT", {"drafts": ["a", "b", "c", "d"]}, False), ("SUGGEST_DRAFT", {"drafts": ["x" * 1001]}, False),
+    ("SUGGEST_CHECKING", {"current": 1, "total": 3, "text": "문구", "result": "PASSED"}, True),
+    ("SUGGEST_CHECKING", {"current": 1, "total": 3, "text": "문구", "result": "MAYBE"}, False),
+    ("SUGGEST_CHECKING", {"current": 1, "total": 3, "result": "CHECKING"}, False),
 ])  # fmt: skip
 def test_suggest_progress_data(mkt, agent_http, rev, step, data, ok_):
     event = {"seq": 1, "step": step, "status": "STARTED", "occurredAt": "2026-12-17T14:00:00+09:00", "data": data}
