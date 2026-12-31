@@ -29,8 +29,16 @@ def switched_on(monkeypatch):
     monkeypatch.setenv("AGENT_DECLARED_FACTS", "on")
 
 
-def test_default_off_keeps_the_judge_input(monkeypatch):
+def test_default_is_on(monkeypatch):
     monkeypatch.delenv("AGENT_DECLARED_FACTS", raising=False)
+    assert model_facts(make_job()) == ["실제 내용량: 400g"]
+    monkeypatch.setenv("AGENT_DECLARED_FACTS", "")  # 빈 값은 설정하지 않은 것과 같다
+    assert model_facts(make_job()) == ["실제 내용량: 400g"]
+
+
+@pytest.mark.parametrize("value", ["off", "0", "False"])
+def test_switched_off_keeps_the_judge_input(monkeypatch, value):
+    monkeypatch.setenv("AGENT_DECLARED_FACTS", value)
     assert model_facts(make_job()) == []
     assert "declaredFacts" not in search_from_retrieval(EMPTY, make_job(), {}).model_dump(mode="json", by_alias=True)
 
