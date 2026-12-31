@@ -187,7 +187,10 @@ uv run python -m app.mock_agent_suggest_dev unsafe   # 원하는 결과를 지�
 | `ACCEPTED` | 요청 내용 확인 | 강조할 내용: 원재료, 맛 | 기록의 `emphasisPoints` |
 | `SUGGEST_ANALYZING` | 위반 표현 확인 | 제외할 표현: '혈당 관리에 도움을 주는' | `data.expressions` |
 | `SUGGEST_WRITING` | 문구 3개 작성 | 없음 | `data.count` |
-| `SUGGEST_CHECKING` | 작성한 문구 검증 | 위반 표현이 남아 있는지 확인하고 있습니다. (2/3) | `data.current`, `data.total` |
+| `SUGGEST_DRAFT` | 문구 작성 중 | 문구 자리만 표시 | `data.count` (원문 없음) |
+| `SUGGEST_CHECKING` | 작성한 문구 검증 | 위반 표현이 남아 있는지 확인하고 있습니다. (2/3) | `data.current`, `data.total`, `data.result`. `data.text`는 통과한 문구를 작성자가 볼 때만 |
+
+원문을 보여 주는 조건은 [진행 기록 계약](실시간_경로추적_진행기록_계약.md)을 따른다.
 
 시안에서 첫 단계 이름이 달라지는 경우는 요청 내용으로 구분한다. 이때 `SUGGEST_ANALYZING`은 표시하지 않아 3단계가 된다.
 
