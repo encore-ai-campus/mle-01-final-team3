@@ -72,6 +72,8 @@ export interface ReviewFlowApi {
   listLegalSubmissions(query?: LegalSubmissionListQuery): Promise<LegalSubmissionListResponse>;
   listNotifications(query?: { cursor?: string }): Promise<NotificationListResponse>;
   markNotificationsRead(): Promise<void>;
+  /** [알림 비우기] 내 알림 전부 DB에서 삭제 (12/31) */
+  clearNotifications(): Promise<void>;
   getNotificationSummary(): Promise<NotificationSummary>;
   markMenuSeen(menu: "INBOX" | "SENT_LIST"): Promise<NotificationSummary>;
   getDashboard(): Promise<BackendDashboard>;
@@ -155,6 +157,11 @@ export class RestReviewFlowApi implements ReviewFlowApi {
   public async markNotificationsRead(): Promise<void> {
     parseNotificationReadAllResponse((await this.client.request<unknown>("notifications/read-all", { method: "POST" })).data);
     this.pendingSummary = null; // 읽음 처리 전에 보낸 요청의 결과는 다시 쓰지 않는다
+  }
+
+  public async clearNotifications(): Promise<void> {
+    await this.client.request<unknown>("notifications", { method: "DELETE" });
+    this.pendingSummary = null;
   }
 
   /** 종과 사이드바가 같은 순간에 부르므로, 진행 중인 요청이 있으면 그 결과를 함께 쓴다 */

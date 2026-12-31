@@ -81,7 +81,7 @@ function AppRoutes() {
       <Route path="/employees/:employeeId" element={isAdmin ? provider.adminUsers ? <AdminEmployeeDetailPage api={provider.adminUsers} /> : <EmployeeDetailPage provider={provider} canDelete /> : accessDenied} />
       <Route path="/account" element={<AccountPage provider={provider} />} />
       <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
-      <Route path="/notifications" element={<NotificationsPage provider={provider} clearKey={user?.email ?? user?.name} />} />
+      <Route path="/notifications" element={<NotificationsPage provider={provider} />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   </AppShell>;

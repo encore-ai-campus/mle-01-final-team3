@@ -218,6 +218,10 @@ export class FixtureProvider implements DataProvider {
     return { status: "ready", data: { ...result.data, notifications: result.data.notifications.map((item) => ({ ...item, read: true })) } };
   }
 
+  public async clearNotifications(): Promise<DataState<NotificationFeed>> {
+    return { status: "ready", data: { notifications: [], scenarioId: this.scenarioId } };
+  }
+
   public async getReviewReport(reviewId: string, stage: ReviewReportStage): Promise<DataState<ReviewReport>> {
     const detail = await this.getReviewDetail(reviewId);
     if (detail.status !== "ready") return detail.status === "empty" ? detail : { status: "error", error: createApiError("unknown", "보고서를 불러오지 못했습니다.") };

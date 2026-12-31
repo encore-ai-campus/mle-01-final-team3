@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { DataProvider } from "../types/api";
 import type { DataState, NotificationFeed } from "../types/domain";
-import { markAllReadOptimistically, NOTIFICATIONS_READ_ALL_EVENT } from "./notificationReadAll";
+import { clearNotificationsOptimistically, markAllReadOptimistically, NOTIFICATIONS_READ_ALL_EVENT } from "./notificationReadAll";
 
 const feed: DataState<NotificationFeed> = { status: "ready", data: { notifications: [
   { id: "n1", title: "a", message: "a", createdAt: "2026-12-18T10:00:00+09:00", read: false },
@@ -36,6 +36,24 @@ describe("markAllReadOptimistically", () => {
     const provider = { markNotificationsRead: vi.fn().mockRejectedValue(new Error("x")) } as unknown as DataProvider;
     const setState = vi.fn();
     markAllReadOptimistically(provider, feed, setState);
+    await vi.waitFor(() => expect(setState).toHaveBeenLastCalledWith(feed));
+  });
+});
+
+describe("clearNotificationsOptimistically (12/31 알림 비우기)", () => {
+  it("화면 목록을 먼저 비우고 서버에서 지운다", async () => {
+    const provider = { clearNotifications: vi.fn().mockResolvedValue({ status: "ready", data: { notifications: [] } }) } as unknown as DataProvider;
+    const setState = vi.fn();
+    clearNotificationsOptimistically(provider, feed, setState);
+    expect(setState).toHaveBeenCalledWith({ status: "ready", data: { notifications: [] } });
+    await vi.waitFor(() => expect(provider.clearNotifications).toHaveBeenCalledTimes(1));
+    expect(setState).toHaveBeenCalledTimes(1);
+  });
+
+  it("서버에서 지우지 못하면 원래 목록으로 되돌린다", async () => {
+    const provider = { clearNotifications: vi.fn().mockRejectedValue(new Error("fail")) } as unknown as DataProvider;
+    const setState = vi.fn();
+    clearNotificationsOptimistically(provider, feed, setState);
     await vi.waitFor(() => expect(setState).toHaveBeenLastCalledWith(feed));
   });
 });

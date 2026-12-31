@@ -342,3 +342,20 @@ def test_marketing_pdf_shows_glance_instead_of_summary(mkt, agent_http):
     assert "일반식품에 기능성 표현이 있습니다." not in flat  # summary 글은 싣지 않는다
     for part in ("한눈에 보기", "근거 법령", "법무 검토"):
         assert part in flat
+
+
+def test_clear_notifications_deletes_only_my_notifications(mkt, legal, agent_http):
+    """12/31 [알림 비우기]: 로그인한 사람의 알림만 DB에서 지운다."""
+    rid, run_id = suitable_review(mkt, agent_http)
+    sid = auto_submission(rid, run_id)
+    legal.post(f"{API}/legal-submissions/{sid}/start")
+    legal.post(f"{API}/legal-submissions/{sid}/opinion", json={"reason": "의견"})
+    assert len(legal.get(f"{API}/notifications").json()["items"]) >= 1
+    mine_before = len(mkt.get(f"{API}/notifications").json()["items"])
+    assert mine_before >= 1
+
+    r = legal.delete(f"{API}/notifications")
+    assert r.status_code == 200 and r.json()["unreadCount"] == 0 and r.json()["deletedCount"] >= 1
+    assert legal.get(f"{API}/notifications").json()["items"] == []
+    assert legal.get(f"{API}/notifications/summary").json()["unreadCount"] == 0
+    assert len(mkt.get(f"{API}/notifications").json()["items"]) == mine_before  # 다른 사람 알림은 그대로
