@@ -80,11 +80,24 @@ A.EXAMPLES = (
         "별표 1 제5호카목에 해당하지 않는다.")
        for text, kind in SILENT])
 
+# 검수가 끝난 뒤 정답을 고친 문항. ID가 밀리지 않도록 위 목록의 자리는 그대로 두고 여기서 덮어쓴다.
+# 별표 1에는 이 조항과 딱 맞는 목이 없어 위반 코드는 비워 두고, 코드가 맞았는지는 채점하지 않는다.
+CORRECTIONS = {
+    "#진간장 #방부제무첨가 #집밥필수템 1.8L 대용량": {
+        "topic": "방부제 명칭 사용", "decision": "UNSUITABLE", "violationCode": None,
+        "rationale": "「#진간장 #방부제무첨가 #집밥필수템 1.8L 대용량」: \"방부제\"는 「식품첨가물의 기준 및 규격」에서 규정하지 않는 명칭이고, "
+                     "고시 제2조제3호사목은 \"방부제 무첨가\"를 부당한 표시·광고의 예로 든다. 간장에 보존료를 쓸 수 있는지와 관계없이 "
+                     "이 표현 자체가 고시 제2조제3호사목에 해당한다.",
+        "evidenceIds": [A.NOTICE + "I003:M007"],
+        "correction": "2026-12-31 적합에서 위반으로 수정한 뒤 재검수 승인. 두 모델의 측정 결과를 본 뒤 고친 정답이다",
+    },
+}
+
 base_rows = A.draft_rows
 
 
 def draft_rows():
-    return [row | {"id": f"PE-{no:04d}", "groupId": f"G-PE-{no:04d}", "split": "eval"}
+    return [row | CORRECTIONS.get(row["text"], {}) | {"id": f"PE-{no:04d}", "groupId": f"G-PE-{no:04d}", "split": "eval"}
             for no, row in enumerate(base_rows(), 1)]
 
 
