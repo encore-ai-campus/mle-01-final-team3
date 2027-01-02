@@ -27,6 +27,7 @@ from app.core.ids import new_id
 from app.core.security import utcnow
 from app.models import Review, ReviewAttachment, ReviewRun
 from app.reviews import codes as C
+from app.reviews.facts import PASSED, text_hash
 from app.reviews.attachments import check_review_attachments
 from app.reviews.runs import create_run, expire_if_timed_out, fail_run
 from app.reviews.schemas import DraftRequest, RecheckRequest, ReviewCreate, SuggestRequest
@@ -214,7 +215,14 @@ def recheck_suggestion(
         review, sug_run = _pending_suggestion_run(db, reviewId, runId, user, C.RECHECK_SUGGESTION)
         close_pending(db, sug_run, C.SUGGESTION_RECHECKED)
         # AI 추천 원문은 suggestion.items에 그대로 남고, 실제로 심의할 문구는 input_text에 저장한다
-        run = create_run(db, review, C.RA_RECHECK, background, input_text=edited_text or normalize(sug_run.suggestion)["items"][0]["text"])
+        items = normalize(sug_run.suggestion)["items"]
+        text = edited_text or items[0]["text"]
+        # 그대로 고른 문구는 그 문구의 상태를 잇는다. 고친 문구에는 앞선 확인이 어느 쪽으로도 남지 않고, 이번 재심의가 새로 확인해야 한다
+        matches = [(n, i) for n, i in enumerate(items) if i["text"].strip() == text.strip()]
+        origin = {"sourceRun": sug_run.id, "factVersion": sug_run.suggestion.get("factVersion"),
+                  "sourceItem": matches[0][0] if matches else None, "edited": not matches, "textHash": text_hash(text),
+                  "draft": any(i.get("verification") not in PASSED or "[확인 필요]" in i["reason"] for _, i in matches)}
+        run = create_run(db, review, C.RA_RECHECK, background, input_text=text, suggest_request=origin)
         log_activity(db, user.id, "SUGGESTION_RECHECKED", review.title)
         db.flush()
         return 202, accepted_view(run)

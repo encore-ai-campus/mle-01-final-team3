@@ -14,6 +14,8 @@
 | MODEL_FILE_MISSING | model.onnx가 없다 |
 | TOKENIZER_MISSING | tokenizer.json이 없다 |
 | INIT_FAILED:<예외 종류> | 파일은 있으나 올리거나 추론하지 못했다 |
+| FV_INIT_FAILED:<예외 종류> | 제품 사실 확인(AGENT_SUGGEST_FINAL_CHECK=fv18)을 준비하지 못했다 |
+| FV_NOT_READY | 제품 사실 확인 프로세스가 죽었다 (다음 작업이 확인을 부르면 다시 띄운다) |
 | SERVE_PROCESS_GONE | 상태를 쓴 심의 프로세스가 죽었다 (다음 작업이 오면 다시 띄운다) |
 """
 from __future__ import annotations
@@ -29,6 +31,22 @@ logger = logging.getLogger(__name__)
 STATUS_PATH = Path(tempfile.gettempdir()) / "agent-worker-status.json"
 PROC = Path("/proc")  # 리눅스(컨테이너)에서만 있다
 READY, STARTING = "READY", "STARTING"
+
+
+def uses_fv() -> bool:
+    return os.environ.get("AGENT_SUGGEST_FINAL_CHECK", "").strip().lower() == "fv18"
+
+
+def check_fv() -> tuple[bool, str]:
+    """제품 사실 확인 프로세스를 띄워 한 번 답을 받는다."""
+    if not uses_fv():
+        return True, READY
+    try:
+        from src.guardrail.fv_policy import preflight
+        preflight()
+    except Exception as exc:  # noqa: BLE001 - 확인하지 못하는 문구는 작업마다 확인 필요로 남는다. 워커는 뜬다
+        return False, f"FV_INIT_FAILED:{type(exc).__name__}"
+    return True, READY
 
 
 def check_guard(job_guard) -> tuple[bool, str]:
@@ -76,12 +94,25 @@ def clear() -> None:
 
 def report(job_guard) -> bool:
     ready, reason = check_guard(job_guard)
+    if ready:
+        ready, reason = check_fv()
     write(ready, reason)
     if ready:
         logger.info("워커 준비 상태 %s", reason)
     else:
         logger.error("워커가 준비되지 않았습니다 reason=%s", reason)
     return ready
+
+
+def refresh(job_guard, ready: bool) -> bool:
+    """작업 하나가 끝난 뒤의 상태. 제품 사실 확인 프로세스를 여기서 새로 띄우지 않는다."""
+    if uses_fv():
+        from src.guardrail.fv_runtime import is_ready
+        if not is_ready():
+            if ready:
+                write(False, "FV_NOT_READY")
+            return False
+    return ready or report(job_guard)
 
 
 def _alive(pid: int) -> bool:

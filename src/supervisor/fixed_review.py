@@ -2,6 +2,7 @@
 
 import json
 import logging
+import time
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
@@ -85,6 +86,8 @@ class FixedSearchResult(BaseModel):
     target_statuses: dict[str, Literal["FOUND", "NO_MATCH", "FAILED"]]
     results: list[FixedEvidence]
     candidate_audit: OptionalCandidateAudit = None
+    # Internal search evidence. The graph serializes its state between nodes.
+    fact_records: list[dict] | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class Prediction(BaseModel):
@@ -253,6 +256,30 @@ def narrow_schema(schema: dict, evidence: list[dict]) -> dict:
     return {"anyOf": [suitable, *unsuitable]}
 
 
+# 답을 받기 전에 끊긴 경우만 다시 부른다. 판정 요청은 저장하는 것이 없어 두 번 불러도 결과가 겹치지 않는다.
+# 읽기 시간 초과는 서버가 아직 만들고 있을 수 있어 다시 부르지 않는다
+JUDGE_RETRY_DELAYS = (0.5, 1.5)
+_DROPPED = (httpx.ConnectError, httpx.ConnectTimeout, httpx.ReadError, httpx.WriteError, httpx.RemoteProtocolError)
+
+
+def _post_judge(client: httpx.Client, base_url: str, **kwargs) -> httpx.Response:
+    """판정 모델 호출. 일시적인 연결 실패와 502·503·504만 정해진 횟수까지 다시 시도한다. 유료 API는 다시 부르지 않는다."""
+    delays = () if is_openai_api(base_url) else JUDGE_RETRY_DELAYS
+    for attempt in range(len(delays) + 1):
+        try:
+            response = client.post(f"{base_url.rstrip('/')}/chat/completions", **kwargs)
+            if response.status_code not in (502, 503, 504) or attempt == len(delays):
+                return response
+            cause = f"HTTP {response.status_code}"
+        except _DROPPED as exc:
+            if attempt == len(delays):
+                raise
+            cause = type(exc).__name__
+        logger.warning("판정 모델 연결 실패, 다시 시도 %d/%d 원인=%s", attempt + 1, len(delays), cause)
+        time.sleep(delays[attempt])
+    raise AssertionError("닿지 않는다")
+
+
 def judge_with_http(
     client: httpx.Client,
     base_url: str,
@@ -269,8 +296,8 @@ def judge_with_http(
     # 스키마는 모델이 실제로 받은 근거 목록에서 만든다 (평가 스크립트도 프롬프트에서 같은 방법으로 만든다)
     evidence = json.loads(messages[-1]["content"])["evidence"]
     schema = openai_response_schema(evidence) if is_openai_api(base_url) else response_schema(evidence)
-    response = client.post(
-        f"{base_url.rstrip('/')}/chat/completions",
+    response = _post_judge(
+        client, base_url,
         headers={"Authorization": f"Bearer {api_key}"} if api_key else {},
         json=chat_payload(base_url, model, messages, schema, "ad_review", 512, frequency_penalty),
     )
@@ -394,6 +421,7 @@ def evaluate(job: ReviewJob, path: Path, judge: Judge) -> dict:
         return _fail(job, "SEARCH_FAILED", f"고정 근거 파일을 읽지 못함 ({path.name}): {type(exc).__name__}")
     if (job.title, job.product_category, job.text) != (search.request.title, search.request.product_category, search.request.text):
         return _fail(job, "NO_EVIDENCE", f"고정 근거({path.name})의 제품명·분류·문구가 요청과 다름")
+    search.fact_records = None  # Only the live retrieval adapter supplies verified product records.
     return evaluate_search(job, search, judge)
 
 
@@ -445,4 +473,8 @@ def evaluate_search(job: ReviewJob, search: FixedSearchResult, judge: Judge) -> 
         return fail("INVALID_MODEL_OUTPUT", "판정 응답 개인정보 보호 검사 실패")
     except InvalidModelOutput:
         return fail("INVALID_MODEL_OUTPUT", "판정 결과를 읽을 수 없거나 인용 근거·위반 코드와 맞지 않음")
-    return {**identity, "runStatus": "SUCCEEDED", "report": report}
+    completion = {**identity, "runStatus": "SUCCEEDED", "report": report}
+    if report["decision"] == "SUITABLE":
+        from .fv_completion import review_proof
+        return review_proof(job, search, completion)
+    return completion

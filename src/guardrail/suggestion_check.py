@@ -54,6 +54,18 @@ FUNCTION_RE = re.compile(
     r"피부\s*(?:보습|탄력|건강)|보습|탄력|미백|주름|관절|연골|뼈|골밀도|눈\s*건강|시력|황반|장\s*건강|배변|소화|체력|운동\s*능력|근력|"
     r"피로|수면|숙면|스트레스|간\s*건강|갱년기|전립선|체중|다이어트|지방\s*(?:합성|분해|감소)|노화|활력|에너지|호흡|무릎|"
     r"위\s*(?:보호|건강|편안)|충치|해독|디톡스|붓기")
+# 효능 이름 없이 몸의 변화를 말하는 구어 표현. 위 낱말 목록과 같은 NEW_FUNCTION으로 센다
+_BETTER = r"(?:맑아|좋아|깨끗해|환해|밝아|촉촉해|탱탱해|매끈해|편안해|편해|가벼워|튼튼해|또렷해)\s*(?:지|져|진|졌|집)"
+EFFECT_RE = re.compile(
+    r"꿀잠|불면|잠\s*(?:이|을|도)?\s*(?:잘|푹|솔솔|깊[게이]|편히|편안[히하]게?)\s*(?:오|온|올|와|들|든|드|자|잔|잘)|푹\s*(?:잠들|주무)|"
+    rf"(?:피부|얼굴|피부결|눈|속|몸|장|머리|무릎|관절|허리|다리)\s*(?:이|가|도|은|는)?\s*{_BETTER}|"
+    r"살\s*(?:이|을|도)?\s*(?:쏙|쭉)?\s*(?:빠[지진져질]|빼\s*(?:주|줄|드))|뱃살|변비|쾌변|눈\s*(?:이|의)?\s*침침|"
+    r"트러블\s*(?:을|이)?\s*(?:완화|진정|없애|사라)|감기\s*(?:를|도|에)?\s*(?:안\s*걸|걸리지\s*않|예방|이겨|걱정\s*없|뚝)|잔병치레|"
+    r"깜빡(?:하는|하지)|건망|피곤(?:함|이)?\s*(?:싹|뚝|해소|사라|없)|"
+    # 정해진 기간 만에 달라졌다는 말 ("하루 만에"는 ABSOLUTE가 잡는다)
+    r"(?:\d+\s*(?:일|주일|주|개월|달|시간)|(?:한|두|세|석|네|넉)\s*(?:달|주)|이틀|사흘|나흘|일주일|열흘|보름)\s*만에[^.!?\n]{0,12}?"
+    r"(?:(?:살아[난나]|돌아[온오])\s*(?:입맛|식욕|기력|활력)|(?:성장한|거듭난)\s*(?:아이|자녀|나\b|당신|우리)|"
+    r"감량|빠[지진졌져]|줄[어었인]|호전|개선|회복|좋아[지진졌져]|달라[지진졌져]|효과|변화|사라[지진졌져]|나[았은]|낫)")
 PROOF_RE = re.compile(
     r"후기|체험기|피드백|만족도|만족한|만족하|평점|입소문|리뷰|자발적|내돈내산|대가\s*(?:없|를\s*받지)|재구매|인기|호평|"
     r"찾는\s*고객|많은\s*(?:고객|분|사람|아이|엄마)")
@@ -66,23 +78,23 @@ _NEGATION = re.compile(r"아니|아닙|없(?:어|다|습|지만|는데|음)|않|
 
 # 수치와 단위. 질량은 mg, 부피는 mL로 바꿔 비교하고 그 밖의 단위는 같은 단위끼리만 같다
 _UNIT_NAMES = {"킬로그램": "kg", "그램": "g", "밀리그램": "mg", "마이크로그램": "μg", "mcg": "μg", "ug": "μg",
-               "밀리리터": "ml", "리터": "l", "퍼센트": "%", "프로": "%", "번": "회", "주일": "주"}
+               "밀리리터": "ml", "리터": "l", "퍼센트": "%", "프로": "%", "번": "회", "주일": "주", "봉지": "봉"}
 _MASS = {"kg": Decimal(1_000_000), "g": Decimal(1000), "mg": Decimal(1), "μg": Decimal("0.001")}
 _VOLUME = {"l": Decimal(1000), "ml": Decimal(1)}
 _SCALE = {"억": Decimal(100_000_000), "만": Decimal(10_000), "천": Decimal(1000)}
 QUANTITY_RE = re.compile(
     r"(\d+(?:,\d{3})*(?:\.\d+)?)\s*(억|만|천(?![가-힣]))?\s*"
     r"(?:((?:kg|mg|μg|mcg|ug|g|ml|l|kcal|cfu|iu)(?![a-z])|%|킬로그램|밀리그램|마이크로그램|그램|밀리리터|리터|퍼센트|"
-    r"프로(?![가-힣])|개월|주일|시간|분|초|일|주|년|회|번|개|포|병|정|캡슐|스틱|팩|잔|배|살|세|가지|종|단계|명|원))?", re.I)
+    r"프로(?![가-힣])|개월|주일|시간|분|초|일|주|년|회|번|개|포|봉지|봉|병|정|캡슐|스틱|팩|잔|배|살|세|가지|종|단계|명|원))?", re.I)
 # 이름에 붙은 숫자(오메가-3, 비타민 B12, CoQ10)는 수치가 아니다. "D 10μg"처럼 띄어 쓴 것은 수치로 본다
 _NAME_NUMBER = re.compile(
     r"오메가\s*-?\s*\d+|(?<![A-Za-z0-9])[A-Za-z]{1,4}-?\d+(?![A-Za-z0-9]|[.,]\d|\s*(?:%|mg|μg|g|kg|ml|L|kcal|IU))")
 
 # 수치의 적용 대상: 같은 절에서 수치 바로 앞의 낱말("비타민 D 10mg"), 없으면 뒤의 낱말("10mg의 비타민 D")
-_COUNT_UNITS = {"회", "개", "포", "병", "정", "캡슐", "스틱", "팩", "잔"}  # 섭취·포장 횟수는 단위가 곧 대상이다
+_COUNT_UNITS = {"회", "개", "포", "봉", "병", "정", "캡슐", "스틱", "팩", "잔"}  # 섭취·포장 횟수는 단위가 곧 대상이다
 _SEGMENT = re.compile(r"[!?\n;]|(?<!\d)[.,]|[.,](?!\d)")
 _ATTACHED = re.compile(r"(?:에는|에서|으로|씩|당|에|을|를|의|이|가|은|는|과|와|로)?")  # 앞 수치에 붙은 조사
-_PER = re.compile(r"(?:[포병정팩잔개회루]|캡슐|스틱)(?:에|에는|당|마다)$")  # "한 포에", "1병당"까지는 대상이 아니다
+_PER = re.compile(r"(?:[포봉병정팩잔개회루]|봉지|캡슐|스틱)(?:에|에는|당|마다)$")  # "한 포에", "1병당"까지는 대상이 아니다
 _FILLERS = {"하루", "매일", "일일", "총", "약", "각", "딱", "단", "무려", "한", "함량", "함유량", "함유", "당", "씩", "기준",
             "섭취량", "섭취", "및", "정량", "최대", "최소", "적어도"}
 _NEUTRAL = _FILLERS | {"용량", "분량"}
@@ -92,6 +104,7 @@ _BOUND_BEFORE = re.compile(r"(최대|최소|적어도)\s*(?:약\s*)?$")
 _BOUNDS = {"이상": ">=", "부터": ">=", "최소": ">=", "적어도": ">=", "이하": "<=", "까지": "<=", "최대": "<=",
            "초과": ">", "넘": ">", "미만": "<"}
 _CONJUNCTION = re.compile(r"(?:와|과|랑|하고|및)$")
+_MODIFIER = re.compile(r"(?:기는|드는|먹는|시는|한|운|좋은|담은|만든)$")  # 뒤 이름을 꾸미는 말. 명사("비타민C")는 대상일 수 있어 뺀다
 _LINK = re.compile(r"\s*(?:씩\s*)?(?:(?P<of>의)|(?P<verb>(?:만|씩|[을를이가은는])?\s*(?:담(?:은|긴|아\S*|았\S*|겼\S*)|"
                    r"함유(?:한|된|했\S*|하여)?|넣(?:은|었\S*)|더한|채운))|(?P<object>[을를]|으로|만)|입니다|이에요|예요)?\s*")
 
@@ -158,7 +171,7 @@ def _object_phrase(words: Sequence[str]) -> str:
 
 
 def extract_amounts(text: str) -> list[tuple]:
-    """수치마다 ((값, 단위, 범위), 앞 대상 낱말, 뒤 낱말, 뒤 낱말이 "담은"·"의"로 이어지는 방식). 단위가 없으면 빈 문자열."""
+    """수치마다 ((값, 단위, 범위), 앞 대상 낱말, 뒤 낱말, 뒤 낱말이 "담은"·"의"로 이어지는 방식, 앞 포장 수량의 대상을 이어받았는가). 단위가 없으면 빈 문자열."""
     amounts = []
     for segment in _SEGMENT.split(_normalize(text)):
         names = [m.span() for m in _NAME_NUMBER.finditer(segment)]
@@ -176,7 +189,9 @@ def extract_amounts(text: str) -> list[tuple]:
             gap = segment[end:match.start()]
             if index:
                 gap = gap[_ATTACHED.match(gap).end():]
-            head = _head(gap) or counted  # "비타민 D 1포당 10mg"
+            head = _head(gap)
+            packed = not head and bool(counted)  # "비타민 D 1포당 10mg": 앞 포장 수량의 대상을 이어받는다
+            head = head or counted
             after = segment[match.end():found[index + 1].start() if index + 1 < len(found) else len(segment)]
             bound = _BOUND_AFTER.match(after)
             if bound and unit in _COUNT_UNITS and bound[1] in ("부터", "까지"):
@@ -187,25 +202,39 @@ def extract_amounts(text: str) -> list[tuple]:
                 bound = _BOUND_BEFORE.search(segment[end:match.start()])
             link = _LINK.match(after)
             how = "of" if link["of"] else "verb" if link["verb"] else "object" if link["object"] else ""
-            amounts.append(((value, unit, _BOUNDS[bound[1]] if bound else ""), head, [] if how == "object" else _words_of(after[link.end():]), how))
+            amounts.append(((value, unit, _BOUNDS[bound[1]] if bound else ""), head, [] if how == "object" else _words_of(after[link.end():]), how, packed))
             counted = head if unit in _COUNT_UNITS else []
             end = match.end()
     return amounts
 
 
-def _same_target(amount: tuple, evidence: Sequence[tuple], title: str, products: set[str]) -> bool:
+def _names_product(head: Sequence[str], title: str, ingredients: set[str], short: str = "") -> bool:
+    """수치 앞말이 제품 자체를 가리키는가. 꾸밈말이 붙은 제품명("간편하게 즐기는 여주즙")까지 본다.
+
+    제품명이 원료명과 같으면 원료 함량으로도 읽히므로 꾸밈말은 인정하지 않는다. "비타민C와 여주즙"처럼 이어진 것도 뺀다.
+    short: 줄여 쓴 제품명("구운 아몬드"의 "아몬드"). 원료 함량("1봉에 아몬드 25g")과 섞이지 않게 포장 수량 바로 뒤 용량에만 준다.
+    """
+    if "".join(head) in ("", title, short):
+        return True
+    return bool(title) and title not in ingredients and any(
+        "".join(head[i:]) == title and not _CONJUNCTION.search(head[i - 1]) and _MODIFIER.search(head[i - 1])
+        for i in range(1, len(head)))
+
+
+def _same_target(amount: tuple, evidence: Sequence[tuple], title: str, products: set[str],
+                 ingredients: set[str] = frozenset(), short: str = "") -> bool:
     """값·단위가 같은 근거 가운데 적용 대상까지 같은 것이 있는가."""
-    quantity, head, after, how = amount
+    quantity, head, after, how, packed = amount
     same = [e for e in evidence if e[0] == quantity]
     if quantity[1] in _COUNT_UNITS:
         return bool(same)
-    for _, known_head, known_after, _ in same:
+    for _, known_head, known_after, *_ in same:
         target = "".join(known_head) or _object_phrase(known_after)
         if target == title:
             target = ""
         if not target:  # 대상 없이 적은 근거("1병에 10mg")는 다른 대상에 붙이지 않는다
             phrase = _object_phrase(after)
-            if "".join(head) in ("", title) and (phrase in ("", title) or (how == "verb" and phrase in products)):
+            if _names_product(head, title, ingredients, short if packed else "") and (phrase in ("", title) or (how == "verb" and phrase in products)):
                 return True
         elif head:
             if any("".join(head[i:]) == target and not (i and _CONJUNCTION.search(head[i - 1]))
@@ -321,15 +350,22 @@ def check_suggestion(text: str, *, product_info: Iterable[str | None] = (), name
     known_amounts = [a for value in [*clauses, *official] for a in extract_amounts(value)]
     products = {"".join(_words_of(n)) for n in names}
     title = "".join(_words_of(names[0])) if names else ""
+    ingredients = {"".join(_words_of(n)) for n in names[1:]}
+    last = _words_of(names[0])[-1:] if names else []
+    short = "".join(last) if set(last) == ingredients else ""  # 제품명의 끝말이면서 하나뿐인 주원료일 때만
     known_facts = {_squash(m.group()) for value in clauses for m in FACT_RE.finditer(value)}
+    # 확인된 인정번호를 그대로 적은 "제2025-9호"는 수치가 아니다. 다른 번호는 그대로 수치로 남는다
+    figures = re.sub(r"365\s*일", " ", text)
+    for no in {no for v in official for no in re.findall(r"인정번호\s*제?\s*(\d{4}-\d+)", v)}:
+        figures = re.sub(rf"제\s*{no}\s*호", " ", figures)
     checks = (
         ("DISEASE", DISEASE_RE.search(unclaimed)),
         ("ABSOLUTE", ABSOLUTE_RE.search(text)),
         ("UNVERIFIED", CREDENTIAL_RE.search(credential)),
-        ("NEW_FUNCTION", FUNCTION_RE.search(effects)),
+        ("NEW_FUNCTION", FUNCTION_RE.search(effects) or EFFECT_RE.search(effects)),
         ("NEW_PROOF", PROOF_RE.search(text)),
-        ("NEW_NUMBER", any(not _same_target(a, known_amounts, title, products)
-                           for a in extract_amounts(re.sub(r"365\s*일", " ", text)))),
+        ("NEW_NUMBER", any(not _same_target(a, known_amounts, title, products, ingredients, short)
+                           for a in extract_amounts(figures))),
         ("NEW_FACT", {_squash(m.group()) for m in FACT_RE.finditer(text)} - known_facts
          or _new_origin(text, clauses, names)),
     )

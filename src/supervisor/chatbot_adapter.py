@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import sys
+from collections.abc import Sequence
 from typing import Any, Callable
 
 if __package__ in (None, ""):
@@ -27,6 +28,25 @@ except ImportError:
 
 CompletionSender = Callable[[str, dict[str, Any]], None]
 ProgressSender = Callable[[str, str], None]
+
+
+def verified_facts(job: Any, facts: Sequence[dict]) -> list[dict[str, str]]:
+    """추천 모델에 알려 줄 확인된 기능성. 이 제품의 인정번호·원료와 맞는 사실만 넘기고 출처 기록은 빼고 보낸다."""
+    from src.supervisor.retrieval_evidence import matched_fact
+
+    if "APPROVED_FUNCTION" in skipped_info(job):
+        return []
+    rows = []
+    for fact in facts:
+        if not matched_fact(job, fact):
+            continue
+        marks = fact.get("conditions") or []
+        row = {"approvedFunction": fact["factText"],
+               "ingredient": ", ".join(c.removeprefix("원료명 ") for c in marks if c.startswith("원료명 ")),
+               "recognitionNo": job.recognition_no}
+        if row not in rows:
+            rows.append(row)
+    return rows
 
 
 class ChatbotAdapter:
@@ -84,6 +104,8 @@ class ChatbotAdapter:
             original_copy=get("text", ""),
             report=report,
             citations=[],
+            product_details={label: value for label, value in (
+                ("netWeight", get("net_weight", get("netWeight"))), ("shelfLife", get("shelf_life", get("shelfLife")))) if value},
         )
 
     @staticmethod
@@ -131,9 +153,11 @@ class ChatbotAdapter:
         run_id: str,
         send_completion: CompletionSender | None = None,
         send_progress: ProgressSender | None = None,
+        product_facts: Sequence[dict] = (),
     ) -> dict[str, Any]:
         request = self.request_from_job(job)
         context = self.context_from_job(job)
+        context.verified_facts = verified_facts(job, product_facts)
 
         def progress(step: str) -> None:
             if send_progress is not None:

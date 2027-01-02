@@ -37,6 +37,10 @@
 .opinion-panel__body { display: flex; flex-direction: column; gap: 12px; }
 .opinion-panel__body p { margin: 0; }
 .opinion-panel__hint { color: var(--color-muted); font-size: 13px; }
+.opinion-panel__facts { display: grid; gap: 12px; margin-bottom: 16px; }
+.opinion-panel__facts h3 { margin: 0; font-size: 14px; }
+.opinion-panel__fact { display: grid; gap: 4px; font-size: 14px; }
+.opinion-panel__fact input { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 8px; font: inherit; }
 .opinion-panel__sent { display: flex; align-items: center; gap: 8px; color: var(--color-success); font-weight: 700; }
 .opinion-panel textarea { width: 100%; min-height: 260px; padding: 14px 16px; border: 1px solid #C9D0DC; border-radius: 10px; background: #FFFFFF; color: var(--color-text); font: inherit; font-size: 14px; line-height: 1.6; resize: vertical; }
 .opinion-panel textarea::placeholder { color: var(--color-muted); opacity: 1; }

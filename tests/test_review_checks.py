@@ -1,6 +1,8 @@
 """판정 일관성 점검(자기성찰 대안): 규칙 네 가지, 판정은 바꾸지 않고 표시만 남긴다."""
 
 import json
+import pytest
+
 from datetime import date
 
 from langgraph.checkpoint.memory import InMemorySaver
@@ -248,3 +250,26 @@ def test_flag_rate_summary():
     result = summarize([ok, ok, ok, flagged, failed, old])
     assert (result["checked"], result["flagged"], result["rate"]) == (4, 1, 0.25)
     assert result["byRule"]["QUOTE_NOT_IN_AD"] == 1 and set(result["byRule"]) == set(RULES)
+
+
+@pytest.mark.parametrize(("category", "decision", "code", "rationale", "flagged"), [
+    ("CHILDREN_PREFERRED_FOOD", "UNSUITABLE", "4-나", "인정되지 않은 기능성이다.", True),
+    ("GENERAL_FOOD", "UNSUITABLE", "5-아", "인정 내용을 바꿨다.", True),
+    ("HEALTH_FUNCTIONAL_FOOD", "UNSUITABLE", "3", "기능성을 나타낸다.", True),
+    ("HEALTH_FUNCTIONAL_FOOD", "UNSUITABLE", "4-나", "인정되지 않은 기능성이다.", False),
+    ("GENERAL_FOOD", "UNSUITABLE", "3", "기능성을 나타낸다.", False),
+    ("GENERAL_FOOD", "SUITABLE", None, "별표 1 제1호 단서 제2호에 해당한다.", True),
+    ("HEALTH_FUNCTIONAL_FOOD", "SUITABLE", None, "별표 1 제3호 단서 가목에 해당한다.", True),
+    ("GENERAL_FOOD", "SUITABLE", None, "별표 1 제3호 단서 가목에 해당한다.", False),
+    ("GENERAL_FOOD", "SUITABLE", None, "제1호 단서가 적용되지 않는다.", False),
+    (None, "UNSUITABLE", "4-나", "인정되지 않은 기능성이다.", False),
+])
+def test_clause_must_apply_to_the_product_category(monkeypatch, category, decision, code, rationale, flagged):
+    from src.supervisor.review_checks import check_report
+    finding = {"decision": decision, "violationCode": code, "rationale": rationale, "sources": []}
+    args = ({"runStatus": "SUCCEEDED", "report": {"findings": [finding]}},
+            {"request": {"productCategory": category}, "results": [], "productFacts": ["x"]}, "광고", "2026-12-31")
+    monkeypatch.setenv("AGENT_REVIEW_EXTRA_CHECKS", "on")
+    assert ("CLAUSE_NOT_FOR_PRODUCT" in {f["rule"] for f in check_report(*args)}) is flagged
+    monkeypatch.delenv("AGENT_REVIEW_EXTRA_CHECKS")
+    assert "CLAUSE_NOT_FOR_PRODUCT" not in {f["rule"] for f in check_report(*args)}

@@ -30,9 +30,10 @@ from app.core.security import utcnow
 from app.core.times import to_kst
 from app.library.rule_check import DONE, rule_check_view, rule_code, save_rule_check
 from app.library.rules import auto_draft
-from app.models import Attachment, CompanyRule, CompanyRuleCase, LegalSubmission, Report, Review, ReviewAttachment, RuleCheck, User
+from app.models import Attachment, CompanyRule, CompanyRuleCase, LegalSubmission, Report, Review, ReviewAttachment, ReviewRun, RuleCheck, User
 from app.notifications.service import notify
 from app.reviews import codes as C
+from app.reviews.facts import evidence_view, text_hash
 from app.reviews.state import report_view, user_ref
 
 router = APIRouter(prefix="/legal-submissions")
@@ -41,8 +42,33 @@ router = APIRouter(prefix="/legal-submissions")
 OPINION_MAX = 1000  # 법무 검토 의견. 넘으면 잘라내지 않고 422
 
 
+class FactEvidence(CamelModel):
+    """등록 정보와 일치하는 말 하나와, 법무가 무엇으로 확인했는지 남기는 이력. 적은 글의 진위는 시스템이 확인하지 않는다."""
+
+    text: Annotated[Text, Field(max_length=200)]
+    evidence: Annotated[Text, Field(min_length=2, max_length=200)]
+
+
 class OpinionRequest(CamelModel):
     reason: Annotated[Text, Field(max_length=OPINION_MAX)]  # 검토 의견 (필수). 적합·부적합 값은 보내지 않는다
+    fact_evidence: list[FactEvidence] = Field(default_factory=list, max_length=60)  # 증빙을 확인한 말. 모두 확인해야 게시할 수 있다
+
+
+def confirm_facts(db: DbSession, sub: LegalSubmission, user: User, given: list[FactEvidence], now) -> None:
+    """증빙 확인을 이 요청이 가리키는 보고서의 실행에 남긴다. 보고서 버전과 문구 해시를 함께 적어 다른 문구에 쓰이지 않게 한다."""
+    if not given:
+        return
+    report = db.get(Report, sub.report_run_id)
+    run = db.get(ReviewRun, sub.report_run_id)
+    check = (run.suggest_request or {}).get("factCheck") or {}
+    known = {item["text"] for item in check.get("open") or []}
+    if not known or check.get("textHash") != text_hash(report.reviewed_text):
+        raise ApiError(409, "STATE_CONFLICT", "이 보고서에는 증빙으로 확인할 내용이 없습니다. 최신 상태를 다시 조회해 주세요.")
+    if any(item.text not in known for item in given):
+        raise ApiError(422, "VALIDATION_ERROR", "이 보고서의 확인 목록에 없는 내용입니다.", field_errors=[{"field": "factEvidence", "code": "INVALID"}])
+    run.suggest_request = {**run.suggest_request, "factCheck": {**check, "confirmation": {
+        "by": user.id, "at": now.isoformat(), "submissionId": sub.id, "reportRunId": report.run_id, "reportVersion": report.version,
+        "textHash": check["textHash"], "items": [item.model_dump() for item in given]}}}
 
 
 def get_submission_or_404(db: DbSession, submission_id: str, *, lock: bool = False) -> LegalSubmission:
@@ -107,9 +133,11 @@ def submission_detail(db: DbSession, submission_id: str, user: User) -> dict:
     """
     sender, reviewer, prev = aliased(User), aliased(User), aliased(Report)
     found = db.execute(
-        select(LegalSubmission, Review, Report, prev, sender, reviewer, _attachments_json(Review.id), RuleCheck, _rule_draft_json(LegalSubmission.id))
+        select(LegalSubmission, Review, Report, prev, sender, reviewer, _attachments_json(Review.id), RuleCheck, _rule_draft_json(LegalSubmission.id),
+               ReviewRun.suggest_request["factCheck"])
         .join(Review, Review.id == LegalSubmission.review_id)
         .join(Report, Report.run_id == LegalSubmission.report_run_id)
+        .join(ReviewRun, ReviewRun.id == Report.run_id)
         # 직전 버전의 번호·판정·문구만 준다 (설계서 마케팅 previousReport와 같은 모양, 화면의 '이전 문구'). v1이면 null
         .outerjoin(prev, and_(prev.review_id == Review.id, prev.version == Report.version - 1))
         .outerjoin(sender, sender.id == LegalSubmission.sender_id)
@@ -119,7 +147,7 @@ def submission_detail(db: DbSession, submission_id: str, user: User) -> dict:
     ).first()
     if found is None:
         raise ApiError(404, "NOT_FOUND", "보고서를 찾을 수 없습니다.")
-    sub, review, report, prev_report, sender_user, reviewer_user, attachments, rule_check, linked = found
+    sub, review, report, prev_report, sender_user, reviewer_user, attachments, rule_check, linked, fact_check = found
     rule_draft = {"ruleId": linked["ruleId"], "code": rule_code(linked["number"]), "status": linked["status"]} if linked else None
     previous = {"version": prev_report.version, "decision": prev_report.decision, "reviewedText": prev_report.reviewed_text} if prev_report else None
     return {
@@ -143,6 +171,7 @@ def submission_detail(db: DbSession, submission_id: str, user: User) -> dict:
         "previousReport": previous,
         "ruleCheck": rule_check_view(rule_check),  # 사내 규칙 대조 결과. 법무 응답에만 있다. 대조한 적이 없으면 null
         "ruleDraft": rule_draft,  # 이 건으로 만든 사내 규칙 초안·규칙 {ruleId, code, status}. 없으면 null
+        "factEvidence": evidence_view(fact_check),  # 증빙으로 확인할 말과 확인 기록. 없으면 null
         "legalStatus": sub.status,
         "reviewer": user_ref(reviewer_user),
         "startedAt": to_kst(sub.started_at),
@@ -225,6 +254,7 @@ def send_opinion(
             raise ApiError(403, "FORBIDDEN", "담당자로 지정된 사람만 검토 의견을 보낼 수 있습니다.")
         now = utcnow()
         sub.status, sub.reason, sub.decided_at = C.OPINION_SENT, body.reason, now
+        confirm_facts(db, sub, user, body.fact_evidence, now)
         review = db.get(Review, sub.review_id)
         review.updated_at = now
         # 담당 건 이관 때 sender_id도 받는 사람으로 바뀌므로, 지금 담당하는 마케팅 담당자에게 간다
@@ -243,7 +273,7 @@ def send_opinion(
             "allowedActions": detail_actions(sub, user),
         }
 
-    payload = {"submissionId": submissionId, **body.model_dump(by_alias=True)}
+    payload = {"submissionId": submissionId, **body.model_dump(by_alias=True, exclude_defaults=True)}
     response = run_idempotent(db, user.id, idempotency_key, payload, work)
     tasks.add_task(auto_draft, submissionId)  # 같은 요청이 다시 와도 이미 쓴 사례는 건너뛴다
     return response

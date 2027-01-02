@@ -211,4 +211,7 @@ def build_job(db: DbSession, run: ReviewRun) -> dict:
             # [이 내용 빼고 추천받기]로 뺀 정보. Agent는 이 정보에 기대는 주장을 빼고 만든다. 값을 입력한 항목은 빼지 않는다
             "skippedInfo": [code for code in request.get("skippedInfo", []) if code not in info],
         }
+    elif review.additional_product_info:
+        # 재심의한 문구의 수치·제조 표현을 등록한 정보와 견준다. 판정 모델에는 들어가지 않는다
+        job["additionalProductInfo"] = review.additional_product_info
     return job

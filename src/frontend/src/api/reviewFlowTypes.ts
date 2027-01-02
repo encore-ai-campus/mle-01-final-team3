@@ -293,6 +293,10 @@ export interface RuleCheckResult { ruleId: string; code: string; rule: string; l
 /** 보고서가 접수될 때 사내 규칙과 대조한 결과 (법무만) */
 export interface RuleCheck { status: "DONE" | "FAILED"; results: RuleCheckResult[] }
 
+/** 등록 정보와 일치하지만 확인되지 않은 말. 법무가 증빙을 모두 적어야 게시할 수 있다 */
+export interface FactEvidenceItem { text: string; registered: string; needed: string; evidence: string | null }
+export interface FactEvidence { items: FactEvidenceItem[]; confirmed: boolean }
+
 export interface LegalSubmissionDetail {
   submissionId: string;
   recognitionNo?: string | null;
@@ -317,6 +321,8 @@ export interface LegalSubmissionDetail {
   ruleCheck?: RuleCheck | null;
   /** 이 건으로 만든 사내 규칙 초안·규칙. 없으면 null, undefined면 예전 백엔드 응답 */
   ruleDraft?: { ruleId: string; code: string | null; status: string } | null;
+  /** 증빙으로 확인할 말. 없으면 null, undefined면 예전 백엔드 응답 */
+  factEvidence?: FactEvidence | null;
   legalStatus: Exclude<LegalStatus, "NOT_SENT">;
   reviewer: ReviewAuthor | null;
   startedAt: string | null;
@@ -556,12 +562,29 @@ export function parseLegalSubmissionDetail(payload: unknown): LegalSubmissionDet
     previousReport: record.previousReport === null || record.previousReport === undefined ? null : parsePreviousReport(record.previousReport, payload),
     ruleCheck: record.ruleCheck === null || record.ruleCheck === undefined ? record.ruleCheck : parseRuleCheck(record.ruleCheck, payload),
     ruleDraft: record.ruleDraft === null || record.ruleDraft === undefined ? record.ruleDraft : parseRuleDraft(record.ruleDraft, payload),
+    factEvidence: record.factEvidence === null || record.factEvidence === undefined ? record.factEvidence : parseFactEvidence(record.factEvidence, payload),
     legalStatus: readEnum(record.legalStatus, ["PENDING", "IN_REVIEW", "OPINION_SENT"], "legalStatus", payload),
     reviewer: record.reviewer === null ? null : parseAuthor(record.reviewer, payload),
     startedAt: readNullableString(record.startedAt, "startedAt", payload),
     decidedAt: readNullableString(record.decidedAt, "decidedAt", payload),
     reason: readNullableString(record.reason, "reason", payload),
     allowedActions: readEnumArray(record.allowedActions, ["START_LEGAL_REVIEW", "SEND_OPINION"], "allowedActions", payload),
+  };
+}
+
+function parseFactEvidence(value: unknown, payload: unknown): FactEvidence {
+  const record = requireRecord(value, "factEvidence");
+  return {
+    confirmed: record.confirmed === true,
+    items: readArray(record.items, "factEvidence.items", payload).map((entry) => {
+      const item = requireRecord(entry, "factEvidence.items[]");
+      return {
+        text: readString(item.text, "text", payload),
+        registered: readString(item.registered, "registered", payload),
+        needed: readString(item.needed, "needed", payload),
+        evidence: readNullableString(item.evidence ?? null, "evidence", payload),
+      };
+    }),
   };
 }
 

@@ -32,10 +32,10 @@ interface Turn {
   seconds: number;
   /** 진행 단계 (CHAT_STEPS 번호) */
   step?: number;
-  /** 추천 모델이 만드는 중인 문구 (SSE). 재심의 전이라 "검사 전"으로 보여 준다 */
-  drafts?: string[];
-  /** 문구별 검사 상태 (문구 → 검사 중·통과·제외) */
-  checks?: Record<string, DraftCheckResult>;
+  /** 추천 모델이 만들고 있는 문구 수 (SSE). 내용은 검사를 통과한 뒤에만 보인다 */
+  drafts?: number;
+  /** 문구별 검사 상태 (몇 번째 문구 → 검사 중·통과·제외) */
+  checks?: Record<number, { result: DraftCheckResult; text?: string }>;
   result?: ChatResult;
   runId?: string;
   /** 이 추천의 문구로 재심의할 수 있는지. 재심의·닫기로 닫힌 추천은 false */
@@ -115,11 +115,11 @@ export function SuggestionChatDialog({ open, review, api, onClose, onRecheck, on
   }
   /** 문구별 검사 상태를 그 대화 칸에 반영한다 */
   function checkOf(turnId: number, abort: AbortController) {
-    return ({ text, result }: DraftCheck) => { if (!abort.signal.aborted) setTurns((list) => list.map((turn) => turn.id === turnId && turn.status === "running" ? { ...turn, checks: { ...turn.checks, [text]: result } } : turn)); };
+    return ({ current, text, result }: DraftCheck) => { if (!abort.signal.aborted) setTurns((list) => list.map((turn) => turn.id === turnId && turn.status === "running" && turn.checks?.[current]?.result !== "PASSED" ? { ...turn, checks: { ...turn.checks, [current]: { result, text } } } : turn)); };
   }
-  /** 만드는 중인 문구를 그 대화 칸에 반영한다 */
+  /** 만드는 중인 문구 수를 그 대화 칸에 반영한다 */
   function draftOf(turnId: number, abort: AbortController) {
-    return (drafts: string[]) => { if (!abort.signal.aborted) setTurns((list) => list.map((turn) => turn.id === turnId && turn.status === "running" ? { ...turn, drafts } : turn)); };
+    return (drafts: number) => { if (!abort.signal.aborted) setTurns((list) => list.map((turn) => turn.id === turnId && turn.status === "running" ? { ...turn, drafts } : turn)); };
   }
   function finish(turnId: number, request: ChatRequest, work: Promise<ChatResult>, abort: AbortController) {
     const update = (patch: Partial<Turn>) => setTurns((list) => list.map((turn) => turn.id === turnId ? { ...turn, ...patch } : turn));
@@ -293,12 +293,13 @@ interface TurnBodyProps { turn: Turn; request: ChatRequest; /** 원래 문구에
 
 function TurnBody({ turn, request, avoided, active, picked, healthFunctional, onPick, onRetry, onAgain }: TurnBodyProps) {
   const again = (label: string) => active ? <div className="chat__chips"><button type="button" className="chat-chip chat-chip--small" onClick={onAgain}>{label}</button></div> : null;
+  const slots = Math.max(turn.drafts ?? 0, ...Object.keys(turn.checks ?? {}).map(Number));
   if (turn.status === "running") return <div className="chat-card chat-run" role="status">
     <div className="chat-run__head">{/* 12/24: 제목 옆 돌아가는 표시는 뺀다. 아래 단계 목록에 이미 있다 */}<b>문구를 생성하고 있습니다</b><span aria-hidden="true">{turn.seconds}초 경과</span></div>
     <ol className="chat-run__steps">{CHAT_STEPS.map((label, index) => { const step = turn.step ?? 0; const state = index < step ? "done" : index === step ? "now" : "wait"; return <li key={label} data-state={state} aria-current={state === "now" ? "step" : undefined}><span aria-hidden="true">{state === "done" ? <Icon name="check" size={14} strokeWidth={2.4} /> : null}</span>{label}</li>; })}</ol>
     {avoided.length ? <div className="chat-avoid"><span>이 내용은 빼고 만드는 중...</span><ul aria-label="빼고 만드는 표현">{avoided.map((phrase) => <li key={phrase}>{phrase}</li>)}</ul></div> : null}
-    {turn.drafts?.length ? <ul className="chat-drafts" aria-label="만드는 중인 문구">{turn.drafts.map((text, index) => { const check = turn.checks?.[text]; const typing = !turn.checks && index === turn.drafts!.length - 1 && (turn.step ?? 0) < 3; return <li key={index} data-check={check ?? "WAIT"}><span className="chat-drafts__tag">{check === "CHECKING" ? <><span className="chat-drafts__spin" aria-hidden="true" />검사 중</> : check === "PASSED" ? <><Icon name="check" size={12} strokeWidth={2.6} />통과</> : check === "EXCLUDED" ? "제외" : "검사 전"}</span><p>{text}{typing ? <span className="chat-drafts__caret" aria-hidden="true" /> : null}</p></li>; })}</ul> : null}
-    {turn.drafts?.length ? <small className="chat-drafts__note">검사를 통과한 문구만 추천 결과로 남습니다.</small> : null}
+    {slots ? <ul className="chat-drafts" aria-label="만드는 중인 문구">{Array.from({ length: slots }, (_, index) => { const check = turn.checks?.[index + 1]; return <li key={index} data-check={check?.result ?? "WAIT"}><span className="chat-drafts__tag">{check?.result === "CHECKING" ? <><span className="chat-drafts__spin" aria-hidden="true" />검사 중</> : check?.result === "PASSED" ? <><Icon name="check" size={12} strokeWidth={2.6} />통과</> : check?.result === "EXCLUDED" ? "제외" : "작성 중"}</span><p>{check?.text ?? `문구 ${index + 1}`}</p></li>; })}</ul> : null}
+    {slots ? <small className="chat-drafts__note">문구 내용은 검사를 통과한 뒤에 보입니다.</small> : null}
     <p>{turn.seconds >= SLOW_SECONDS ? "평소보다 오래 걸리고 있습니다. " : ""}창을 닫아도 계속 진행됩니다.</p>
   </div>;
   const result = turn.result;

@@ -22,6 +22,9 @@
 6. RATIONALE_AGAINST_DECISION: 적합 판정인데 판정 이유는 금지 조항에 "해당한다"고 적었다 (단서·제외를 말하면 뺀다)
 7. RATIONALE_CODE_MISMATCH: 부적합 판정 이유에 적은 별표 1의 호가 판정 위반 코드의 호와 다르다
 8. FACT_NOT_PROVIDED: 받은 제품 정보가 없는데 "실제 내용량", "실제 소비기한"처럼 제품 사실을 확인한 것처럼 적었다
+12. CLAUSE_NOT_FOR_PRODUCT: 조문이 정한 품목과 심의 제품의 품목이 다르다. 건강기능식품이 아닌 제품에 4-나·5-아
+    ("건강기능식품의 경우"), 건강기능식품에 제3호("건강기능식품이 아닌 것을")를 적용했거나, 적합 이유로 그 품목에는
+    적용되지 않는 단서(일반식품의 별표 1 제1호 단서, 건강기능식품의 제3호 단서)를 들었다
 
 영양성분 규칙 (AGENT_REVIEW_NUTRIENT_CHECK=on일 때만, 기본 off)
 9. NUTRIENT_AMOUNT_MISSING: 건강기능식품이 아닌 제품을 적합으로 판정했는데, 광고가 영양성분의 기능을 말하면서 함량을 적지 않았다
@@ -50,7 +53,11 @@ LAW_VALIDITY_UNKNOWN = "LAW_VALIDITY_UNKNOWN"
 NUTRIENT_AMOUNT_MISSING = "NUTRIENT_AMOUNT_MISSING"
 PRESERVATIVE_CLAIM = "PRESERVATIVE_CLAIM_ON_BANNED_FOOD"
 PRESERVATIVE_TERM = "PRESERVATIVE_TERM"
-EXTRA_RULES = ("RATIONALE_AGAINST_DECISION", "RATIONALE_CODE_MISMATCH", "FACT_NOT_PROVIDED")
+CLAUSE_NOT_FOR_PRODUCT = "CLAUSE_NOT_FOR_PRODUCT"
+EXTRA_RULES = ("RATIONALE_AGAINST_DECISION", "RATIONALE_CODE_MISMATCH", "FACT_NOT_PROVIDED", CLAUSE_NOT_FOR_PRODUCT)
+_HFF = "HEALTH_FUNCTIONAL_FOOD"
+_NOT_HFF = ("GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD")
+_HFF_ONLY_CODES = ("4-나", "5-아")  # 조문이 "건강기능식품의 경우", "해당 건강기능식품의"로 품목을 정한 목
 RULES = ("CODE_NOT_IN_CITED_LAW", "QUOTE_NOT_IN_AD", "LAW_NOT_IN_FORCE", "UNSUITABLE_WITHOUT_LAW",
          LAW_VALIDITY_UNKNOWN, *EXTRA_RULES, NUTRIENT_AMOUNT_MISSING, PRESERVATIVE_CLAIM, PRESERVATIVE_TERM)
 
@@ -123,6 +130,22 @@ def _extra_flags(finding: dict, product_facts: list[str]) -> list[dict]:
         flags.append(_flag("FACT_NOT_PROVIDED", "제품 정보를 받지 않았는데 판정 이유가 실제 제품 정보를 확인한 것처럼 적었습니다."))
     return flags
 
+def _clause_not_for_product(finding: dict, category: str | None) -> dict | None:
+    """조문이 정한 품목과 심의 제품의 품목이 맞는지 본다. 품목을 모르면 보지 않는다."""
+    code = finding.get("violationCode")
+    if finding.get("decision") == "UNSUITABLE":
+        if (category in _NOT_HFF and code in _HFF_ONLY_CODES) or (category == _HFF and code == "3"):
+            target = "건강기능식품이 아닌 제품" if category == _HFF else "건강기능식품"
+            return _flag(CLAUSE_NOT_FOR_PRODUCT, f"판정 위반 유형 {code}는 {target}에 적용하는 조항인데 심의 제품의 품목과 다릅니다.")
+        return None
+    clause = {_HFF: "3"}.get(category) or ("1" if category in _NOT_HFF else None)
+    rationale = (finding.get("rationale") or "").split("」:", 1)[-1]
+    if clause and any(re.search(rf"제\s*{clause}\s*호\s*(?:의\s*)?단서", s) and not re.search(r"않|아니|없", s)
+                      for s in re.split(r"(?<=\.)\s+", rationale)):
+        return _flag(CLAUSE_NOT_FOR_PRODUCT, f"적합 이유로 든 별표 1 제{clause}호 단서는 심의 제품의 품목에 적용되지 않습니다.")
+    return None
+
+
 def check_report(completion: dict, evidence: dict, ad_text: str, as_of: str) -> list[dict]:
     """성공한 판정의 완료 통지(completion)를 판정 입력(evidence, FixedSearchResult camelCase JSON)과 맞춰 본다.
 
@@ -163,6 +186,8 @@ def check_report(completion: dict, evidence: dict, ad_text: str, as_of: str) -> 
         if _extra_checks_on():
             flags.extend(_extra_flags(finding, [*(evidence.get("productFacts") or []), *(evidence.get("declaredFacts") or [])]))
         category = (evidence.get("request") or {}).get("productCategory")
+        if _extra_checks_on() and (flag := _clause_not_for_product(finding, category)):
+            flags.append(flag)
         if (_nutrient_check_on() and finding.get("decision") == "SUITABLE"
                 and category in ("GENERAL_FOOD", "CHILDREN_PREFERRED_FOOD")
                 and (name := nutrient_without_amount(ad_text))):

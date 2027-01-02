@@ -29,6 +29,7 @@ from app.core.times import to_kst
 from app.models import LegalSubmission, Report, Review, ReviewRun, User
 from app.reviews import codes as C
 from app.reviews.attachments import review_attachment_list
+from app.reviews.facts import evidence_view, may_publish
 from app.reviews.suggestions import history_view, normalize, open_suggestion, suggest_runs
 
 # ---------- 조회 ----------
@@ -70,6 +71,7 @@ class ReviewState:
     report: Report | None
     legal: LegalSubmission | None
     suggest_runs: list[ReviewRun]
+    fact_check: dict | None = None  # 최신 보고서를 만든 실행이 남긴 제품 사실 확인 결과
 
     @property
     def open_suggestion(self) -> ReviewRun | None:
@@ -78,20 +80,23 @@ class ReviewState:
     @property
     def actions(self) -> list[str]:
         """작성자 기준 버튼. 다른 사람에게는 actions_for()가 빈 배열을 준다."""
-        return base_actions(self.review, self.run, self.report, self.legal, self.open_suggestion is not None)
+        return base_actions(self.review, self.run, self.report, self.legal, self.open_suggestion is not None, self.fact_check)
 
     def actions_for(self, user: User) -> list[str]:
         return self.actions if self.review.author_id == user.id else []
 
 
 def load_state(db: DbSession, review: Review) -> ReviewState:
+    report = current_report(db, review.id)
+    made = db.get(ReviewRun, report.run_id) if report else None
     return ReviewState(
         review=review,
         author=db.get(User, review.author_id) if review.author_id else None,
         run=latest_run(db, review.id),
-        report=current_report(db, review.id),
+        report=report,
         legal=latest_legal(db, review.id),
         suggest_runs=suggest_runs(db, review.id),
+        fact_check=(made.suggest_request or {}).get("factCheck") if made else None,
     )
 
 
@@ -107,7 +112,8 @@ def get_review_or_404(db: DbSession, review_id: str, *, lock: bool = False) -> R
 
 
 def base_actions(
-    review: Review, run: ReviewRun | None, report: Report | None, legal: LegalSubmission | None, has_suggestion: bool
+    review: Review, run: ReviewRun | None, report: Report | None, legal: LegalSubmission | None, has_suggestion: bool,
+    fact_check: dict | None = None,
 ) -> list[str]:
     if review.closed_type or run is None or run.status in C.ACTIVE:
         return []
@@ -116,20 +122,26 @@ def base_actions(
     if run.status == C.FAILED and run.stage == C.RA_SUGGEST and report is not None:
         # 추천은 횟수 제한이 없으므로 재시도 한도를 다 써도 새로 요청할 수 있다
         retry = [C.RETRY_RUN] if run.error_retryable and (run.attempt or 1) < C.MAX_ATTEMPT else []
-        return retry + _report_actions(report, legal)
+        return retry + _report_actions(report, legal, fact_check)
     if run.status == C.FAILED:
         # 입력 문제(다시 해도 같은 결과)이거나 재시도 한도(최초 실행별 2회)를 다 썼으면 심의 취소만.
         # 한도를 다 쓴 실행에 [다시 검토]를 보이면 눌러도 409라 막다른 상태가 된다 (설계서 3장·7장)
         if not run.error_retryable or (run.attempt or 1) >= C.MAX_ATTEMPT:
             return [C.CANCEL]
         return [C.RETRY_RUN, C.CANCEL] if report else [C.RETRY_RUN]
-    return _report_actions(report, legal) if report else []
+    return _report_actions(report, legal, fact_check) if report else []
 
 
-def _report_actions(report: Report, legal: LegalSubmission | None) -> list[str]:
+def _report_actions(report: Report, legal: LegalSubmission | None, fact_check: dict | None = None) -> list[str]:
     """최신 보고서 기준 버튼."""
     if legal is not None and legal.report_run_id == report.run_id:
-        return [C.PUBLISH, C.RUN_RA, C.CANCEL] if legal.status == C.OPINION_SENT else []
+        if legal.status != C.OPINION_SENT:
+            return []
+        if not may_publish(report, fact_check):
+            return [C.RUN_RA, C.CANCEL]
+        if report.decision != C.SUITABLE:  # 사실 확인·법무 의견과 별개로 판정이 적합이어야 게시할 수 있다
+            return [C.RUN_RA, C.CANCEL]
+        return [C.PUBLISH, C.RUN_RA, C.CANCEL]
     if report.decision == C.UNSUITABLE:
         return [C.RUN_RA, C.CANCEL]
     # 적합 보고서는 완료 통지 때 법무 검토 요청이 자동으로 생겨 위의 법무 분기에서 처리된다.
@@ -207,7 +219,7 @@ def detail_view(db: DbSession, state: ReviewState, user: User) -> dict:
             previous = report_view(prev)
 
     suggestion = None
-    if (sug_run := state.open_suggestion) is not None:
+    if (sug_run := state.open_suggestion) is not None and review.author_id == user.id:      # 추천 기록은 작성자에게만 보인다
         sug = normalize(sug_run.suggestion)
         suggestion = {
             "runId": sug_run.id,
@@ -229,6 +241,7 @@ def detail_view(db: DbSession, state: ReviewState, user: User) -> dict:
             "sentAt": to_kst(legal.sent_at),
             "decidedAt": to_kst(legal.decided_at),
             "reason": legal.reason,
+            "factEvidence": evidence_view(state.fact_check) if is_author and report is not None and legal.report_run_id == report.run_id else None,
         }
 
     return {
