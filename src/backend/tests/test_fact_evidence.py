@@ -88,6 +88,31 @@ def test_evidence_for_something_not_listed_is_refused(mkt, legal, agent_http):
     assert detail(mkt, rev)["legal"]["legalStatus"] == "IN_REVIEW"
 
 
+def test_serving_context_can_be_confirmed_with_the_evidence_item_text(mkt, legal, agent_http):
+    text = "요거트에도 잘 어울리는 볶은 귀리"
+    rev, run = new_review(mkt, "볶은 귀리", mainIngredients=["귀리"], text="볶은 귀리 광고")
+    finish(agent_http, run, rev)
+    checked(mkt, agent_http, rev=rev, text=text, info={"INTAKE_METHOD": "요거트에 뿌려 드세요"})
+    assert not publish(mkt, rev, text)
+    seen, sent = opinion(legal, rev, mkt, every)
+    assert [item["text"] for item in seen["items"]] == ["요거트에도"]
+    assert sent.status_code == 200 and publish(mkt, rev, text)
+
+
+@pytest.mark.parametrize("title, ingredient, text, info", [
+    ("볶은 귀리", "귀리", "요거트 토핑으로 즐겨 보세요", {"INTAKE_METHOD": "성인만, 요거트에 뿌려 드세요"}),
+    ("배즙", "배", "배 음료 1팩 90ml씩 15팩, 총 내용량 90ml", {"PRODUCT_FEATURE": "1팩 90ml, 15팩 구성"}),
+    ("배즙", "배", "배 음료 1팩 90ml씩 15팩 구성", {"PRODUCT_FEATURE": "1팩 90ml, 15팩 구성. 단, 5팩 구성만 판매합니다"}),
+    ("배즙", "배", "오늘 아침부터 배 원료를 사용한 배즙", {"PRODUCT_FEATURE": "1팩 90ml, 15팩 구성"}),
+])
+def test_a_mismatched_basis_or_condition_cannot_be_confirmed(mkt, legal, agent_http, title, ingredient, text, info):
+    rev, run = new_review(mkt, title, mainIngredients=[ingredient], text=f"{title} 광고")
+    finish(agent_http, run, rev)
+    checked(mkt, agent_http, rev=rev, text=text, info=info)
+    seen, sent = opinion(legal, rev, mkt)
+    assert seen is None and sent.status_code == 200 and not publish(mkt, rev, text)
+
+
 @pytest.mark.parametrize("text", [
     "여주즙 1봉 999g", "여주를 담은 80ml 여주즙, 31포 구성", "여주즙 80ml 30포, 하루 한 포", "수제 여주즙 80ml", "중국산 여주를 담은 여주즙 80ml",
     "여주 80ml를 담은 여주즙", "혈당을 낮춰 주는 여주즙 80ml", "가마솥에 고은 여주즙 80ml", "HACCP 인증 여주즙 80ml"])

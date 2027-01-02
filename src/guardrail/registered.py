@@ -62,6 +62,14 @@ _WHEN = r"(?:오늘(?!\s?하루)|어제|방금|갓|막|금방|새벽|아침|점�
 _MADE_WHEN = re.compile(rf"(?<![가-힣]){_WHEN}\s+(?:[가-힣]+(?:게|히)\s+)*{_HOLDING}(?=\W|$)")
 
 _TAKEN = re.compile(r"(?:씩|을|를|만)?\s*(?:하루|매일|드세|드시|드실|섭취|복용|음용|먹|마시|마셔)")
+_DISTRIBUTIVE_INTAKE = re.compile(
+    r"(?:을|를|만)?\s*(?:(?:한\s*번에|한꺼번에|[가-힣]+(?:게|히))\s+)*"
+    r"(?:하루|매일|드세|드시|드실|섭취|복용|음용|먹|마시|마셔|즐[기겨])")
+_TOTAL_BASIS = re.compile(r"(?<![가-힣])(?:총(?:\s*(?:내용량|중량|용량|량))?|전체\s*(?:내용량|중량|용량)|내용량)(?:은|이)?\s*$")
+_PACK_UNITS = {"포", "팩", "봉", "병", "캔", "스틱", "티백", "캡슐", "정"}
+_CONVENIENCE = re.compile(r"(?<!\w)언제\s+어디서나(?=\s|[,.!?]|$)")
+_SERVING = re.compile(r"(?<!\w)(?P<side>[가-힣]+?)(?:에(?:도)?\s+(?P<taste>잘\s+어울리(?:는|어요))|\s+(?P<topping>토핑으로)(?=\s+즐[기겨]))(?=\W|$)")
+_CONTAINS = re.compile(r"(?:을|를|이|가)?\s*(?:원료(?:를|로)?\s*)?(?:함유(?:한|하고|합니다)?|사용(?:한|하고|합니다))(?=\W|$)")
 
 EVIDENCE = {"PRODUCT_FEATURE": "품목제조보고서나 표시사항", "INTAKE_METHOD": "표시사항의 섭취·조리 방법", "MAIN_INGREDIENT": "품목제조보고서나 원료 배합 자료",
             "ORIGIN_MANUFACTURING": "원산지 증명이나 제조 공정 기록", "NAME": "품목제조보고서의 제품명"}
@@ -167,6 +175,51 @@ def _between(text: str, a: int, b: int) -> str:
     return text[a:b]
 
 
+def _distributive_packs(text: str, amounts: list[_Amount]):
+    """Separate a per-pack amount from the number of packs in a bundle."""
+    for i, (amount, count) in enumerate(zip(amounts, amounts[1:])):
+        if (amount.kind != "amount" or count.kind != "count" or count.unit not in _PACK_UNITS
+                or not re.fullmatch(r"\s*씩\s*", text[amount.span[1]:count.span[0]])):
+            continue
+        previous = amounts[i - 1] if i else None
+        single = previous if previous and previous.kind == "count" and not text[previous.span[1]:amount.span[0]].strip() else None
+        yield single, amount, count
+
+
+def _stated_pack(feature: str):
+    """Read an explicit unit-size and bundle from one registration field."""
+    declared = {}
+    totals = set()
+    for part in re.split(r"(?<!\d)[.!;\n]|[.!;](?!\d)", feature):
+        part = part.strip()
+        if not part or re.fullmatch(r"개별\s*포장|소비기한\s+(?:제조일(?:로부터)?\s*)?\d+\s*(?:년|개월|일)|소비기한\s+\d{4}-\d{2}-\d{2}", part):
+            continue
+        amounts = _amounts(part)
+        if len(amounts) == 1:
+            total = amounts[0]
+            if (total.kind == "amount" and _TOTAL_BASIS.fullmatch(part[:total.span[0]])
+                    and not part[total.span[1]:].strip()):
+                totals.add((total.unit, total.value))
+                continue
+        if len(amounts) != 3:
+            return None, ""
+        single, size, bundle = amounts
+        if (single.kind == bundle.kind == "count" and single.value == 1 and single.unit == bundle.unit
+                and single.unit in _PACK_UNITS and size.kind == "amount" and bundle.value > 1
+                and not part[:single.span[0]].strip()
+                and not part[single.span[1]:size.span[0]].strip()
+                and re.fullmatch(r"\s*,\s*", part[size.span[1]:bundle.span[0]])
+                and re.fullmatch(r"\s*(?:구성|세트|묶음)?\s*", part[bundle.span[1]:])):
+            declared.setdefault((single.unit, size.unit, size.value, bundle.value), part)
+        else:
+            return None, ""
+    if len(declared) != 1:
+        return None, ""
+    pack, source = next(iter(declared.items()))
+    _, unit, size, count = pack
+    return (pack, source) if totals <= {(unit, size * count)} else (None, "")
+
+
 def _doses(text: str, amounts: list[_Amount], names=()) -> list[tuple[int, int, tuple, tuple]]:
     """(시작, 끝, 앞, 뒤): "하루 한 포", "1일 1회 1캡슐"의 이웃한 짝. 하루를 말하지 않은 포장 수량은 섭취량이 아니다."""
     day = ("일", Decimal(1))
@@ -207,6 +260,9 @@ def read(text: str, product: Product, settled=()) -> Reading:
     title = product.title.strip()
     last = title.split()[-1] if title else ""
     names = sorted({n for n in (title, title.replace(" ", ""), *(w for w in title.split() if len(w) > 1)) if n}, key=len, reverse=True)
+    juice = title[:-1] if product.general and title.endswith("즙") and title[:-1] in product.ingredients else ""
+    if juice:
+        names.insert(0, f"{juice} 음료")
     if last and len(last) > 1 and last.endswith(_KINDS):
         names += [last[-1]]
 
@@ -220,6 +276,9 @@ def read(text: str, product: Product, settled=()) -> Reading:
         for m in re.finditer(rf"(?<![가-힣A-Za-z0-9]){re.escape(name)}(?={_CASE}(?:\W|$))", text):
             if not any(a < m.end() and m.start() < b for a, b in named):
                 named.append(m.span())
+    if juice:
+        # The drink is the product; the ingredient and its inclusion stay visible to the reader.
+        named += [m.span(1) for m in re.finditer(rf"(?<!\w){re.escape(juice)}(?:을|를)\s+담은\s+(음료)(?={_CASE}(?:\W|$))", text)]
     held: list[tuple[int, int]] = []            # 등록한 원료를 부르는 자리
     for m in re.finditer(r"(?<![가-힣])한\s(?:잔|모금|입|숟갈)(?=" + _CASE + r"(?:\W|$))", text):
         mask.update(range(*m.span()))
@@ -229,6 +288,19 @@ def read(text: str, product: Product, settled=()) -> Reading:
                 held.append(m.span())
     for a, b in [*named, *held]:
         mask.update(range(a, b))
+    for match in _CONVENIENCE.finditer(text):
+        mask.update(range(*match.span()))
+    serving = product.info.get("INTAKE_METHOD", "").strip()
+    for match in _SERVING.finditer(text):
+        side = re.escape(match["side"])
+        # The whole field is needed: sentence splitting can detach a restriction from the instruction.
+        if not _NEVER.search(match["side"]) and re.fullmatch(
+                rf"(?:그대로\s+드시거나\s+)?{side}에\s+(?:뿌려|얹어|올려)\s+(?:드세요|먹어\s+보세요|즐겨\s+보세요)[.!]?",
+                serving):
+            modifier = match.span("taste" if match["taste"] else "topping")
+            side_end = match.start() + len(text[match.start():modifier[0]].rstrip())
+            put(match.start(), side_end, MATCH, "INTAKE_METHOD", serving)
+            mask.update(range(*modifier))
 
     # 수치
     mine = _amounts(text)
@@ -241,16 +313,37 @@ def read(text: str, product: Product, settled=()) -> Reading:
         other = next(((c, p) for c, p, x, y in known_doses if x == before and before[0] == "일" or c == "INTAKE_METHOD"), None)
         put(start, end, MATCH if same else CONFLICT if other else MISSING, "INTAKE_METHOD", (same or other or ("", ""))[1], True)
         dosed.update(range(start, end))
+    feature = product.info.get("PRODUCT_FEATURE", "")
+    registered_pack, pack_source = _stated_pack(feature)
+    for single, amount, count in _distributive_packs(text, mine):
+        start, end = (single or amount).span[0], count.span[1]
+        if dosed.intersection(range(start, end)):
+            continue
+        link = (count.unit, amount.unit, amount.value, count.value)
+        same = (registered_pack == link and (single is None or (single.unit, single.value) == (count.unit, 1))
+                and not _of_something_else(text, amount, product, named, held)
+                and not re.search(r"총\s*$", text[:start]))
+        intake = bool(_DISTRIBUTIVE_INTAKE.match(text[end:]))
+        put(start, end, MATCH if same and not intake else CONFLICT if registered_pack and not intake else MISSING,
+            "INTAKE_METHOD" if intake else "PRODUCT_FEATURE", pack_source if not intake else "", True)
+        dosed.update(range(start, end))
     packs = {(a.unit, a.value) for _, _, a in known if a.kind == "count"}
     for q in mine:
         if set(range(*q.span)) <= dosed:
             continue
+        span = q.span
         same = next(((c, p, a) for c, p, a in known if (a.kind, a.unit, a.value) == (q.kind, q.unit, q.value)), None)
-        if same is None and q.kind == "amount" and re.search(r"총\s*$", text[:q.span[0]]):      # 1봉 25g, 20봉 → 총 500g
-            for c, p, a in known:
-                if a.kind == "amount" and a.unit == q.unit and any(a.value * n == q.value for _, n in packs if n > 1) \
-                        and len({x.value for _, _, x in known if x.kind == "amount" and x.unit == q.unit}) == 1:
-                    same = (c, p, a)
+        if q.kind == "amount":
+            prefix = text[:q.span[0]]
+            if registered_pack and (total := _TOTAL_BASIS.search(prefix)):
+                _, size_unit, pack_size, pack_count = registered_pack
+                span = (total.start(), q.span[1])
+                same = ("PRODUCT_FEATURE", pack_source, q) if (q.unit, q.value) == (size_unit, pack_size * pack_count) else None
+            elif same is None and re.search(r"총\s*$", prefix):      # Existing total rule when a pack was not parsed.
+                for c, p, a in known:
+                    if a.kind == "amount" and a.unit == q.unit and any(a.value * n == q.value for _, n in packs if n > 1) \
+                            and len({x.value for _, _, x in known if x.kind == "amount" and x.unit == q.unit}) == 1:
+                        same = (c, p, a)
         if same and q.kind == "amount" and _of_something_else(text, q, product, named, held):
             same = None
         if same and q.kind == "time" and not _same_neighbour(text, q, same[1], same[2], [*named, *held]):
@@ -263,7 +356,7 @@ def read(text: str, product: Product, settled=()) -> Reading:
             continue
         code = "INTAKE_METHOD" if q.unit in ("회", "스푼") else "PRODUCT_FEATURE"
         other = next((p for _, p, a in known if a.kind == q.kind and (a.kind != "count" or a.unit == q.unit)), "")
-        put(*q.span, MATCH if same else CONFLICT if other else MISSING, same[0] if same else code, same[1] if same else other, True)
+        put(*span, MATCH if same else CONFLICT if other else MISSING, same[0] if same else code, same[1] if same else other, True)
     for m in re.finditer(r"\d[\d,.]*\s*[%가-힣A-Za-z]*", text):          # 읽지 못한 숫자
         if not set(range(*m.span())) & mask:
             put(*m.span(), MISSING, "PRODUCT_FEATURE", number=True)
@@ -301,6 +394,8 @@ def read(text: str, product: Product, settled=()) -> Reading:
             if not (word == "건강기능식품" and not product.general):
                 unread.append((a, b))
             continue
+        if word == "맛있게":
+            continue
         home = word.startswith("국내") and next(((c, p) for c, p in said if "국내" in p), None)
         found = home or next(((c, p) for c, p in said for w in re.findall(r"[가-힣A-Za-z]+", p) if same_word(word, w)), None)
         if not found and _MAKING.match(word):
@@ -327,8 +422,14 @@ def read(text: str, product: Product, settled=()) -> Reading:
         else:
             put(a, b, MATCH, code, part)
     for a, b in held:                           # 원료를 부르기만 한 것은 새 주장이 아니다
-        after = re.match(rf"(?:을|를|으로|로|이|가)?\s*(?:원료(?:의|를|로)?\s*)?(?:(?:와|과|하고)\s*[가-힣]+(?:을|를|으로|로)\s*)?({_HELD.pattern})(?=\W|$)", text[b:]) or re.match(r"\s*원료(?:의|를|로)?(?=\W|$)", text[b:])
+        contains = _CONTAINS.match(text[b:])
+        after = (contains
+                 or re.match(rf"(?:을|를|으로|로|이|가)?\s*(?:원료(?:의|를|로)?\s*)?(?:(?:와|과|하고)\s*[가-힣]+(?:을|를|으로|로)\s*)?({_HELD.pattern})(?=\W|$)", text[b:])
+                 or re.match(r"\s*원료(?:의|를|로)?(?=\W|$)", text[b:]))
         if after:
+            if contains and re.search(rf"(?<![가-힣]){_WHEN}(?:부터|까지|에도|에는|도|만)?\s+(?:[가-힣]+(?:게|히|껏)\s+)*$", text[:a]):
+                unread.append((a, b))
+                continue
             put(a, b + after.end(), MATCH, "MAIN_INGREDIENT", ", ".join(product.ingredients))
             unread = [(x, y) for x, y in unread if not (b <= x and y <= b + after.end())]
     statements.sort(key=lambda s: s.span)

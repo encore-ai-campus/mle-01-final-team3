@@ -60,6 +60,81 @@ def test_excluded_information_is_not_used():
     assert not r.read("여주즙 80ml", product).clean
 
 
+def test_distributive_amount_requires_the_registered_pack_relation():
+    product = r.product_of("배즙", ["배"], {"PRODUCT_FEATURE": "1팩 90ml, 15팩 구성"})
+    reading = r.read("배즙, 1팩 0.09L씩 15팩 구성", product)
+    assert reading.clean and any(s.text == "1팩 0.09L씩 15팩" for s in reading.statements)
+    for text in ("배즙 1팩 91ml씩 15팩 구성", "배즙 1팩 90ml씩 16팩 구성", "배 음료, 15팩 90ml씩 1팩 구성",
+                 "배 1팩 90ml씩 15팩 구성", "배즙 15팩에 90ml", "배즙 90ml씩 15팩 드세요"):
+        assert not r.read(text, product).clean
+    unrelated = r.product_of("배즙", ["배"], {"PRODUCT_FEATURE": "90ml, 1팩, 15팩 구성"})
+    assert not r.read("배즙, 1팩 90ml씩 15팩 구성", unrelated).clean
+
+
+def test_pack_basis_survives_separate_registered_details():
+    product = r.product_of("배즙", ["배"], {"PRODUCT_FEATURE": "1팩 90ml, 15팩 구성. 개별 포장"}, net_weight="1350ml")
+    assert r.read("배 음료 1팩 90ml씩 15팩 구성", product).clean
+    assert r.read("배 음료 1팩 90ml씩 15팩, 총 1350ml", product).clean
+    for basis in ("총", "총 내용량", "내용량"):
+        assert not r.read(f"배 음료 1팩 90ml씩 15팩, {basis} 90ml", product).clean
+
+
+@pytest.mark.parametrize("detail", ["단, 5팩 구성만 판매합니다", "15팩 구성은 판매하지 않습니다", "내용량 90ml"])
+def test_distributive_pack_does_not_drop_a_conflicting_registration(detail):
+    product = r.product_of("배즙", ["배"], {"PRODUCT_FEATURE": f"1팩 90ml, 15팩 구성. {detail}"})
+    assert not r.read("배 음료 1팩 90ml씩 15팩 구성", product).clean
+
+
+@pytest.mark.parametrize("tail", ["한 번에 즐겨 보세요", "한꺼번에 마셔요", "맛있게 드세요"])
+def test_distributive_package_count_cannot_be_used_as_an_intake_amount(tail):
+    product = r.product_of("배즙", ["배"], {"PRODUCT_FEATURE": "1팩 90ml, 15팩 구성"})
+    found = r.problems(r.read(f"배 음료 90ml씩 15팩 {tail}", product))
+    assert any(row["neededInfo"] == "INTAKE_METHOD" for row in found)
+
+
+@pytest.mark.parametrize("text,clean", [
+    ("간편하게 즐기는 사과 음료, 1팩 90ml", True),
+    ("사과 원료를 사용한 사과즙, 1팩 90ml", True),
+    ("사과 원료를 함유한 사과즙, 1팩 90ml", True),
+    ("사과즙, 언제 어디서나 간편하게 즐겨 보세요", True),
+    ("사과즙, 언제 어디서나 안전하게 즐겨 보세요", False),
+    ("사과씨 원료를 사용한 사과즙, 1팩 90ml", False),
+    ("사과 90ml를 사용한 음료", False),
+    ("사과 원료를 사용하지 않은 사과즙", False),
+    ("오늘 아침 사과 원료를 사용한 사과즙", False),
+    ("오늘 아침부터 사과 원료를 사용한 사과즙", False),
+    ("오늘 아침도 사과 원료를 사용한 사과즙", False),
+    ("오늘 아침 사과 원료를 함유한 사과즙", False),
+])
+def test_registered_aliases_do_not_remove_other_claims(text, clean):
+    product = r.product_of("사과즙", ["사과"], {"PRODUCT_FEATURE": "1팩 90ml, 15팩 구성"})
+    assert r.read(text, product).clean is clean
+
+
+def test_a_registered_side_dish_can_be_described_as_a_serving_suggestion():
+    product = r.product_of("볶은 귀리", ["귀리"], {"INTAKE_METHOD": "요거트에 뿌려 드세요"})
+    matched = r.read("요거트에도 잘 어울리는 볶은 귀리", product)
+    assert matched.clean and [s.text for s in matched.statements] == ["요거트에도"]
+    matched = r.read("요거트 토핑으로 즐겨 보세요", product)
+    assert matched.clean and [s.text for s in matched.statements] == ["요거트"]
+    assert not r.read("아이스크림에도 잘 어울리는 볶은 귀리", product).clean
+    assert not r.read("요거트에도 잘 어울리는 무설탕 볶은 귀리", product).clean
+
+
+@pytest.mark.parametrize("registered", [
+    "요거트에 뿌려 드시는 것은 금지됩니다",
+    "무가당 요거트에 뿌려 드세요",
+    "반드시 의사와 상의한 후에 요거트에 뿌려 드세요",
+    "요거트에 뿌려 드세요 (성인만)",
+    "성인만, 요거트에 뿌려 드세요",
+    "성인에 한함. 요거트에 뿌려 드세요",
+    "요거트에 뿌려 드세요. 임산부 제외",
+])
+def test_serving_paraphrase_preserves_the_registered_target_and_conditions(registered):
+    product = r.product_of("볶은 귀리", ["귀리"], {"INTAKE_METHOD": registered})
+    assert not r.read("요거트 토핑으로 즐겨 보세요", product).clean
+
+
 class Client:
     def __init__(self, *answers):
         self.answers, self.calls = list(answers), 0
