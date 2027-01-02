@@ -113,6 +113,34 @@ def test_a_mismatched_basis_or_condition_cannot_be_confirmed(mkt, legal, agent_h
     assert seen is None and sent.status_code == 200 and not publish(mkt, rev, text)
 
 
+@pytest.mark.parametrize("origin,allowed", [("중국산 콩", True), ("국산 콩", False), (None, False)])
+def test_a_registered_share_still_needs_its_claimed_origin(mkt, legal, agent_http, origin, allowed):
+    text = "콩 중국산 60%를 담은 콩물"
+    info = {"PRODUCT_FEATURE": "콩 60%"}
+    if origin:
+        info["ORIGIN_MANUFACTURING"] = origin
+    rev, run = new_review(mkt, "콩물", mainIngredients=["콩"], text="콩물 광고")
+    finish(agent_http, run, rev)
+    checked(mkt, agent_http, rev=rev, text=text, info=info)
+    assert not publish(mkt, rev, text)
+    seen, sent = opinion(legal, rev, mkt, every if allowed else None)
+    assert sent.status_code == 200
+    if allowed:
+        assert {item["text"] for item in seen["items"]} == {"콩 중국산 60%", "중국산"}
+    else:
+        assert seen is None
+    assert publish(mkt, rev, text) is allowed
+
+
+def test_a_manufacturing_country_does_not_confirm_additional_qualifiers(mkt, legal, agent_http):
+    text = "국내에서 안전하게 제조한 콩물"
+    rev, run = new_review(mkt, "콩물", mainIngredients=["콩"], text="콩물 광고")
+    finish(agent_http, run, rev)
+    checked(mkt, agent_http, rev=rev, text=text, info={"ORIGIN_MANUFACTURING": "국내 제조"})
+    seen, sent = opinion(legal, rev, mkt)
+    assert seen is None and sent.status_code == 200 and not publish(mkt, rev, text)
+
+
 @pytest.mark.parametrize("text", [
     "여주즙 1봉 999g", "여주를 담은 80ml 여주즙, 31포 구성", "여주즙 80ml 30포, 하루 한 포", "수제 여주즙 80ml", "중국산 여주를 담은 여주즙 80ml",
     "여주 80ml를 담은 여주즙", "혈당을 낮춰 주는 여주즙 80ml", "가마솥에 고은 여주즙 80ml", "HACCP 인증 여주즙 80ml"])
