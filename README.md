@@ -162,6 +162,15 @@ flowchart LR
 - **지식 추출:** 원자료를 작은 단위(청크)로 나누고 개체와 관계를 추출해 출처와 함께 그래프에 적재합니다. 전체 과정은 [지식추출 파이프라인](docs/지식그래프/지식추출_파이프라인.md)에 있습니다.
 - **LangGraph 심의 그래프:** 계획, 검색, 판정, 점검을 단계별로 실행합니다. `AGENT_REVIEW_GRAPH=on`으로 켜는 선택 기능이며, 계획 단계와 재검색 루프도 각각 설정할 수 있습니다.
 
+### Deployment
+
+<img src="docs/images/readme/06_배포구성도.png" alt="CoSafy 배포 구성도" width="100%" />
+
+- **화면:** Vercel에 배포하고, API 요청은 CloudFront를 거쳐 AWS EC2로 보냅니다.
+- **EC2:** Nginx 뒤에서 백엔드, Agent, 심의 워커가 서버 안에서만 통신합니다. 데이터와 근거 벡터는 같은 서버의 PostgreSQL(pgvector)에 둡니다.
+- **외부 서비스:** 판정 모델과 추천 모델은 RunPod, 법령 그래프는 Neo4j Aura, 사내 규칙 초안은 OpenAI를 씁니다.
+- **자동 배포:** main에 병합하면 GitHub Actions가 SSM으로 EC2에 새 버전을 반영합니다.
+
 ## Tech Stack
 
 | 영역 | 사용 기술 |
