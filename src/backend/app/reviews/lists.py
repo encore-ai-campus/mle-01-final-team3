@@ -59,6 +59,7 @@ class Snapshot:
     latest_run: dict[str, ReviewRun] = field(default_factory=dict)  # 검토 건별 가장 최근 실행
     current_report: dict[str, Report] = field(default_factory=dict)  # 검토 건별 최신 보고서
     reports: dict[str, Report] = field(default_factory=dict)  # run_id → 보고서
+    fact_checks: dict[str, dict | None] = field(default_factory=dict)  # run_id → 제품 사실 확인 결과 (게시 버튼 조건)
     legal: list[LegalSubmission] = field(default_factory=list)
     latest_legal: dict[str, LegalSubmission] = field(default_factory=dict)  # 검토 건별 가장 최근 요청
     ra_runs: list[ReviewRun] = field(default_factory=list)  # AI 추천 요청(RA_SUGGEST·RA_RECHECK) 실행 (대시보드 집계용)
@@ -79,8 +80,9 @@ def _read_rows(db: DbSession) -> list:
     실행 1건에 보고서는 최대 1개(reports PK), 보고서 1건에 법무 요청도 최대 1개(report_run_id UNIQUE)라 행이 불어나지 않는다.
     """
     author, reviewer = aliased(User), aliased(User)
+    unchecked = (Report.reviewed_text,) if settings.publish_fact_check == "off" else ()
     return db.execute(
-        select(Review, ReviewRun, Report, LegalSubmission, author, reviewer)
+        select(Review, ReviewRun, Report, LegalSubmission, author, reviewer, ReviewRun.suggest_request["factCheck"])
         .outerjoin(ReviewRun, ReviewRun.review_id == Review.id)
         .outerjoin(Report, Report.run_id == ReviewRun.id)
         .outerjoin(LegalSubmission, LegalSubmission.report_run_id == Report.run_id)
@@ -89,7 +91,8 @@ def _read_rows(db: DbSession) -> list:
         .options(*_without(
             Review.text, Review.main_ingredients, Review.additional_product_info, ReviewRun.input_text,
             ReviewRun.suggest_request, ReviewRun.error_message,
-            Report.findings, Report.reviewed_text, Report.summary, Report.improvement_note, LegalSubmission.reason,
+            # 게시 조건이 사실 검증 기록과 현재 보고서 문구의 해시를 비교한다.
+            Report.findings, Report.summary, LegalSubmission.reason, *unchecked,
         ))
     ).all()  # fmt: skip
 
@@ -106,6 +109,7 @@ def load_snapshot(db: DbSession) -> Snapshot:
         reviews=list({row[0].id: row[0] for row in rows}.values()),  # 실행이 여러 개면 검토 건이 반복된다
         users={user.id: user for row in rows for user in row[4:6] if user},
     )
+    snap.fact_checks = {row[2].run_id: row[6] for row in rows if row[2]}
     # 아래 세 반복은 뒤에 온 것(최근)이 남도록 오래된 순서로 돈다
     for run in sorted((row[1] for row in rows if row[1]), key=lambda r: (r.created_at, r.id)):
         snap.latest_run[run.review_id] = run
@@ -168,7 +172,8 @@ def review_rows(snap: Snapshot, user: User) -> list[Row]:
         else:
             result = report.decision if report else None
 
-        actions = base_actions(review, run, report, latest, snap.has_suggestion(review.id)) if review.author_id == user.id else []
+        actions = base_actions(review, run, report, latest, snap.has_suggestion(review.id),
+                               snap.fact_checks.get(report.run_id) if report else None) if review.author_id == user.id else []
         rows.append(Row(
             data={
                 "reviewId": review.id,
@@ -217,7 +222,8 @@ def sent_rows(snap: Snapshot, user: User) -> list[Row]:
         is_current = current is not None and current.run_id == sub.report_run_id
         actions = []
         if is_current and review.author_id == user.id:
-            actions = base_actions(review, run, current, snap.latest_legal.get(review.id), snap.has_suggestion(review.id))
+            actions = base_actions(review, run, current, snap.latest_legal.get(review.id), snap.has_suggestion(review.id),
+                                   snap.fact_checks.get(current.run_id))
         if sub.status == C.OPINION_SENT:
             result = "LEGAL_OPINION_SENT"
         else:

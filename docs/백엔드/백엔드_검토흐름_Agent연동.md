@@ -348,6 +348,22 @@ Agent가 보내는 코드와 `message`는 아래 '실패 코드' 표에 정해�
  "finishedAt": "2026-11-26T19:16:19+09:00", "error": null}
 ```
 
+### 제품 사실 확인과 게시 (2027-01-01)
+
+기존 필드와 상태는 그대로다. 아래는 모두 선택 필드이고, 없으면 예전과 같이 처리한다. 켜는 방법은 [제품 사실 검증 배포](../운영/제품_사실_검증_배포.md)에 있다.
+
+| 방향 | 필드 | 내용 |
+| --- | --- | --- |
+| Agent → 백엔드 완료 통지 | `verification` | `states`(문구마다 `VERIFIED`·`DRAFT`), `version`(근거 해시) |
+| Agent → 백엔드 완료 통지 | `claimRecords` | 문구가 제품에 대해 한 말과 근거. 백엔드가 문구 해시와 등록 정보로 다시 확인한다 |
+| 백엔드 → 화면 (법무 상세, 작성자 상세의 `legal`) | `factEvidence` | `{items: [{text, registered, needed, evidence}], confirmed}`. 증빙으로 확인할 말이 없으면 `null` |
+| 화면 → 백엔드 `POST /legal-submissions/{submissionId}/opinion` | `factEvidence` | `[{text, evidence}]`. 목록에 없는 말이면 422, 확인할 내용이 없는 보고서면 409 |
+| 화면 → 백엔드 검토 종료 요청 | `publishedText` | 게시할 문구. 심의한 문구와 다르면 409. `PUBLISH_FACT_CHECK=required`면 게시할 때 필수다 |
+
+- `factEvidence.evidence`는 법무가 무엇으로 확인했는지 적은 이력이다. **적은 내용이나 증빙이 진짜인지는 시스템이 확인하지 않는다.**
+- 이력은 보고서 버전과 문구에 묶인다. 문구나 제품 정보가 바뀌면 다시 확인해야 한다.
+- 검토 의견을 받았어도 판정이 부적합이거나 제품 사실을 확인하지 못했으면 `allowedActions`에 `PUBLISH`가 없다.
+
 ## 5. 보고서 저장 형식
 
 `reports` 테이블 (실행 1번 = 보고서 1개, `(review_id, version)` UNIQUE)

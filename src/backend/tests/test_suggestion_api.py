@@ -245,7 +245,7 @@ def test_events_polling_sees_timeout(mkt, rev):
     ("SUGGEST_DRAFT", {"drafts": ["a", "b", "c", "d"]}, False), ("SUGGEST_DRAFT", {"drafts": ["x" * 1001]}, False),
     ("SUGGEST_CHECKING", {"current": 1, "total": 3, "text": "문구", "result": "PASSED"}, True),
     ("SUGGEST_CHECKING", {"current": 1, "total": 3, "text": "문구", "result": "MAYBE"}, False),
-    ("SUGGEST_CHECKING", {"current": 1, "total": 3, "result": "CHECKING"}, False),
+    ("SUGGEST_CHECKING", {"current": 1, "total": 3, "result": "CHECKING"}, True), ("SUGGEST_DRAFT", {"count": 2}, True),
 ])  # fmt: skip
 def test_suggest_progress_data(mkt, agent_http, rev, step, data, ok_):
     event = {"seq": 1, "step": step, "status": "STARTED", "occurredAt": "2026-12-17T14:00:00+09:00", "data": data}

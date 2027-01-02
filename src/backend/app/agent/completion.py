@@ -19,7 +19,10 @@ from app.core.errors import ApiError
 from app.core.security import utcnow
 from app.models import Report, Review, ReviewRun
 from app.notifications.service import notify
+from app.core.config import settings
 from app.reviews import codes as C
+from app.reviews.facts import DRAFT, PASSED, VERIFIED, evidence_flag, fact_check, fact_states, hold_after_change, only_draft_note, open_facts, open_places, pending_flag
+from app.reviews.leftover import names_of
 from app.reviews.legal_handoff import submit_to_legal
 from app.reviews.runs import expire_if_timed_out, fail_run, lock_review_then_run, run_input_text
 from app.reviews.schemas import ReportBody, RunCompletion, SuggestionBody
@@ -127,6 +130,21 @@ def complete_run(runId: str, body: RunCompletion, db: DbSession = Depends(get_db
         check_report(body.report)
     suggestion = check_suggestion(body.suggestion) if body.suggestion is not None else None
 
+    subject = db.get(Review, run.review_id)
+    names = names_of(subject.title, subject.main_ingredients, subject.product_category)
+    proof = body.verification
+    if proof:
+        expected = len(suggestion["items"]) if suggestion else int(body.report is not None)
+        if len(proof.states) != expected:
+            raise _invalid("검증 상태 수가 맞지 않습니다.", [{"field": "verification", "code": "INVALID"}])
+        if suggestion:
+            suggestion["factVersion"] = proof.version
+            for i, state in enumerate(fact_states([x["text"] for x in suggestion["items"]], proof, body.claim_records, names)):
+                item = suggestion["items"][i]
+                item["verification"] = DRAFT if "[확인 필요]" in item["reason"] else state
+                if body.claim_records and i < len(body.claim_records):
+                    item["claims"] = [c.model_dump(by_alias=True) for c in body.claim_records[i].claims]
+
     now = utcnow()
     review = db.get(Review, run.review_id)
     run.started_at = run.started_at or now  # 202 처리보다 완료 통지가 먼저 온 경우
@@ -141,6 +159,7 @@ def complete_run(runId: str, body: RunCompletion, db: DbSession = Depends(get_db
         # 보고서 대신 추천 결과만 저장 (판정 없음, 보고서·버전 그대로) → AI 추천 문구 창
         run.status = C.SUCCEEDED
         request = run.suggest_request or {}
+        known = dict(review.additional_product_info)
         if suggestion is None:
             # 가드레일이 막은 입력은 남기지 않는다. 저장하면 다음 추천에도 계속 실려 매번 막힌다
             run.suggestion = {"reply": body.reply.model_dump(by_alias=True), "status": None}
@@ -149,6 +168,10 @@ def complete_run(runId: str, body: RunCompletion, db: DbSession = Depends(get_db
             suggested = suggestion["outcome"] == C.SUGGESTED
             run.suggestion = {**suggestion, "status": C.SUGGESTION_PENDING if suggested else None}
             review.additional_product_info = {**review.additional_product_info, **request.get("additionalProductInfo", {})}
+        if review.additional_product_info != known and (latest := current_report(db, review.id)):
+            made = db.get(ReviewRun, latest.run_id)
+            if settings.publish_fact_check == "required" or (made and (made.suggest_request or {}).get("factCheck")):
+                hold_after_change(latest, made)
         has_copy = run.suggestion["status"] == C.SUGGESTION_PENDING
         notify(
             db, review.author_id, "RA_SUGGESTED",
@@ -160,18 +183,38 @@ def complete_run(runId: str, body: RunCompletion, db: DbSession = Depends(get_db
         # 이전 Agent는 reviewedText를 생략한다. 새 Agent는 정제된 검토 사본을 보낼 수 있다.
         latest = current_report(db, review.id)
         report = body.report
+        flags = [f.model_dump(by_alias=True) for f in report.legal_check_flags]
+        source = run.suggest_request or {}
+        reviewed = report.reviewed_text or run_input_text(run, review)
+        pending = bool((proof or settings.publish_fact_check == "required")
+                       and report.improvement_note and "확인 필요" in report.improvement_note)
+        pending |= bool(proof and proof.states != [VERIFIED])
+        state = fact_states([reviewed], proof, body.claim_records, names)[0]      # 저장하는 문구 그대로 확인했는가
+        if run.stage != C.RA_RECHECK and report.decision == C.SUITABLE and (proof or settings.publish_fact_check == "required"):
+            pending |= state not in PASSED      # 최초 심의에도 재심의와 같은 조건을 쓴다
+        if run.stage == C.RA_RECHECK and (proof is not None or settings.publish_fact_check == "required"):
+            pending |= bool(proof is None or source.get("draft", True) or state not in PASSED or source.get("factVersion") != proof.version)
+            run.suggest_request = {**source, "checkedVersion": proof.version if proof else None,
+                                   "verification": DRAFT if pending else state}
+        items = None
+        if pending and state == DRAFT and report.decision == C.SUITABLE and only_draft_note(report.improvement_note):
+            items = open_facts(reviewed, proof, body.claim_records, review)      # 등록 정보와 일치하면 법무가 증빙을 확인할 수 있다
+        if proof or settings.publish_fact_check == "required":
+            run.suggest_request = {**(run.suggest_request or {}), "factCheck": fact_check(DRAFT if pending else state, proof, reviewed, items)}
+        if pending:
+            flags.append(evidence_flag(items) if items else pending_flag(open_places(reviewed, body.claim_records)))
         db.add(
             Report(
                 run_id=run.id,
                 review_id=review.id,
                 stage=run.stage,
                 version=(latest.version + 1) if latest else 1,
-                reviewed_text=report.reviewed_text or run_input_text(run, review),
+                reviewed_text=reviewed,
                 decision=report.decision,
                 summary=report.summary,
                 improvement_note=report.improvement_note,
                 findings=[f.model_dump(by_alias=True) for f in report.findings],
-                legal_check_flags=[f.model_dump(by_alias=True) for f in report.legal_check_flags],
+                legal_check_flags=flags,
                 created_at=now,
             )
         )

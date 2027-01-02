@@ -359,3 +359,12 @@ def test_clear_notifications_deletes_only_my_notifications(mkt, legal, agent_htt
     assert legal.get(f"{API}/notifications").json()["items"] == []
     assert legal.get(f"{API}/notifications/summary").json()["unreadCount"] == 0
     assert len(mkt.get(f"{API}/notifications").json()["items"]) == mine_before  # 다른 사람 알림은 그대로
+
+
+@pytest.mark.parametrize("code, summary, shown", [
+    ("6", "5. 소비자를 기만하는 광고 ○ 예시", False), ("5-사", "5. 소비자를 기만하는 광고 ○ 예시", True),
+    ("3", "2. 의약품으로 인식할 우려가 있는 광고", False), ("3", "장 제목 없는 사례", True), (None, "5. 소비자를 기만하는 광고", True)])
+def test_pdf_hides_cases_of_another_violation_type(code, summary, shown):
+    """화면은 위반 유형이 다른 장의 사례를 숨긴다. PDF도 같아야 한다."""
+    from app.reviews.pdf import _same_type_cases
+    assert bool(_same_type_cases({"violationCode": code, "referenceCases": [{"title": "사례집", "summary": summary}]})) is shown

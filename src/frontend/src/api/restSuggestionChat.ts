@@ -16,7 +16,7 @@ const STEP_POLL_MS = 1000;
 
 type Watchers = Pick<ChatSendOptions, "onStep" | "onDraft" | "onCheck">;
 
-/** 진행 기록(SUGGEST_*)을 받아 단계와 만드는 중인 문구를 알린다.
+/** 진행 기록(SUGGEST_*)을 받아 단계와 문구별 검사 상태를 알린다. 문구 내용은 검사를 통과한 것만 온다.
  * SSE(streamRunEvents)로 생기는 대로 받고, 연결할 수 없으면 1초마다 조회한다. 기록을 못 읽어도 추천은 계속 기다린다 */
 function watchSteps(flow: SuggestionFlow, runId: string, signal: AbortSignal, { onStep, onDraft, onCheck }: Watchers): () => void {
   if (!onStep && !onDraft && !onCheck) return () => undefined;
@@ -29,12 +29,12 @@ function watchSteps(flow: SuggestionFlow, runId: string, signal: AbortSignal, { 
     if (stopped || event.seq <= afterSeq) return;
     afterSeq = event.seq;
     if (event.step === "SUGGEST_DRAFT") {
-      const drafts = event.data?.drafts;
-      if (Array.isArray(drafts) && drafts.every((text) => typeof text === "string")) onDraft?.(drafts as string[]);
+      const count = event.data?.count;
+      if (typeof count === "number") onDraft?.(count);
       return;
     }
     const check = event.step === "SUGGEST_CHECKING" ? event.data : undefined;
-    if (check && typeof check.text === "string" && (check.result === "CHECKING" || check.result === "PASSED" || check.result === "EXCLUDED")) onCheck?.({ text: check.text, result: check.result });
+    if (check && typeof check.current === "number" && (check.result === "CHECKING" || check.result === "PASSED" || check.result === "EXCLUDED")) onCheck?.({ current: check.current, result: check.result, ...(check.result === "PASSED" && typeof check.text === "string" ? { text: check.text } : {}) });
     const next = SUGGEST_STEP_INDEX[event.step] ?? 0;
     if (next > step) { step = next; onStep?.(step); }
   };

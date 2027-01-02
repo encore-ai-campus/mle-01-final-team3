@@ -457,6 +457,50 @@ class RunError(CamelModel):
     retryable: bool
 
 
+class FactVerification(CamelModel):
+    states: list[Literal["DRAFT", "VERIFIED"]] = Field(min_length=1, max_length=3)
+    version: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+class Claim(CamelModel):
+    """문구가 제품에 대해 한 말 하나와 그것을 확인한 제품 사실의 ID."""
+
+    text: Text
+    kind: Text = ""
+    span: list[int] | None = None
+    target: str = ""
+    value: str = ""
+    unit: str = ""
+    basis: str = ""
+    role: str = ""
+    evidence: list[Text] = Field(default_factory=list, max_length=20)
+
+class ClauseRest(CamelModel):
+    """확인한 절에서 근거가 덮지 못한 자리와, 제품 사실이 아니라고 본 이유. 이유는 설명일 뿐 판정에 쓰지 않는다 (leftover.py)."""
+
+    span: list[int] = Field(min_length=2, max_length=2)
+    reason: Text
+    quote: Text | None = None  # 근거에 이어서 적힌 말이면 그 근거 문장
+
+class ClauseVerdict(CamelModel):
+    """문구의 절 하나를 무엇으로 보았는지와 그 이유. 광고의 적법성 판단이 아니다."""
+
+    span: list[int] = Field(min_length=2, max_length=2)
+    verdict: Literal["VERIFIED", "UNVERIFIED", "NOT_A_CLAIM", "UNCLEAR"]
+    reason: Text
+    rest: list[ClauseRest] = Field(default_factory=list, max_length=200)  # VERIFIED에만 쓴다. 근거와 rest가 절의 모든 글자를 덮어야 한다
+
+class CopyAnalysis(CamelModel):
+    """문구 전체를 나눠 본 결과. 빠진 글자가 있으면 일부만 분석한 것이다."""
+
+    version: Text
+    clauses: list[ClauseVerdict] = Field(min_length=1, max_length=200)
+
+class ClaimRecord(CamelModel):
+    text_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    claims: list[Claim] = Field(default_factory=list, max_length=60)
+    analysis: CopyAnalysis | None = None  # 이전 Agent는 보내지 않는다. 없으면 '주장 없음'의 근거가 없다
+
+
 class RunCompletion(CamelModel):
     """성공이면 report(RA_SUGGEST는 suggestion 또는 reply), 실패면 error만 보낸다."""
 
@@ -467,3 +511,5 @@ class RunCompletion(CamelModel):
     suggestion: SuggestionBody | None = None
     reply: GuardrailReply | None = None
     error: RunError | None = None
+    verification: FactVerification | None = None
+    claim_records: list[ClaimRecord] | None = Field(default=None, max_length=3)

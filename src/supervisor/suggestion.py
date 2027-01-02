@@ -12,6 +12,7 @@
 - job.legal_opinion: 최신 보고서에 대한 법무 검토 의견
 """
 
+import hashlib
 import json
 import logging
 import os
@@ -257,7 +258,7 @@ _GENERAL_FOOD_PURPOSE_CLAIM = re.compile(r"(?:건강한\s*)?(?:피부|혈당|혈
 
 
 def final_check_enabled() -> bool:
-    return os.environ.get("AGENT_SUGGEST_FINAL_CHECK", "off").strip().lower() == "rules"
+    return os.environ.get("AGENT_SUGGEST_FINAL_CHECK", "off").strip().lower() in {"rules", "fv18"}
 
 
 def candidate_exclusion_reason(job: ReviewJob, text: str, product_facts: Sequence[dict] = (), *,
@@ -284,9 +285,47 @@ def final_check_rules(job: ReviewJob, text: str, product_facts: Sequence[dict] =
 
     info = job.additional_product_info or {}  # 가드레일이 검사한 사본
     hff = job.product_category == "HEALTH_FUNCTIONAL_FOOD"
-    return check_suggestion(
-        text, product_info=[job.title, *job.main_ingredients, job.recognition_no, *info.values()],
+    base = check_suggestion(
+        text, product_info=[job.title, *job.main_ingredients, job.recognition_no, getattr(job, "net_weight", None), getattr(job, "shelf_life", None), *info.values()],
         names=[job.title, *job.main_ingredients], confirmed_facts=product_facts if hff else (), health_functional=hff)
+    if os.environ.get("AGENT_SUGGEST_FINAL_CHECK", "").strip().lower() == "fv18":
+        from src.guardrail.fv_policy import check
+        return with_registered(job, text, product_facts, base, check(job, text, product_facts, base, skipped_info(job)))
+    return base
+
+
+def registered_reading(job: ReviewJob, text: str, settled: Sequence = ()):
+    """문구를 접수자가 등록한 제품 정보와 견준 결과. 일치해도 미검증이다 (src/guardrail/registered.py)."""
+    from src.guardrail import registered
+
+    return registered.read(text, registered.product_of(
+        job.title, job.main_ingredients, job.additional_product_info, category=job.product_category, net_weight=getattr(job, "net_weight", None),
+        shelf_life=getattr(job, "shelf_life", None), own_copy=getattr(job, "text", "") or "", skipped=skipped_info(job)), settled)
+
+
+def with_registered(job: ReviewJob, text: str, product_facts: Sequence[dict], base: Sequence, rules: Sequence) -> tuple:
+    """검증기의 결과에 등록 정보 대조를 더한다.
+
+    - 등록 정보에 없거나 어긋난 수치·원산지·제조 표현은 검증기가 놓쳐도 제외한다. 없음과 불일치는 conflict로 구분한다
+    - 모든 말이 등록 정보와 일치하면, 검증기가 수치·제조 표현을 읽지 못해 낸 문제는 거둔다. 문구는 미검증(DRAFT)으로 남는다
+    - 질병·효능·인증·순위처럼 등록 정보로 풀 수 없는 문제는 그대로 둔다
+    """
+    from src.guardrail import registered
+
+    codes = {rule if isinstance(rule, str) else rule.get("code") for rule in rules}
+    if codes - {"NEW_NUMBER", "NEW_FACT", "UNVERIFIED"} or set(base) - {"NEW_NUMBER", "NEW_FACT"}:
+        return tuple(rules)
+    record = registered.product_of(job.title, job.main_ingredients, {"INTAKE_METHOD": ". ".join(f.get("factText") or "" for f in product_facts)}, category=job.product_category)
+    if rules and any(s.relation == registered.CONFLICT for s in registered.read(text, record).statements):
+        return tuple(rules)      # 접수자의 진술이 확인된 기록과 다르면 기록을 따른다
+    numbers = {n for f in product_facts for c in f.get("conditions") or [] if c.startswith("인정번호") for n in re.findall(r"\d{4}-\d+", c)}
+    reading = registered_reading(job, text, [m.span() for m in re.finditer(r"제?\s?(?<!\d)(\d{4}-\d+)(?!\d)호?", text) if m[1] in numbers])
+    official = re.sub(r"\s+", "", " ".join(" ".join([f.get("factText") or "", *(f.get("conditions") or [])]) for f in product_facts))
+    cited = [s for s in reading.statements if s.relation != registered.MATCH and re.sub(r"\s+", "", s.text) in official]
+    reading.statements = [s for s in reading.statements if s not in cited]
+    if found := registered.problems(reading):
+        return tuple(found)
+    return () if reading.clean and not cited else tuple(rules)      # 공식 근거에 있는 말이 이 문구에도 맞는지는 검증기가 정한다
 
 
 def default_final_check(product_facts: Sequence[dict] = ()) -> FinalCheck | None:
@@ -525,3 +564,182 @@ def evaluate_suggestion(job: ReviewJob, suggest: Suggester, check: SuggestionChe
     if missing := log.needed_info(len([reason for reason in excluded if reason != DUPLICATE_REASON])):
         return _needs_info_after_check(job, missing)
     return _unsafe(job, excluded or ["검증 시간 안에 추천 문구를 확인하지 못했습니다."])
+
+
+def text_hash(text: str) -> str:
+    """확인한 문구가 저장하는 문구와 같은지 맞춰 보는 값. 백엔드 app/reviews/facts.py와 같은 방법이다."""
+    return hashlib.sha256(" ".join(text.split()).encode()).hexdigest()
+
+
+def unverified_claims(job: ReviewJob | None, text: str, product_facts: Sequence[dict] = ()) -> tuple[list[str], list[dict], list[dict]]:
+    """(공식 기준·확인된 제품 사실로 뒷받침되지 않는 주장, 읽은 주장마다 근거를 묶은 기록, 절마다 무엇으로 보았는지).
+
+    적법성은 여기서 보지 않는다. 접수자가 적은 제품 정보는 초안의 근거일 뿐 확인된 사실이 아니다.
+    읽은 주장이 없는 것은 확인이 아니다. 기록이 비어 있으므로 받는 쪽이 구분한다.
+    """
+    from types import SimpleNamespace
+    from src.guardrail.fv_policy import examine
+
+    subject = job or SimpleNamespace(title="", main_ingredients=[], product_category="GENERAL_FOOD", recognition_no=None,
+                                     additional_product_info={})
+    missing, claims, clauses = examine(subject, text, product_facts, skipped_info(job) if job else ())
+    if job and any(c["verdict"] == "UNCLEAR" for c in clauses):     # 제품 이름과 감각·일상의 말뿐인 절은 사실 주장이 아니다
+        reading = registered_reading(job, text)
+        inside = lambda span, clause: span[0] < clause["span"][1] and clause["span"][0] < span[1]
+        clauses = [{**c, "verdict": "NOT_A_CLAIM", "reason": "제품 이름과 맛·향, 일상을 말하는 표현"}
+                   if c["verdict"] == "UNCLEAR" and not any(inside(s.span, c) for s in reading.statements)
+                   and not any(inside(s, c) for s in reading.unread) and not any(r["span"] and inside(r["span"], c) for r in claims) else c
+                   for c in clauses]
+    if job and any(c["verdict"] != "NOT_A_CLAIM" for c in clauses):
+        missing, claims, clauses = official_reading(job, text, product_facts) or (missing, claims, clauses)
+    return list(missing), bound_claims(text, list(missing), list(claims), product_facts), whole_copy(text, list(clauses), list(claims))
+
+
+def official_reading(job: ReviewJob, text: str, product_facts: Sequence[dict]) -> tuple[list[str], list[dict], list[dict]] | None:
+    """인정 문구를 온전히 옮긴 문구의 기록. 나머지가 제품명과 등록 정보에 일치하는 말뿐일 때만 돌려준다.
+
+    검증기는 제품을 짧게 부르거나("루테아") 섭취량을 쉼표로 이은 문구를 한 덩어리로 읽어 인정 문구까지 놓친다.
+    """
+    from src.guardrail import registered
+    from src.guardrail.fv_policy import fact_id
+    from src.guardrail.official_claim import beside, quoted
+
+    if job.product_category != "HEALTH_FUNCTIONAL_FOOD" or "APPROVED_FUNCTION" in skipped_info(job) or not (spans := quoted(text, product_facts)):
+        return None
+    reading = registered_reading(job, text, [(q[0], q[2]) for q in spans])
+    if not reading.clean:
+        return None
+    product = registered.product_of(job.title, job.main_ingredients, {}, category=job.product_category)
+    missing, claims, clauses = [], [], []
+    cuts = [0, *(m.end() for m in re.finditer(r"[,.!?](?!\d)\s*", text) if not any(q[0] < m.end() <= q[2] for q in spans)), len(text)]
+    for a, b in zip(cuts, cuts[1:]):
+        if not any(c.isalnum() for c in text[a:b]):
+            continue
+        while text[b - 1].isspace():
+            b -= 1
+        here = [q for q in spans if a <= q[0] and q[2] <= b]
+        said = [s for s in reading.statements if s.span[0] < b and a < s.span[1]]
+        if here:
+            rest = beside(text, a, b, spans, product)
+            if rest is None or said:
+                return None
+            claims += [{"text": text[x:y], "kind": "기능성", "span": [x, y], "target": "", "value": "", "unit": "", "basis": "", "role": "",
+                        "evidence": [fact_id(fact)]} for x, y, _, fact in here]
+            clauses.append({"span": [a, b], "verdict": "VERIFIED", "reason": "인정 문구를 그대로 씀",
+                            "rest": [{"span": [x, y], "reason": "제품 이름"} for x, y in rest]
+                            + [{"span": [y, z], "reason": "근거에 이어서 적힌 말"} for _, y, z, _ in here]})
+            clauses[-1]["rest"].sort(key=lambda r: r["span"])
+        else:
+            missing += [s.text for s in said]
+            claims += [{"text": s.text, "kind": "근거 없음", "span": list(s.span), "target": "", "value": "", "unit": "", "basis": "", "role": "",
+                        "evidence": []} for s in said]
+            clauses.append({"span": [a, b], "verdict": "UNVERIFIED" if said else "NOT_A_CLAIM", "reason": "근거 없음" if said else "제품 이름·일상의 말"})
+    return missing, claims, clauses
+
+
+def bound_claims(text: str, missing: list[str], claims: list[dict], product_facts: Sequence[dict]) -> list[dict]:
+    """검증기가 돌려준 기록을 이 문구와 이번에 조회한 제품 사실에 다시 맞춰 본다. 어긋나면 확인 실패다.
+
+    빈 기록은 '읽은 주장이 없음'일 때만 맞다. 근거 없는 주장이 있다면서 그 기록이 없으면 일부가 빠진 것이다.
+    """
+    from src.guardrail.fv_policy import fact_id
+
+    ids = {fact_id(f) for f in product_facts}
+    for claim in claims:
+        span, evidence = claim["span"], claim["evidence"]
+        if set(evidence) - ids:
+            raise ValueError("조회한 제품 사실에 없는 근거입니다.")
+        if evidence and not span:
+            raise ValueError("근거가 붙은 주장의 위치가 없습니다.")
+        if span and not (0 <= span[0] < span[1] <= len(text) and text[span[0]:span[1]] == claim["text"]):
+            raise ValueError("주장의 위치가 문구와 맞지 않습니다.")
+    squash = lambda value: re.sub(r"\s+", "", value)
+    proved = [c["span"] for c in claims if c["evidence"]]
+    open_ = [c for c in claims if not c["evidence"]]
+    for value in missing:       # 근거 없는 주장 하나하나가, 나온 자리마다 기록에 있어야 한다
+        said = squash(value)
+        places = [m.span() for m in re.finditer(r"\s*".join(map(re.escape, said)), text)]
+        free = [p for p in places if not any(a <= p[0] and p[1] <= b for a, b in proved)]
+        at = lambda p: any(c["span"] and c["span"][0] <= p[0] and p[1] <= c["span"][1] for c in open_)
+        if any(c["span"] is None and said in squash(c["text"]) for c in open_):
+            continue            # 자리를 정하지 못한 주장. 절 판정이 문구 전체를 확인되지 않은 것으로 남긴다
+        if not all(at(p) for p in free) or not free and not any(said in squash(c["text"]) for c in open_):
+            raise ValueError("근거 없는 주장의 기록이 빠졌습니다.")
+    if any(not any(squash(c["text"]) in squash(v) or squash(v) in squash(c["text"]) for v in missing) for c in open_):
+        raise ValueError("근거 없는 주장과 기록이 맞지 않습니다.")
+    return claims
+
+
+def whole_copy(text: str, clauses: list[dict], claims: list[dict] | None = None) -> list[dict]:
+    """절의 판정이 문구의 모든 글자를 덮는지. 덮지 못한 글자가 있으면 일부만 분석한 것이다."""
+    seen = set()
+    previous_end = 0
+    for clause in clauses:
+        a, b = clause["span"]
+        if not previous_end <= a < b <= len(text):
+            raise ValueError("절의 위치가 문구와 맞지 않습니다.")
+        previous_end = b
+        if clause["verdict"] == "VERIFIED" and claims is not None:      # 근거가 덮지 못한 자리는 이유가 적혀 있어야 한다
+            proved = {i for c in claims if c["span"] and c["evidence"] for i in range(*c["span"])}
+            rest = {i for r in clause.get("rest") or () for i in range(*r["span"])}
+            if not proved.intersection(range(a, b)) or proved & rest or rest.difference(range(a, b)):
+                raise ValueError("확인한 절과 근거의 위치가 맞지 않습니다.")
+            told = proved | rest
+            if any(text[i].isalnum() and i not in told for i in range(a, b)):
+                raise ValueError("확인한 절에 설명하지 않은 말이 있습니다.")
+        seen.update(range(a, b))
+    if any(char.isalnum() and i not in seen for i, char in enumerate(text)):
+        raise ValueError("문구의 일부가 분석되지 않았습니다.")
+    return clauses
+
+
+def add_unverified_notice(completion: dict, product_facts: Sequence[dict] = (), job: ReviewJob | None = None) -> dict:
+    """추천 문구의 수치·원산지·제조 표현 중 확인된 제품 사실에 없는 것을 사유 칸에 알린다.
+
+    반환 계약에는 '미검증' 상태가 없어, 화면에 보이는 items[].reason에 적는다. 문구와 outcome은 바꾸지 않는다.
+    """
+    from src.guardrail.suggestion_check import FACT_RE, ORIGIN_RE, QUANTITY_RE
+    from src.guardrail.clause_scope import SCOPE_VERSION
+    from src.guardrail.unread_claims import NEEDS, OTHER
+
+    def squash(value: str) -> str:
+        return re.sub(r"\s+", "", value)
+
+    known = [squash(value) for f in product_facts for value in [f.get("factText") or "", *(f.get("conditions") or [])]]
+    suggestion = completion.get("suggestion") or {}
+    legacy = "text" in suggestion
+    items = [suggestion] if legacy else suggestion.get("items") or []
+    states, records = [], []
+    fv18 = os.environ.get("AGENT_SUGGEST_FINAL_CHECK", "").strip().lower() == "fv18"
+    for item in items:
+        missing, claims, clauses = unverified_claims(job, item["text"], product_facts) if fv18 else ([], [], [])
+        # 검증기가 근거에 묶은 자리는 정규식으로 다시 의심하지 않는다 ("0.5g"과 "500mg"은 글자만 다르다)
+        proved = [c["span"] for c in claims if c["evidence"]]
+        open_ = lambda m: not any(a <= m.start() and m.start() + len(m.group().rstrip()) <= b for a, b in proved)
+        text = re.sub(r"365\s*일", lambda m: " " * len(m.group()), item["text"])
+        found = [m.group().strip() for m in QUANTITY_RE.finditer(text) if m.group(3) and open_(m)]
+        found += [m.group(1) for m in ORIGIN_RE.finditer(text) if open_(m)] + [m.group().strip() for m in FACT_RE.finditer(text) if open_(m)]
+        found += [m.group() for m in re.finditer(r"매일\s*(?:한|1)\s*(?:포|팩|봉|병|개)씩", text) if open_(m)]
+        unverified = list(dict.fromkeys(value for value in found
+            if not any(re.search(r"(?<![\d.])" + re.escape(squash(value)) + r"(?![\d.])", entry) for entry in known)))
+        if any(open_(m) for m in re.finditer(r"(?:매일|하루)\s*(?:아침|저녁|한\s*포)|\d+\s*시간\s*달인|물\s*\d+\s*[Ll]에", text)):
+            unverified.append("섭취·조리 또는 제조 조건")
+        if fv18:  # 정규식에 안 걸렸다는 것은 확인이 아니다. 주장마다 근거를 다시 맞춰 본다
+            unverified += [v for v in missing if not any(squash(v) in squash(u) for u in unverified)]
+            # 주장인지 정하지 못한 절도 그대로 확인됨이 되지 않는다. 허위라는 뜻이 아니라 근거나 고쳐 쓰기가 필요하다는 뜻이다
+            unverified += [f"'{item['text'][slice(*c['span'])].strip()}' (제품 사실을 말하는지 정하지 못함: {c['reason']})" for c in clauses if c["verdict"] == "UNCLEAR"]
+            records.append({"textHash": text_hash(item["text"]), "claims": claims, "analysis": {"version": SCOPE_VERSION, "clauses": clauses}})
+        needs = list(dict.fromkeys(NEEDS[c["kind"]] for c in (records[-1]["claims"] if fv18 else ())
+                                   if not c["evidence"] and c["kind"] in NEEDS and c["kind"] != OTHER))
+        states.append("DRAFT" if unverified else "VERIFIED")
+        if unverified:
+            if not legacy:
+                suggestion["reason"] = "[확인 필요] 미확인 내용이 있는 편집 초안입니다. 게시 전에 근거를 확인해 주세요."
+            item["rationale" if legacy else "reason"] = (
+                "[확인 필요] 편집 초안입니다. 게시 전 다음 내용의 근거를 확인해 주세요. " + ", ".join(unverified)
+                + (" (필요한 증빙: " + ", ".join(needs) + ")" if needs else ""))
+    if states and fv18:
+        from .retrieval_evidence import fact_version
+        completion["verification"] = {"states": states, "version": fact_version(product_facts)}
+        completion["claimRecords"] = records        # 확인 상태가 어느 문구의 어떤 근거에서 나왔는지
+    return completion

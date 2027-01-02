@@ -27,6 +27,7 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
   const [state, setState] = useState<DataState<LegalSubmissionDetail>>({ status: "loading" });
   const [revision, setRevision] = useState(0);
   const [opinion, setOpinion] = useState("");
+  const [evidence, setEvidence] = useState<Record<string, string>>({}); // 확인할 말 → 확인한 증빙
   const [filledBy, setFilledBy] = useState<string | null>(null); // 의견란을 채운 사내 규칙 번호
   const opinionRef = useRef<HTMLTextAreaElement>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -71,12 +72,14 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
   }, [state, submissionId, start]);
 
   const send = async () => {
-    if (!provider.reviewFlow || !opinion.trim()) return;
+    if (!provider.reviewFlow || !opinion.trim() || state.status !== "ready") return;
+    const checked = (state.data.factEvidence?.items ?? []).flatMap((item) => evidence[item.text]?.trim() ? [{ text: item.text, evidence: evidence[item.text].trim() }] : []);
     setPending(true);
     try {
-      await provider.reviewFlow.sendLegalOpinion(submissionId, opinion.trim());
+      await (checked.length ? provider.reviewFlow.sendLegalOpinion(submissionId, opinion.trim(), undefined, checked) : provider.reviewFlow.sendLegalOpinion(submissionId, opinion.trim()));
       setConfirmOpen(false);
       setOpinion("");
+      setEvidence({});
       setFilledBy(null);
       showToast("success", "법무 검토 의견을 전송했습니다.");
       load();
@@ -114,8 +117,23 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
   const sent = detail.legalStatus === "OPINION_SENT";
   const hierarchies = (mapped.findings ?? []).flatMap((finding) => finding.evidence.flatMap((item) => item.hierarchy ? [item.hierarchy] : []));
   const hint = <p className="opinion-panel__hint">의견은 마케팅 담당자에게 전달되며, 최종 판단은 마케팅 담당자가 합니다.</p>;
+  const facts = detail.factEvidence?.items ?? [];
+  const unproved = facts.filter((item) => (evidence[item.text]?.trim().length ?? 0) < 2).length;
+  const factPanel = facts.length ? <div className="opinion-panel__facts">
+    <h3>증빙 확인</h3>
+    <p className="opinion-panel__hint">{sent
+      ? detail.factEvidence?.confirmed ? "모든 내용에 확인 이력이 남아 있습니다. 적은 글은 누가 무엇으로 확인했는지 남기는 기록이며, 증빙의 진위를 확인한 결과가 아닙니다." : "증빙을 모두 확인하지 않아 이 문구는 게시할 수 없습니다."
+      : "등록 정보와 일치하지만 확인되지 않은 내용입니다. 증빙을 직접 확인한 뒤 무엇으로 확인했는지 모두 적어야 게시할 수 있습니다. 적은 글은 확인 이력으로 남습니다."}</p>
+    {facts.map((item) => <label key={item.text} className="opinion-panel__fact">
+      <strong>{item.text}</strong>
+      <span className="opinion-panel__hint">등록 정보: {item.registered}</span>
+      {sent ? <span>{item.evidence ?? "확인하지 않음"}</span>
+        : canSend ? <input aria-label={`${item.text} 증빙`} value={evidence[item.text] ?? ""} maxLength={200} placeholder={`예: ${item.needed}`} onChange={(event) => setEvidence((now) => ({ ...now, [item.text]: event.target.value }))} /> : null}
+    </label>)}
+  </div> : null;
   const opinionPanel = <section className="card opinion-panel">
     <h2>{sent ? "보낸 의견" : "검토 의견"}</h2>
+    {factPanel}
     {sent ? <div className="opinion-panel__body">
       <p className="opinion-panel__sent"><Icon name="check" size={18} strokeWidth={2.2} />의견을 전송했습니다.</p>
       {detail.reason ? <p className="ai-report-copybox ai-report-copybox--opinion report-copy">{detail.reason}</p> : null}
@@ -140,6 +158,7 @@ export function LegalReviewDetail({ provider, submissionId }: { provider: DataPr
     {library ? <LawOriginalDialog api={library} provisionId={lawId} onClose={closeLaw} notFoundText="자료실에 원문이 없는 근거입니다. 현행 법률·시행령·시행규칙·고시의 조문만 볼 수 있습니다." /> : null}
     <Dialog open={confirmOpen} title="검토 의견을 전송할까요?" description="마케팅 담당자에게 바로 전달됩니다. 전송한 의견은 수정할 수 없습니다." onClose={() => { if (!pending) setConfirmOpen(false); }}>
       <p className="ai-report-copybox ai-report-copybox--opinion report-copy">{opinion.trim()}</p>
+      {unproved ? <p role="alert" className="opinion-panel__hint">증빙을 적지 않은 내용이 {unproved}건 있습니다. 이대로 보내면 마케팅 담당자는 이 문구를 게시할 수 없습니다.</p> : null}
       <div className="actions"><Button variant="secondary" disabled={pending} onClick={() => setConfirmOpen(false)}>취소</Button><Button disabled={pending} onClick={() => void send()}>{pending ? "전송 중…" : "전송"}</Button></div>
     </Dialog>
   </div>;

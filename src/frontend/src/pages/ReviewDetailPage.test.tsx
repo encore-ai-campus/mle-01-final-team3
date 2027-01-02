@@ -18,6 +18,28 @@ describe("ReviewDetailPage", () => {
   };
   const renderMarketing = (reviewFlow: ReviewFlowApi) => render(<ReviewToastProvider><MemoryRouter initialEntries={["/reviews/revw_marketing"]}><Routes><Route path="/reviews/:reviewId" element={<ReviewDetailPage provider={new ApiProvider({ reviewFlow })} workflowRole="marketing" />} /><Route path="/reviews" element={<p>검토함 도착</p>} /><Route path="/checks/:checkId" element={<p>추론 경로 도착</p>} /></Routes></MemoryRouter></ReviewToastProvider>);
 
+  it("requires the intended copy and sends what the marketer enters", async () => {
+    const user = userEvent.setup();
+    const closeReview = vi.fn().mockRejectedValueOnce({ kind: "http", message: "게시 문구가 승인본과 다릅니다." }).mockResolvedValue({ closeType: "PUBLISHED" });
+    const approved = { ...unsuitableDetail.report, decision: "SUITABLE", reviewedText: "승인된 초안" };
+    renderMarketing({ getReview: vi.fn().mockResolvedValue({ ...unsuitableDetail, report: approved, allowedActions: ["PUBLISH"] }), closeReview } as unknown as ReviewFlowApi);
+    await user.click(await screen.findByRole("button", { name: "게시 완료" }));
+    const dialog = screen.getByRole("dialog", { name: "게시 문구 확인" });
+    const confirm = within(dialog).getByRole("button", { name: "문구 확인 및 게시 완료" });
+    expect(confirm).toBeDisabled();
+    expect(closeReview).not.toHaveBeenCalled();
+    await user.type(within(dialog).getByRole("textbox", { name: "실제 게시 문구" }), "게시할 문구");
+    await user.click(confirm);
+    expect(closeReview).toHaveBeenCalledWith("revw_marketing", "PUBLISHED", undefined, "게시할 문구");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("게시 문구가 승인본과 다릅니다.");
+    const field = within(dialog).getByRole("textbox", { name: "실제 게시 문구" });
+    expect(field).toHaveValue("게시할 문구");
+    await user.clear(field);
+    await user.type(field, "승인된 초안");
+    await user.click(confirm);
+    expect(await screen.findByText("검토함 도착")).toBeInTheDocument();
+  });
+
   it("shows the immediately preceding report under the latest third review", async () => {
     const previous = { runId: "run_2", stage: "RA_RECHECK", version: 2, reviewedText: "2차 문구", decision: "UNSUITABLE", summary: "2차 판정 근거", improvementNote: "표현 수정", findings: [] };
     const current = { ...unsuitableDetail.report, runId: "run_3", stage: "RA_RECHECK", version: 3, reviewedText: "3차 문구", summary: "3차 판정 근거" };

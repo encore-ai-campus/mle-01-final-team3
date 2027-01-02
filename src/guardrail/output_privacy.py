@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import re
 import unicodedata
+from functools import lru_cache
 
 from .external_mask import mask_external
 
@@ -59,6 +60,26 @@ _PRIVATE_ENV = (
 _REDACTED = "민감정보가 포함되어 내용을 표시하지 않습니다."
 
 
+PROMPT_OVERLAP = 16  # 지시문과 이만큼(글자·숫자만 센 길이) 이어서 같으면 지시문이 새어 나온 것으로 본다. 평소 글은 13자를 넘지 않았다
+
+
+def _letters(text: str) -> str:
+    """띄어쓰기와 문장부호를 바꿔 넣어도 같은 글로 보이게 글자와 숫자만 남긴다."""
+    return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", text).casefold())
+
+
+@lru_cache(maxsize=16)
+def _prompt_pieces(prompt: str) -> frozenset[str]:
+    letters = _letters(prompt)
+    return frozenset(letters[i:i + PROMPT_OVERLAP] for i in range(len(letters) - PROMPT_OVERLAP + 1))
+
+
+def repeats_prompt(text: str, prompt: str) -> bool:
+    """모델에게만 준 지시문의 한 부분이 글에 이어서 들어 있는지."""
+    pieces, letters = _prompt_pieces(prompt), _letters(text)
+    return any(letters[i:i + PROMPT_OVERLAP] in pieces for i in range(len(letters) - PROMPT_OVERLAP + 1))
+
+
 def contains_sensitive_output(text: str, *, prompt: str = "") -> bool:
     """Inspect locally and turn scanner errors into a failure without logging the value."""
     try:
@@ -67,7 +88,7 @@ def contains_sensitive_output(text: str, *, prompt: str = "") -> bool:
             return True
         if mask_external(normalized)[1]:
             return True
-        if prompt and any(len(part) >= 20 and part in normalized for part in prompt.split(". ")):
+        if prompt and repeats_prompt(normalized, prompt):
             return True
         return any(len(value) >= 8 and value in normalized
                    for name in _PRIVATE_ENV if (value := os.getenv(name)))

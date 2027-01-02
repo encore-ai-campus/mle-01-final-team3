@@ -1245,3 +1245,192 @@ def test_final_check_reason_separates_proof_from_missing_information(monkeypatch
 
     monkeypatch.setattr(suggestion_check, "check_suggestion", lambda *a, **k: rules)
     assert suggestion._final_check_reason(make_job(), "문구", ()) == reason
+
+
+# ── 챗봇 추천: 다시 만들기와 장애 구분 ──────────────────────────────────────────
+
+
+def three(prefix):
+    return [Candidate(f"{prefix} {name} 음료", "이유") for name in ("하나", "둘", "셋")]
+
+
+def test_chatbot_makes_new_copies_once_when_all_three_are_rejected(monkeypatch):
+    calls = []
+
+    def generator(request, context, avoid):
+        calls.append((avoid, context.rejected_reasons))
+        return three("처음") if len(calls) == 1 else three("다시")
+
+    _, completion = run_chatbot(generator, check=lambda job, text: checked_report(
+        "UNSUITABLE" if text.startswith("처음") else "SUITABLE", "1-나"))
+    sug = completion["suggestion"]
+    assert sug["outcome"] == "SUGGESTED" and [x["text"] for x in sug["items"]] == [x.text for x in three("다시")]
+    assert len(calls) == 2 and calls[0][1] == [] and len(calls[1][1]) == 1
+    assert set(calls[1][0]) == {x.text for x in three("처음")}  # 빠진 문구를 다시 만들지 않게 넘긴다
+
+
+def test_chatbot_stops_after_two_generations_and_never_sends_rejected_copies():
+    calls = []
+
+    def generator(*args):
+        calls.append(args)
+        return three(str(len(calls)))
+
+    _, completion = run_chatbot(generator, check=lambda job, text: checked_report("UNSUITABLE", "1-나"))
+    assert len(calls) == 2
+    assert completion["suggestion"]["outcome"] == "SUGGESTION_UNSAFE" and completion["suggestion"]["items"] == []
+
+
+def test_chatbot_does_not_generate_again_when_one_copy_passed():
+    calls = []
+
+    def generator(*args):
+        calls.append(args)
+        return three("처음")
+
+    _, completion = run_chatbot(generator, check=lambda job, text: checked_report(
+        "SUITABLE" if "하나" in text else "UNSUITABLE", "1-나"))
+    assert len(calls) == 1 and len(completion["suggestion"]["items"]) == 1
+
+
+@pytest.mark.parametrize("code", ["SEARCH_FAILED", "MODEL_FAILED", "INTERNAL_ERROR"])
+def test_chatbot_check_outage_is_a_failure_not_an_unsafe_copy(code):
+    checked = []
+
+    def check(job, text):
+        checked.append(text)
+        return {"schemaVersion": "1.0", "reviewId": "revw_001", "runStatus": "FAILED", "error": {"code": code}}
+
+    _, completion = run_chatbot(lambda *a: three("처음"), check=check)
+    assert completion["runStatus"] == "FAILED" and "suggestion" not in completion
+    assert completion["error"] == {"code": code, "message": FAILURES[code][0], "retryable": True}
+    assert len(checked) == 1  # 장애가 난 검증을 이어서 부르지 않는다
+
+
+def test_chatbot_outage_keeps_copies_already_verified():
+    def check(job, text):
+        if "하나" in text:
+            return checked_report("SUITABLE")
+        return {"schemaVersion": "1.0", "reviewId": "revw_001", "runStatus": "FAILED", "error": {"code": "SEARCH_FAILED"}}
+
+    _, completion = run_chatbot(lambda *a: three("처음"), check=check)
+    sug = completion["suggestion"]
+    assert [x["text"] for x in sug["items"]] == ["처음 하나 음료"]
+    assert "SEARCH_FAILED" not in json.dumps(sug, ensure_ascii=False)
+
+
+def test_chatbot_without_evidence_stays_unsafe_with_a_readable_reason():
+    check = lambda job, text: {"schemaVersion": "1.0", "reviewId": "revw_001", "runStatus": "FAILED",  # noqa: E731
+                               "error": {"code": "NO_EVIDENCE"}}
+    _, completion = run_chatbot(lambda *a: three("처음"), check=check)
+    sug = completion["suggestion"]
+    assert sug["outcome"] == "SUGGESTION_UNSAFE" and "NO_EVIDENCE" not in json.dumps(sug, ensure_ascii=False)
+
+
+def test_chatbot_without_any_copy_is_a_model_output_failure():
+    _, completion = run_chatbot(lambda *a: [])
+    assert completion["runStatus"] == "FAILED" and completion["error"]["code"] == "INVALID_MODEL_OUTPUT"
+
+
+@pytest.mark.parametrize(("text", "ok"), [
+    ("여주즙 80ml", True), ("간편하게 즐기는 여주즙 80ml", True),
+    ("간편하게 즐기는 여주즙 90ml", False), ("여주 추출물 80ml", False), ("비타민C와 여주즙 80ml", False),
+    ("비타민C 여주즙 80ml", False),
+])
+def test_submitted_net_weight_supports_only_the_product_itself(text, ok):
+    from src.supervisor.suggestion import final_check_rules
+    job = make_job(title="여주즙", netWeight="80ml")
+    assert (final_check_rules(job, text) == ()) is ok
+    assert "NEW_NUMBER" in final_check_rules(make_job(title="여주즙"), text)  # 접수한 값이 없으면 그대로 막는다
+
+
+def test_chatbot_receives_submitted_net_weight_and_shelf_life():
+    seen = []
+    run_chatbot(lambda request, context, avoid: seen.append(context.product_details) or three("처음"),
+                netWeight="80ml", shelfLife="제조일로부터 6개월")
+    run_chatbot(lambda request, context, avoid: seen.append(context.product_details) or three("처음"))
+    assert seen == [{"netWeight": "80ml", "shelfLife": "제조일로부터 6개월"}, {}]
+
+
+@pytest.mark.parametrize(("text", "ok"), [
+    ("아몬드 1봉 25g, 20봉", True), ("구운 아몬드 1봉지에 25g, 총 20봉지", True),
+    ("아몬드 1봉 30g, 20봉", False), ("아몬드 1봉 25g, 30봉", False), ("비타민E 1봉 25g", False), ("아몬드 1포 25g, 20포", False),
+    ("1봉에 아몬드 25g", False), ("아몬드 25g을 담은 1봉", False), ("1봉 25g에 아몬드 25g", False),
+])
+def test_submitted_bag_count_is_not_a_new_number(text, ok):
+    """등록한 수량을 그대로 옮긴 문구는 새 수치가 아니다. 값·단위·대상이 다르면 그대로 막는다."""
+    from src.supervisor.suggestion import final_check_rules
+    job = make_job(title="구운 아몬드", mainIngredients=["아몬드"], additionalProductInfo={"PRODUCT_FEATURE": "1봉 25g, 20봉"})
+    assert ("NEW_NUMBER" not in final_check_rules(job, text)) is ok
+
+
+def test_short_product_name_needs_a_single_ingredient_at_the_end_of_the_title():
+    from src.supervisor.suggestion import final_check_rules
+    info = {"PRODUCT_FEATURE": "1봉 25g, 20봉"}
+    for title, ingredients in (("아몬드 배즙", ["아몬드"]), ("구운 아몬드", ["아몬드", "호두"]), ("홍삼아몬드", ["아몬드"])):
+        job = make_job(title=title, mainIngredients=ingredients, additionalProductInfo=info)
+        assert "NEW_NUMBER" in final_check_rules(job, "아몬드 1봉 25g")
+
+
+@pytest.mark.parametrize(("text", "blocked"), [
+    ("속이 편안해지는 대추차", True), ("머리가 맑아지는 간식", True), ("마음 편히 즐기는 대추차", False), ("향이 좋아지는 대추차", False)])
+def test_spoken_body_effect_is_a_function_claim(text, blocked):
+    from src.supervisor.suggestion import final_check_rules
+    assert ("NEW_FUNCTION" in final_check_rules(make_job(title="대추차", mainIngredients=["대추"]), text)) is blocked
+
+
+@pytest.mark.parametrize(("number", "blocked"), [("2025-9", False), ("2025-8", True), ("2025-99", True)])
+def test_confirmed_recognition_number_is_not_a_new_number(number, blocked):
+    from src.supervisor.suggestion import final_check_rules
+    facts = [{"factText": "눈 건강에 도움을 줄 수 있음", "conditions": ["인정번호 2025-9", "원료명 루테아분말"]}]
+    job = make_job(title="루테아", mainIngredients=["루테아분말"], productCategory="HEALTH_FUNCTIONAL_FOOD", recognitionNo="2025-9")
+    assert ("NEW_NUMBER" in final_check_rules(job, f"루테아분말(제{number}호)", facts)) is blocked
+
+
+EYE_FACT = {"factText": "건조한 눈을 개선하여 눈 건강에 도움을 줄 수 있음", "conditions": ["인정번호 제2025-9호", "원료명 여주"],
+            "_source": ["doc", "chunk", None, {}, []]}
+
+
+def verified(facts, **job_fields):
+    seen = []
+    fields = {"productCategory": "HEALTH_FUNCTIONAL_FOOD", "recognitionNo": "제2025-9호", "mainIngredients": ["여주"], **job_fields}
+    store, sent = MemoryStore(make_job(**fields)), []
+    run_one(store, "run_sug_001", None, unused_judge, lambda run_id, payload: sent.append(payload), suggest=unused_suggest,
+            chatbot_generator=lambda request, context, avoid: seen.append((request, context)) or three("처음"),
+            suggest_check=passing_check, confirmed_facts=lambda job: facts)
+    return seen[0]
+
+
+def test_only_a_fact_confirmed_for_this_product_reaches_the_generator(monkeypatch):
+    monkeypatch.setenv("AGENT_SUGGEST_FINAL_CHECK", "rules")
+    want = [{"approvedFunction": EYE_FACT["factText"], "ingredient": "여주", "recognitionNo": "제2025-9호"}]
+    assert verified([EYE_FACT])[1].verified_facts == want  # 출처 기록은 보내지 않는다
+    for facts, fields in (([], {}), ([{**EYE_FACT, "conditions": ["인정번호 제2024-1호", "원료명 여주"]}], {}),
+                          ([{**EYE_FACT, "conditions": ["인정번호 제2025-9호", "원료명 홍삼"]}], {}),
+                          ([EYE_FACT], {"productCategory": "GENERAL_FOOD"}), ([EYE_FACT], {"skippedInfo": ["APPROVED_FUNCTION"]})):
+        assert verified(facts, **fields)[1].verified_facts == []
+
+
+def test_registered_function_text_is_never_sent_as_a_verified_fact(monkeypatch):
+    monkeypatch.setenv("AGENT_SUGGEST_FINAL_CHECK", "rules")
+    request, context = verified([], additionalProductInfo={"APPROVED_FUNCTION": "혈당 조절에 도움"})
+    assert context.verified_facts == [] and request.additional_product_info == {"APPROVED_FUNCTION": "혈당 조절에 도움"}
+
+
+def test_verified_facts_are_a_separate_part_of_the_model_input():
+    from types import SimpleNamespace as N
+    from src.supervisor.chatbot_agent import VERIFIED_FACTS_PROMPT, AgentContext
+    from src.supervisor.chatbot_adapter import ChatbotAdapter
+    sent = []
+
+    def create(**kw):
+        sent.append(kw["messages"])
+        return N(choices=[N(message=N(content="{}"))], usage=None)
+    generator = object.__new__(OpenAIRecommendationGenerator)
+    generator.model, generator.client = "m", N(chat=N(completions=N(create=create)))
+    request = ChatbotAdapter.request_from_job(make_job())
+    row = {"approvedFunction": "눈 건강에 도움을 줄 수 있음", "ingredient": "여주", "recognitionNo": "제2025-9호"}
+    generator(request, AgentContext("원문", {}, verified_facts=[row]), ())
+    generator(request, AgentContext("원문", {}), ())
+    assert json.loads(sent[0][1]["content"])["verifiedFacts"] == [row] and VERIFIED_FACTS_PROMPT in sent[0][0]["content"]
+    assert "verifiedFacts" not in sent[1][1]["content"] and VERIFIED_FACTS_PROMPT not in sent[1][0]["content"]
