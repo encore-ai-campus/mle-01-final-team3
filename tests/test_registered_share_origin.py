@@ -144,3 +144,51 @@ def test_each_share_is_its_own_item_for_the_legal_check(text, items):
     """법무 확인 목록은 말의 글로 항목을 가린다. 앞뒤 공백이 있거나 원료 이름이 빠지면 다른 항목과 섞인다."""
     found = r.read(text, r.product_of("채소 믹스", ["당근", "완두콩"], {"PRODUCT_FEATURE": "당근 20%, 완두콩 20%"}))
     assert found.clean and [s.text for s in found.statements if s.number] == items and all(s.text == s.text.strip() for s in found.statements)
+
+
+@pytest.mark.parametrize("info,text", [
+    ({"PRODUCT_FEATURE": "콩 60%"}, "콩 중국산 60%를 담은 콩물"),
+    ({"PRODUCT_FEATURE": "콩 60% 안 넣음"}, "콩 60%를 담은 콩물"),
+    ({"PRODUCT_FEATURE": "콩 20%, 콩 60%"}, "콩 60%를 담은 콩물"),
+    ({"PRODUCT_FEATURE": "콩 120%"}, "콩 120%를 담은 콩물"),
+    ({"PRODUCT_FEATURE": "콩 20% 할인"}, "콩 20% 할인 콩물"),
+    ({"ORIGIN_MANUFACTURING": "국내 제조"}, "국내에서 안전하게 제조한 콩물"),
+    ({"ORIGIN_MANUFACTURING": "국내 제조"}, "국내에서 깨끗하게 제조한 콩물"),
+    ({"ORIGIN_MANUFACTURING": "국내 제조"}, "국내에서 직접 제조한 콩물"),
+    ({"ORIGIN_MANUFACTURING": "국내 제조"}, "국내 공장에서 제조한 콩물"),
+    ({"ORIGIN_MANUFACTURING": "중국산 검정콩"}, "중국산 콩을 담은 콩물"),
+])
+def test_matching_one_fact_does_not_cover_a_different_or_unsupported_claim(info, text):
+    product = r.product_of("콩물", ["콩", "귀리"], info)
+    assert not r.read(text, product).clean
+
+
+def test_postposed_origin_and_share_are_separate_facts():
+    info = {"PRODUCT_FEATURE": "콩 60%", "ORIGIN_MANUFACTURING": "중국산 콩"}
+    product = r.product_of("콩물", ["콩"], info)
+    found = r.read("콩 중국산 60%를 담은 콩물", product)
+    assert found.clean
+    assert {s.needed for s in found.statements} >= {"PRODUCT_FEATURE", "ORIGIN_MANUFACTURING"}
+
+
+def test_country_suffix_does_not_turn_a_factory_label_into_an_ingredient_origin():
+    product = r.product_of("콩물", ["콩"], {"ORIGIN_MANUFACTURING": "콩 제조국: 중국산"})
+    assert r.read("제조국 중국 콩물", product).clean
+    assert not r.read("중국산 콩을 담은 콩물", product).clean
+
+
+@pytest.mark.parametrize("method,text", [
+    ("콩 20%를 섞어 드세요", "콩 20%를 담은 콩물"),
+    ("국산 콩과 함께 드세요", "국산 콩을 담은 콩물"),
+    ("국내 제조 제품과 함께 드세요", "국내 제조 콩물"),
+])
+def test_serving_method_is_not_a_product_fact_source(method, text):
+    product = r.product_of("콩물", ["콩"], {"INTAKE_METHOD": method})
+    assert not r.read(text, product).clean
+
+
+def test_the_registered_place_of_manufacture_applies_to_its_own_target():
+    product = r.product_of("콩물", ["콩"], {"ORIGIN_MANUFACTURING": "중국산 콩. 국내 제조"})
+    assert r.read("국내에서 제조한 콩물을 만나보세요", product).clean
+    assert not r.read("국내에서 생산한 콩을 담은 콩물", product).clean
+    assert not r.read("국내에서 제조한 콩을 담은 콩물", product).clean

@@ -42,8 +42,13 @@ _NOT_ORIGIN = ("생산", "계산", "자산", "재산", "동산", "등산", "우�
 _COUNTRY = ("국내|대한민국|한국|중국|미국|일본|독일|프랑스|이탈리아|스페인|그리스|영국|네덜란드|벨기에|덴마크|노르웨이|스위스|오스트리아|폴란드|러시아|우크라이나|튀르키예|터키|이란|이집트|"
             "베트남|태국|대만|필리핀|말레이시아|인도네시아|인도|미얀마|우즈베키스탄|호주|뉴질랜드|캐나다|멕시코|브라질|칠레|페루|에콰도르|콜롬비아|아르헨티나|가나|케냐|에티오피아")
 _ORIGIN_OF = re.compile(rf"(?<![가-힣])원산지\s{{0,3}}(?:는|은|가|이)?\s{{0,3}}[:：]?\s{{0,3}}({_COUNTRY}|[가-힣]{{1,5}}산)(?=산?(?:입니다|이에요|예요|이고|이며)?(?:\W|$))산?")
-_MADE_IN = re.compile(rf"(?<![가-힣])(?:(?:제조국|제조지|생산국)\s{{0,3}}(?:는|은|가|이)?\s{{0,3}}[:：]?\s{{0,3}}({_COUNTRY})(?=(?:입니다|이에요|예요|이고|이며)?(?:\W|$))"
-                      rf"|({_COUNTRY})(?:\s{{0,3}}(?:공장|시설|현지))?(?:에서)?\s{{0,3}}(?:(?!재배|수확|기르|길러|키워)(?:직접\s{{0,3}}|소량\s{{0,3}}|[가-힣]*(?:껏|히|게|여|아|어|워|와|려|해)\s{{1,3}})){{0,3}}(?:제조|생산|만[들든드듭])[가-힣]*)")      # 만든 나라. 원료의 원산지가 아니다
+_MADE_IN = re.compile(
+    rf"(?<![가-힣])(?:(?:제조국|제조지|생산국)\s{{0,3}}(?:는|은|가|이)?\s{{0,3}}[:：]?\s{{0,3}}"
+    rf"(?P<label>{_COUNTRY})(?:산)?(?=(?:입니다|이에요|예요|이고|이며)?(?:\W|$))"
+    rf"|(?P<country>{_COUNTRY})(?:\s{{0,3}}(?P<site>공장|시설|현지))?(?:에서)?\s{{0,3}}"
+    r"(?P<method>(?:(?!재배|수확|기르|길러|키워)(?:직접|소량|[가-힣]{0,24}(?:껏|히|게|여|아|어|워|와|려|해))\s{1,3}){0,3})"
+    r"(?:(?:제조|생산)(?:한|하는|했다|했습니다|하였습니다|합니다|하여|해요|해|된|됩니다|되었습니다)?"
+    r"|만든|만드는|만듭니다|만들(?:었습니다|었어요|어요|어|고)?)(?=\W|$))")
 _ANY_COUNTRY = re.compile(rf"(?<![가-힣])({_COUNTRY})(?:에서|의)?(?=\s|$)")
 _MAKING = re.compile(r"제조|생산|만[들든드]")
 _FACT = re.compile(r"무\s?(?:첨가|설탕|가당|방부제|색소|카페인)|수제|천연|저온\s?(?:추출|착즙|압착)|직접\s?(?:재배|수확)")
@@ -67,6 +72,8 @@ _PARTICLE = re.compile(r"(?:입니다|이에요|예요|으로|에서|에는|까�
 _WHEN = r"(?:오늘(?!\s?하루)|어제|방금|갓|막|금방|새벽|아침|점심|저녁|밤|매일|날마다|당일)(?:\s?(?:새벽|아침|저녁|밤))?(?:에|마다)?"      # 만든 때를 말하면 신선함에 대한 새 주장이다
 _PERCENT = re.compile(r"(?<![\d.,~\-–])(\d+(?:,\d{3})*(?:\.\d+)?)\s*(?:%|퍼센트)")
 _BOUND = re.compile(r"(약|최대|최소|무려)\s*$"), re.compile(r"(?:이|가|을|를|보다)?\s*(이상|이하|미만|초과|내외|안팎|이내|까지|가까이|더(?![한해했하])|추가|증가|감소|할인|넘|높|낮|줄|늘)")
+_SHARE_BOUNDS = {"", "이상", "이하", "미만", "초과", "내외", "안팎", "이내", "까지", "가까이", "넘"}
+_FACT_NEGATED = re.compile(r"(?<![가-힣])안\s+(?:넣|사용|쓰|씀|만들|만듦|제조|생산|함유)")
 _SHARE = r"\s{0,3}(?:의\s{0,3})?(?:(?:함유량|함유율|함량|비율|배합비)\s{0,3})?(?:은|는|이|가|을|를)?\s{0,3}[:：(]?\s{0,3}"      # "레몬과즙 함량은 12%"에서 원료와 수치를 잇는 말
 _MODIFIER = re.compile(r"(?:한|운|은|는|던|된|린|인|친|낸|든|에|에서|을|를|로)$")
 _COMMON = re.compile(r"(?:주?원료|원재료|재료|제품|농산물|원산지|함유|사용|담)")      # 어느 원료인지 말하지 않는 말
@@ -292,8 +299,12 @@ def _shares(sources, ingredients) -> list[_Share]:
     """등록한 글에서 무엇이 몇 %인지 읽는다. 무엇의 비율인지 알 수 없으면 넣지 않는다."""
     out = []
     for code, part in sources:
+        if _FACT_NEGATED.search(part):
+            continue
         for m in _PERCENT.finditer(part):
             value, bound = Decimal(m[1].replace(",", "")), _bound(part, *m.span())
+            if not 0 <= value <= 100 or bound[1] not in _SHARE_BOUNDS:
+                continue
             seg = re.split(r"[,.!?;/·|)\n]|%|퍼센트", part[:m.start()].rstrip().rstrip("(:："))[-1]
             words: list[str] = []
             for w in reversed(re.sub(r"(?:함유량|함유율|함량|비율|배합비)\s*(?:은|는|이|가)?\s*$", "", seg).split()):
@@ -353,10 +364,12 @@ def _share_of(text: str, m, share: _Share, shares: list[_Share], things: str, ti
         near, start, end = back[1].split() or text[:a].split()[-1:], a, b + back.end(2)
     origin = _place(near[0]) if near and _ORIGIN.fullmatch(near[0]) else ""
     same = share.value == Decimal(m[1].replace(",", "")) and share.bound == _bound(text, a, b)
+    alternatives = {(s.value, s.bound) for s in shares if s.target == share.target and s.origin == share.origin}
+    same = same and len(alternatives) == 1
     if origin:                          # 원산지가 없이 등록됐으면 원산지는 원산지 검사가 본다
         same = same and share.origin in ("", origin)
     elif share.origin:                  # "국산 콩 60%, 중국산 콩 40%"를 "콩 60%"라고 하면 나머지를 숨긴다
-        same = same and sum(s.target == share.target for s in shares) == 1
+        same = same and len({s.origin for s in shares if s.target == share.target}) == 1
     return (MATCH if same else CONFLICT), start, end
 
 
@@ -367,10 +380,30 @@ class _Origin:
     explicit: bool              # "원산지"라고 적었다
 
 
-def _origins(text: str, names: str) -> tuple[list[_Origin], list[tuple[tuple[int, int], str]]]:
+@dataclass
+class _Manufacture:
+    span: tuple[int, int]
+    place: str
+    site: str
+    method: str
+    target: str
+
+
+def _manufacture_target(text: str, end: int, names: str, title: str) -> str:
+    """A manufacturing verb can describe a following ingredient rather than the advertised product."""
+    after = text[end:]
+    if not names or (title and re.match(rf"\s+{_at([title])}{_CASE}(?:\W|$)", after)):
+        return ""
+    match = re.match(rf"\s+({names}){_CASE}(?:\W|$)", after)
+    return "".join(match[1].split()) if match else ""
+
+
+def _origins(text: str, names: str, title: str = "") -> tuple[list[_Origin], list[_Manufacture]]:
     """(원산지를 말한 자리, 만든 나라를 말한 자리). 둘은 서로의 근거가 되지 않는다."""
-    made = [(m.span(), _place(m[1] or m[2])) for m in _MADE_IN.finditer(text)]
-    used = {i for (a, b), _ in made for i in range(a, b)}
+    made = [_Manufacture(m.span(), _place(m["label"] or m["country"]), m["site"] or "",
+                         " ".join((m["method"] or "").split()), _manufacture_target(text, m.end(), names, title))
+            for m in _MADE_IN.finditer(text)]
+    used = {i for claim in made for i in range(*claim.span)}
     out = []
     for pattern, explicit in ((_ORIGIN_OF, True), (_ORIGIN, False), (re.compile(rf"(?<![가-힣])({_COUNTRY})(?=\s+(?:{names}){_CASE}(?:\W|$))") if names else None, False)):
         for m in pattern.finditer(text) if pattern else ():
@@ -384,9 +417,13 @@ def _origins(text: str, names: str) -> tuple[list[_Origin], list[tuple[tuple[int
 def _stated_origins(said, product: Product) -> list[tuple[str, str, str, tuple[str, ...] | None]]:
     """등록한 원산지: (code, 글, 나라, 어느 원료인가). 글이 원료를 밝히지 않았으면 None이다."""
     out = []
+    names = _at(product.ingredients)
+    ingredient = re.compile(rf"(?<!\w)(?:{names})(?={_CASE}(?:\W|$))") if names else None
     for code, part in said:
-        found, _ = _origins(part, _at(product.ingredients))
-        spots = sorted((m.start(), m.group()) for m in re.finditer(_at(product.ingredients), part)) if product.ingredients else []
+        if _FACT_NEGATED.search(part):
+            continue
+        found, _ = _origins(part, names)
+        spots = [(m.start(), m.group()) for m in ingredient.finditer(part)] if ingredient else []
         for n, o in enumerate(found):
             if len(found) > 1:          # "국산 보리와 중국산 콩", "보리 국산 콩 중국산"
                 ahead, behind = any(x < found[0].span[0] for x, _ in spots), any(x >= found[-1].span[1] for x, _ in spots)
@@ -411,7 +448,10 @@ def _origin_target(text: str, o: _Origin, spots: list[tuple[int, int]], titles=(
         link = re.fullmatch(r"\s*(?:의|은|는|이|가)?\s*([(:：]?)\s*", text[y:a])
         if not link:
             break
-        ends = text[b:b + 1] in (")", "]") if link[1] == "(" else re.match(r"(?:입니다|이에요|예요|을|으로|이고|이며)?\s*(?:$|[,.!?·/\n)])|(?:입니다|이에요|예요|을|으로|이고|이며)(?=\s)", text[b:])
+        following = text[b:].lstrip()
+        ends = text[b:b + 1] in (")", "]") if link[1] == "(" else (
+            re.match(r"(?:입니다|이에요|예요|을|으로|이고|이며)?\s*(?:$|[,.!?·/\n)])|(?:입니다|이에요|예요|을|으로|이고|이며)(?=\s)", text[b:])
+            or _PERCENT.match(following))
         if not (ends or o.explicit):
             break
         joined = re.search(r"(?:\s*(?:와|과|하고|랑|및)\s*|[ \t]*[,·/&+][ \t]*|[ \t]+)$", text[:x])
@@ -425,6 +465,7 @@ def read(text: str, product: Product, settled=()) -> Reading:
     """settled: 공식 근거가 이미 확인한 자리. 등록 정보와 다시 견주지 않는다."""
     done = {i for a, b in settled for i in range(a, b)}
     said = _sentences(product.info)
+    fact_sources = [(code, part) for code, part in said if code in ("PRODUCT_FEATURE", "MAIN_INGREDIENT", "ORIGIN_MANUFACTURING")]
     statements: list[Statement] = []
     mask = set(done)
     title = product.title.strip()
@@ -527,7 +568,9 @@ def read(text: str, product: Product, settled=()) -> Reading:
         code = "INTAKE_METHOD" if q.unit in ("회", "스푼") else "PRODUCT_FEATURE"
         other = next((p for _, p, a in known if a.kind == q.kind and (a.kind != "count" or a.unit == q.unit)), "")
         put(*span, MATCH if same else CONFLICT if other else MISSING, same[0] if same else code, same[1] if same else other, True)
-    shares = _shares([*said, *(("MAIN_INGREDIENT", i) for i in product.ingredients), ("NAME", title)], product.ingredients)
+    # A percentage may cover the same text as an origin. Verify both independently.
+    origin_mask = mask.copy()
+    shares = _shares([*fact_sources, *(("MAIN_INGREDIENT", i) for i in product.ingredients), ("NAME", title)], product.ingredients)
     things = _at([*product.ingredients, *(s.target for s in shares)])
     for m in _PERCENT.finditer(text):           # 어느 원료의 비율인지까지 같아야 한다
         if set(range(*m.span())) & mask:
@@ -543,32 +586,41 @@ def read(text: str, product: Product, settled=()) -> Reading:
             put(*m.span(), MISSING, "PRODUCT_FEATURE", number=True)
 
     # 원산지와 제조국. 어느 원료의 원산지인지도 맞아야 하고, 만든 나라는 원산지의 근거가 아니다
-    stated = _stated_origins(said, product)
+    stated = _stated_origins(fact_sources, product)
     called_names = _at([*product.ingredients, *(t for *_, ts in stated for t in ts or ())])
     spots = sorted([*named, *held])
     if called_names:
         for m in re.finditer(rf"(?<![가-힣A-Za-z0-9])(?:{called_names})(?={_CASE}(?:\W|$))", text):
             if not any(a < m.end() and m.start() < b for a, b in spots):
                 spots = sorted([*spots, m.span()])
-    origins, made = _origins(text, called_names)
+    origins, made = _origins(text, called_names, title)
     for o in origins:
-        if set(range(*o.span)) & mask:
+        if set(range(*o.span)) & origin_mask:
             continue
         target = _origin_target(text, o, spots, named)
+        if len(product.ingredients) == 1 and target == title:
+            ingredient = product.ingredients[0]
+            if any(title == ingredient + kind for kind in _KINDS):
+                target = ingredient
 
         def fits(part: str, whose) -> bool:
             if whose is not None:
-                return any(i in target or target in i for i in whose)
+                return any("".join(i.split()) == "".join(target.split()) for i in whose)
             return not [i for i in product.ingredients if i in part]
         same = next(((c, p) for c, p, place, whose in stated if place == o.place and target and fits(p, whose)), None)
         other = next((p for _, p, place, _ in stated), "")
         put(*o.span, MATCH if same else CONFLICT if other else MISSING, "ORIGIN_MANUFACTURING", (same or ("", other))[1])
-    factories = [(c, p, place) for c, p in said for _, place in _origins(p, "")[1]]
-    for span, place in made:
-        if set(range(*span)) & mask:
+    factories = [(part, factory) for _, part in fact_sources if not _FACT_NEGATED.search(part)
+                 for factory in _origins(part, called_names, title)[1]]
+    for claim in made:
+        if set(range(*claim.span)) & origin_mask:
             continue
-        same = next(((c, p) for c, p, x in factories if x == place), None)
-        put(*span, MATCH if same else CONFLICT if factories else MISSING, "ORIGIN_MANUFACTURING", (same or ("", factories[0][1] if factories else ""))[1])
+        same = next((part for part, factory in factories
+                     if factory.place == claim.place and factory.target == claim.target and (not claim.site or factory.site == claim.site)
+                     and (not claim.method or factory.method == claim.method)
+                     and not _NEVER.search(claim.method)), None)
+        put(*claim.span, MATCH if same else CONFLICT if factories else MISSING, "ORIGIN_MANUFACTURING",
+            same or (factories[0][0] if factories else ""))
 
     # 무첨가·수제처럼 정해진 사실 표현
     for m in _FACT.finditer(text):
@@ -596,8 +648,10 @@ def read(text: str, product: Product, settled=()) -> Reading:
         country = _ANY_COUNTRY.match(text, a)
         if country:                     # "국내 공장": 나라와 이어진 말이 한 글에 함께 등록돼 있어야 한다
             following = re.match(r"\s*([가-힣]+)", text[b:])
-            found = next(((c, p) for c, p in said if any(_place(k[1]) == _place(country[1]) for k in _ANY_COUNTRY.finditer(p))
-                          and following and any(same_word(following[1], w) for w in re.findall(r"[가-힣]+", p))), None)
+            found = next(((c, p) for c, p in fact_sources if following and any(
+                _place(k[1]) == _place(country[1])
+                and (recorded := re.match(r"\s*([가-힣]+)", p[k.end():]))
+                and same_word(following[1], recorded[1]) for k in _ANY_COUNTRY.finditer(p))), None)
             if not found:
                 unread.append((a, b))
                 continue
@@ -616,9 +670,10 @@ def read(text: str, product: Product, settled=()) -> Reading:
         else:
             unread.append((a, b))
     unread += [m.span() for m in _MADE_WHEN.finditer(text)]
-    for a, b, code, part in [*matched, *((*s.span, s.needed, s.registered) for s in statements if s.relation == MATCH and s.span in [x for x, _ in made])]:
+    made_spans = {claim.span for claim in made}
+    for a, b, code, part in [*matched, *((*s.span, s.needed, s.registered) for s in statements if s.relation == MATCH and s.span in made_spans)]:
         before = re.split(r"[,.!?]", text[:a])[-1]
-        if code != "INTAKE_METHOD" and (_verbal(text[a:b]) or (a, b) in [x for x, _ in made]) and re.search(rf"(?<![가-힣]){_WHEN}(?=\s|$)", before) and not re.search(_WHEN, part):
+        if code != "INTAKE_METHOD" and (_verbal(text[a:b]) or (a, b) in made_spans) and re.search(rf"(?<![가-힣]){_WHEN}(?=\s|$)", before) and not re.search(_WHEN, part):
             unread.append((a, b))
     for a, b, code, part in matched:            # 이어진 말은 한 주장으로 묶는다
         prev = statements[-1] if statements else None
